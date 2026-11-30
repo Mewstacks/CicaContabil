@@ -13640,3 +13640,30 @@ Pendente, com roteiro em `docs/rpa-fedrizzi.md`: Domínio desktop (relatórios, 
 portais reais (FGTS Digital, DET, FAP), catálogo de campos da folha, planilha com conta de serviço,
 e-mail real, fonte do FGTS contra guias reais, comportamento após queda do agente. **A emissão do
 FGTS e a execução de admissões seguem bloqueadas** até essas validações.
+
+
+## V-491 — D-431: script de contagem das fontes da SURIA no Domínio da CONTAD (30/11/2026)
+
+Executor Claude Code, worktree `claude/contad-fontes-dominio` a partir da `origin/main` `d8430ad`. Nada foi
+executado no SVAPL02 nem em produção.
+
+- Verificado no código: o agente 1.0.13 em modo carteira (`DominioLocalProcessor` → `DominioPortfolioProcessor`)
+  não lê `CTEXTRATO_BANCARIO_LANCAMENTO_ITEM`; essa leitura só existe no modo de empresa única. A única sonda
+  registrada dessa tabela foi na Fedrizzi (D-309), não na CONTAD.
+- Inventário privado de 11/11 (601 objetos `GEEMPRE`/`CT*`/`EF*` filtrados, sem contagens): existem no Domínio da
+  CONTAD a importação de extrato (`CTEXTRATO_BANCARIO_LANCAMENTO`/`_ITEM`), a integração bancária
+  (`CTEXTRATO_BANCARIO_LANCAMENTO_ICEBERG`, com data, valor, inscrição e nome da contraparte; `CTPARMTO_CONTAS_ICEBERG`
+  com início da integração por conta), guias (`EFPAGIMP_DADOS_PAGAMENTO`, view `EFVIMPOSTOS_A_PAGAR`) e títulos
+  (`efentradaspar/pag`, `efsaidaspar/pag`). Folha (`FO*`) e cobrança ficaram fora daquele inventário.
+- Novo `agent-windows/inspect-contad-source-availability.ps1` (UTF-8 com BOM, PowerShell 5.1): escopo pelo SHA-256
+  do código digitado, credencial EXTERNO na janela, `GetSchema` com 3/4 restrições como no inventário corrigido,
+  só `COUNT(*)` parametrizado por empresa e por mês (09–11/2026) e anterior à janela; tabela sem `CODI_EMP` não é
+  contada; erro por tabela fica só com SQLState; conexão perdida ou 30 min gravam relatório incompleto (saída 2);
+  relatório `fontes.json` em pasta com ACL restrita.
+- Novo `agent-windows/test-contad-source-availability.ps1` no job `contad-inventory` do workflow Windows: cinco
+  cenários sintéticos (sucesso com seis objetos e um erro isolado, tempo esgotado, conexão perdida, empresa fora
+  do escopo antes de pedir a credencial, falha do driver sem vazamento) e checagem de que só há `COUNT(*)`.
+
+Não verificado: o PowerShell não está instalado nesta máquina, então nenhum dos dois arquivos foi executado; o CI
+Windows depende de commit, push e disparo do workflow. Execução real no SVAPL02, tempo nas ~800 tabelas `FO*` e
+permissões do usuário EXTERNO nessas tabelas também não foram verificados.

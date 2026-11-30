@@ -6729,3 +6729,33 @@ Admissões são funções SÓ da Fedrizzi, por flag de escritório. Executor Cla
 4. **Fora desta decisão:** motor pywinauto/Playwright (executor externo do agente), validação em
    Domínio/portal reais (V-490), integração com `closing`/`delivery`/pastas (outras sessões).
 5. Sem deploy e sem custo. Ligar qualquer módulo em produção exige OK do dono.
+
+## D-431 — PC-33: contagem das fontes da SURIA que existem no Domínio da CONTAD (30/11/2026)
+
+Origem: responsável, 30/11/2026, “pode consultar a tabela de extratos da SURIA pelo agente e consulte sobre
+todos arquivos, pensando que o diferencial do sistema é o agente no servidor, então quanto mais puxar de lá,
+melhor”, e depois “Sim, preparar o script”. Executor Claude Code. Objetivo: saber, antes de pedir arquivos à
+cliente (mensagem do PC-33), quais fontes do fechamento multifontes já estão no Domínio da CONTAD.
+
+1. **Por que script e não agente:** o agente 1.0.13 da CONTAD roda em modo carteira e só executa leituras fixas
+   (Razão, títulos/baixas e descoberta de planos); a leitura de `CTEXTRATO_BANCARIO_LANCAMENTO_ITEM` só existe no
+   modo antigo de empresa única e nunca rodou na CONTAD. Não há acesso remoto ao SVAPL02 (D-373) nem conector MCP
+   instalado lá. Segue o padrão dos inventários anteriores (D-323, `inspect-contad-*.ps1`): o responsável roda
+   no SVAPL02, com a credencial EXTERNO digitada na janela, e devolve o JSON.
+2. **O que o script lê:** só metadados (tabelas, views e colunas do esquema `bethadba`) e **contagens de linhas**
+   da empresa informada, no total e por mês de 09/2026 a 11/2026 nas colunas de data. Nunca seleciona valores,
+   nomes, históricos, documentos ou saldos; nunca escreve no Domínio; não lê a configuração do agente nem o DSN;
+   não envia nada pela rede. Tabela sem coluna de código de empresa não é contada (contaria outras empresas).
+3. **Escopo fixo:** a empresa da SURIA, conferida pelo SHA-256 do código digitado (o código não fica no script,
+   que é público). Janela 01/09/2026 a 01/12/2026. Famílias de tabelas por nome: extrato bancário e integração
+   bancária do Domínio (`CTEXTRATO*`, `*ICEBERG*`, conciliação), cobrança/boletos/retorno, títulos e baixas
+   (`efentradas*`/`efsaidas*`/`efservicos*`), guias e impostos, folha (`FO*`), aplicação/empréstimo/cartão/contas
+   financeiras, documentos anexados e caixa.
+4. **Limites:** até 2.500 objetos selecionados, até 4 colunas de data por tabela, 120 s por consulta e 30 min no
+   total. Erro numa tabela (por exemplo, sem permissão) fica registrado só com o SQLState e a leitura continua;
+   estouro de tempo grava o relatório como incompleto. Mensagens do driver nunca são exibidas.
+5. **O resultado é diagnóstico:** contagem não prova semântica nem que a fonte substitui o arquivo da cliente.
+   Cada fonte encontrada vira, se fizer sentido, contrato próprio do agente com decisão própria. Até lá a
+   mensagem à cliente só pede o que comprovadamente não está no Domínio (pedido do responsável, 30/11).
+
+Sem custo, IA, deploy, migração ou mensagem externa. Execução no SVAPL02 depende do responsável.

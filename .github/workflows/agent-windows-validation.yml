@@ -147,6 +147,9 @@ jobs:
       - name: Validate complete chart discovery with synthetic ODBC and private reports
         shell: powershell
         run: ./agent-windows/test-contad-chart-discovery.ps1
+      - name: Validate source availability counts with synthetic ODBC (D-431)
+        shell: powershell
+        run: ./agent-windows/test-contad-source-availability.ps1
       - name: Preserve inventory validation evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -160,6 +163,7 @@ jobs:
             agent-windows/artifacts/validation/contad-lot-profile.json
             agent-windows/artifacts/validation/contad-account-details.json
             agent-windows/artifacts/validation/contad-chart-discovery.json
+            agent-windows/artifacts/validation/contad-source-availability.json
             agent-windows/artifacts/validation/contad-chart-discovery-synthetic.zip
             agent-windows/artifacts/validation/contad-chart-discovery-counts-changed-synthetic.zip
           if-no-files-found: warn

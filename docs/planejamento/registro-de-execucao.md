@@ -1,3 +1,11 @@
+<!-- D431-V491-2026-11-30 -->
+## 30/11/2026 — D-431/V-491: quais fontes da SURIA já estão no Domínio (PC-33)
+
+- [x] Confirmado que o agente da CONTAD (modo carteira) não lê a tabela de extratos e que não há canal para consulta livre.
+- [x] Decisão D-431 registrada antes do script; script só de contagem e teste de CI sintético preparados (V-491).
+- [ ] CI Windows (commit/push e disparo autorizados pelo responsável).
+- [ ] Execução no SVAPL02 pelo responsável e análise do `fontes.json`.
+
 <!-- D423-V480-2026-11-25 -->
 ## 25/11/2026 — D-423/V-480: OCR no navegador validado localmente (PC-33)
 
