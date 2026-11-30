@@ -7,7 +7,7 @@
 - [x] Testes Python e .NET locais, matriz de isolamento e navegador com dados fictícios.
 - [x] CI Linux/PostgreSQL e Windows; `main` 981939f5; release agent-v1.0.14; deploy v147 verificado (V-492).
 - [ ] Restaurar em produção os flags da CONTAD (uso direto, DE-PARA IA, versão do agente) — bloqueado na sessão, com o responsável.
-- [ ] Instalar o 1.0.14 no SVAPL02 (responsável).
+- [x] 1.0.14 instalado no SVAPL02 às 13:32 BRT pelo responsável; agente já consulta `sources/next` (V-492).
 - [ ] Prova com outubro real (extrato × PDF Sicredi; posições × `.xls` 09 e 10).
 
 <!-- D431-V491-2026-11-30 -->

@@ -13742,5 +13742,14 @@ Executor Claude Code, branch `claude/contad-fontes-dominio`. Nada publicado; nen
   desligados e o agente não recebe aviso de versão. A restauração por secrets foi bloqueada pelo controle de
   permissões da sessão e ficou com o responsável.
 
-Não verificado: instalação do 1.0.14 no SVAPL02; consultas no Domínio real; a prova da D-432 item 6 contra o PDF do
+- **SVAPL02 atualizado (30/11/2026, 13:32 BRT, executado pelo responsável):** recibo do `upgrade-active-queue.ps1`
+  confirma 1.0.13.0 → 1.0.14, MSI `2173b9ca…6566` com exit 0, sem reinício pendente, configuração protegida
+  preservada, serviço Running/Auto/LocalSystem e ciclo concluído depois da atualização. O estado
+  `source_review_required` é o mesmo de 17/11 (título legado capturado aguardando revisão) e não bloqueia a fila
+  nova, que roda fora desse controle. Conferência independente nos logs de produção: o ciclo de 16:32:19–21 UTC fez
+  heartbeat, configuração, carteira, Razão e títulos com 200 e, pela primeira vez, `POST /api/agent/v2/sources/next`
+  com 200. Um único 401 no heartbeat às 16:30:44 UTC, durante a troca do serviço, não se repetiu. O 404 em
+  `contraprova/jobs/next` já existia antes (a rota não está liberada para agente em carteira) e fica isolado.
+
+Não verificado: consultas no Domínio real (nenhuma coleta pedida ainda); a prova da D-432 item 6 contra o PDF do
 Sicredi e os `.xls` 09/10; o sentido D/C do extrato no dado real.
