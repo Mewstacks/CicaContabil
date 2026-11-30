@@ -13669,4 +13669,17 @@ executado no SVAPL02 nem em produção.
   Windows testou o arquivo com CRLF (SHA-256 `8b8fbf3b…6d51`); o pacote privado entregue ao responsável foi
   convertido para CRLF e tem exatamente esse hash.
 
-Não verificado: execução real no SVAPL02, tempo nas ~800 tabelas `FO*` e permissões do usuário EXTERNO nelas.
+- **Execução real no SVAPL02 (30/11/2026)** pelo responsável, com o pacote do CI (resumo de tela colado na sessão;
+  `fontes.json` SHA-256 `4f57f487…08ef`, ainda não transferido). Empresa da SURIA, janela 09–11/2026:
+  - extrato bancário: 30 objetos, 5 com dados da empresa, **2 com dados na janela** (`CTEXTRATO_BANCARIO_LANCAMENTO`
+    e `_ITEM`), 1 erro; nenhuma tabela da integração bancária (`*ICEBERG*`) com dados na janela;
+  - cobrança/boletos/retorno: 6 objetos, **nenhum** com dados da empresa;
+  - títulos e baixas: 6 com dados na janela (`efentradaspar/pag`, `efsaidaspar/pag` e `_lancto`);
+  - guias e impostos: 17 com dados da empresa, 14 na janela (`efpagimp*`, DARF IRRF, guias INSS, DCTFWeb);
+  - financeiro: 4 na janela, todos de empréstimo consignado da folha; nada de aplicação, empréstimo bancário ou cartão;
+  - documentos: 6 na janela, todos arquivos de eSocial/EFD-Reinf; nenhum documento digitalizado;
+  - caixa: 1 com dados da empresa, nenhum na janela;
+  - folha: 737 objetos, 204 com dados da empresa, 59 na janela, 1 erro.
+
+Não verificado: contagens por mês e por conta (estão no `fontes.json`, ainda no servidor), qual conta bancária e
+qual competência o extrato do Domínio cobre, SQLState dos dois erros e o significado de cada tabela.

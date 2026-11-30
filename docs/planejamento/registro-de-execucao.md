@@ -4,7 +4,8 @@
 - [x] Confirmado que o agente da CONTAD (modo carteira) não lê a tabela de extratos e que não há canal para consulta livre.
 - [x] Decisão D-431 registrada antes do script; script só de contagem e teste de CI sintético preparados (V-491).
 - [x] CI Windows aprovado (execução 46428049131); pacote privado igual ao arquivo testado.
-- [ ] Execução no SVAPL02 pelo responsável e análise do `fontes.json`.
+- [x] Execução no SVAPL02 pelo responsável (30/11): extrato, títulos, guias e folha da SURIA existem no Domínio; cobrança, aplicação, empréstimo bancário, cartão e documentos digitalizados não (V-491).
+- [ ] Receber o `fontes.json` para as contagens por mês e os erros.
 
 <!-- D423-V480-2026-11-25 -->
 ## 25/11/2026 — D-423/V-480: OCR no navegador validado localmente (PC-33)
