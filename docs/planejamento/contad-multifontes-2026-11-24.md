@@ -627,3 +627,46 @@ uv run python manage.py simular_multifontes --extrato extrato.pdf --francesinha 
 - **Documentos escaneados na tela:** análise com opções em
   [`analise-documentos-escaneados-na-tela-2026-11-25.md`](analise-documentos-escaneados-na-tela-2026-11-25.md);
   recomendação: medir o OCR de uma página na máquina web e, se couber, OCR página a página sem guardar nada.
+
+## 25. OCR dos documentos escaneados medido (D-422/V-479, D-423/V-480)
+
+- **Na máquina web de produção (D-422):** ~12 s por página com as duas passadas; cabe nos 30 s, mas as 57
+  páginas do mês esgotam a cota de CPU da `shared-cpu-1x` e deixariam o site lento para todos.
+- **No navegador, `tesseract.js` (D-423):** mesmo resultado da simulação nativa (184 movimentos, 47,3%
+  automático, 46 de 47 documentos com valor casados); ~0,9 s por página no navegador da máquina local.
+- **Sem escolha ainda:** a opção para os escaneados na tela é do responsável; implementar exige decisão própria.
+
+## 26. Extrato e posição de títulos direto do Domínio (D-431 a D-433, V-491/V-492)
+
+- **Inventário (D-431/V-491):** script de contagem rodado no SVAPL02. No Domínio da CONTAD existem, para a
+  SURIA: extrato importado (163/166/0 itens em 09/10/11), títulos com baixas, guias e folha. **Não existem:**
+  francesinha, extrato de aplicação, empréstimo bancário, fatura do cartão e documentos escaneados.
+- **Agente 1.0.14 (D-432):** botão “Buscar do Domínio” no Fechamento do mês pede ao agente o extrato do mês e a
+  posição de títulos no início e no fim do mês; a opção “Usar o extrato e a posição de títulos trazidos do
+  Domínio” dispensa o PDF do extrato e os quatro `.xls`. Publicado (servidor v147→v149, release
+  `agent-v1.0.14`, instalado no SVAPL02 em 30/11).
+- **Prova com outubro real (V-492):** extrato = PDF Sicredi (166/166, mesmos pares data/valor e sinais);
+  posições de 30/09 e 31/10 = `.xls` parcela a parcela (231/82 e 229/88) depois da D-433 (baixa tipo 5 quita o
+  principal). Dois defeitos achados e corrigidos na prova: caracteres de controle nos nomes (v148) e tipo 5
+  (v149).
+- **Simulação de 10/2026 só com fontes do Domínio:** 166 movimentos, 26 automáticos (15,7%, todos pagamentos),
+  140 sinalizados. Nenhum recebimento por cobrança é baixado sem a francesinha; com todos os arquivos da
+  cliente o resultado era 47,3% (V-480).
+- **Consequência para a mensagem à CONTAD:** extrato Sicredi e `.xls` de contas a receber/pagar deixam de ser
+  pedidos; a francesinha, o caixa, a aplicação, o empréstimo, o cartão e os escaneados continuam como arquivo.
+  O rascunho `docs/pt-BR/contad-mensagem-multifontes-2026-11-24.md` ainda não reflete isso.
+
+## 27. Próximos passos, em ordem (30/11/2026)
+
+| # | Passo | Dono | Depende de |
+|---|---|---|---|
+| 1 | Restaurar em produção `CICA_DIRECT_USE_ORGANIZATION_IDS`, `CICA_DEPARA_AI_ORGANIZATION_IDS` e `EDGE_AGENT_LATEST_VERSION` como secrets (sumiram desde a v130; uso direto e DE-PARA IA da CONTAD desligados) | Responsável | — |
+| 2 | Atualizar a mensagem à CONTAD (§26) e a explicação do agente; enviar | Desenvolvimento escreve, responsável envia | — |
+| 3 | Estimativa de esforço e custo (R-25) | Responsável | — |
+| 4 | Respostas bloqueantes Q-50, Q-52, Q-53, Q-58, Q-59 e confirmação das propostas da D-420 | CONTAD | 2 |
+| 5 | Razão de outubro da SURIA (conta 8) e francesinha mensal; rodar outubro completo e comparar com o Razão | CONTAD → desenvolvimento | 2 |
+| 6 | Decidir o lançamento real das baixas (desenho D-421; conflito com a D-393) | Responsável | 4 |
+| 7 | Implementar o lançamento real e fazer a importação de teste no Domínio (V-428) | Desenvolvimento + CONTAD | 6 |
+| 8 | Escolher a opção dos escaneados na tela (§25) e implementar | Responsável → desenvolvimento | — |
+| 9 | Novembro da SURIA inteiro no sistema no início de dezembro; aceite pelo critério combinado | CONTAD + desenvolvimento | 5, 7 |
+| 10 | OFX de outras empresas para vincular contas e ampliar além da SURIA | CONTAD | 9 |
