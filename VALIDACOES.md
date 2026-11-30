@@ -13727,5 +13727,20 @@ Executor Claude Code, branch `claude/contad-fontes-dominio`. Nada publicado; nen
   `makemigrations --check` limpos. Navegador (servidor descartável com dados fictícios): pedido, situação, reuso da
   abertura e simulação de outubro só com as fontes do Domínio, em 1024 px e 375 px sem rolagem lateral.
 
-Não verificado: CI Linux/PostgreSQL e Windows (MSI e atualização 1.0.13 → 1.0.14); consultas no Domínio real; a
-prova da D-432 item 6 contra o PDF do Sicredi e os `.xls` 09/10; o sentido D/C do extrato no dado real.
+- **Publicação (30/11/2026, autorizada pelo responsável: “ESTA AUTORIZADO A TUDO”):** CI Linux/PostgreSQL
+  [46440522773](https://github.com/Mewstacks/CicaContabil/actions/runs/46440522773) e Windows
+  [46442514210](https://github.com/Mewstacks/CicaContabil/actions/runs/46442514210) aprovados (MSI 1.0.14 e
+  atualização configurada a partir de 1.0.13, 1.0.12 e 1.0.11; workflow, atualizador e teste passaram a 1.0.14).
+  `main` avançada de `d8430ad` (= produção v146) para `981939f5`; release
+  [agent-v1.0.14](https://github.com/Mewstacks/CicaContabil/releases/tag/agent-v1.0.14) com MSI
+  `2173b9ca…6566` e pacote de atualização; deploy **v147** pelo `fly.toml` do repositório: saúde live/ready 200,
+  `intelligence.0042` aplicada, 11 arquivos de `contracts/sources` e `hub.js?v=cica-61` na imagem, rota
+  `sources/next` responde 401 sem credencial.
+- **Achado em produção, fora desta entrega:** desde os deploys da `main` com o `fly.toml` do repositório (v130 em
+  diante), `CICA_DIRECT_USE_ORGANIZATION_IDS`, `CICA_DEPARA_AI_ORGANIZATION_IDS` e `EDGE_AGENT_LATEST_VERSION` não
+  estão na configuração ativa nem nos secrets: o uso direto (D-393) e o DE-PARA com IA (D-395) da CONTAD estão
+  desligados e o agente não recebe aviso de versão. A restauração por secrets foi bloqueada pelo controle de
+  permissões da sessão e ficou com o responsável.
+
+Não verificado: instalação do 1.0.14 no SVAPL02; consultas no Domínio real; a prova da D-432 item 6 contra o PDF do
+Sicredi e os `.xls` 09/10; o sentido D/C do extrato no dado real.
