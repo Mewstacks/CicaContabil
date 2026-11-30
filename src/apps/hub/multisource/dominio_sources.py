@@ -8,6 +8,7 @@ withholdings (6 to 10) are already outside the net amount.
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
@@ -26,6 +27,15 @@ from apps.hub.multisource.title_position import (
 # CTEXTRATO_BANCARIO_LANCAMENTO_ITEM.TIPO: D soma ao saldo (entrada), C subtrai (saída).
 DIRECTION_SIGN = {"D": 1, "C": -1}
 SIDES = {RECEIVABLE: "receivable", PAYABLE: "payable"}
+
+
+# Campos CHAR do SQL Anywhere chegam às vezes com NUL ou outros controles de preenchimento;
+# eles não têm significado e quebram a planilha (openpyxl recusa) e a comparação de textos.
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def _text(value: str | None) -> str:
+    return _CONTROL.sub(" ", value or "").strip()
 
 
 def _cents(value: str | None) -> int:
@@ -69,8 +79,8 @@ def bank_lines_from_statement(snapshot: dict[str, Any]) -> tuple[date, list[Bank
                 index,
                 date.fromisoformat(row["date"]),
                 sign * amount,
-                row["description"].strip(),
-                (row["document"] or "").strip(),
+                _text(row["description"]),
+                _text(row["document"]),
             )
         )
     return period, lines
@@ -105,8 +115,8 @@ def position_from_snapshot(
             PositionInstallment(
                 kind=kind,
                 party_code=str(note["party_code"] or ""),
-                party_name=(party or {}).get("name") or "",
-                document=(note["number"] or "").strip(),
+                party_name=_text((party or {}).get("name")),
+                document=_text(note["number"]),
                 ordinal=0,
                 count=0,
                 issued_on=_day(note["issued_on"]),

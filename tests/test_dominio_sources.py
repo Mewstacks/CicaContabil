@@ -187,7 +187,8 @@ def position_snapshot(scope):
             {
                 "company_code": company,
                 "party_code": 501,
-                "name": "CLIENTE A",
+                # CHAR do SQL Anywhere com controle de preenchimento, como no Domínio real (V-492).
+                "name": "CLIENTE A\x00\x1a",
                 "document": "00000000000191",
             },
         ]
