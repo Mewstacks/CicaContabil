@@ -38,14 +38,15 @@ def mask_cnpj(cnpj: str) -> str:
 
 
 def can_manage_certificate(context: dict[str, object]) -> bool:
-    """Owner or admin of the office, never a support session."""
+    """Owner or admin of the office, or the platform admin inside a support session.
+
+    A support session only carries a membership for a platform admin (the unsaved owner
+    stand-in of ``support_membership``); every other platform role has ``None`` here and
+    stays out. Writes still need ``support_can_mutate`` (see ``handle_certificate_post``).
+    """
 
     membership = context.get("membership")
-    return bool(
-        context.get("support_session") is None
-        and isinstance(membership, Membership)
-        and membership.role in CERTIFICATE_MANAGERS
-    )
+    return bool(isinstance(membership, Membership) and membership.role in CERTIFICATE_MANAGERS)
 
 
 def certificate_summary(office: Organization, now: Any) -> dict[str, Any]:

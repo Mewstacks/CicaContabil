@@ -15240,8 +15240,7 @@ def dre_mapping_editor(request: HttpRequest) -> HttpResponse:
     office = cast(Organization, context["office"])
     membership = context["membership"]
     can_manage = bool(
-        context["support_session"] is None
-        and isinstance(membership, Membership)
+        isinstance(membership, Membership)
         and membership.role in {Membership.Role.OWNER, Membership.Role.ADMIN}
         and context["support_can_mutate"]
     )
@@ -15329,8 +15328,7 @@ def setup_center(request: HttpRequest) -> HttpResponse:
     office = cast(Organization, context["office"])
     membership = context["membership"]
     can_manage = bool(
-        context["support_session"] is None
-        and isinstance(membership, Membership)
+        isinstance(membership, Membership)
         and membership.role in {Membership.Role.OWNER, Membership.Role.ADMIN}
         and context["support_can_mutate"]
     )
@@ -15675,12 +15673,13 @@ def settings_view(request: HttpRequest) -> HttpResponse:
     office = context["office"]
     assert isinstance(office, Organization)
     membership = context["membership"]
+    # Em sessão de suporte só o admin da plataforma tem `Membership` (dono virtual); ele pareia
+    # o agente e ajusta o Domínio. A política de consumo mexe em cobrança e fica de fora.
     can_manage_dominio_agent = (
-        context["support_session"] is None
-        and isinstance(membership, Membership)
+        isinstance(membership, Membership)
         and membership.role in {Membership.Role.OWNER, Membership.Role.ADMIN}
     )
-    can_manage_usage_policy = can_manage_dominio_agent
+    can_manage_usage_policy = can_manage_dominio_agent and context["support_session"] is None
     contract = (
         TenantContract.objects.filter(
             organization=office,
@@ -16140,11 +16139,11 @@ def issue_dominio_agent_enrollment(request: HttpRequest) -> HttpResponse:
     assert isinstance(office, Organization)
     if not context["support_can_mutate"]:
         return refuse(request, "Esta sessão é somente leitura.")
-    if (
-        context["support_session"] is not None
-        or not isinstance(membership, Membership)
-        or membership.role not in {Membership.Role.OWNER, Membership.Role.ADMIN}
-    ):
+    # Em sessão de suporte só o admin da plataforma tem `Membership` (dono virtual).
+    if not isinstance(membership, Membership) or membership.role not in {
+        Membership.Role.OWNER,
+        Membership.Role.ADMIN,
+    }:
         return refuse(request, "Somente owners e administradores podem parear um agente Domínio.")
     enrollment = issue_enrollment(
         organization=office, actor=cast(User, request.user), request=request

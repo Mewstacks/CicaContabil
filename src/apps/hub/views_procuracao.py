@@ -202,7 +202,8 @@ def nfse_procuracoes(request: HttpRequest) -> HttpResponseBase:
     if not uses_procuracao(office):
         return redirect("hub:certificates")
     membership = context["membership"]
-    member = isinstance(membership, Membership) and context["support_session"] is None
+    # Em sessão de suporte só o admin da plataforma tem `Membership` (dono virtual).
+    member = isinstance(membership, Membership)
     can_manage_certificate = _can_manage_certificate(context)
     can_request = bool(
         member and context["support_can_mutate"] and cast(Membership, membership).role in REQUESTERS

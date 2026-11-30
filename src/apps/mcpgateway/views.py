@@ -32,11 +32,11 @@ INSTALLER = "instalar-servico.ps1"
 
 def _manager(context: dict[str, object]) -> Membership | None:
     membership = context["membership"]
-    if (
-        context["support_session"] is None
-        and isinstance(membership, Membership)
-        and membership.role in {Membership.Role.OWNER, Membership.Role.ADMIN}
-    ):
+    # Em sessão de suporte só o admin da plataforma tem `Membership` (dono virtual).
+    if isinstance(membership, Membership) and membership.role in {
+        Membership.Role.OWNER,
+        Membership.Role.ADMIN,
+    }:
         return membership
     return None
 
