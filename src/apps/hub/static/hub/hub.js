@@ -1555,12 +1555,16 @@ document.querySelectorAll(
   form.addEventListener('submit', (event) => {
     if (event.defaultPrevented) return;
     // A disabled button is left out of the form data: keep the chosen action (D-432).
+    // Added while the data is built, and only when no other script kept it already:
+    // a second copy makes the server refuse the request (V-494).
     if (event.submitter === button && button.name) {
-      const kept = document.createElement('input');
-      kept.type = 'hidden';
-      kept.name = button.name;
-      kept.value = button.value;
-      form.append(kept);
+      const keep = (formEvent) => {
+        if (!formEvent.formData.has(button.name)) {
+          formEvent.formData.append(button.name, button.value);
+        }
+      };
+      form.addEventListener('formdata', keep, { once: true });
+      setTimeout(() => form.removeEventListener('formdata', keep), 0);
     }
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');

@@ -1,3 +1,13 @@
+<!-- PC33-V493-2026-11-30 -->
+## 30/11/2026 — V-493: mensagem à CONTAD com as fontes do Domínio (PC-33)
+
+- [x] Mensagem revista: extrato Sicredi e `.xls` deixam de ser pedidos; francesinha, caixa, aplicação, empréstimo, cartão, escaneados e extrato CEF continuam como arquivo (D-431 item 5, V-493).
+- [x] Q-67 (tipo 5 de baixa) registrada e incluída na mensagem.
+- [x] Explicação do agente atualizada para a 1.0.14, com nome do pacote conferido no instalador.
+- [x] Pedido do Razão 10/2026 pela tela achou defeito: “Buscar Razão” e “Enviar extrato” davam 400 desde a v147 (campo `action` duplicado); corrigido no `hub.js` e provado localmente (V-494).
+- [ ] Publicar a correção (autorização do responsável) e conferir que o Razão de outubro do Sicredi chega pelo agente antes do envio.
+- [ ] Revisão e envio pelo responsável, com a estimativa (R-25).
+
 <!-- D432-V492-2026-11-30 -->
 ## 30/11/2026 — D-432/V-492: extrato e posição de títulos pelo agente (PC-33)
 

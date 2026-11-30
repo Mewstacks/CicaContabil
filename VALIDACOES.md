@@ -13784,3 +13784,50 @@ Executor Claude Code, branch `claude/contad-fontes-dominio`. Nada publicado; nen
 Não verificado: o nome oficial do tipo 5 no Domínio (D-433 vale pelo efeito no saldo); o uso direto e o DE-PARA
 com IA da CONTAD rodando de novo depois da restauração; outras empresas e meses
 além da SURIA 10/2026; a simulação com o extrato do Domínio junto do caixa, da francesinha e do Razão.
+
+## V-493 — PC-33: mensagem à CONTAD e explicação do agente revistas para as fontes do Domínio (30/11/2026)
+
+Executor Claude Code, branch `claude/contad-fontes-dominio`, pedido do responsável (“continue o desenvolvimento”
+a partir do handoff de 30/11; passo 2 da seção 27 do plano multifontes). Só documentação; nada foi enviado.
+
+- **Mensagem** (`docs/pt-BR/contad-mensagem-multifontes-2026-11-24.md`): segue a D-431 item 5 (só pede o que não
+  está no Domínio). Deixa de pedir o extrato Sicredi e os `.xls` de contas a receber/pagar (D-432, provados na
+  V-492); lista o que continua como arquivo (francesinha, caixa, aplicação, empréstimo, cartão, escaneados e
+  extrato CEF); acrescenta Q-67 (tipo 5, D-433); Q-65 passa a citar esses arquivos; o Razão de outubro do
+  Sicredi passa a ser buscado pelo agente (D-410), e só o do caixa e o da CEF continuam pedidos em PDF.
+- **Conferido nos registros:** 166/166 do extrato e as posições 30/09 e 31/10 (V-492); 26 de 166 automáticos
+  só com o Domínio (15,7%, V-492) e 47,3% com todos os arquivos (V-480), escritos como “cerca de”; francesinha
+  de outubro já recebida (inventário F2 do plano), por isso não é pedida de novo; ordem “desconto, devolução”
+  das colunas do relatório (inventário F8), base da hipótese da Q-67.
+- **Explicação do agente** (`docs/pt-BR/contad-agente-o-que-esta-instalado.md`): versão 1.0.14 e data da
+  atualização; leitura do extrato importado e da posição de títulos com os dados de clientes/fornecedores
+  (D-432 item 4); nome exibido **CICA Agent**, fabricante Mewstack, e serviço `CicaAgent`, conferidos em
+  `agent-windows/installer/Package.wxs` (os “(confirmar)” saíram).
+
+Não verificado: que o Razão de outubro da conta Sicredi da SURIA chega pelo agente (pedido pela tela ainda não
+feito; o rascunho manda conferir antes do envio); a revisão do texto pelo responsável; o envio.
+
+## V-494 — “Buscar Razão” e “Enviar extrato” recusados com 400 desde a v147 (30/11/2026)
+
+Executor Claude Code, branch `claude/contad-fontes-dominio`, achado ao pedir pela tela de produção o Razão de
+10/2026 da conta Sicredi da SURIA (pedido do responsável: “Sim, buscar pela tela”, para conferir a mensagem da
+V-493).
+
+- **Sintoma em produção (v150):** em *Extrato e Razão* (`/app/conciliacao/razao/`), SURIA · BANCO SICREDI ·
+  10/2026, o clique em “Buscar Razão” voltou com HTTP 400 e “Informe cada campo uma única vez.” Nenhum pedido foi
+  criado (a lista mostrava “Nenhuma solicitação nesta competência” antes do clique).
+- **Causa:** a D-432 (`d28d9523`, v147) fez o `hub.js` acrescentar um campo escondido com o botão clicado em todo
+  formulário com `data-busy-label`. A página do Razão já fazia o mesmo no `reconciliation-ledger-request.js`, então
+  o formulário passou a enviar `action` duas vezes, e a view recusa campo repetido (`has_duplicate_fields`). Afeta
+  “Buscar Razão” e “Enviar extrato”; outras telas que guardam o botão por conta própria podiam repetir o campo.
+- **Correção (`hub.js`):** o valor do botão entra só na montagem dos dados (`formdata`) e só se ainda não estiver
+  lá; sem campo escondido sobrando na página.
+- **Prova local (Chrome headless, scripts reais, envio de verdade a uma página que devolve a consulta):** antes,
+  `action=request&action=request` e `action=upload&action=upload` na página do Razão; depois, um só. No formulário
+  do tipo do Fechamento do mês (só o `hub.js`), `action=fetch` e `action=simulate` continuam chegando antes e
+  depois.
+- **Testes:** `test_ledger_request_ui`, `test_ledger_requests`, `test_multisource_screen` e `test_dominio_sources`:
+  77 aprovados, 1 pulado (precisa de PostgreSQL). Não há teste automático de JavaScript no repositório (Playwright
+  Python é opcional e não está instalado).
+
+Não verificado: a correção em produção (depende de merge e deploy autorizados); o pedido do Razão de 10/2026.

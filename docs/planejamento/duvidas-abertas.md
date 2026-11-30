@@ -304,6 +304,7 @@ Q-53, Q-58 e Q-59. Envio à cliente só com autorização do responsável
 | Q-64 | O "Conciliador Contábil" citado como referência: qual produto ou tela é? Quais funções eram usadas? | CONTAD (contadora responsável pela SURIA) responde; executor confere nos arquivos. Bloqueia: UI/UX, escopo. Até a resposta, não presumir a regra. |
 | Q-65 | Como os arquivos chegarão todo mês (envio pela tela do CICA, por quem, até que dia) e por quanto tempo guardar? | CONTAD (contadora responsável pela SURIA) responde; executor confere nos arquivos. Bloqueia: N-01, LGPD. Até a resposta, não presumir a regra. |
 | Q-66 | Folha, guias, distribuição de lucros e adiantamentos de cliente (cliente D, pago por terceiro; cliente E): contas e documentos de suporte | CONTAD (contadora responsável pela SURIA) responde; executor confere nos arquivos. Bloqueia: N-04.5. Até a resposta, não presumir a regra. |
+| Q-67 | Qual é o tipo 5 de baixa no Domínio (pela ordem das colunas do relatório, provavelmente “Devolução”) e em que situação a CONTAD o usa? Ele quita a parcela, como na D-433? | CONTAD (contadora responsável pela SURIA) responde; executor confere nos arquivos. Não bloqueia a posição do Fechamento do mês (D-433 vale pelo efeito provado no saldo); bloqueia estender o tipo 5 à interpretação automática do uso direto (D-394 item 4). Até a resposta, não presumir a regra. |
 
 **Evidência e proposta (25/11/2026, D-420/V-477) — a confirmar pela CONTAD, não são respostas:**
 Q-50: contas de passagem no Razão do banco (9 COBRANÇA, 4 PAGAMENTO DE FORNECEDORES) e plano com conta por
@@ -316,6 +317,10 @@ o total contra 4. Q-57: CAIXA (1) e CEF (3) usadas em setembro. Q-58: proposta t
 pendência de centavos em outubro). Q-59: diferença do Total Geral = título sem saldo não detalhado; saldo fecha.
 Q-66: folha contra 4; guias em 75/100/83/78 e tributos federais divididos; PIX aos sócios como empréstimo (385
 e 386), meio a meio. Mensagem reescrita como pedido de confirmação (envio só com autorização).
+
+**30/11/2026 (D-431 a D-433, V-492/V-493):** o extrato importado e a posição de títulos passam a vir do Domínio
+pelo agente 1.0.14; a mensagem deixa de pedir o extrato Sicredi e os `.xls` e pergunta Q-67 (tipo 5). Q-59 só
+importa se o `.xls` voltar a ser usado; mudar o bloqueio dela é decisão do responsável.
 
 ## Contraprova (etapa 15)
 
@@ -366,7 +371,7 @@ Cada pergunta tem uma única definição acima. Esta tabela apenas atribui dono 
 | Rentabilidade — conector: Q-45 | Já decidido | 03, 14 | Resolvido por D-289 |
 | Contraprova — regras fiscais: Q-46 | Responsável pelo projeto / responsável fiscal indicado | 15 | Aberto; as regras padrão de D-301 valem até a resposta |
 | Contraprova — contrato do agente: Q-47 | Responsável pelo projeto / administrador do ambiente Domínio indicado | 03, 12, 15 | Aberto; a consulta nasce `validated: false` e desligada |
-| CONTAD multifontes: Q-50–Q-66 | Contadora CONTAD responsável pela SURIA; responsável pelo projeto autoriza o envio | 09, 11, 12 | Aberto (24/11/2026); Q-50, Q-52, Q-53, Q-58 e Q-59 bloqueiam a Fase 1 do PC-33 |
+| CONTAD multifontes: Q-50–Q-67 | Contadora CONTAD responsável pela SURIA; responsável pelo projeto autoriza o envio | 09, 11, 12 | Aberto (24/11/2026); Q-50, Q-52, Q-53, Q-58 e Q-59 bloqueiam a Fase 1 do PC-33 |
 
 Não reapresentar toda esta lista a cada etapa. Perguntar apenas o necessário para a ação seguinte que não possa ser resolvido por inspeção nem pelas decisões existentes. Atualizar o ID original quando respondido, com referência ao novo registro D.
 | Q-38 | Onde estará o backup Domínio Web `.dom` autorizado para contingência e qual será o canal seguro da chave correspondente? | Etapa 12: D-82 transferiu a homologação do backup para a liberação final. Recomenda-se usar um único backup de teste em pasta temporária e chave por canal seguro; o agente nunca registra nem exibe a chave. |

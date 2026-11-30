@@ -38,6 +38,9 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] CI do agente 1.0.14 (MSI e atualização a partir do 1.0.13), release agent-v1.0.14 e servidor v147.
 - [x] Instalação do 1.0.14 no SVAPL02 (30/11, V-492).
 - [x] Restauração dos flags da CONTAD em produção como secrets (uso direto, DE-PARA IA, versão 1.0.14), v150 (V-492).
+- [x] Mensagem à CONTAD e explicação do agente revistas para as fontes do Domínio; Q-67 (tipo 5) registrada (V-493).
+- [x] Defeito da v147 achado no pedido do Razão: “Buscar Razão” e “Enviar extrato” davam 400; correção no `hub.js` provada localmente (V-494).
+- [ ] Publicar a correção, conferir o Razão de outubro do Sicredi pelo agente e enviar a mensagem (responsável).
 - [x] Prova D-432 item 6: extrato 10/2026 = PDF Sicredi (166/166); posições 30/09 e 31/10 = `.xls` 09 e 10 após D-433 (V-492, v149).
 
 <!-- D373-V412-IN-PROGRESS-2026-11-17 -->
