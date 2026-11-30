@@ -17,6 +17,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.accounts.models import User
 from apps.audit.services import record_event
+from apps.hub.support_membership import office_wide
 from apps.hub.views import office_required, refuse, workspace_context
 from apps.intelligence.agents import issue_enrollment, revoke_agent
 from apps.intelligence.models import EdgeAgent
@@ -32,11 +33,13 @@ INSTALLER = "instalar-servico.ps1"
 
 def _manager(context: dict[str, object]) -> Membership | None:
     membership = context["membership"]
-    # Em sessão de suporte só o admin da plataforma tem `Membership` (dono virtual).
-    if isinstance(membership, Membership) and membership.role in {
-        Membership.Role.OWNER,
-        Membership.Role.ADMIN,
-    }:
+    # Em sessão de suporte só o admin da plataforma tem `Membership` (dono virtual), e só
+    # sem restrição de empresas.
+    if (
+        isinstance(membership, Membership)
+        and membership.role in {Membership.Role.OWNER, Membership.Role.ADMIN}
+        and office_wide(context)
+    ):
         return membership
     return None
 

@@ -275,7 +275,7 @@ from apps.hub.services import (
     request_dctfweb_document,
     request_parcelamento_operation,
 )
-from apps.hub.support_membership import build_support_membership
+from apps.hub.support_membership import build_support_membership, office_wide
 from apps.integra.client import credentials_from_settings
 from apps.integra.dctfweb import extract_pdf
 from apps.integra.errors import IntegraConfigurationError, IntegraError
@@ -15243,6 +15243,7 @@ def dre_mapping_editor(request: HttpRequest) -> HttpResponse:
         isinstance(membership, Membership)
         and membership.role in {Membership.Role.OWNER, Membership.Role.ADMIN}
         and context["support_can_mutate"]
+        and office_wide(context)
     )
     active_mapping = (
         DreMappingSet.objects.filter(organization=office, is_active=True)
@@ -15331,6 +15332,7 @@ def setup_center(request: HttpRequest) -> HttpResponse:
         isinstance(membership, Membership)
         and membership.role in {Membership.Role.OWNER, Membership.Role.ADMIN}
         and context["support_can_mutate"]
+        and office_wide(context)
     )
     sources = DataSource.objects.filter(organization=office).order_by("created_at")
     source_id = request.GET.get("source")
@@ -15678,6 +15680,7 @@ def settings_view(request: HttpRequest) -> HttpResponse:
     can_manage_dominio_agent = (
         isinstance(membership, Membership)
         and membership.role in {Membership.Role.OWNER, Membership.Role.ADMIN}
+        and office_wide(context)
     )
     can_manage_usage_policy = can_manage_dominio_agent and context["support_session"] is None
     contract = (
@@ -16140,10 +16143,11 @@ def issue_dominio_agent_enrollment(request: HttpRequest) -> HttpResponse:
     if not context["support_can_mutate"]:
         return refuse(request, "Esta sessão é somente leitura.")
     # Em sessão de suporte só o admin da plataforma tem `Membership` (dono virtual).
-    if not isinstance(membership, Membership) or membership.role not in {
-        Membership.Role.OWNER,
-        Membership.Role.ADMIN,
-    }:
+    if (
+        not isinstance(membership, Membership)
+        or membership.role not in {Membership.Role.OWNER, Membership.Role.ADMIN}
+        or not office_wide(context)
+    ):
         return refuse(request, "Somente owners e administradores podem parear um agente Domínio.")
     enrollment = issue_enrollment(
         organization=office, actor=cast(User, request.user), request=request

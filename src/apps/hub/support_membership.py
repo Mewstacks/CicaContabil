@@ -64,3 +64,15 @@ def support_session_may_operate(
     if live.company_ids and str(company_id) not in {str(item) for item in live.company_ids}:
         return False
     return is_platform_admin(live.support_user)
+
+
+def office_wide(context: dict[str, object]) -> bool:
+    """Whether the actor may do office-wide work (credentials, agent, setup).
+
+    Always true outside a support session. Inside one it needs the session to carry no
+    company restriction: a session scoped to some companies by the control plane must not
+    upload the office's e-CNPJ, pair its agent or rewrite its setup.
+    """
+
+    session = context.get("support_session")
+    return session is None or (isinstance(session, SupportSession) and not session.company_ids)

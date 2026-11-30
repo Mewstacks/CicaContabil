@@ -21,6 +21,7 @@ from apps.hub.office_certificate import (
     revoke_office_certificate,
     store_office_certificate,
 )
+from apps.hub.support_membership import office_wide
 from apps.organizations.models import Membership, Organization
 
 MAX_PFX_BYTES = 512_000
@@ -42,11 +43,16 @@ def can_manage_certificate(context: dict[str, object]) -> bool:
 
     A support session only carries a membership for a platform admin (the unsaved owner
     stand-in of ``support_membership``); every other platform role has ``None`` here and
-    stays out. Writes still need ``support_can_mutate`` (see ``handle_certificate_post``).
+    stays out, and so does a session restricted to some companies (``office_wide``). Writes
+    still need ``support_can_mutate`` (see ``handle_certificate_post``).
     """
 
     membership = context.get("membership")
-    return bool(isinstance(membership, Membership) and membership.role in CERTIFICATE_MANAGERS)
+    return bool(
+        isinstance(membership, Membership)
+        and membership.role in CERTIFICATE_MANAGERS
+        and office_wide(context)
+    )
 
 
 def certificate_summary(office: Organization, now: Any) -> dict[str, Any]:

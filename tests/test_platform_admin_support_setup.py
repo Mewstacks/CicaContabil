@@ -16,7 +16,7 @@ from django.urls import reverse
 from apps.audit.models import AuditEvent
 from apps.hub.models import NfseSync, OfficeCertificate
 from apps.organizations.models import Membership
-from apps.platform.models import PlatformAccess
+from apps.platform.models import PlatformAccess, SupportSession
 from pki_support import make_pfx
 from test_nfse_procuracao import OFFICE_CNPJ
 from test_nfse_procuracao_views import PASSWORD, SETTINGS, URL, World
@@ -130,4 +130,18 @@ def test_other_platform_roles_cannot_pair_the_dominio_agent() -> None:
     response = client.post(reverse("hub:dominio-agent-enrollment"))
 
     assert response.status_code in {403, 404}
+    assert not client.session.get("dominio_enrollment_code")
+
+
+def test_admin_support_restricted_to_some_companies_cannot_do_office_wide_setup() -> None:
+    world = World()
+    client, admin = _admin_in_support(world)
+    SupportSession.objects.filter(support_user=admin).update(company_ids=[str(world.padaria.pk)])
+
+    assert 'data-modal-open="ecnpj-upload"' not in client.get(reverse(SETTINGS)).content.decode()
+    _upload(client)
+    response = client.post(reverse("hub:dominio-agent-enrollment"))
+
+    assert not OfficeCertificate.objects.filter(organization=world.office).exists()
+    assert response.status_code == 403
     assert not client.session.get("dominio_enrollment_code")
