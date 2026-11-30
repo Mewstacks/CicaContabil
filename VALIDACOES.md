@@ -13830,4 +13830,19 @@ V-493).
   77 aprovados, 1 pulado (precisa de PostgreSQL). Não há teste automático de JavaScript no repositório (Playwright
   Python é opcional e não está instalado).
 
-Não verificado: a correção em produção (depende de merge e deploy autorizados); o pedido do Razão de 10/2026.
+- **Publicação (30/11/2026, autorizada: “Sim, publicar”):** `2df8ae72` na `main`, deploy **v151**; saúde
+  `/api/v1/health/live/` 200; secrets da CONTAD presentes; `hub.js` servido com a correção (cache de 60 s).
+- **Em produção, depois da v151:** o mesmo clique em “Buscar Razão” passou da checagem de campos e parou numa regra
+  (HTTP 409): “Confira o vínculo desta conta para a competência solicitada antes de buscar o Razão.” O vínculo da
+  conta Sicredi da SURIA veio da revisão das contas descobertas, que vale por competência
+  (`period_scope.allowed_months`, `discovery_mapping_month_allowed`), e 10/2026 não foi confirmada. A competência
+  entra por confirmação na revisão da conta descoberta ou pelo vínculo automático ao importar o OFX do mês; o
+  único extrato da conta no uso direto é `OFX SICREDI (1).ofx`. Consequência: o uso direto da SURIA ainda não
+  rodou outubro, e o Razão de 10/2026 não foi pedido. Nada foi gravado além da tentativa recusada.
+
+- **Decisão do caminho (30/11/2026):** o responsável já tinha pedido à contadora da SURIA, por mensagem curta, o
+  Razão de outubro da SURIA e a francesinha de outubro (“eu pedi isso ja”). O vínculo de 10/2026 não foi
+  confirmado e o Razão não foi buscado pelo agente; o rascunho da V-493 foi ajustado para não repetir o pedido.
+
+Não verificado: o Razão de 10/2026 (aguarda o arquivo da CONTAD); o uso direto da SURIA em outubro (sem OFX de
+10/2026 nem vínculo confirmado para o mês).

@@ -656,17 +656,18 @@ uv run python manage.py simular_multifontes --extrato extrato.pdf --francesinha 
   pedidos; a francesinha, o caixa, a aplicação, o empréstimo, o cartão e os escaneados continuam como arquivo.
   O rascunho `docs/pt-BR/contad-mensagem-multifontes-2026-11-24.md` foi revisto em 30/11 (V-493): deixa de pedir
   o extrato e os `.xls`, pergunta Q-67 (tipo 5) e pede só o Razão de outubro do caixa e da CEF; o do Sicredi vem
-  pelo agente (D-410), a conferir antes do envio. A explicação do agente foi atualizada para a 1.0.14.
+  pelo agente (D-410). Em 30/11 o responsável já pediu à CONTAD o Razão e a francesinha de outubro; o rascunho não
+  repete o pedido (V-494). A explicação do agente foi atualizada para a 1.0.14.
 
 ## 27. Próximos passos, em ordem (30/11/2026)
 
 | # | Passo | Dono | Depende de |
 |---|---|---|---|
 | 1 | ~~Restaurar em produção as configurações da CONTAD~~ — feito em 30/11 como secrets, v150 (V-492) | — | — |
-| 2 | ~~Atualizar a mensagem à CONTAD (§26) e a explicação do agente~~ — revistas em 30/11 (V-493). Falta: conferir o Razão de outubro do Sicredi pelo agente e enviar | Responsável envia | — |
+| 2 | ~~Atualizar a mensagem à CONTAD (§26) e a explicação do agente~~ — revistas em 30/11 (V-493/V-494). Falta: enviar as perguntas | Responsável envia | — |
 | 3 | Estimativa de esforço e custo (R-25) | Responsável | — |
 | 4 | Respostas bloqueantes Q-50, Q-52, Q-53, Q-58, Q-59 e confirmação das propostas da D-420 | CONTAD | 2 |
-| 5 | Razão de outubro da SURIA: conta 8 pelo agente (D-410), caixa e CEF em PDF pela CONTAD; francesinha mensal; rodar outubro completo e comparar com o Razão | CONTAD → desenvolvimento | 2 |
+| 5 | Razão e francesinha de outubro da SURIA — pedidos à CONTAD em 30/11 (o agente não buscou: vínculo de 10/2026 não confirmado, V-494); rodar outubro completo e comparar com o Razão | CONTAD → desenvolvimento | — |
 | 6 | Decidir o lançamento real das baixas (desenho D-421; conflito com a D-393) | Responsável | 4 |
 | 7 | Implementar o lançamento real e fazer a importação de teste no Domínio (V-428) | Desenvolvimento + CONTAD | 6 |
 | 8 | Escolher a opção dos escaneados na tela (§25) e implementar | Responsável → desenvolvimento | — |

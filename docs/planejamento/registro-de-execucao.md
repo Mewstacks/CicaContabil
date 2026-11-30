@@ -5,7 +5,9 @@
 - [x] Q-67 (tipo 5 de baixa) registrada e incluída na mensagem.
 - [x] Explicação do agente atualizada para a 1.0.14, com nome do pacote conferido no instalador.
 - [x] Pedido do Razão 10/2026 pela tela achou defeito: “Buscar Razão” e “Enviar extrato” davam 400 desde a v147 (campo `action` duplicado); corrigido no `hub.js` e provado localmente (V-494).
-- [ ] Publicar a correção (autorização do responsável) e conferir que o Razão de outubro do Sicredi chega pelo agente antes do envio.
+- [x] Correção publicada: `2df8ae72`, deploy v151; “Buscar Razão” passa da checagem e para no vínculo de 10/2026 não confirmado (V-494).
+- [x] Razão e francesinha de outubro já pedidos à CONTAD pelo responsável (mensagem curta, 30/11); vínculo de 10/2026 não confirmado; rascunho ajustado.
+- [ ] Receber o Razão e a francesinha de outubro e rodar a comparação.
 - [ ] Revisão e envio pelo responsável, com a estimativa (R-25).
 
 <!-- D432-V492-2026-11-30 -->

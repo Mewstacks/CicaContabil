@@ -40,7 +40,9 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] Restauração dos flags da CONTAD em produção como secrets (uso direto, DE-PARA IA, versão 1.0.14), v150 (V-492).
 - [x] Mensagem à CONTAD e explicação do agente revistas para as fontes do Domínio; Q-67 (tipo 5) registrada (V-493).
 - [x] Defeito da v147 achado no pedido do Razão: “Buscar Razão” e “Enviar extrato” davam 400; correção no `hub.js` provada localmente (V-494).
-- [ ] Publicar a correção, conferir o Razão de outubro do Sicredi pelo agente e enviar a mensagem (responsável).
+- [x] Correção publicada na v151; o Razão pelo agente para no vínculo de 10/2026 não confirmado (V-494).
+- [x] Razão e francesinha de outubro pedidos à CONTAD pelo responsável (30/11).
+- [ ] Enviar a mensagem com as perguntas (responsável).
 - [x] Prova D-432 item 6: extrato 10/2026 = PDF Sicredi (166/166); posições 30/09 e 31/10 = `.xls` 09 e 10 após D-433 (V-492, v149).
 
 <!-- D373-V412-IN-PROGRESS-2026-11-17 -->

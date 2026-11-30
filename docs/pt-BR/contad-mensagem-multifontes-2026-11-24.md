@@ -6,8 +6,10 @@
 > A estimativa de esforço e custo (pedido da reunião, R-25) é do responsável e deve acompanhar ou anteceder esta
 > mensagem; nenhum valor ou prazo foi escrito aqui. Os IDs entre parênteses são internos e podem ser removidos no
 > envio.
-> **Antes de enviar, conferir:** que o Razão de outubro do Banco Sicredi da SURIA chega pelo agente (pedido pela
-> tela, D-410). Se não chegar, voltar a pedir o PDF à CONTAD no último parágrafo.
+> **Já pedido à parte (30/11/2026):** o responsável enviou à contadora da SURIA uma mensagem curta pedindo o Razão
+> de outubro da SURIA e a francesinha de outubro. Esta mensagem não repete o pedido; o último parágrafo só
+> complementa, caso o Razão recebido não traga o caixa em dinheiro e a Caixa Econômica. Pelo agente o Razão de
+> outubro não foi buscado: o vínculo da conta 8 não está confirmado para 10/2026 (V-494).
 > Anexo: [`contad-agente-o-que-esta-instalado.md`](contad-agente-o-que-esta-instalado.md).
 
 ---
@@ -125,10 +127,9 @@ como sugestão; nada é lançado.
 
 **Para compararmos outubro**
 
-O Razão de outubro do Banco Sicredi da SURIA nós buscamos direto do Domínio pelo agente; só precisamos que
-confirmem que **outubro já está todo lançado** nessa conta. O agente lê apenas a conta bancária vinculada.
-Por isso, se possível, mandem o **Razão de outubro do caixa em dinheiro e da Caixa Econômica**, em PDF, no
-mesmo modelo do Razão de setembro que vocês nos enviaram.
+Obrigado pelo Razão e pela francesinha de outubro que pedimos. Se o Razão não trouxer também o **caixa em
+dinheiro e a Caixa Econômica**, mandem essas duas contas, em PDF, no mesmo modelo do Razão de setembro que vocês
+nos enviaram.
 
 Sobre o servidor: segue em anexo uma explicação curta do que está instalado e do que ele faz.
 
