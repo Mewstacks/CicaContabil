@@ -13751,5 +13751,29 @@ Executor Claude Code, branch `claude/contad-fontes-dominio`. Nada publicado; nen
   com 200. Um único 401 no heartbeat às 16:30:44 UTC, durante a troca do serviço, não se repetiu. O 404 em
   `contraprova/jobs/next` já existia antes (a rota não está liberada para agente em carteira) e fica isolado.
 
-Não verificado: consultas no Domínio real (nenhuma coleta pedida ainda); a prova da D-432 item 6 contra o PDF do
-Sicredi e os `.xls` 09/10; o sentido D/C do extrato no dado real.
+- **Prova da D-432 item 6 com dado real (30/11/2026, pela tela de produção, a pedido do responsável):** pedido
+  “Buscar do Domínio” da SURIA 10/2026 às 13:35 BRT; o agente entregou as três fontes às 13:36, 13:37 e 13:38
+  (servidor aceitou as três, hash e contrato conferidos).
+  - **Extrato:** 166 itens do Domínio = 166 linhas do PDF Sicredi de 10/2026, mesmo par data/valor em todas,
+    nenhuma sobra; sentido D = entrada e C = saída confirmado (PIX recebido positivo, boleto/aplicação negativos).
+  - **Defeito 1 (500 na simulação):** nome de cliente do Domínio com caracteres de controle de preenchimento
+    (CHAR do SQL Anywhere) foi recusado pelo openpyxl. Corrigido em `d7d4a774` (textos do Domínio limpos na
+    conversão e planilha sem caracteres inválidos), teste que reproduz o erro; deploy **v148**.
+  - **Defeito 2 (posição inflada):** com a regra da D-394 a abertura deu 635 parcelas a receber (770.266,05) e
+    186 a pagar (217.457,29). Comparação parcela a parcela com os `.xls` (relatórios baixados da simulação com
+    autorização): todas as 231/82 parcelas dos `.xls` presentes com saldo idêntico; sobram 404/104 parcelas
+    antigas (2006–2025). Leitura só de consulta na produção, autorizada (“Sim, pode rodar”): situação da nota 0
+    em todas, e todas com baixa tipo 5. Somando o tipo 5 ao principal, as quatro posições batem parcela a
+    parcela: receber 30/09 231 (244.631,35), pagar 30/09 82 (70.103,88), receber 31/10 229 (282.869,56),
+    pagar 31/10 88 (68.055,28). Decisão D-433; correção `bc0ca0a2` (só servidor); deploy **v149**. Na tela,
+    a simulação de 10/2026 só com as fontes do Domínio mostra abertura 244.631,35/70.103,88.
+  - **Correção de registro:** o CI Linux citado acima como aprovado (46440522773) era do commit anterior à troca
+    de versão; o `agent-package` do `ci.yml` continuou montando 1.0.13 e falhou na `main` a partir de
+    `981939f5`. Corrigido em `784451bd` (1.0.14 com atualização a partir de 1.0.13, 1.0.12 e 1.0.11); CI
+    46472405053 e 46474384478 aprovados.
+  - **Resultado da simulação (informativo):** 26 de 166 movimentos automáticos (pagamentos), 140 para a
+    contadora; nenhum recebimento baixado porque a cobrança (LIQ.COBRANCA) precisa da francesinha, que não está
+    no Domínio (V-491).
+
+Não verificado: o nome oficial do tipo 5 no Domínio (D-433 vale pelo efeito no saldo); outras empresas e meses
+além da SURIA 10/2026; a simulação com o extrato do Domínio junto do caixa, da francesinha e do Razão.
