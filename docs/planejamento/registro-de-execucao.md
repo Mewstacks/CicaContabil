@@ -5,7 +5,8 @@
 - [x] Decisão D-431 registrada antes do script; script só de contagem e teste de CI sintético preparados (V-491).
 - [x] CI Windows aprovado (execução 46428049131); pacote privado igual ao arquivo testado.
 - [x] Execução no SVAPL02 pelo responsável (30/11): extrato, títulos, guias e folha da SURIA existem no Domínio; cobrança, aplicação, empréstimo bancário, cartão e documentos digitalizados não (V-491).
-- [ ] Receber o `fontes.json` para as contagens por mês e os erros.
+- [x] `fontes.json` analisado: extrato importado 163/166/0 itens (09/10/11), baixas até outubro, posição e guias de novembro já no Domínio.
+- [ ] Decidir a leitura do extrato e da posição de títulos pelo agente (decisão e versão novas do agente).
 
 <!-- D423-V480-2026-11-25 -->
 ## 25/11/2026 — D-423/V-480: OCR no navegador validado localmente (PC-33)

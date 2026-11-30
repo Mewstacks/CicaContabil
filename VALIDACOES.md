@@ -13681,5 +13681,17 @@ executado no SVAPL02 nem em produção.
   - caixa: 1 com dados da empresa, nenhum na janela;
   - folha: 737 objetos, 204 com dados da empresa, 59 na janela, 1 erro.
 
-Não verificado: contagens por mês e por conta (estão no `fontes.json`, ainda no servidor), qual conta bancária e
-qual competência o extrato do Domínio cobre, SQLState dos dois erros e o significado de cada tabela.
+- `fontes.json` recebido e conferido (SHA-256 `4f57f487…08ef`, `completed=true`, 1.086 objetos em 60,6 s, script
+  `8b8fbf3b…6d51`). Os dois erros são SQLState 42000 (sem permissão) em tabelas de log/manutenção
+  (`CTEXTRATO_BANCARIO_LANCAMENTO_ICEBERG_LOG_DUPLICADAS`, `FOMANUTENCAO_EMPREGADOS_TRANSFERIDOS_EXP_IMP`).
+  Por mês (09/10/11):
+  - extrato importado: 1/1/0 extratos (`CTEXTRATO_BANCARIO_LANCAMENTO.COMPETENCIA`) e **163/166/0 itens**
+    (`_ITEM.DATA_ITEM`); setembro bate com os 163 movimentos do OFX Sicredi da SURIA; 3.048 itens ligados a
+    lançamento (`_ITEM_LANCTO`) no histórico. Um extrato por mês indica uma única conta importada;
+  - baixas de títulos: pagamentos de entradas 280/269/0 e de saídas 266/322/0; parcelas com vencimento
+    219/287/247 (entradas) e 232/301/281 (saídas): a posição em aberto de novembro já existe;
+  - guias: `EFVIMPOSTOS_A_PAGAR` 3/4/4 por vencimento; DARF IRRF, INSS, DCTFWeb e FGTS com vencimento em novembro;
+  - folha: `FOMOVTO` 54/54/12, `foliquidosfil` 3/3/1 por competência, integração contábil `fointegcontlanc` 14/14/0.
+
+Não verificado: qual conta o extrato importado cobre (contagem por `CODI_CTA` não foi feita), se o extrato do
+Domínio é idêntico ao arquivo do banco (valores não lidos) e o significado de cada tabela de folha e guias.
