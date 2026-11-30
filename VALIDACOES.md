@@ -13664,6 +13664,9 @@ executado no SVAPL02 nem em produção.
   cenários sintéticos (sucesso com seis objetos e um erro isolado, tempo esgotado, conexão perdida, empresa fora
   do escopo antes de pedir a credencial, falha do driver sem vazamento) e checagem de que só há `COUNT(*)`.
 
-Não verificado: o PowerShell não está instalado nesta máquina, então nenhum dos dois arquivos foi executado; o CI
-Windows depende de commit, push e disparo do workflow. Execução real no SVAPL02, tempo nas ~800 tabelas `FO*` e
-permissões do usuário EXTERNO nessas tabelas também não foram verificados.
+- CI Windows aprovado: [execução 46428049131](https://github.com/Mewstacks/CicaContabil/actions/runs/46428049131),
+  commit `23b831a`, job `contad-inventory` inteiro verde; os cinco cenários passaram (saídas 0, 2, 2, 1 e 1). O
+  Windows testou o arquivo com CRLF (SHA-256 `8b8fbf3b…6d51`); o pacote privado entregue ao responsável foi
+  convertido para CRLF e tem exatamente esse hash.
+
+Não verificado: execução real no SVAPL02, tempo nas ~800 tabelas `FO*` e permissões do usuário EXTERNO nelas.

@@ -3,7 +3,7 @@
 
 - [x] Confirmado que o agente da CONTAD (modo carteira) não lê a tabela de extratos e que não há canal para consulta livre.
 - [x] Decisão D-431 registrada antes do script; script só de contagem e teste de CI sintético preparados (V-491).
-- [ ] CI Windows (commit/push e disparo autorizados pelo responsável).
+- [x] CI Windows aprovado (execução 46428049131); pacote privado igual ao arquivo testado.
 - [ ] Execução no SVAPL02 pelo responsável e análise do `fontes.json`.
 
 <!-- D423-V480-2026-11-25 -->

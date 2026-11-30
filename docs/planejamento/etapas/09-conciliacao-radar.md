@@ -32,7 +32,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [ ] Documentos escaneados na tela: escolha do responsável entre as opções da análise de 25/11.
 - [ ] Documentos escaneados na tela (exige fila) e lançamento real (decisão própria, conflito com a D-393).
 - [x] D-431: script só de contagem (`inspect-contad-source-availability.ps1`) para saber quais fontes da SURIA já estão no Domínio da CONTAD, com teste de CI sintético (V-491).
-- [ ] CI Windows do script, execução no SVAPL02 pelo responsável e análise do `fontes.json`; cada fonte encontrada vira contrato próprio do agente com decisão própria.
+- [x] CI Windows do script aprovado (execução 46428049131).
+- [ ] Execução no SVAPL02 pelo responsável e análise do `fontes.json`; cada fonte encontrada vira contrato próprio do agente com decisão própria.
 
 <!-- D373-V412-IN-PROGRESS-2026-11-17 -->
 **17/11/2026 — D-373/V-412 em execução: descoberta completa de planos e contas.**
