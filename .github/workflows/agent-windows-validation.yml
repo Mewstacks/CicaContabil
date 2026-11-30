@@ -42,26 +42,26 @@ jobs:
           --results-directory agent-windows/artifacts/validation
       - name: Build MSI
         shell: pwsh
-        run: ./agent-windows/build.ps1 -Version 1.0.13
+        run: ./agent-windows/build.ps1 -Version 1.0.14
       - name: Install, repair, restart, diagnose and uninstall
         shell: pwsh
         run: ./agent-windows/test-installer.ps1
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 57bcfe26065b800336ccb23e90ad0c2d0ed3b9b5
+          ref: 1c9935745b45855c8c13e63e38d038a52a3beafa
           path: baseline-agent
           persist-credentials: false
-      - name: Build baseline and verify configured upgrade
+      - name: Verify configured upgrade from 1.0.13 (CONTAD) to 1.0.14
         shell: pwsh
         run: |
-          ./baseline-agent/agent-windows/build.ps1 -Version 1.0.10
-          ./agent-windows/test-active-queue-upgrade.ps1 -BaselineMsi ./baseline-agent/agent-windows/artifacts/CicaAgent.msi -BaselineVersion 1.0.10
+          ./baseline-agent/agent-windows/build.ps1 -Version 1.0.13
+          ./agent-windows/test-active-queue-upgrade.ps1 -BaselineMsi ./baseline-agent/agent-windows/artifacts/CicaAgent.msi -BaselineVersion 1.0.13
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: 17660ea62e90e9dfe4ffaebf6328e97d3ed5d1c2
           path: baseline-ledger-agent
           persist-credentials: false
-      - name: Verify configured upgrade from 1.0.11 to 1.0.13
+      - name: Verify configured upgrade from 1.0.11 to 1.0.14
         shell: pwsh
         run: |
           ./baseline-ledger-agent/agent-windows/build.ps1 -Version 1.0.11
@@ -71,7 +71,7 @@ jobs:
           ref: 7d075261c88408ec3ef5b93ba1c276478dc33971
           path: baseline-title-agent
           persist-credentials: false
-      - name: Verify configured upgrade from 1.0.12 to 1.0.13
+      - name: Verify configured upgrade from 1.0.12 to 1.0.14
         shell: pwsh
         run: |
           ./baseline-title-agent/agent-windows/build.ps1 -Version 1.0.12
