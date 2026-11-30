@@ -21,6 +21,7 @@ internal sealed class Worker(ILogger<Worker> logger) : BackgroundService
             DatasetCatalog.SelfVerify();
             NativeLedgerPlan.SelfVerify();
             NativeTitlePlan.SelfVerify();
+            NativeSourcePlan.SelfVerify();
         }
         catch (InvalidOperationException error)
         {
@@ -81,6 +82,17 @@ internal sealed class Worker(ILogger<Worker> logger) : BackgroundService
                             cancellation => new NativeTitleProcessor(config, client).RunOnce(cancellation),
                             stoppingToken);
                         nativeReview = result.RequiresReview;
+                        // D-432: fila própria e isolada; uma falha nunca derruba Razão e títulos.
+                        try
+                        {
+                            await new NativeSourceProcessor(config, client).RunOnce(stoppingToken);
+                        }
+                        catch (Exception error) when (
+                            error is not OperationCanceledException and not AgentAuthorizationException)
+                        {
+                            logger.LogWarning(
+                                "CICA agent source queue failed with code {Code}", error.GetType().Name);
+                        }
                     }
                 }
                 else

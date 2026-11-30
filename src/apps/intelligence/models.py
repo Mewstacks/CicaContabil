@@ -11,6 +11,12 @@ from apps.common.knowledge_safety import validate_knowledge_source
 from apps.organizations.models import OrganizationScopedModel
 
 
+def private_source_path(instance: Any, filename: str) -> str:
+    """Same private, unguessable layout as the reconciliation evidence (D-432)."""
+    suffix = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
+    return f"private/reconciliation/{instance.organization_id}/{instance.pk}.{suffix}"
+
+
 class IntelligenceArea(models.TextChoices):
     GENERAL = "general", "Geral"
     ACCOUNTING = "accounting", "Contábil"
@@ -819,6 +825,43 @@ class CompanyTitleCollection(OrganizationScopedModel):
             )
         ]
         indexes = [models.Index(fields=("organization", "company", "created_at"))]
+
+
+class DominioSourceCollection(OrganizationScopedModel):
+    """D-432: statement or title position read from the Domínio for the month close."""
+
+    class Kind(models.TextChoices):
+        STATEMENT = "statement", "Extrato importado no Domínio"
+        TITLE_POSITION = "title_position", "Posição de títulos"
+
+    class State(models.TextChoices):
+        QUEUED = "queued", "Aguardando agente"
+        CAPTURED = "captured", "Recebido"
+        FAILED = "failed", "Não lido"
+        REVIEW = "review", "Contrato da fonte requer revisão"
+
+    company = models.ForeignKey("hub.ClientCompany", on_delete=models.PROTECT)
+    agent = models.ForeignKey(EdgeAgent, on_delete=models.PROTECT, related_name="source_jobs")
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    reference_month = models.DateField()
+    scope = models.JSONField()
+    scope_revision = models.CharField(max_length=64)
+    contract_hash = models.CharField(max_length=64)
+    state = models.CharField(max_length=16, choices=State.choices, default=State.QUEUED)
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    content = models.FileField(upload_to=private_source_path, blank=True)
+    content_hash = models.CharField(max_length=64, blank=True)
+    size_bytes = models.PositiveIntegerField(default=0)
+    result = models.JSONField(default=dict)
+    error_code = models.CharField(max_length=48, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=("organization", "company", "kind", "reference_month")),
+            models.Index(fields=("agent", "state", "created_at")),
+        ]
 
 
 class NativeTitleSettlementProvenance(OrganizationScopedModel):

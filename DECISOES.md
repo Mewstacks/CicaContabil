@@ -6759,3 +6759,41 @@ cliente (mensagem do PC-33), quais fontes do fechamento multifontes já estão n
    mensagem à cliente só pede o que comprovadamente não está no Domínio (pedido do responsável, 30/11).
 
 Sem custo, IA, deploy, migração ou mensagem externa. Execução no SVAPL02 depende do responsável.
+
+## D-432 — PC-33: extrato e posição de títulos lidos do Domínio pelo agente 1.0.14 (30/11/2026)
+
+Origem: responsável, 30/11/2026, “Sim, seguir o plano”, sobre a proposta feita depois do resultado da D-431
+(V-491: extrato importado da SURIA no Domínio com 163/166 itens em 09/10, posição de títulos e guias presentes;
+francesinha, aplicação, empréstimo bancário, cartão e documentos ausentes). Executor Claude Code. Objetivo: o
+agente trazer do Domínio o que hoje a cliente envia como arquivo, começando pelo extrato e pela posição.
+
+1. **Nova família de coleta “fontes do fechamento”** (`dominio-sources-snapshot-v1`, contrato em
+   `contracts/sources/`), separada do Razão e dos títulos, com o mesmo rigor: manifesto com SHA-256 de cada
+   consulta, escopo com revisão (hash canônico), duas leituras idênticas antes de enviar, limite de linhas e
+   bytes, valores validados por tipo, falha só com código (`source_changed`, `source_contract`,
+   `source_unavailable`). Só leitura; nada é gravado no Domínio. Fila própria (`api/agent/v2/sources/*`), só para
+   agente oficial em carteira ativa; roda isolada depois do Razão e dos títulos, sem atrasar os dois.
+2. **Extrato importado** (`kind=statement`), por empresa e competência: cabeçalhos de
+   `CTEXTRATO_BANCARIO_LANCAMENTO` cuja `COMPETENCIA` cai no mês (empresa, extrato, competência, conta, saldo
+   inicial, natureza e origem brutas) e seus itens de `_ITEM` (data, histórico, documento, valor, tipo D/C,
+   origem, versão) com a quantidade de vínculos em `_ITEM_LANCTO`. Natureza/origem não são interpretadas.
+3. **Posição de títulos numa data** (`kind=title_position`), a receber (`efsaidas*`) e a pagar (`efentradas*`):
+   parcelas de notas com data de saída/entrada anterior ao corte cujo pagamento em dinheiro (tipo 1) até o corte
+   é menor que o valor da parcela — **superconjunto** das abertas —, todas as baixas dessas parcelas até o corte,
+   o cabeçalho da nota (número, série, datas, cliente/fornecedor, situação e cancelamento) e o cadastro da parte
+   (código, nome e CPF/CNPJ). O saldo é calculado no CICA pela regra da D-394; a consulta não decide o que está
+   aberto. Serviços ficam de fora, como na D-394.
+4. **Dados pessoais:** nomes e CPF/CNPJ de clientes e fornecedores e o histórico do extrato (que traz CPF/CNPJ de
+   PIX) são os mesmos que a cliente já envia nos `.xls` e no extrato; ficam no arquivo privado da coleta
+   (`ReconciliationSourceFile`), com o mesmo acesso das demais fontes da conciliação. Folha e guias ficam fora
+   desta decisão.
+5. **Uso no CICA:** só no Fechamento do mês (simulação, D-409/D-413), com o botão “Buscar do Domínio” por
+   empresa e mês, que pede o extrato do mês e as posições de abertura (fim do mês anterior) e de referência (fim
+   do mês). Uma vez recebidos, substituem o upload do extrato e dos `.xls`. O uso direto (D-393) não muda.
+6. **Prova antes de valer:** o extrato de 10/2026 do Domínio tem de bater item a item com o PDF do Sicredi já
+   recebido, e as posições de 30/09 e 31/10 com os `.xls` 09 e 10 (231/82 parcelas, saldos 244.631,35 e
+   70.103,88 em setembro). Divergência vira registro em VALIDACOES, não ajuste silencioso.
+7. **Publicação:** agente 1.0.14 com CI, MSI e atualização a partir do 1.0.13; servidor antes do agente.
+   Merge, deploy, release do agente e instalação no SVAPL02 dependem de autorização do responsável.
+
+Sem custo, IA ou mensagem externa. Migração aditiva (nova tabela de coletas).

@@ -1,0 +1,142 @@
+"""Domínio sources read by the agent → simulation inputs (D-432, PC-33).
+
+The imported statement becomes the bank lines; the title position snapshot becomes the same
+`TitlePosition` the `.xls` reader returns. The open balance follows D-394: cash (type 1) already
+includes interest (type 2) and penalty (type 3); discount (type 4) settles principal without cash;
+withholdings (6 to 10) are already outside the net amount.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Any
+
+from apps.hub.multisource.common import MultisourceError
+from apps.hub.multisource.matching import BankLine
+from apps.hub.multisource.title_position import (
+    PAYABLE,
+    RECEIVABLE,
+    PositionInstallment,
+    TitlePosition,
+    _with_ordinals,
+)
+
+# CTEXTRATO_BANCARIO_LANCAMENTO_ITEM.TIPO: D soma ao saldo (entrada), C subtrai (saída).
+DIRECTION_SIGN = {"D": 1, "C": -1}
+SIDES = {RECEIVABLE: "receivable", PAYABLE: "payable"}
+
+
+def _cents(value: str | None) -> int:
+    if value is None:
+        return 0
+    return int(Decimal(value) * 100)
+
+
+def _day(value: str | None) -> date | None:
+    return date.fromisoformat(value) if value else None
+
+
+def bank_lines_from_statement(snapshot: dict[str, Any]) -> tuple[date, list[BankLine]]:
+    queries = snapshot["queries"]
+    headers = queries["statement_headers"]
+    if not headers:
+        raise MultisourceError("O Domínio não tem extrato importado desta empresa no mês.")
+    accounts = {row["account_code"] for row in headers}
+    if len(accounts) != 1:
+        raise MultisourceError(
+            "O Domínio tem extrato de mais de uma conta neste mês; "
+            "envie o extrato da conta pelo arquivo."
+        )
+    period = min(date.fromisoformat(row["competence"]) for row in headers)
+    period = date(period.year, period.month, 1)
+    items = sorted(
+        queries["statement_items"],
+        key=lambda row: (row["date"], row["statement_id"], row["item_id"]),
+    )
+    lines = []
+    for index, row in enumerate(items, 1):
+        sign = DIRECTION_SIGN.get(row["direction"])
+        amount = _cents(row["amount"])
+        if sign is None or amount <= 0:
+            raise MultisourceError(
+                "O extrato do Domínio tem um item fora do formato esperado; "
+                "envie o extrato pelo arquivo."
+            )
+        lines.append(
+            BankLine(
+                index,
+                date.fromisoformat(row["date"]),
+                sign * amount,
+                row["description"].strip(),
+                (row["document"] or "").strip(),
+            )
+        )
+    return period, lines
+
+
+def position_from_snapshot(
+    snapshot: dict[str, Any], kind: str, *, company_name: str, company_cnpj: str, cut: date
+) -> TitlePosition:
+    side = SIDES[kind]
+    queries = snapshot["queries"]
+    notes = {row["note_id"]: row for row in queries[f"{side}_notes"]}
+    parties = {row["party_code"]: row for row in queries[f"{side}_parties"]}
+    payments: dict[tuple[int, int], dict[int, int]] = defaultdict(lambda: defaultdict(int))
+    for row in queries[f"{side}_payments"]:
+        payments[(row["note_id"], row["installment"])][row["payment_type"]] += _cents(row["amount"])
+    items: list[PositionInstallment] = []
+    warnings: list[str] = []
+    missing_party = 0
+    for row_number, row in enumerate(queries[f"{side}_installments"], 1):
+        note = notes[row["note_id"]]
+        net = _cents(row["net_amount"]) or _cents(row["gross_amount"])
+        paid = payments[(row["note_id"], row["installment"])]
+        cash, interest, penalty, discount = paid[1], paid[2], paid[3], paid[4]
+        principal = cash - interest - penalty + discount
+        balance = net - principal
+        if net <= 0 or balance <= 0:
+            continue  # superset of the query: settled by discount or interest split
+        party = parties.get(note["party_code"])
+        if party is None:
+            missing_party += 1
+        items.append(
+            PositionInstallment(
+                kind=kind,
+                party_code=str(note["party_code"] or ""),
+                party_name=(party or {}).get("name") or "",
+                document=(note["number"] or "").strip(),
+                ordinal=0,
+                count=0,
+                issued_on=_day(note["issued_on"]),
+                moved_on=_day(note["posted_on"]),
+                due_on=date.fromisoformat(row["due_date"]),
+                amount_cents=net,
+                paid_cents=cash,
+                interest_cents=interest,
+                penalty_cents=penalty,
+                other_cents=0,
+                discount_cents=discount,
+                returned_cents=0,
+                balance_cents=balance,
+                status="Parcial" if principal > 0 else "Aberta",
+                row=row_number,
+            )
+        )
+    if missing_party:
+        warnings.append(
+            f"{missing_party} parcela(s) sem cadastro de cliente/fornecedor no Domínio."
+        )
+    items = _with_ordinals(items)
+    return TitlePosition(
+        kind=kind,
+        company_name=company_name,
+        company_cnpj=company_cnpj,
+        emitted_on=cut - timedelta(days=1),
+        installments=tuple(items),
+        reported_amount_cents=sum(i.amount_cents for i in items),
+        reported_paid_cents=sum(i.paid_cents for i in items),
+        reported_balance_cents=sum(i.balance_cents for i in items),
+        warnings=tuple(warnings),
+    )

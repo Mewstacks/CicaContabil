@@ -1,0 +1,187 @@
+"""Requests and reading of the month-close sources the agent brings from the Domínio (D-432)."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from datetime import date
+from typing import Any
+from uuid import uuid4
+
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+
+from apps.accounts.models import User
+from apps.audit.services import record_event
+from apps.hub.models import ClientCompany
+from apps.hub.title_requests import authorize_title_company
+from apps.intelligence.agent_scope import ACTIVE_PORTFOLIO_VERSION
+from apps.intelligence.dominio_sources_contract import (
+    build_scope,
+    canonical_hash,
+    contract_hash,
+    validate_snapshot,
+)
+from apps.intelligence.models import DominioSourceCollection, EdgeAgent
+
+Kind = DominioSourceCollection.Kind
+State = DominioSourceCollection.State
+
+
+class SourceRequestError(ValueError):
+    pass
+
+
+def requester_allowed(company: ClientCompany, actor: User) -> bool:
+    try:
+        authorize_title_company(company, actor)
+    except PermissionDenied:
+        return False
+    return True
+
+
+def _code(company: ClientCompany) -> int:
+    value = company.dominio_code
+    if (
+        not isinstance(value, str)
+        or not re.fullmatch(r"[1-9][0-9]{0,9}", value)
+        or int(value) > 2_147_483_647
+    ):
+        raise SourceRequestError(f"Confira o código da empresa {company.name} no Domínio.")
+    return int(value)
+
+
+def _next_month(value: date) -> date:
+    return date(value.year + value.month // 12, value.month % 12 + 1, 1)
+
+
+def planned_jobs(month: date) -> list[tuple[str, date, date]]:
+    """(kind, reference month, scope month) for one month close.
+
+    The opening position is the one at the end of the previous month (cut = first day of the
+    month); the reference position closes the month (cut = first day of the next month).
+    """
+    month = date(month.year, month.month, 1)
+    return [
+        (Kind.STATEMENT, month, month),
+        (Kind.TITLE_POSITION, month, month),
+        (Kind.TITLE_POSITION, _next_month(month), _next_month(month)),
+    ]
+
+
+def _official_agent(organization: Any) -> EdgeAgent:
+    agent = (
+        EdgeAgent.objects.select_for_update()
+        .filter(organization=organization, is_official=True, status="active")
+        .first()
+    )
+    if (
+        agent is None
+        or not isinstance(agent.sync_scope, dict)
+        or agent.sync_scope.get("version") != ACTIVE_PORTFOLIO_VERSION
+    ):
+        raise SourceRequestError(
+            "Ative o agente oficial da carteira para buscar as fontes do Domínio."
+        )
+    return agent
+
+
+@transaction.atomic
+def request_month_sources(
+    *, company: ClientCompany, actor: User, month: date, request: Any = None
+) -> list[DominioSourceCollection]:
+    """Queue what is missing for the month; a source already received or waiting is reused."""
+    authorize_title_company(company, actor)
+    if type(month) is not date or month < date(2026, 1, 1):
+        raise SourceRequestError("Escolha uma competência a partir de janeiro de 2026.")
+    company = ClientCompany.objects.select_for_update().get(pk=company.pk)
+    agent = _official_agent(company.organization)
+    code = _code(company)
+    retained_hash = contract_hash()
+    jobs: list[DominioSourceCollection] = []
+    created: list[DominioSourceCollection] = []
+    for kind, reference, scope_month in planned_jobs(month):
+        current = (
+            DominioSourceCollection.objects.filter(
+                organization=company.organization,
+                company=company,
+                kind=kind,
+                reference_month=reference,
+                contract_hash=retained_hash,
+                state__in=[State.QUEUED, State.CAPTURED],
+            )
+            .order_by("-created_at")
+            .first()
+        )
+        if current is not None:
+            jobs.append(current)
+            continue
+        identifier = uuid4()
+        scope = build_scope(
+            capture_id=str(identifier), company_code=code, kind=kind, month=scope_month
+        )
+        job = DominioSourceCollection.objects.create(
+            pk=identifier,
+            organization=company.organization,
+            company=company,
+            agent=agent,
+            requested_by=actor,
+            kind=kind,
+            reference_month=reference,
+            scope=scope,
+            scope_revision=canonical_hash(scope),
+            contract_hash=retained_hash,
+        )
+        jobs.append(job)
+        created.append(job)
+    if created:
+        record_event(
+            action="hub.reconciliation.dominio_sources_requested",
+            actor=actor,
+            organization=company.organization,
+            target=created[0],
+            request=request,
+            metadata={
+                "company_id": str(company.pk),
+                "month": month.isoformat(),
+                "jobs": [str(job.pk) for job in created],
+            },
+        )
+    return jobs
+
+
+def month_sources(company: ClientCompany, month: date) -> dict[str, DominioSourceCollection | None]:
+    """Latest collection of each source needed for the month close, any state."""
+    month = date(month.year, month.month, 1)
+    wanted = {
+        "statement": (Kind.STATEMENT, month),
+        "opening_position": (Kind.TITLE_POSITION, month),
+        "closing_position": (Kind.TITLE_POSITION, _next_month(month)),
+    }
+    result: dict[str, DominioSourceCollection | None] = {}
+    for label, (kind, reference) in wanted.items():
+        result[label] = (
+            DominioSourceCollection.objects.filter(
+                organization=company.organization,
+                company=company,
+                kind=kind,
+                reference_month=reference,
+            )
+            .order_by("-created_at")
+            .first()
+        )
+    return result
+
+
+def load_snapshot(job: DominioSourceCollection) -> dict[str, Any]:
+    """Re-validate the private file against its hash and contract before any use."""
+    if job.state != State.CAPTURED or not job.content:
+        raise SourceRequestError("A fonte do Domínio ainda não foi recebida.")
+    with job.content.open("rb") as stream:
+        content = stream.read(job.size_bytes + 1)
+    if len(content) != job.size_bytes or hashlib.sha256(content).hexdigest() != job.content_hash:
+        raise SourceRequestError("A fonte do Domínio recebida não confere; peça de novo.")
+    try:
+        return validate_snapshot(content, job.scope)
+    except ValueError:
+        raise SourceRequestError("A fonte do Domínio recebida não confere; peça de novo.") from None

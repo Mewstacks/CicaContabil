@@ -18,8 +18,16 @@ from django.core.files.uploadedfile import UploadedFile
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
+from apps.accounts.models import User
+from apps.hub.dominio_source_requests import (
+    SourceRequestError,
+    load_snapshot,
+    month_sources,
+    request_month_sources,
+)
 from apps.hub.models import ClientCompany, ProductModule
 from apps.hub.module_catalog import definition
 from apps.hub.multisource.common import MAX_SOURCE_BYTES, MultisourceError, money
@@ -49,7 +57,16 @@ class MultisourceCloseForm(forms.Form):
     company = forms.ModelChoiceField(
         queryset=ClientCompany.objects.none(), label="Empresa", empty_label="Escolha a empresa"
     )
-    statement = forms.FileField(label=FILE_FIELDS["statement"][1])
+    month = forms.DateField(
+        label="Competência",
+        input_formats=["%Y-%m"],
+        required=False,
+        widget=forms.DateInput(attrs={"type": "month"}, format="%Y-%m"),
+    )
+    use_dominio = forms.BooleanField(
+        label="Usar o extrato e a posição de títulos trazidos do Domínio", required=False
+    )
+    statement = forms.FileField(label=FILE_FIELDS["statement"][1], required=False)
     collection = forms.FileField(label=FILE_FIELDS["collection"][1], required=False)
     investment = forms.FileField(label=FILE_FIELDS["investment"][1], required=False)
     loan = forms.FileField(label=FILE_FIELDS["loan"][1], required=False)
@@ -94,6 +111,11 @@ class MultisourceCloseForm(forms.Form):
                 self.add_error(name, f"Envie {label.lower()} no formato {accept}.")
             elif upload.size > MAX_SOURCE_BYTES:
                 self.add_error(name, "Arquivo maior que 25 MiB.")
+        if cleaned.get("use_dominio"):
+            if not cleaned.get("month"):
+                self.add_error("month", "Informe a competência para usar as fontes do Domínio.")
+        elif not cleaned.get("statement"):
+            self.add_error("statement", "Envie o extrato ou use o extrato trazido do Domínio.")
         if cleaned.get("cash_sheets") and not cleaned.get("cashbook"):
             self.add_error("cash_sheets", "Envie o caixa do cliente para usar as abas sem extrato.")
         return cleaned
@@ -134,14 +156,97 @@ def _tax_id(company: ClientCompany) -> str:
     return digits if len(digits) == 14 else ""
 
 
+DOMINIO_LABELS = {
+    "statement": "Extrato importado no Domínio",
+    "opening_position": "Posição de títulos na abertura",
+    "closing_position": "Posição de títulos no fim do mês",
+}
+DOMINIO_POSITIONS = {
+    "opening_position": ("receivables", "payables"),
+    "closing_position": ("reference_receivables", "reference_payables"),
+}
+
+
+def _dominio_inputs(company: ClientCompany, month: Any) -> dict[str, Any]:
+    """D-432: converte as fontes recebidas do agente; falta de qualquer uma é erro legível."""
+    from apps.hub.multisource.dominio_sources import (
+        bank_lines_from_statement,
+        position_from_snapshot,
+    )
+    from apps.hub.multisource.title_position import PAYABLE, RECEIVABLE
+
+    jobs = month_sources(company, month)
+    snapshots = {}
+    for label, job in jobs.items():
+        if job is None or job.state != "captured":
+            raise MultisourceError(
+                f"{DOMINIO_LABELS[label]}: ainda não recebido. "
+                "Use “Buscar do Domínio” e aguarde o agente."
+            )
+        try:
+            snapshots[label] = load_snapshot(job)
+        except SourceRequestError as exc:
+            raise MultisourceError(f"{DOMINIO_LABELS[label]}: {exc}") from exc
+    period, lines = bank_lines_from_statement(snapshots["statement"])
+    positions = {}
+    for label, (receivable_name, payable_name) in DOMINIO_POSITIONS.items():
+        job = jobs[label]
+        assert job is not None
+        for name, kind in ((receivable_name, RECEIVABLE), (payable_name, PAYABLE)):
+            positions[name] = position_from_snapshot(
+                snapshots[label],
+                kind,
+                company_name=company.name,
+                company_cnpj=_tax_id(company),
+                cut=job.reference_month,
+            )
+    return {"bank_lines": lines, "period_start": period, "positions": positions}
+
+
+def _dominio_status(company: ClientCompany | None, month: Any) -> list[dict[str, str]]:
+    if company is None or not month:
+        return []
+    rows = []
+    for label, job in month_sources(company, month).items():
+        detail = ""
+        if job is None:
+            state, tone = "Não pedido", "is-muted"
+        elif job.state == "captured":
+            state, tone = (
+                f"Recebido em {timezone.localtime(job.completed_at):%d/%m %H:%M}",
+                "is-active",
+            )
+            result = job.result or {}
+            if result.get("kind") == "statement":
+                detail = f"{result.get('items', 0)} itens"
+            elif result.get("kind") == "title_position":
+                detail = (
+                    f"{result.get('receivable', {}).get('installments', 0)} parcelas a receber e "
+                    f"{result.get('payable', {}).get('installments', 0)} a pagar lidas"
+                )
+        elif job.state == "queued":
+            state = "Em leitura pelo agente" if job.claimed_at else "Aguardando o agente"
+            tone = "is-warning"
+        elif job.state == "failed":
+            state, tone = "Não lido; peça de novo", "is-danger"
+        else:
+            state, tone = "Fonte fora do contrato; fale com a CICA", "is-danger"
+        rows.append(
+            {"label": DOMINIO_LABELS[label], "state": state, "tone": tone, "detail": detail}
+        )
+    return rows
+
+
 def _sources(form: MultisourceCloseForm) -> SimulationSources:
     data = form.cleaned_data
     ledger = data.get("ledger")
     ledger_bytes = _read(ledger)
     is_csv = bool(ledger) and str(ledger.name).lower().endswith(".csv")
-    statement = _read(data["statement"])
+    dominio = _dominio_inputs(data["company"], data["month"]) if data.get("use_dominio") else {}
+    statement = b"" if dominio else _read(data["statement"])
     assert statement is not None
     return SimulationSources(
+        **dominio,
         statement=statement,
         collection=_read(data.get("collection")),
         receivables=_read(data.get("receivables")),
@@ -355,6 +460,8 @@ def multisource_close(request: HttpRequest) -> HttpResponse:
     )
     context["multisource_form"] = form
     status = 200
+    if request.method == "POST" and request.POST.get("action") == "request_dominio":
+        return _request_dominio(request, context, form)
     if request.method == "POST":
         if form.is_valid():
             try:
@@ -369,6 +476,49 @@ def multisource_close(request: HttpRequest) -> HttpResponse:
                 context["multisource_company"] = form.cleaned_data["company"]
         else:
             status = 400
+    if form.is_bound:
+        context["dominio_status"] = _dominio_status(
+            form.cleaned_data.get("company") if hasattr(form, "cleaned_data") else None,
+            form.cleaned_data.get("month") if hasattr(form, "cleaned_data") else None,
+        )
+    return private_response(
+        render(request, "hub/reconciliation_multisource.html", context, status=status)
+    )
+
+
+def _request_dominio(
+    request: HttpRequest, context: dict[str, Any], form: MultisourceCloseForm
+) -> HttpResponse:
+    """D-432: pede ao agente o extrato do mês e as posições de abertura e de fim do mês."""
+    form.is_valid()  # só empresa e competência importam aqui; os arquivos são ignorados
+    company = form.cleaned_data.get("company")
+    month = form.cleaned_data.get("month")
+    status = 200
+    if company is None or month is None:
+        form.errors.clear()
+        if company is None:
+            form.add_error("company", "Escolha a empresa.")
+        if month is None:
+            form.add_error("month", "Informe a competência.")
+        status = 400
+    else:
+        form.errors.clear()
+        try:
+            jobs = request_month_sources(
+                company=company, actor=cast(User, request.user), month=month, request=request
+            )
+        except (SourceRequestError, PermissionDenied) as exc:
+            form.add_error(None, str(exc))
+            status = 400
+        else:
+            waiting = sum(1 for job in jobs if job.state == "queued")
+            context["dominio_message"] = (
+                f"Pedido enviado ao agente: {waiting} fonte{'s' if waiting != 1 else ''} na fila. "
+                "O agente busca em até alguns minutos; atualize esta página para ver a situação."
+                if waiting
+                else "As fontes deste mês já foram recebidas."
+            )
+        context["dominio_status"] = _dominio_status(company, month)
     return private_response(
         render(request, "hub/reconciliation_multisource.html", context, status=status)
     )

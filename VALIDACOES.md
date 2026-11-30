@@ -13695,3 +13695,37 @@ executado no SVAPL02 nem em produção.
 
 Não verificado: qual conta o extrato importado cobre (contagem por `CODI_CTA` não foi feita), se o extrato do
 Domínio é idêntico ao arquivo do banco (valores não lidos) e o significado de cada tabela de folha e guias.
+
+
+## V-492 — D-432: extrato e posição de títulos pelo agente 1.0.14 (30/11/2026)
+
+Executor Claude Code, branch `claude/contad-fontes-dominio`. Nada publicado; nenhum acesso ao SVAPL02 ou à produção.
+
+- **Contrato** `contracts/sources/` (`dominio-sources-snapshot-v1`, LF fixado no `.gitattributes`): extrato
+  importado (`CTEXTRATO_BANCARIO_LANCAMENTO` + `_ITEM`, vínculos de `_ITEM_LANCTO` contados) e posição de títulos
+  numa data (parcelas, baixas, notas e cadastro de `efsaidas*`/`efclientes` e `efentradas*`/`effornece`). Tipos das
+  colunas do extrato tirados do inventário real de 11/11; nomes das colunas de nota conferidos em consultas que já
+  rodaram num Domínio real (`dominio-mcp`, carteira). `codi_cli` em `efsaidas` e `nome_cli`/`cgce_cli`/`nome_for`/
+  `cgce_for` vêm da pesquisa documental e só serão provados na primeira coleta real.
+- **Agente 1.0.14:** `NativeSourcePlan` (manifesto, hash, escopo com revisão idêntica à do Python — conferida em
+  teste com os hashes calculados pelo servidor) e `NativeSourceProcessor` (duas leituras idênticas, falha só por
+  código, coleta impossível de cumprir respondida uma vez). Roda isolado depois do Razão e dos títulos. `dotnet
+  build` sem avisos; 229 testes .NET aprovados (5 novos).
+- **Servidor:** modelo `DominioSourceCollection` (migração aditiva `intelligence.0042`), fila
+  `api/agent/v2/sources/{next,complete,failure}` só para agente oficial em carteira ativa, validação estrita da
+  fotografia (empresa, período, órfãos, duplicidades, tipos), arquivo privado com hash conferido antes de cada uso;
+  pedido por empresa e mês reaproveita o que já chegou (a posição de fim de outubro é a abertura de novembro).
+- **Fechamento do mês:** competência, “Buscar do Domínio”, situação de cada fonte e “Usar o extrato e a posição de
+  títulos trazidos do Domínio”; o extrato vira as linhas do banco (D soma, C subtrai) e a posição segue a D-394
+  (tipo 1 já inclui juros e multa; desconto quita principal; parcelas quitadas saem). Upload continua valendo.
+- **Defeito encontrado e corrigido no navegador:** o script geral desativa o botão ao enviar e o navegador deixava de
+  mandar o botão escolhido — “Buscar do Domínio” virava simulação e, antes desta entrega, “Simular e baixar
+  relatórios (.zip)” também caía na simulação comum. `hub.js` preserva o botão escolhido; versão `cica-61`.
+- Testes: 8 novos em `tests/test_dominio_sources.py` (contrato, conversões, fila, idempotência, solicitante sem
+  acesso, arquivo adulterado e o percurso inteiro na tela); suíte SQLite completa 6.282 aprovados antes do ajuste da
+  matriz de isolamento, que ganhou as duas rotas novas (333 aprovados); `ruff`, `manage.py check` e
+  `makemigrations --check` limpos. Navegador (servidor descartável com dados fictícios): pedido, situação, reuso da
+  abertura e simulação de outubro só com as fontes do Domínio, em 1024 px e 375 px sem rolagem lateral.
+
+Não verificado: CI Linux/PostgreSQL e Windows (MSI e atualização 1.0.13 → 1.0.14); consultas no Domínio real; a
+prova da D-432 item 6 contra o PDF do Sicredi e os `.xls` 09/10; o sentido D/C do extrato no dado real.

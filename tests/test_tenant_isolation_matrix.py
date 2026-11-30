@@ -157,6 +157,14 @@ ACCEPTED_UNPAIRED: dict[str, str] = {
     "agent-v2-ledger-failure": _PRODUCTION_ROUTE,
     "agent-v2-titles-complete": _PRODUCTION_ROUTE,
     "agent-v2-titles-failure": _PRODUCTION_ROUTE,
+    "agent-v2-sources-complete": (
+        "D-432: fila do agente; só o agente dono e do mesmo escritório acha a coleta "
+        "(_locked_job), provado em tests/test_dominio_sources.py"
+    ),
+    "agent-v2-sources-failure": (
+        "D-432: fila do agente; só o agente dono e do mesmo escritório acha a coleta "
+        "(_locked_job), provado em tests/test_dominio_sources.py"
+    ),
     "hub:reconciliation-discovered-account": _PRODUCTION_ROUTE,
     "hub:reconciliation-discovered-company": _PRODUCTION_ROUTE,
     "hub:reconciliation-ledger-retry": _PRODUCTION_ROUTE,

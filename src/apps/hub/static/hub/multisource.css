@@ -18,3 +18,5 @@
 .multisource-parts .multisource-suggestion{color:var(--blue)}
 @media(max-width:760px){.multisource-movements{padding:0 16px 16px}}
 .titles-table :is(th,td).multisource-nowrap{white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+.multisource-form .field-checkbox{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px}.multisource-form .field-checkbox input{flex:0 0 20px;width:20px;height:20px;margin:0}.multisource-form .field-checkbox label{font-weight:700}
+.multisource-form .multisource-list .status-badge{white-space:normal}

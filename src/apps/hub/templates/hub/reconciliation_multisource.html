@@ -9,10 +9,20 @@
   <form method="post" action="{{ multisource_url }}#multisource-result" enctype="multipart/form-data" class="titles-form multisource-form">
     {% csrf_token %}
     {% if multisource_form.errors %}<div class="form-errors" role="alert" tabindex="-1"><strong>Confira os campos indicados.</strong>{{ multisource_form.non_field_errors }}</div>{% endif %}
-    <fieldset class="multisource-group"><legend>Empresa e banco</legend>
+    <fieldset class="multisource-group"><legend>Empresa e fontes do Domínio</legend>
       <div class="titles-fields">
         <div class="field">{{ multisource_form.company.label_tag }}{{ multisource_form.company }}{{ multisource_form.company.errors }}</div>
-        <div class="field">{{ multisource_form.statement.label_tag }}{{ multisource_form.statement }}{{ multisource_form.statement.errors }}<small class="field-help">Obrigatório. PDF de texto exportado do internet banking.</small></div>
+        <div class="field">{{ multisource_form.month.label_tag }}{{ multisource_form.month }}{{ multisource_form.month.errors }}<small class="field-help">Mês do fechamento.</small></div>
+      </div>
+      <p class="field-help">O agente do escritório busca no Domínio o extrato importado do mês e a posição de títulos no início e no fim do mês. Assim não é preciso enviar o extrato nem os relatórios de contas a receber e a pagar.</p>
+      {% if dominio_message %}<p class="titles-notice" role="status">{{ dominio_message }}</p>{% endif %}
+      {% if dominio_status %}<ul class="multisource-list" aria-label="Situação das fontes do Domínio">{% for row in dominio_status %}<li><strong>{{ row.label }}:</strong> <span class="status-badge {{ row.tone }}">{{ row.state }}</span>{% if row.detail %} <small>{{ row.detail }}</small>{% endif %}</li>{% endfor %}</ul>{% endif %}
+      <div class="titles-actions"><button class="button button-quiet" type="submit" name="action" value="request_dominio" formnovalidate data-busy-label="Pedindo ao agente…">Buscar do Domínio</button></div>
+      <div class="field field-checkbox">{{ multisource_form.use_dominio }} {{ multisource_form.use_dominio.label_tag }}{{ multisource_form.use_dominio.errors }}</div>
+    </fieldset>
+    <fieldset class="multisource-group"><legend>Banco</legend>
+      <div class="titles-fields">
+        <div class="field">{{ multisource_form.statement.label_tag }}{{ multisource_form.statement }}{{ multisource_form.statement.errors }}<small class="field-help">Obrigatório, a menos que use o extrato do Domínio. PDF de texto exportado do internet banking.</small></div>
         <div class="field">{{ multisource_form.collection.label_tag }}{{ multisource_form.collection }}{{ multisource_form.collection.errors }}<small class="field-help">Decompõe a cobrança do extrato por título.</small></div>
         <div class="field">{{ multisource_form.investment.label_tag }}{{ multisource_form.investment }}{{ multisource_form.investment.errors }}</div>
         <div class="field">{{ multisource_form.loan.label_tag }}{{ multisource_form.loan }}{{ multisource_form.loan.errors }}</div>
@@ -26,7 +36,7 @@
         <div class="field">{{ multisource_form.reference_receivables.label_tag }}{{ multisource_form.reference_receivables }}{{ multisource_form.reference_receivables.errors }}</div>
         <div class="field">{{ multisource_form.reference_payables.label_tag }}{{ multisource_form.reference_payables }}{{ multisource_form.reference_payables.errors }}</div>
       </div>
-      <p class="field-help">A posição do mês anterior é a abertura; a do próprio mês só serve para comparar o resultado.</p>
+      <p class="field-help">A posição do mês anterior é a abertura; a do próprio mês só serve para comparar o resultado. Ao usar as fontes do Domínio, estes arquivos são dispensados.</p>
     </fieldset>
     <fieldset class="multisource-group"><legend>Caixa do cliente e Razão</legend>
       <div class="titles-fields">

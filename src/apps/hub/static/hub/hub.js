@@ -1554,6 +1554,14 @@ document.querySelectorAll(
   if (!(button instanceof HTMLButtonElement) || !form) return;
   form.addEventListener('submit', (event) => {
     if (event.defaultPrevented) return;
+    // A disabled button is left out of the form data: keep the chosen action (D-432).
+    if (event.submitter === button && button.name) {
+      const kept = document.createElement('input');
+      kept.type = 'hidden';
+      kept.name = button.name;
+      kept.value = button.value;
+      form.append(kept);
+    }
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
     button.textContent = button.dataset.busyLabel || 'Enviando…';

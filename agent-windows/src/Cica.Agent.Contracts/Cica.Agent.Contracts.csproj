@@ -10,6 +10,7 @@
   <ItemGroup>
     <EmbeddedResource Include="../../../contracts/titles/*" LogicalName="Cica.Titles.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../../contracts/ledger/*" LogicalName="Cica.Ledger.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../../contracts/sources/*" LogicalName="Cica.Sources.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../../contracts/datasets/manifest.json" LogicalName="Cica.Datasets.manifest.json" />
     <EmbeddedResource Include="../../../contracts/datasets/*.sql">
       <LogicalName>Cica.Datasets.%(Filename)%(Extension)</LogicalName>

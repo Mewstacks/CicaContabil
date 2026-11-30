@@ -96,6 +96,9 @@ def _agent(request: HttpRequest, *, lock: bool = False) -> EdgeAgent | None:
                     "agent-v2-titles-next",
                     "agent-v2-titles-complete",
                     "agent-v2-titles-failure",
+                    "agent-v2-sources-next",
+                    "agent-v2-sources-complete",
+                    "agent-v2-sources-failure",
                 }
         configuration_route = (
             request.resolver_match is not None

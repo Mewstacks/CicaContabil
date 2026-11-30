@@ -36,6 +36,10 @@ class SimulationSources:
     loans: Sequence[bytes] = ()  # D-418: consulta de parcelas do empréstimo
     chart: Any = None  # D-420: plano de contas da empresa (contas sugeridas, a confirmar)
     cards: Sequence[bytes] = ()  # D-418: fatura do cartão
+    # D-432: extrato e posições lidos do Domínio pelo agente, já convertidos.
+    bank_lines: Sequence[Any] | None = None
+    period_start: date | None = None
+    positions: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -84,18 +88,25 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
     from apps.hub.multisource.title_position import PAYABLE, RECEIVABLE, read_title_position_xls
     from apps.hub.reconciliation_service import ReconciliationError
 
-    try:
-        statement = read_sicredi_pdf(sources.statement)
-    except ReconciliationError as exc:
-        raise MultisourceError(str(exc)) from exc
-    if statement is None:
-        raise MultisourceError("Extrato fora do leiaute Sicredi suportado (PDF de texto).")
-    bank_lines = [
-        BankLine(i, line.occurred_on, line.amount_cents, line.description, line.document)
-        for i, line in enumerate(statement.lines, 1)
-    ]
+    if sources.bank_lines is not None:
+        if sources.period_start is None:
+            raise MultisourceError("Informe a competência do extrato do Domínio.")
+        period_start = sources.period_start
+        bank_lines = list(sources.bank_lines)
+    else:
+        try:
+            statement = read_sicredi_pdf(sources.statement)
+        except ReconciliationError as exc:
+            raise MultisourceError(str(exc)) from exc
+        if statement is None:
+            raise MultisourceError("Extrato fora do leiaute Sicredi suportado (PDF de texto).")
+        period_start = statement.period_start
+        bank_lines = [
+            BankLine(i, line.occurred_on, line.amount_cents, line.description, line.document)
+            for i, line in enumerate(statement.lines, 1)
+        ]
     collection = read_francesinha_pdf(sources.collection) if sources.collection else None
-    positions = {}
+    positions = dict(sources.positions)
     for name, kind in (
         ("receivables", RECEIVABLE),
         ("payables", PAYABLE),
@@ -103,7 +114,7 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
         ("reference_payables", PAYABLE),
     ):
         content = getattr(sources, name)
-        if not content:
+        if not content or name in positions:
             continue
         position = read_title_position_xls(content)
         if position.kind != kind:
@@ -159,7 +170,7 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
         loans=loans,
         cards=cards,
     )
-    output = SimulationOutput(statement.period_start, result, None)
+    output = SimulationOutput(period_start, result, None)
     if sources.chart is not None:
         from apps.hub.multisource.suggested_accounts import suggest_accounts
 
@@ -172,7 +183,7 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
     }
     if result.installments:
         output.reports["posicao-titulos.xlsx"] = render_position_xlsx(
-            result, period=statement.period_start
+            result, period=period_start
         )  # D-417
     if documents:
         output.reports["documentos.csv"] = render_documents_csv(result)

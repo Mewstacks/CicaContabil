@@ -1,7 +1,7 @@
 from django.urls import path
 
 from apps.crosscheck import agent_api as crosscheck_agent
-from apps.intelligence import agent_v2, native_ledger, native_titles
+from apps.intelligence import agent_v2, dominio_sources, native_ledger, native_titles
 from apps.intelligence.portfolio import company_scan
 from apps.profitability import agent_api as profitability_agent
 from apps.rpa import agent_api as rpa_agent
@@ -18,6 +18,15 @@ urlpatterns = [
         "titles/<uuid:job_id>/complete", native_titles.complete_job, name="agent-v2-titles-complete"
     ),
     path("titles/<uuid:job_id>/failure", native_titles.fail_job, name="agent-v2-titles-failure"),
+    path("sources/next", dominio_sources.next_job, name="agent-v2-sources-next"),
+    path(
+        "sources/<uuid:job_id>/complete",
+        dominio_sources.complete_job,
+        name="agent-v2-sources-complete",
+    ),
+    path(
+        "sources/<uuid:job_id>/failure", dominio_sources.fail_job, name="agent-v2-sources-failure"
+    ),
     path("ledger/next", native_ledger.next_job, name="agent-v2-ledger-next"),
     path(
         "ledger/<uuid:job_id>/complete", native_ledger.complete_job, name="agent-v2-ledger-complete"
