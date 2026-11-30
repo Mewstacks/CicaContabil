@@ -122,6 +122,16 @@ def position_snapshot(scope):
                 "gross_amount": "300.00",
                 "title_number": None,
             },
+            # settled only by type 5 (D-433): superset row that the CICA drops
+            {
+                "company_code": company,
+                "note_id": 11,
+                "installment": 2,
+                "due_date": "2026-09-20",
+                "net_amount": "150.00",
+                "gross_amount": "150.00",
+                "title_number": None,
+            },
         ]
         queries[f"{side}_payments"] = [
             {
@@ -158,6 +168,25 @@ def position_snapshot(scope):
                 "paid_on": "2026-09-06",
                 "payment_type": 4,
                 "amount": "10.00",
+                "payment_number": 1,
+            },
+            # type 5 settles principal (D-433): partial on 10/2, full on 11/2
+            {
+                "company_code": company,
+                "note_id": 10,
+                "installment": 2,
+                "paid_on": "2026-09-15",
+                "payment_type": 5,
+                "amount": "200.00",
+                "payment_number": 1,
+            },
+            {
+                "company_code": company,
+                "note_id": 11,
+                "installment": 2,
+                "paid_on": "2026-09-18",
+                "payment_type": 5,
+                "amount": "150.00",
                 "payment_number": 1,
             },
         ]
@@ -275,8 +304,8 @@ def test_position_balance_follows_d394_and_drops_settled_rows():
     )
     checked = validate_snapshot(encode(position_snapshot(scope)), scope)
     assert summary(checked)["receivable"] == {
-        "installments": 3,
-        "payments": 4,
+        "installments": 4,
+        "payments": 6,
         "notes": 2,
         "parties": 1,
         "notes_without_party": 1,
@@ -295,7 +324,9 @@ def test_position_balance_follows_d394_and_drops_settled_rows():
             for i in position.installments
         ]
         # 410 cash includes 10 of interest: principal 400, balance 600; note 29741 is settled.
-        assert rows == [("29740", 1, 2, 60_000, "Parcial"), ("29740", 2, 2, 100_000, "Aberta")]
+        # 200 of type 5 (D-433) settle principal of 29740/2; 29741/2 is settled only by type 5.
+        assert rows == [("29740", 1, 2, 60_000, "Parcial"), ("29740", 2, 2, 80_000, "Parcial")]
+        assert position.installments[1].returned_cents == 20_000
         first = position.installments[0]
         assert (first.party_code, first.party_name, first.paid_cents, first.interest_cents) == (
             "501",
@@ -303,7 +334,7 @@ def test_position_balance_follows_d394_and_drops_settled_rows():
             41_000,
             1_000,
         )
-        assert position.reported_balance_cents == 160_000 and position.warnings == ()
+        assert position.reported_balance_cents == 140_000 and position.warnings == ()
 
 
 def test_position_contract_refuses_orphans_and_future_rows():

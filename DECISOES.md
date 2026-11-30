@@ -6797,3 +6797,20 @@ agente trazer do Domínio o que hoje a cliente envia como arquivo, começando pe
    Merge, deploy, release do agente e instalação no SVAPL02 dependem de autorização do responsável.
 
 Sem custo, IA ou mensagem externa. Migração aditiva (nova tabela de coletas).
+
+## D-433 — PC-33: baixa tipo 5 quita o principal na posição de títulos lida do Domínio (30/11/2026)
+
+Origem: prova da D-432 item 6 (V-492), autorizada pelo responsável em 30/11/2026 (“pode tu fazer esse processo
+pela tela”, “Sim, pode baixar”, “Sim, pode rodar”). Executor Claude Code.
+
+1. **Fato:** com a regra da D-394 (principal = tipo 1 − tipo 2 − tipo 3 + tipo 4), a posição da SURIA lida do
+   Domínio trouxe 404 parcelas a receber e 104 a pagar a mais que os `.xls` do próprio Domínio (todas antigas,
+   2006–2025, situação da nota 0). Todas têm baixa tipo 5, que fica fora da lista da D-394. Somando o tipo 5 ao
+   principal, as quatro posições (receber/pagar em 30/09 e 31/10) batem parcela a parcela com os `.xls`:
+   231/82 e 229/88 parcelas, mesmos saldos (244.631,35/70.103,88 e 282.869,56/68.055,28), nenhuma sobra.
+2. **Regra:** no saldo da posição de títulos do Fechamento do mês (D-432), principal = tipo 1 − tipo 2 −
+   tipo 3 + tipo 4 + tipo 5. O nome do tipo 5 no Domínio (provavelmente “Devolução”, coluna seguinte a
+   Desconto no relatório) não foi confirmado; a regra vale pelo efeito provado no saldo, não pelo nome.
+3. **Escopo:** só a posição de títulos da D-432. A interpretação automática das baixas no uso direto (D-394)
+   não muda: parcela com tipo 5 continua sem interpretação automática (D-394 item 4) até decisão própria.
+   A consulta do agente já traz o tipo 5; não há versão nova do agente.

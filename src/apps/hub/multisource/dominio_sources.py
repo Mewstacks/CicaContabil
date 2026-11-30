@@ -3,7 +3,8 @@
 The imported statement becomes the bank lines; the title position snapshot becomes the same
 `TitlePosition` the `.xls` reader returns. The open balance follows D-394: cash (type 1) already
 includes interest (type 2) and penalty (type 3); discount (type 4) settles principal without cash;
-withholdings (6 to 10) are already outside the net amount.
+withholdings (6 to 10) are already outside the net amount. Type 5 also settles principal (D-433:
+with it the SURIA positions match the Domínio `.xls` reports title by title).
 """
 
 from __future__ import annotations
@@ -103,11 +104,11 @@ def position_from_snapshot(
         note = notes[row["note_id"]]
         net = _cents(row["net_amount"]) or _cents(row["gross_amount"])
         paid = payments[(row["note_id"], row["installment"])]
-        cash, interest, penalty, discount = paid[1], paid[2], paid[3], paid[4]
-        principal = cash - interest - penalty + discount
+        cash, interest, penalty, discount, returned = paid[1], paid[2], paid[3], paid[4], paid[5]
+        principal = cash - interest - penalty + discount + returned
         balance = net - principal
         if net <= 0 or balance <= 0:
-            continue  # superset of the query: settled by discount or interest split
+            continue  # superset of the query: settled by discount, type 5 or interest split
         party = parties.get(note["party_code"])
         if party is None:
             missing_party += 1
@@ -128,7 +129,7 @@ def position_from_snapshot(
                 penalty_cents=penalty,
                 other_cents=0,
                 discount_cents=discount,
-                returned_cents=0,
+                returned_cents=returned,
                 balance_cents=balance,
                 status="Parcial" if principal > 0 else "Aberta",
                 row=row_number,
