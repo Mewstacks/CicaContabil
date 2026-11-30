@@ -37,7 +37,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-432: família de coleta “fontes do fechamento” (extrato importado e posição de títulos) no agente 1.0.14, fila e validação no servidor e botão “Buscar do Domínio” no Fechamento do mês (V-492).
 - [x] CI do agente 1.0.14 (MSI e atualização a partir do 1.0.13), release agent-v1.0.14 e servidor v147.
 - [x] Instalação do 1.0.14 no SVAPL02 (30/11, V-492).
-- [ ] Restauração dos flags da CONTAD em produção (uso direto, DE-PARA IA, versão do agente) — responsável.
+- [x] Restauração dos flags da CONTAD em produção como secrets (uso direto, DE-PARA IA, versão 1.0.14), v150 (V-492).
 - [x] Prova D-432 item 6: extrato 10/2026 = PDF Sicredi (166/166); posições 30/09 e 31/10 = `.xls` 09 e 10 após D-433 (V-492, v149).
 
 <!-- D373-V412-IN-PROGRESS-2026-11-17 -->

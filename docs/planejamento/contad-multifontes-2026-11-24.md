@@ -660,7 +660,7 @@ uv run python manage.py simular_multifontes --extrato extrato.pdf --francesinha 
 
 | # | Passo | Dono | Depende de |
 |---|---|---|---|
-| 1 | Restaurar em produção `CICA_DIRECT_USE_ORGANIZATION_IDS`, `CICA_DEPARA_AI_ORGANIZATION_IDS` e `EDGE_AGENT_LATEST_VERSION` como secrets (sumiram desde a v130; uso direto e DE-PARA IA da CONTAD desligados) | Responsável | — |
+| 1 | ~~Restaurar em produção as configurações da CONTAD~~ — feito em 30/11 como secrets, v150 (V-492) | — | — |
 | 2 | Atualizar a mensagem à CONTAD (§26) e a explicação do agente; enviar | Desenvolvimento escreve, responsável envia | — |
 | 3 | Estimativa de esforço e custo (R-25) | Responsável | — |
 | 4 | Respostas bloqueantes Q-50, Q-52, Q-53, Q-58, Q-59 e confirmação das propostas da D-420 | CONTAD | 2 |

@@ -6,7 +6,7 @@
 - [x] Fechamento do mês com “Buscar do Domínio”; correção do botão escolhido no `hub.js` (V-492).
 - [x] Testes Python e .NET locais, matriz de isolamento e navegador com dados fictícios.
 - [x] CI Linux/PostgreSQL e Windows; `main` 981939f5; release agent-v1.0.14; deploy v147 verificado (V-492).
-- [ ] Restaurar em produção os flags da CONTAD (uso direto, DE-PARA IA, versão do agente) — bloqueado na sessão, com o responsável.
+- [x] Flags da CONTAD restaurados em produção como secrets (uso direto, DE-PARA IA, versão 1.0.14), v150 (V-492).
 - [x] 1.0.14 instalado no SVAPL02 às 13:32 BRT pelo responsável; agente já consulta `sources/next` (V-492).
 - [x] Prova com outubro real: extrato = PDF Sicredi (166/166); posições = `.xls` 09 e 10 parcela a parcela após D-433 (V-492).
 - [x] Correções achadas na prova: caracteres de controle (v148), baixa tipo 5 (D-433, v149) e CI do agente 1.0.14 (`784451bd`).

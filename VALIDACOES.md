@@ -13775,5 +13775,12 @@ Executor Claude Code, branch `claude/contad-fontes-dominio`. Nada publicado; nen
     contadora; nenhum recebimento baixado porque a cobrança (LIQ.COBRANCA) precisa da francesinha, que não está
     no Domínio (V-491).
 
-Não verificado: o nome oficial do tipo 5 no Domínio (D-433 vale pelo efeito no saldo); outras empresas e meses
+- **Configurações da CONTAD restauradas (30/11/2026, 16:31 BRT, pedido do responsável: “restaura tu isso ai”):**
+  `CICA_DIRECT_USE_ORGANIZATION_IDS` e `CICA_DEPARA_AI_ORGANIZATION_IDS` com o UUID da CONTAD (mesmo valor das
+  releases v118–v127) e `EDGE_AGENT_LATEST_VERSION=1.0.14`, agora como **secrets** da Fly (não somem em deploy
+  pelo `fly.toml` do repositório). Release **v150**; saúde 200; na máquina, as configurações carregadas mostram
+  1 escritório em uso direto, 1 em DE-PARA IA e versão 1.0.14; agente seguiu com heartbeat e `sources/next` 200.
+
+Não verificado: o nome oficial do tipo 5 no Domínio (D-433 vale pelo efeito no saldo); o uso direto e o DE-PARA
+com IA da CONTAD rodando de novo depois da restauração; outras empresas e meses
 além da SURIA 10/2026; a simulação com o extrato do Domínio junto do caixa, da francesinha e do Razão.
