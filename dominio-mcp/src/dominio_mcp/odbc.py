@@ -82,6 +82,30 @@ def load_driver() -> Any:
     return module
 
 
+class LazyDriver:
+    """O `pyodbc` carregado na primeira consulta ao banco (D-442, MCP-9).
+
+    Sem o driver, as ferramentas que so leem o pack seguem funcionando; quem precisa do banco
+    recebe `OdbcUnavailable` na hora da consulta, nao na partida do servidor.
+    """
+
+    def __init__(self, driver: Any | None = None, loader: Callable[[], Any] | None = None) -> None:
+        self._driver = driver
+        self._loader = loader
+        self._lock = threading.Lock()
+
+    @property
+    def loaded(self) -> bool:
+        return self._driver is not None
+
+    def get(self) -> Any:
+        if self._driver is None:
+            with self._lock:
+                if self._driver is None:
+                    self._driver = (self._loader or load_driver)()
+        return self._driver
+
+
 def _classify(sqlstate: str, native: int | None) -> DbErrorKind:
     if native == -299 or sqlstate == "HY008":
         return DbErrorKind.CANCELLED
@@ -244,13 +268,13 @@ class Session:
         settings: Settings,
         governor: ExecutionGovernor,
         *,
-        driver: Any,
+        driver: Any | LazyDriver,
         auditor: Auditor | None = None,
         confirm_seconds: float | None = None,
     ) -> None:
         self._settings = settings
         self.governor = governor
-        self._driver = driver
+        self._drivers = driver if isinstance(driver, LazyDriver) else LazyDriver(driver)
         self._auditor = auditor
         self._confirm = (
             float(settings.limits.cancel_confirm_seconds)
@@ -262,6 +286,10 @@ class Session:
     @property
     def connected(self) -> bool:
         return self._conn is not None
+
+    @property
+    def _driver(self) -> Any:
+        return self._drivers.get()
 
     def _audit(self, name: str, **fields: Any) -> None:
         if self._auditor is None:
@@ -414,13 +442,15 @@ def build_session(
     confirm_seconds: float | None = None,
     lock_wait_seconds: float = 5.0,
 ) -> Session:
-    drv = driver if driver is not None else load_driver()
+    drivers = LazyDriver(driver)
     governor = ExecutionGovernor(
         settings.home / "state",
         settings.dsn,
         per_minute=settings.limits.executions_per_minute,
-        prober=lambda number: probe_termination(drv, settings.dsn, number),
+        prober=lambda number: probe_termination(drivers.get(), settings.dsn, number),
         wait_seconds=lock_wait_seconds,
         clock=clock,
     )
-    return Session(settings, governor, driver=drv, auditor=auditor, confirm_seconds=confirm_seconds)
+    return Session(
+        settings, governor, driver=drivers, auditor=auditor, confirm_seconds=confirm_seconds
+    )

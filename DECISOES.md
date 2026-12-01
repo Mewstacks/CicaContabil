@@ -7011,3 +7011,42 @@ Sem custo, deploy ou mensagem externa.
 | Q-68 | Membro com acesso a só parte das empresas pode usar as ferramentas do Domínio no conector? Se sim, só nas empresas dele (lista no trabalho e filtro no repasse) ou elas ficam só para quem acessa todas? | Responsável. Bloqueia a correção de MCP-4 (F3). Até a resposta, não presumir. |
 | Q-69 | Produção exige mTLS real para os agentes (proxy com TLS passthrough e `EDGE_AGENT_MTLS_PROXY_SECRET`), ou basta registrar que hoje vale só a assinatura HMAC? Autoriza consultar os secrets do Fly para confirmar o valor atual? | Responsável. Bloqueia MCP-5 (F8). |
 | Q-70 | O aceite do catálogo passa a ser por lista revisada (proposta gerada pelo `build-pack` e aprovada pelo dono) em vez do `--aceitar` em massa? | Responsável (dono do escritório de teste). Bloqueia a consulta estruturada em produção (F2). |
+
+## D-442 — MCP do Domínio, F1: frescor do pack fora da chamada, driver sob demanda e pasta única da máquina (01/12/2026)
+
+Origem: responsável, 01/12/2026, “faça o push e siga para a F1” (plano da D-440). Executor Claude Code. Achado
+novo na leitura da F1: **MCP-10** — o `relay-job` monta as dependências do zero a cada trabalho, então a primeira
+consulta L1/L2 de cada processo relê o catálogo inteiro (7 consultas, 20 a 33 s no banco real, V-309). Com o
+serviço .NET chamando um processo por trabalho (D-441), cada chamada pelo conector passaria do prazo de 25 s do
+gateway. O mesmo re-hash acontecia na primeira chamada de todo `serve` e a cada hora, dentro da chamada do
+usuário e com a trava presa (MCP-8).
+
+1. **Frescor gravado (MCP-8, MCP-10):** o estado de frescor passa a ficar em `packs/<dsn>/frescor.json` (versão
+   do pack, contagens de base da sonda, hora da última verificação completa e motivo de desatualizado). O
+   `build-pack` grava esse estado ao publicar (o catálogo que ele leu é a própria verificação completa). Um
+   processo novo herda o estado; “desatualizado” continua pegajoso, agora entre processos, e só sai com pack novo.
+2. **A chamada do usuário nunca relê o catálogo:** confere política e overlay e roda só a sonda barata (sete
+   contagens, uma vez por minuto por processo). Sem estado gravado para o pack atual, a primeira sonda vira a base
+   e a verificação completa fica pendente.
+3. **Verificação completa fora da chamada:** em segundo plano no `serve` (stdio e HTTP), na partida e a cada hora,
+   uma consulta do catálogo por admissão (o usuário intercala), cada uma com o limite normal de 30 s; e no comando
+   novo `dominio-mcp conferir-pack`, que o serviço .NET vai agendar (F4). Diferença encontrada marca
+   desatualizado; falha de leitura ou tempo esgotado não marca e tenta de novo depois. Limite conhecido: uma
+   mudança só de comentário ou de tipo, sem mudar contagens, passa a ser vista na próxima verificação completa
+   (até 1 h), não na chamada seguinte.
+4. **Driver sob demanda (MCP-9):** o `pyodbc` só é carregado na primeira consulta ao banco; sem ele, as
+   ferramentas que só leem o pack (L0) funcionam e as outras devolvem `odbc_indisponivel`.
+5. **Pasta única (MCP-6):** no Windows o padrão passa a ser `%PROGRAMDATA%\HubContador\dominio-mcp` para todos os
+   processos (desktop, `.mcpb`, CLI, repasse); `DOMINIO_MCP_HOME` continua mandando. Pack, trava, quarentena,
+   orçamento, auditoria e frescor ficam ali. Quem já tinha pack em `%LOCALAPPDATA%\dominio-mcp` precisa rodar
+   `build-pack` de novo (o `doctor` avisa); a permissão de escrita para outros usuários do Windows fica para o
+   instalador .NET (F4).
+6. **Erros e contrato:** pack ilegível ou de outro formato vira `pack_ilegivel` (não `erro_interno`); os
+   recursos `dominio://mapa` e `dominio://glossario` passam pelo despacho com auditoria; o ponteiro do pack só
+   aceita nome de arquivo dentro da pasta; teste de contrato das rotinas L1 (tabelas e colunas do SQL declaradas
+   em `dependencias`, classe da saída no mínimo tão restrita quanto a da coluna de origem); dependências usadas
+   diretamente (`uvicorn`, `starlette`, `cryptography`) declaradas com a versão já travada.
+7. **Fica para depois:** orçamento próprio de `empresas`, `empresa_perfil` e `movimento_fiscal` só com medição no
+   banco real (F5); o laço sem espera do agente Python não é corrigido porque ele vira só diagnóstico (D-441).
+
+Sem custo, deploy ou mensagem externa.

@@ -103,3 +103,15 @@ Três pontos sobre o commit `0c9ab04f`, conferidos antes de decidir: agregado pe
   servidor que não sobe sem o driver ODBC.
 - O serviço Python (`agent.py`, `service.py`) passa a ser só diagnóstico: o repasse vai para o serviço .NET (D-441).
 - Plano em fases F0 a F9; dúvidas abertas Q-68 (escopo de empresa), Q-69 (mTLS) e Q-70 (aceite por lista).
+
+## F1 — núcleo do servidor (01/12/2026, D-442)
+
+- **MCP-10 (achado na F1):** o `relay-job` relia o catálogo inteiro a cada trabalho. Agora o frescor fica gravado
+  em `packs/<dsn>/frescor.json`; a chamada só roda a sonda; a verificação completa vai para o fundo do `serve` e
+  para `dominio-mcp conferir-pack`. O `build-pack` grava o pack já verificado (MCP-8).
+- Driver ODBC sob demanda (MCP-9); pasta única `%PROGRAMDATA%\HubContador\dominio-mcp` com aviso da pasta antiga
+  no `doctor` (MCP-6); `pack_ilegivel`; recursos auditados; ponteiro do pack contido; contrato SQL × YAML das 12
+  rotinas L1; `cryptography`, `starlette` e `uvicorn` declarados.
+- Testes: 951 passam (34 novos), `ruff`, `ruff format`, `mypy --strict` limpos. Não provado no banco real: o tempo
+  de cada consulta do catálogo dentro do limite de 30 s e a sonda contra o catálogo real com processos simultâneos
+  (F5).

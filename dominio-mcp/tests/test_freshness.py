@@ -17,6 +17,7 @@ from dominio_mcp.freshness import (
     PackStale,
     make_rehasher,
     read_probe,
+    record_build,
 )
 from dominio_mcp.odbc import DbError, DbErrorKind, RawResult
 from dominio_mcp.overlay import OverlayError, approved_views, load_overlay, overlay_from_files
@@ -104,22 +105,34 @@ def test_missing_pack_is_reported(tmp_path: Path) -> None:
         guard.pack()
 
 
-def test_startup_rehash_then_cheap_probe_then_hourly_rehash(tmp_path: Path) -> None:
+def test_the_call_path_never_reads_the_whole_catalog(tmp_path: Path) -> None:
+    """D-442 (MCP-8, MCP-10): a chamada do usuario so roda a sonda; o re-hash e `refresh`."""
     guard, _, meta, db, clock = make_guard(tmp_path)
     pack = guard.check(db.execute)
     assert pack.meta.version == meta.version
-    assert (db.rehash_calls, db.probe_calls) == (1, 1)  # re-hash ao iniciar + base da sonda
+    assert (db.rehash_calls, db.probe_calls) == (0, 1)  # a sonda de agora vira a base
 
     guard.check(db.execute)
-    assert (db.rehash_calls, db.probe_calls) == (1, 1)  # dentro de 60 s nao toca o banco
+    assert (db.rehash_calls, db.probe_calls) == (0, 1)  # dentro de 60 s nao toca o banco
 
     clock.now += 61
     guard.check(db.execute)
-    assert (db.rehash_calls, db.probe_calls) == (1, 2)  # so a sonda barata
+    assert (db.rehash_calls, db.probe_calls) == (0, 2)  # so a sonda barata
 
     clock.now += 3600
     guard.check(db.execute)
-    assert (db.rehash_calls, db.probe_calls) == (2, 3)  # re-hash completo de 1 em 1 hora
+    assert db.rehash_calls == 0, "nem de hora em hora a chamada rele o catalogo"
+
+
+def test_refresh_is_due_at_start_and_then_hourly(tmp_path: Path) -> None:
+    guard, _, _, db, clock = make_guard(tmp_path)
+    assert guard.needs_refresh()  # pack sem verificacao completa gravada
+    assert guard.refresh(db.execute) is None
+    assert db.rehash_calls == 1 and not guard.needs_refresh()
+    clock.now += 3599
+    assert not guard.needs_refresh()
+    clock.now += 2
+    assert guard.needs_refresh()
 
 
 def test_probe_mismatch_marks_the_pack_stale_until_a_new_pack_is_published(tmp_path: Path) -> None:
@@ -157,8 +170,10 @@ def test_full_rehash_mismatch_names_what_changed(tmp_path: Path, field: str, rea
     }
     values[field] = "x" * 64
     db.hashes = Hashes(**values)
+    assert reason in (guard.refresh(db.execute) or "")
     with pytest.raises(PackStale, match=reason):
         guard.check(db.execute)
+    assert not guard.needs_refresh()
 
 
 def test_policy_or_overlay_change_is_stale_without_touching_the_database(tmp_path: Path) -> None:
@@ -189,9 +204,9 @@ def test_pack_switch_by_another_process_is_picked_up(tmp_path: Path) -> None:
     meta2 = publish(store, changed)
     assert guard.pack().meta.version == meta2.version
     db.hashes = Hashes(meta2.structure_hash, meta2.views_hash, meta2.comments_hash)
-    before = db.rehash_calls
     guard.check(db.execute)
-    assert db.rehash_calls == before + 1, "pack novo sempre passa por um re-hash completo"
+    assert db.rehash_calls == 0
+    assert guard.needs_refresh(), "pack novo sem estado gravado fica com a verificacao pendente"
 
 
 def test_probe_sql_is_a_plain_select_on_catalog_views_without_modified_at() -> None:
@@ -258,3 +273,71 @@ def test_approved_views_parse_and_validate() -> None:
     ):
         with pytest.raises(OverlayError):
             approved_views(overlay_from_files({"views_aprovadas.yaml": bad}))
+
+
+def test_stale_is_shared_with_the_next_process(tmp_path: Path) -> None:
+    """Um `relay-job` novo herda o desatualizado de quem veio antes, sem tocar no banco."""
+    guard, store, _, db, clock = make_guard(tmp_path)
+    guard.check(db.execute)
+    db.probe[0] += 1
+    clock.now += 61
+    with pytest.raises(PackStale):
+        guard.check(db.execute)
+    other_db = StubDb(store.open_current().meta)  # type: ignore[union-attr]
+    other = FreshnessGuard(
+        store, policy_sha=POLICY.sha, overlay_sha=OVERLAY.sha, rehash=other_db.rehash, clock=clock
+    )
+    with pytest.raises(PackStale, match="contagens"):
+        other.check(other_db.execute)
+    assert (other_db.probe_calls, other_db.rehash_calls) == (0, 0)
+
+
+def test_baseline_is_inherited_so_a_one_shot_process_still_detects_a_change(tmp_path: Path) -> None:
+    guard, store, _, db, clock = make_guard(tmp_path)
+    guard.check(db.execute)  # base gravada
+    for _ in range(3):  # tres "trabalhos", cada um num processo novo
+        job = FreshnessGuard(
+            store, policy_sha=POLICY.sha, overlay_sha=OVERLAY.sha, rehash=db.rehash, clock=clock
+        )
+        job.check(db.execute)
+    assert db.rehash_calls == 0
+    db.probe[2] += 1
+    job = FreshnessGuard(
+        store, policy_sha=POLICY.sha, overlay_sha=OVERLAY.sha, rehash=db.rehash, clock=clock
+    )
+    with pytest.raises(PackStale, match="contagens"):
+        job.check(db.execute)
+
+
+def test_build_records_a_verified_baseline(tmp_path: Path) -> None:
+    guard, store, meta, db, clock = make_guard(tmp_path)
+    record_build(store, meta.version, dict(zip(PROBE_KEYS, db.probe, strict=True)), clock.now)
+    assert not guard.needs_refresh()
+    guard.check(db.execute)
+    db.probe[5] += 1
+    fresh = FreshnessGuard(
+        store, policy_sha=POLICY.sha, overlay_sha=OVERLAY.sha, rehash=db.rehash, clock=clock
+    )
+    with pytest.raises(PackStale):
+        fresh.check(db.execute)
+
+
+def test_refresh_ignores_a_pack_published_during_the_read(tmp_path: Path) -> None:
+    guard, store, _, db, _ = make_guard(tmp_path)
+    changed = raw()
+    changed["remarks"][3]["remarks"] = "Outro build no meio da leitura"
+
+    def rehash_and_swap(execute: Any) -> Hashes:
+        publish(store, changed)
+        return Hashes("x" * 64, "x" * 64, "x" * 64)
+
+    guard._rehash = rehash_and_swap
+    assert guard.refresh(db.execute) is None
+    assert guard.precheck().meta.version != ""  # o pack novo nao herdou desatualizado
+
+
+def test_unreadable_state_file_starts_over(tmp_path: Path) -> None:
+    guard, store, _, db, _ = make_guard(tmp_path)
+    (store.directory / "frescor.json").write_text("{nao e json", encoding="utf-8")
+    guard.check(db.execute)
+    assert db.probe_calls == 1

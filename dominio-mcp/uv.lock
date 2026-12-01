@@ -184,10 +184,13 @@ name = "dominio-mcp"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "cryptography" },
     { name = "mcp" },
     { name = "pydantic" },
     { name = "pyodbc" },
     { name = "pyyaml" },
+    { name = "starlette" },
+    { name = "uvicorn" },
 ]
 
 [package.optional-dependencies]
@@ -207,11 +210,14 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = "==50.0.2" },
     { name = "mcp", specifier = "==2.3.0" },
     { name = "pydantic", specifier = "==2.14.2" },
     { name = "pyodbc", specifier = "==5.3.0" },
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'servico'", specifier = ">=306" },
     { name = "pyyaml", specifier = "==6.0.3" },
+    { name = "starlette", specifier = "==1.10.0" },
+    { name = "uvicorn", specifier = "==0.54.0" },
 ]
 provides-extras = ["servico"]
 

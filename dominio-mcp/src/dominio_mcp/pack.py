@@ -505,9 +505,13 @@ class PackStore:
     def current_path(self) -> Path | None:
         try:
             data = json.loads(self.pointer.read_text(encoding="utf-8"))
-            path = self.directory / str(data["file"])
+            name = str(data["file"])
         except (OSError, ValueError, KeyError, TypeError):
             return None
+        # o ponteiro so pode nomear um arquivo desta pasta (D-442): nada de caminho absoluto ou `..`
+        if not name or Path(name).name != name or name in (".", ".."):
+            return None
+        path = self.directory / name
         return path if path.is_file() else None
 
     def open_current(self) -> Pack | None:

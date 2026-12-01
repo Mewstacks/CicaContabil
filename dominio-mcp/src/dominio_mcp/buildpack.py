@@ -29,6 +29,7 @@ from dominio_mcp.catalog import (
     extract_raw,
 )
 from dominio_mcp.config import ConfigError, Settings, load_settings
+from dominio_mcp.freshness import PackStale, read_probe, record_build
 from dominio_mcp.odbc import (
     DbError,
     ExecutionUncertain,
@@ -142,6 +143,7 @@ def run_build(
 
     with session.slot() as slot:
         raw = extract_raw(slot.execute)
+        baseline = read_probe(slot.execute)  # base da sonda de frescor, lida junto do catalogo
         server = _server_info(slot.execute)
     t_extract = time.perf_counter()
     catalog = build_catalog(raw, owner=DEFAULT_OWNER)
@@ -173,6 +175,7 @@ def run_build(
     )
     size = built.stat().st_size
     final = store.publish(built, meta)
+    record_build(store, meta.version, baseline, time.time())  # o pack nasce verificado (D-442)
     done = time.perf_counter()
 
     class_counts: dict[str, int] = {}
@@ -205,6 +208,7 @@ _EXPECTED = (
     PolicyError,
     OverlayError,
     CatalogError,
+    PackStale,
     ReadableProbeError,
     DbError,
     OdbcUnavailable,

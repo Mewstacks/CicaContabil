@@ -106,14 +106,28 @@ class Settings:
 
 
 def default_home(env: Mapping[str, str]) -> Path:
+    """Pasta de dados: a mesma para todo processo do computador (D-442, MCP-6).
+
+    No Windows e `%PROGRAMDATA%\\HubContador\\dominio-mcp`: desktop, `.mcpb`, CLI e repasse dividem
+    pack, trava, quarentena, orcamento, frescor e auditoria. `DOMINIO_MCP_HOME` continua mandando.
+    """
     if env.get("DOMINIO_MCP_HOME"):
         return Path(env["DOMINIO_MCP_HOME"])
+    if env.get("PROGRAMDATA"):
+        return Path(env["PROGRAMDATA"]) / "HubContador" / "dominio-mcp"
     if env.get("LOCALAPPDATA"):
         return Path(env["LOCALAPPDATA"]) / "dominio-mcp"
     if env.get("XDG_DATA_HOME"):
         return Path(env["XDG_DATA_HOME"]) / "dominio-mcp"
     base = Path(env["HOME"]) if env.get("HOME") else Path.home()
     return base / ".local" / "share" / "dominio-mcp"
+
+
+def legacy_home(env: Mapping[str, str]) -> Path | None:
+    """A pasta por usuario de antes da D-442, quando ela deixou de ser a padrao."""
+    if env.get("DOMINIO_MCP_HOME") or not env.get("PROGRAMDATA") or not env.get("LOCALAPPDATA"):
+        return None
+    return Path(env["LOCALAPPDATA"]) / "dominio-mcp"
 
 
 def _check_dsn(value: object) -> str:

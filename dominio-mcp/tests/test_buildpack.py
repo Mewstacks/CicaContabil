@@ -14,6 +14,7 @@ from dominio_mcp import buildpack
 from dominio_mcp.buildpack import BuildReport, run_build
 from dominio_mcp.catalog import CATALOG_QUERIES
 from dominio_mcp.config import Settings
+from dominio_mcp.freshness import PROBE_KEYS, PROBE_SQL
 from dominio_mcp.odbc import DbError, DbErrorKind, RawResult
 from dominio_mcp.pack import Pack, pack_store_for
 from dominio_mcp.policy import PolicyClass
@@ -53,6 +54,8 @@ class StubSlot:
             if not rows:
                 return result(EMPTY_COLUMNS[name], [])
             return result(list(rows[0]), [list(r.values()) for r in rows])
+        if sql == PROBE_SQL:
+            return result(list(PROBE_KEYS), [[10, 100, 5, 20, 90, 3, 500]])
         if "PROPERTY('ProductVersion')" in sql:
             return result(["v", "n"], [["17.0.11.7312", "contabil"]])
         raise AssertionError(f"consulta inesperada: {sql[:60]}")

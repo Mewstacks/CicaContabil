@@ -46,7 +46,7 @@ from dominio_mcp.odbc import (
     build_session,
 )
 from dominio_mcp.overlay import Overlay, load_overlay
-from dominio_mcp.pack import pack_store_for
+from dominio_mcp.pack import PackError, pack_store_for
 from dominio_mcp.policy import Policy, load_policy
 from dominio_mcp.query_spec import ConsultaEstruturada, QueryRefused
 from dominio_mcp.tools_rawsql import TOOL_NAME as RAW_SQL_TOOL
@@ -144,6 +144,12 @@ def to_error(exc: BaseException) -> tuple[str, str, dict[str, Any]]:
         return "pack_ausente", str(exc), {}
     if isinstance(exc, PackStale):
         return "pack_desatualizado", str(exc), {}
+    if isinstance(exc, PackError):
+        return (
+            "pack_ilegivel",
+            "o pack local esta ilegivel ou e de outro formato: rode `dominio-mcp build-pack`",
+            {},
+        )
     if isinstance(exc, Busy):
         return "ocupado", f"{exc}; tente de novo em alguns segundos", {}
     if isinstance(exc, Quarantined):
@@ -208,6 +214,28 @@ def error_result(code: str, message: str, details: dict[str, Any] | None = None)
     return CallToolResult(
         content=[TextContent(type="text", text=compact({"erro": erro}))], is_error=True
     )
+
+
+async def read_resource(
+    deps: Deps, uri: str, profile: Profile, work: Callable[[], dict[str, Any]]
+) -> str:
+    """Recurso pelo mesmo caminho das ferramentas (D-442): thread, auditoria e erro estruturado."""
+    started = time.perf_counter()
+    try:
+        text = compact(await anyio.to_thread.run_sync(work))
+        outcome = "ok"
+    except Exception as exc:
+        code, message, _ = to_error(exc)
+        text = compact({"erro": {"codigo": code, "mensagem": _bounded(message, MAX_ERROR_TEXT)}})
+        outcome = f"erro:{code}"
+    deps.auditor.event(
+        "recurso",
+        recurso=uri,
+        perfil=profile.value,
+        resultado=outcome,
+        latencia_ms=round((time.perf_counter() - started) * 1000),
+    )
+    return text
 
 
 async def dispatch(
@@ -407,19 +435,19 @@ def build_server(deps: Deps, profile: Profile = Profile.REMOTE) -> MCPServer:
             )
 
     @mcp.resource("dominio://mapa", mime_type="application/json")
-    def recurso_mapa() -> str:
+    async def recurso_mapa() -> str:
         """Mapa do banco (o mesmo da ferramenta `mapa_do_banco`)."""
-        try:
-            return compact(schema.mapa_do_banco())
-        except Exception as exc:
-            code, message, _ = to_error(exc)
-            return compact({"erro": {"codigo": code, "mensagem": message}})
+        return await read_resource(deps, "dominio://mapa", profile, schema.mapa_do_banco)
 
     @mcp.resource("dominio://glossario", mime_type="application/json")
-    def recurso_glossario() -> str:
+    async def recurso_glossario() -> str:
         """Glossário do contador: termo -> palavras que existem nos nomes e comentários."""
-        data = deps.overlay.data("glossary.yaml")
-        return compact({"sinonimos": data.get("synonyms") or {}})
+
+        def glossary() -> dict[str, Any]:
+            data = deps.overlay.data("glossary.yaml")
+            return {"sinonimos": data.get("synonyms") or {}}
+
+        return await read_resource(deps, "dominio://glossario", profile, glossary)
 
     @mcp.prompt()
     def conferir_empresa(codi_emp: int, inicio: str, fim: str) -> str:

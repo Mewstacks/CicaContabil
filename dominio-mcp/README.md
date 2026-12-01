@@ -19,8 +19,9 @@ uv run dominio-mcp build-pack
 uv run dominio-mcp serve
 ```
 
-- `doctor` confere DSN, driver, legibilidade, pack e quarentena. Rode antes de ligar um cliente: baixa as dependências e mostra o que falta.
+- `doctor` confere DSN, driver, legibilidade, pack, quarentena e se sobrou algo na pasta antiga por usuário. Rode antes de ligar um cliente: baixa as dependências e mostra o que falta.
 - `build-pack` lê o catálogo do banco (≈ 33 s no banco real) e gera o pack local. **Sem `--aceitar`** as colunas que nenhuma regra classificou ficam bloqueadas; aceitar o catálogo é decisão do dono (ver o guia).
+- `conferir-pack` compara o pack com o catálogo inteiro do banco (o `serve` faz o mesmo em segundo plano a cada hora; a chamada do usuário só roda a sonda barata, D-442).
 - `serve` fala MCP por stdio. É o comando que Claude Desktop, Claude Code e o túnel do ChatGPT executam.
 - `serve --http` fala o mesmo MCP em `http://127.0.0.1:8765/mcp` com token (`http-token`): só loopback, sempre perfil `remote`.
 - `relay-job` (stdin JSON, stdout JSON) é o repasse do gateway pelo agente: só as onze ferramentas L0 a L2, perfil `remote`, sem SQL.

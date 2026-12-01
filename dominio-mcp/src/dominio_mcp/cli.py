@@ -10,6 +10,8 @@
   Nunca imprime credencial nem valor de linha;
 - `relay-job`: repasse pelo agente (Fase 2, D-332): um trabalho `{contrato, id, ferramenta,
   argumentos}` no stdin vira uma chamada das onze ferramentas L0 a L2 e um envelope no stdout;
+- `conferir-pack`: verificacao completa do frescor do pack, fora de qualquer chamada (D-442); o
+  `serve` faz o mesmo em segundo plano a cada hora e o servico .NET agenda este comando;
 - `reset`: libera a quarentena de execucao incerta, depois de o dono conferir no servidor.
 
 Saida do console so em ASCII: o terminal do Windows nem sempre desenha acento.
@@ -19,9 +21,10 @@ from __future__ import annotations
 
 import argparse
 import importlib.metadata
+import os
 import platform
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -29,10 +32,10 @@ from typing import Any
 from dominio_mcp import __version__
 from dominio_mcp import buildpack as buildpack_cli
 from dominio_mcp.agent import AgentError
-from dominio_mcp.budget import quarantine_for
+from dominio_mcp.budget import Busy, Quarantined, RateLimited, quarantine_for
 from dominio_mcp.catalog import CatalogError
-from dominio_mcp.config import ConfigError, Profile, Settings, load_settings
-from dominio_mcp.freshness import PackStale
+from dominio_mcp.config import ConfigError, Profile, Settings, legacy_home, load_settings
+from dominio_mcp.freshness import PackMissing, PackStale
 from dominio_mcp.http_app import (
     DEFAULT_PORT,
     MCP_PATH,
@@ -43,11 +46,12 @@ from dominio_mcp.http_app import (
     serve_http,
     token_path,
 )
-from dominio_mcp.odbc import DbError, OdbcUnavailable, build_session
+from dominio_mcp.odbc import DbError, ExecutionUncertain, OdbcUnavailable, build_session
 from dominio_mcp.overlay import load_overlay
 from dominio_mcp.pack import PackError, pack_store_for
 from dominio_mcp.policy import load_policy
 from dominio_mcp.readable import CONTROL_SQL
+from dominio_mcp.watchdog import QueryTimeout
 
 USER_SQL = "SELECT CONNECTION_PROPERTY('Userid')"
 SAMPLE_SQL = 'SELECT * FROM "bethadba"."geempre" WHERE 1=0'
@@ -74,7 +78,11 @@ def _driver_line() -> str:
 
 
 def run_doctor(
-    settings: Settings, *, session: Any | None = None, full: bool = False
+    settings: Settings,
+    *,
+    session: Any | None = None,
+    full: bool = False,
+    env: Mapping[str, str] | None = None,
 ) -> DoctorReport:
     policy, overlay = load_policy(), load_overlay()
     problems = 0
@@ -122,6 +130,9 @@ def run_doctor(
     pack_line, pack_problem = _pack_line(settings, policy.sha, overlay.sha)
     lines.append(pack_line)
     problems += int(pack_problem)
+    legacy_lines, legacy_problems = _legacy_lines(settings, os.environ if env is None else env)
+    lines += legacy_lines
+    problems += legacy_problems
     quarantine = quarantine_for(settings.home / "state", settings.dsn)
     state = quarantine.state()
     if state is None:
@@ -138,6 +149,27 @@ def run_doctor(
     if sess is not None and session is None:
         sess.close()
     return DoctorReport(lines, problems)
+
+
+def _legacy_lines(settings: Settings, env: Mapping[str, str]) -> tuple[list[str], int]:
+    """A pasta padrao mudou para a da maquina (D-442): avisa do que ficou na pasta antiga."""
+    legacy = legacy_home(env)
+    if legacy is None or legacy == settings.home or not legacy.is_dir():
+        return [], 0
+    lines: list[str] = []
+    problems = 0
+    if (legacy / "config.toml").is_file() and settings.config_file is None:
+        problems += 1
+        lines.append(
+            f"configuracao: ha um config.toml na pasta antiga {legacy}; copie para "
+            f"{settings.home} (a pasta padrao mudou)"
+        )
+    if (legacy / "packs").is_dir():
+        lines.append(
+            f"pasta antiga: {legacy} tem um pack de antes; o pack valido agora fica em "
+            f"{settings.home} (rode `dominio-mcp build-pack` se ele estiver ausente)"
+        )
+    return lines, problems
 
 
 def _pack_line(settings: Settings, policy_sha: str, overlay_sha: str) -> tuple[str, bool]:
@@ -201,6 +233,9 @@ def cmd_serve(args: argparse.Namespace) -> int:
     except Exception as exc:
         print(f"dominio-mcp: {exc}", file=sys.stderr)
     server = build_server(deps, profile)
+    from dominio_mcp.refresher import Refresher
+
+    Refresher(deps.guard, deps.session, deps.auditor).start()  # re-hash fora da chamada (D-442)
     if args.http:
         host = check_bind(args.host)
         port = check_port(args.port)
@@ -212,6 +247,23 @@ def cmd_serve(args: argparse.Namespace) -> int:
         serve_http(server, host=host, port=port, token=token)
         return 0
     server.run(transport="stdio")
+    return 0
+
+
+def cmd_conferir_pack(_args: argparse.Namespace) -> int:
+    """Verificacao completa do frescor (o catalogo inteiro), uma consulta por admissao."""
+    from dominio_mcp.refresher import refresh_once
+    from dominio_mcp.server import build_deps
+
+    deps = build_deps(load_settings(profile=Profile.REMOTE))
+    try:
+        reason = refresh_once(deps.guard, deps.session, deps.auditor)
+    finally:
+        deps.session.close()
+    if reason is not None:
+        print(f"pack desatualizado: {reason}; rode `dominio-mcp build-pack`", file=sys.stderr)
+        return 2
+    print("pack conferido: igual ao catalogo do banco")
     return 0
 
 
@@ -323,6 +375,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--completo", action="store_true", help="mostra o que a checagem completa faz"
     )
     doctor.set_defaults(func=cmd_doctor)
+    conferir = sub.add_parser(
+        "conferir-pack", help="confere o pack contra o catalogo inteiro do banco (frescor)"
+    )
+    conferir.set_defaults(func=cmd_conferir_pack)
     reset = sub.add_parser("reset", help="libera a quarentena depois de conferir no servidor")
     reset.set_defaults(func=cmd_reset)
     relay = sub.add_parser(
@@ -356,7 +412,13 @@ _EXPECTED = (
     CatalogError,
     PackError,
     PackStale,
+    PackMissing,
     AgentError,
+    Busy,
+    Quarantined,
+    RateLimited,
+    QueryTimeout,
+    ExecutionUncertain,
 )
 
 

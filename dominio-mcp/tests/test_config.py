@@ -264,3 +264,23 @@ def test_settings_are_immutable(tmp_path: Path) -> None:
         s.raw_sql = True  # type: ignore[misc]
     with pytest.raises(dataclasses.FrozenInstanceError):
         s.limits.max_rows = 1  # type: ignore[misc]
+
+
+def test_home_is_the_machine_folder_when_programdata_exists() -> None:
+    """D-442 (MCP-6): desktop, `.mcpb`, CLI e servico dividem a mesma pasta."""
+    env = {**WIN_ENV, "PROGRAMDATA": "C:/ProgramData"}
+    s = load_settings(env=env, config_path=Path("nao-existe.toml"))
+    assert s.home == Path("C:/ProgramData") / "HubContador" / "dominio-mcp"
+    from dominio_mcp.config import legacy_home
+
+    assert legacy_home(env) == Path("C:/Users/x/AppData/Local") / "dominio-mcp"
+    assert legacy_home({**env, "DOMINIO_MCP_HOME": "D:/x"}) is None
+    assert legacy_home(WIN_ENV) is None
+
+
+def test_service_and_desktop_resolve_the_same_folder() -> None:
+    env = {**WIN_ENV, "PROGRAMDATA": "C:/ProgramData"}
+    desktop = load_settings(env=env, config_path=Path("nao-existe.toml")).home
+    service_env = {"PROGRAMDATA": "C:/ProgramData"}  # o servico roda como SYSTEM, sem LOCALAPPDATA
+    service = load_settings(env=service_env, config_path=Path("nao-existe.toml")).home
+    assert desktop == service

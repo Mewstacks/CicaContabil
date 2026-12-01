@@ -5136,3 +5136,8 @@ na execução. Só teste; sem deploy.
   anteriores. Registrados D-440 (plano F0 a F9 e achados MCP-1 a MCP-9), D-441 (repasse no .NET, serviço Python só
   diagnóstico, conforme D-80) e Q-68 a Q-70. F0: `uv.lock` do pacote atualizado, job `dominio-mcp` no CI (Ubuntu e
   Windows), documentação corrigida (V-502). Sem deploy, custo ou envio; nada no Windows real.
+- **01/12 (MCP do Domínio, F1):** pedido “faça o push e siga para a F1”. Branch publicado. D-442 registrada antes do
+  código, com o achado novo MCP-10 (re-hash do catálogo a cada `relay-job`). Entraram frescor gravado entre
+  processos e verificação completa fora da chamada (`refresher.py`, `conferir-pack`), driver ODBC sob demanda,
+  pasta única da máquina com aviso no `doctor`, `pack_ilegivel`, recursos auditados, ponteiro do pack contido,
+  contrato SQL × YAML das rotinas L1 e dependências declaradas (V-503). 951 testes. Sem deploy, custo ou envio.

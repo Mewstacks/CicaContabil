@@ -56,7 +56,7 @@ Troque `C:\caminho\HubContador` pelo caminho real. `--no-dev` evita instalar as 
    uv run --no-dev --directory C:\caminho\HubContador\dominio-mcp dominio-mcp doctor
    ```
 
-2. **Gerar o pack.** Lê só o catálogo do banco (nomes, tipos, chaves, comentários), em cerca de 33 s no banco real, e publica o pack em `%LOCALAPPDATA%\dominio-mcp\packs\<dsn>\`. A saída só tem números.
+2. **Gerar o pack.** Lê só o catálogo do banco (nomes, tipos, chaves, comentários), em cerca de 33 s no banco real, e publica o pack em `%PROGRAMDATA%\HubContador\dominio-mcp\packs\<dsn>\` (a pasta da máquina desde a D-442; antes era `%LOCALAPPDATA%\dominio-mcp`, e quem tinha pack lá precisa rodar `build-pack` de novo: o `doctor` avisa). O pack nasce verificado. A saída só tem números.
 
    ```powershell
    uv run --no-dev --directory C:\caminho\HubContador\dominio-mcp dominio-mcp build-pack
@@ -203,6 +203,14 @@ Três peças: a chave e a tela no **CICA** (Configurações › Conector MCP), u
 
 Provado: 35 testes do Hub (fila, agente, tela, isolamento entre escritórios), 17 do agente, e a cadeia inteira com o Domínio real (`tests/test_mcp_connector_live.py`: `/mcp` → fila → agente em processo separado → ODBC → resposta). Não provado: instalação do serviço no Windows (exige Administrador: só o `-SomenteConferir` e o pacote em venv limpo foram exercitados), mTLS de ponta a ponta, e um cliente real (Claude ou ChatGPT) pelo OAuth. Defeitos achados na verificação de 01/12 e ainda abertos (D-440): MCP-3 e MCP-4 acima, assinatura do agente sem método, caminho e nonce, laço de 0,3 s no banco enquanto espera, nenhuma limpeza de trabalhos (que guardam resultado do Domínio), tokens e clientes cadastrados.
 
+## Frescor do pack (D-442)
+
+O pack é uma fotografia do catálogo. Se o banco mudar (atualização do Domínio, coluna nova), as rotinas L1 e a consulta estruturada param com `pack_desatualizado` até um `build-pack` novo.
+
+- **Na chamada:** só uma sonda barata (sete contagens do catálogo, cerca de 30 ms, no máximo uma vez por minuto por processo). A chamada nunca relê o catálogo inteiro.
+- **Verificação completa** (o catálogo inteiro, comparado pelos hashes do pack): o `build-pack` já é uma; o `serve` repete em segundo plano na partida e a cada hora, uma consulta do catálogo por vez (quem está usando passa entre elas); e `dominio-mcp conferir-pack` faz sob pedido (sai com código 2 se o pack ficou desatualizado). O repasse pelo agente (`relay-job`) vive um trabalho só e depende do `conferir-pack` agendado.
+- **Limite:** uma mudança só de comentário ou de tipo, sem mudar contagem, aparece na próxima verificação completa (até 1 h), não na chamada seguinte.
+
 ## Privacidade: o que sai do computador
 
 **Sai** tudo o que uma ferramenta devolve (no máximo 12 KB por chamada): razão social, CNPJ, totais mensais, nomes de tabela e coluna, comentários do dicionário do Domínio. Isso passa a fazer parte da conversa e é processado pelo provedor do cliente (Anthropic ou OpenAI), nas condições do plano e das configurações de dados da conta usada. **Conferir essas condições é decisão do dono**, que também responde pelos dados dos clientes do escritório.
@@ -260,10 +268,11 @@ Regras da `consulta_estruturada`:
 
 ## Arquivos e configuração
 
-Pasta de dados: `%LOCALAPPDATA%\dominio-mcp` (muda com `DOMINIO_MCP_HOME`).
+Pasta de dados: `%PROGRAMDATA%\HubContador\dominio-mcp`, a mesma para Claude Desktop, `.mcpb`, linha de comando e repasse (D-442; muda com `DOMINIO_MCP_HOME`). A pasta por usuário de antes (`%LOCALAPPDATA%\dominio-mcp`) deixou de ser lida: o `doctor` avisa se ainda houver `config.toml` ou pack nela. Outros usuários do Windows só conseguem gravar ali depois que o instalador ajustar a permissão (F4 da D-440).
 
 | Caminho | O que é |
 |---|---|
+| `packs\<dsn>\frescor.json` | Estado do frescor do pack, dividido entre processos: base da sonda, hora da última verificação completa e o motivo, se ficou desatualizado (D-442). |
 | `packs\<dsn>\` | O pack atual (SQLite, ≈ 33 MB no banco real). Fica só neste computador. Traz nomes e comentários do dicionário do Domínio: não copie para fora. |
 | `audit\audit.jsonl` | Um evento por linha: ferramenta, hash dos argumentos, tabelas, linhas, truncado, latência, custo estimado, versão do pack. Nunca valor de linha. Gira a cada 5 MB, 5 arquivos. |
 | `state\` | Trava entre processos, orçamento de frequência e quarentena. |
@@ -306,7 +315,8 @@ Variáveis de ambiente (vencem o arquivo): `DOMINIO_MCP_DSN`, `DOMINIO_MCP_ALLOW
 | `limite_de_frequencia` | Passou de 20 consultas por minuto | Esperar `tente_em_s` |
 | `tempo_esgotado` | Passou de 30 s e foi cancelada | Estreitar filtro |
 | `execucao_incerta` ou `quarentena` | O cancelamento não foi confirmado pelo servidor; o programa para de executar até confirmar | Conferir no servidor do Domínio que nenhuma consulta antiga segue rodando e rodar `dominio-mcp reset`. Se a pasta de dados estava sem permissão de escrita e a quarentena só ficou em memória, o `reset` não alcança o processo vivo: feche o cliente e abra de novo |
-| `odbc_indisponivel` | `pyodbc` ou o driver não carregaram | `doctor`; conferir Python de 64 bits e o DSN de sistema de 64 bits |
+| `pack_ilegivel` | O pack local está corrompido ou é de outro formato | `build-pack` |
+| `odbc_indisponivel` | `pyodbc` ou o driver não carregaram (as ferramentas que só leem o pack continuam funcionando) | `doctor`; conferir Python de 64 bits e o DSN de sistema de 64 bits |
 | `erro_do_banco` | O banco recusou a consulta (SQLSTATE e código nativo vão no detalhe) | Procurar o código; se for permissão, o usuário do DSN não lê o objeto |
 | `ferramenta_desligada` | Dependência da rotina sumiu ou ficou mais restrita no pack novo | A mensagem traz o motivo; `build-pack` e reavaliar |
 | `erro_interno` | Falha inesperada do programa | Ver `audit.jsonl` e o stderr do servidor |

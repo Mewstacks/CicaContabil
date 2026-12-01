@@ -158,3 +158,17 @@ def test_expected_errors_become_a_clean_exit_code(
 
 def test_demo_pack_helper_still_builds(tmp_path: Path) -> None:
     assert build_demo_pack(tmp_path).meta.counts["tables"] == 7
+
+
+def test_doctor_warns_about_the_old_per_user_folder(tmp_path: Path) -> None:
+    """D-442: a pasta padrao mudou; o config.toml antigo nao pode sumir calado."""
+    local = tmp_path / "Local"
+    (local / "dominio-mcp" / "packs").mkdir(parents=True)
+    (local / "dominio-mcp" / "config.toml").write_text('dsn = "contabil"\n', encoding="utf-8")
+    env = {"PROGRAMDATA": str(tmp_path / "ProgramData"), "LOCALAPPDATA": str(local)}
+    report = cli.run_doctor(settings(tmp_path), session=doctor_session(tmp_path), env=env)
+    text = report.render()
+    assert "config.toml na pasta antiga" in text and "pasta antiga:" in text
+    assert report.problems == 2  # pack ausente + configuracao esquecida
+    clean = cli.run_doctor(settings(tmp_path), session=doctor_session(tmp_path), env={})
+    assert "pasta antiga" not in clean.render()

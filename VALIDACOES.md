@@ -14015,3 +14015,31 @@ macOS, sem o Domínio: ODBC falso dos testes; nenhum teste vivo.
 
 Não verificado: o job novo no GitHub (depende de push); os secrets do Fly (Q-69, não consultados); qualquer
 comportamento no Windows real. Nenhum defeito de código além da trava foi corrigido nesta entrega.
+
+## V-503 — D-442: F1 do MCP do Domínio, núcleo do servidor (01/12/2026)
+
+Executor Claude Code, pedido do responsável (“faça o push e siga para a F1”). Branch `claude/dominio-mcp-finalizacao`.
+Execução em macOS com o ODBC falso dos testes; nenhum teste vivo.
+
+- **MCP-10 (achado novo):** `cli.cmd_relay_job` chama `build_deps` a cada trabalho e o `FreshnessGuard` novo fazia o
+  re-hash completo do catálogo na primeira chamada. Corrigido com o estado gravado (`packs/<dsn>/frescor.json`): a
+  chamada só roda a sonda (`FreshnessGuard.check`), a verificação completa é `refresh` (fundo do `serve`,
+  `refresher.py`, e `dominio-mcp conferir-pack`), uma consulta por admissão, limite de 30 s cada. Testes:
+  `test_freshness.py` (chamada nunca relê o catálogo; desatualizado e base herdados por um processo novo; build
+  grava pack verificado; pack trocado no meio da leitura; arquivo ilegível) e `test_f1_refresher.py` (uma admissão
+  por consulta com limite 30 s; espera quando ocupado e depois de falha sem marcar desatualizado; `conferir-pack`
+  sai 0 ou 2).
+- **MCP-9:** `odbc.LazyDriver`; `build_deps` não carrega o `pyodbc`; sem driver, `mapa_do_banco` responde e a
+  consulta estruturada devolve `odbc_indisponivel` (`test_f1_lazy_driver.py`).
+- **MCP-6:** `config.default_home` usa `%PROGRAMDATA%\HubContador\dominio-mcp` quando existe; desktop e serviço
+  resolvem a mesma pasta; `doctor` aponta `config.toml` e pack na pasta antiga (`test_config.py`, `test_cli.py`).
+- **Demais:** `PackError` → `pack_ilegivel`; recursos auditados com o campo `recurso`; ponteiro do pack recusa
+  caminho absoluto e `..` (`test_f1_errors_resources.py`); contrato SQL × YAML das 12 rotinas L1 com caso
+  negativo (`test_f1_verified_contract.py`: hoje nenhuma divergência); `cryptography 50.0.2`, `starlette 1.10.0`,
+  `uvicorn 0.54.0` declarados com a versão já travada.
+- **Verificação:** `uv run --locked` `ruff check`, `ruff format --check`, `mypy --strict` (40 arquivos) limpos;
+  `pytest` 951 passam (34 novos), 53 pulados (vivos), 2 de avaliação fora do padrão; `uv lock --check` ok.
+
+Não verificado: no banco real, se cada consulta do catálogo cabe em 30 s (antes era 120 s numa admissão só) e a
+sonda com vários processos ao mesmo tempo (F5); permissão de escrita de outros usuários na pasta da máquina (F4);
+o job de CI no GitHub (o fluxo só roda em `main`, PR ou disparo manual).
