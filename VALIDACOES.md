@@ -13983,5 +13983,8 @@ Executor Claude Code, pedido do responsável (“procure na Domínio essas coisa
   do histórico não vazam, nomes só das contas usadas, tabela de tipos lida, tabela grande e tabela com empresa
   não lidas, e que a credencial e o texto do driver não aparecem. Ligado ao workflow `agent-windows-validation`.
 
-Não verificado: o teste no CI Windows (o PowerShell não roda nesta máquina); a execução no SVAPL02; a análise
-do resultado e o ajuste das regras da simulação.
+- **CI Windows aprovado:** execução 46656217562 (`83e8c670`), seis cenários; o teste da D-431 continua aprovado.
+  Bytes testados (CRLF do checkout Windows) com SHA-256 `bd48d1b7812af5b066af5f47f7596cdb40095f89afbe68dc2b06ee3f4046040e`;
+  pacote para o SVAPL02 em `~/Downloads/CICA-CONTAD-Padroes-2026-12-01/` com o mesmo hash e as instruções.
+
+Não verificado: a execução no SVAPL02; a análise do resultado e o ajuste das regras da simulação.

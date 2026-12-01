@@ -3,7 +3,8 @@
 
 - [x] D-437: o sistema decide pelo histórico; mensagem à CONTAD reduzida a 3 perguntas.
 - [x] D-438: script de padrões de 13 meses e teste sintético preparados (V-499).
-- [ ] CI Windows, execução no SVAPL02 pelo responsável e análise do `padroes.json`.
+- [x] CI Windows aprovado (46656217562); pacote em `~/Downloads/CICA-CONTAD-Padroes-2026-12-01/`.
+- [ ] Execução no SVAPL02 pelo responsável e análise do `padroes.json`.
 
 <!-- PC33-MSG-2026-12-01 -->
 ## 01/12/2026 — Mensagem à CONTAD: versão final para envio (PC-33)
