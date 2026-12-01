@@ -34,7 +34,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] Prova com os scans reais de outubro: movimentos idênticos ao comando, mas 43 de 47 pagamentos ligados a documento; meta da D-434 item 7 não atingida; causa é a conversão do pdf.js (V-495).
 - [x] D-435: PDFium no navegador (worker) testado com outubro: 46 de 47 documentos e mesmos 184 movimentos; meta atingida (V-496).
 - [x] D-436: pdf.js trocado pelo PDFium na tela; prova com outubro repetiu 46 de 47 e os 184 movimentos, em 74 s (V-497).
-- [ ] Publicar a leitura de escaneados na tela (autorização do responsável).
+- [x] Leitura de escaneados na tela publicada: `a63cc7cf`, v152 (V-497).
+- [ ] Primeiro uso real pela tela com os escaneados do mês (CONTAD ou responsável).
 - [ ] Lançamento real (decisão própria, conflito com a D-393).
 - [x] D-431: script só de contagem (`inspect-contad-source-availability.ps1`) para saber quais fontes da SURIA já estão no Domínio da CONTAD, com teste de CI sintético (V-491).
 - [x] CI Windows do script aprovado (execução 46428049131).

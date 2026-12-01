@@ -5,7 +5,7 @@
 - [x] `@embedpdf/pdfium` 2.15.1 baixado com integridade conferida; roda num worker sem mudar a CSP.
 - [x] Outubro inteiro: 46 de 47 documentos ligados e os mesmos 184 movimentos do comando (V-496).
 - [x] D-436: troca autorizada e feita; prova da tela com outubro: 46 de 47, 184 movimentos, 74 s (V-497).
-- [ ] Publicação autorizada.
+- [x] Publicado: `a63cc7cf`, v152; estáticos e workers conferidos em produção (V-497).
 
 <!-- D434-V495-2026-11-30 -->
 ## 30/11/2026 — D-434/V-495: escaneados lidos no navegador (PC-33)

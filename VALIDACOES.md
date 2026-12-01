@@ -13945,5 +13945,11 @@ Executor Claude Code, branch `claude/contad-fontes-dominio`, pedido do responsá
   `test_demo_operations.py::test_new_month_adds_only_missing_competences` depende da data de hoje (espera 84
   criados para 01/2027 e recebe 42 quando roda em 01/12); a demonstração não foi tocada.
 
-Não verificado: tempo num computador comum de escritório; Firefox e Safari; publicação; correção do teste
-dependente da data da demonstração.
+- **Publicação (01/12/2026, autorizada: “Sim, publicar”):** `a63cc7cf` na `main`, deploy **v152**; saúde
+  200; secrets da CONTAD presentes. Em produção: os estáticos novos respondem 200 sem CSP (worker do PDFium,
+  `pdfium.wasm` como `application/wasm`, núcleos e modelo do tesseract), o pdf.js responde 404; na origem de
+  produção o worker do PDFium inicia e o tesseract.js lê uma página de teste. A tela autenticada não foi aberta
+  (sessão do painel expirada; senha é do responsável).
+
+Não verificado: a tela autenticada em produção com um PDF; tempo num computador comum de escritório; Firefox e
+Safari; correção do teste dependente da data da demonstração.

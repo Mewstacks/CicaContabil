@@ -675,7 +675,7 @@ uv run python manage.py simular_multifontes --extrato extrato.pdf --francesinha 
 - **PDFium no navegador (D-435, V-496):** desenhando as páginas com o PDFium (WebAssembly, num worker, sem
   mudar a CSP), outubro deu 46 de 47 documentos e os mesmos 184 movimentos — meta atingida.
 - **Troca feita (D-436, V-497):** a tela usa o PDFium; a prova com o código novo repetiu 46 de 47 e os 184
-  movimentos, lendo as 57 páginas em 74 s. Falta publicar.
+  movimentos, lendo as 57 páginas em 74 s. Publicado na v152 (01/12).
 
 ## 27. Próximos passos, em ordem (30/11/2026)
 
@@ -688,6 +688,6 @@ uv run python manage.py simular_multifontes --extrato extrato.pdf --francesinha 
 | 5 | Razão e francesinha de outubro da SURIA — pedidos à CONTAD em 30/11 (o agente não buscou: vínculo de 10/2026 não confirmado, V-494); rodar outubro completo e comparar com o Razão | CONTAD → desenvolvimento | — |
 | 6 | Decidir o lançamento real das baixas (desenho D-421; conflito com a D-393) | Responsável | 4 |
 | 7 | Implementar o lançamento real e fazer a importação de teste no Domínio (V-428) | Desenvolvimento + CONTAD | 6 |
-| 8 | ~~Escolher a opção dos escaneados na tela (§25) e implementar~~ — opção D implementada com PDFium (D-434 a D-436, V-495 a V-497): 46 de 47 documentos e os mesmos 184 movimentos. Falta publicar | Responsável → desenvolvimento | — |
+| 8 | ~~Escolher a opção dos escaneados na tela (§25) e implementar~~ — opção D implementada com PDFium (D-434 a D-436, V-495 a V-497): 46 de 47 documentos e os mesmos 184 movimentos; publicado na v152 | Responsável → desenvolvimento | — |
 | 9 | Novembro da SURIA inteiro no sistema no início de dezembro; aceite pelo critério combinado | CONTAD + desenvolvimento | 5, 7 |
 | 10 | OFX de outras empresas para vincular contas e ampliar além da SURIA | CONTAD | 9 |
