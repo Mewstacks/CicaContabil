@@ -196,3 +196,32 @@ jobs:
           docker build --file runtime/trainer/Dockerfile
           --build-arg LLAMAFACTORY_IMAGE=hiyouga/llamafactory@sha256:46b6969e444681829294ed1fce2c4e8848613e654b682dc0359ba94357a0267b
           --tag cica-trainer:test .
+
+  # O MCP do Domínio (`dominio-mcp/`) não rodava em nenhum fluxo (D-440, MCP-1), e por isso o `uv.lock`
+  # ficou desatualizado sem ninguém notar. Roda com o ODBC falso dos testes: os testes vivos pulam sem
+  # `DOMINIO_MCP_LIVE`. Windows entra porque o pacote e o repasse rodam no computador do escritório.
+  dominio-mcp:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: dominio-mcp
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: unixODBC (o pyodbc precisa da libodbc para importar)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install --yes unixodbc
+      - run: python -m pip install uv==0.12.0
+      - run: uv sync --locked
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked mypy src
+      - run: uv run --locked pytest -q

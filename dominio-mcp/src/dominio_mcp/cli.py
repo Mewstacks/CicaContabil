@@ -9,7 +9,7 @@
 - `doctor [--completo]`: confere DSN, driver, versao do servidor, legibilidade, pack e quarentena.
   Nunca imprime credencial nem valor de linha;
 - `relay-job`: repasse pelo agente (Fase 2, D-332): um trabalho `{contrato, id, ferramenta,
-  argumentos}` no stdin vira uma chamada das dez ferramentas L0 a L2 e um envelope no stdout;
+  argumentos}` no stdin vira uma chamada das onze ferramentas L0 a L2 e um envelope no stdout;
 - `reset`: libera a quarentena de execucao incerta, depois de o dono conferir no servidor.
 
 Saida do console so em ASCII: o terminal do Windows nem sempre desenha acento.

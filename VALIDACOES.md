@@ -13988,3 +13988,30 @@ Executor Claude Code, pedido do responsável (“procure na Domínio essas coisa
   pacote para o SVAPL02 em `~/Downloads/CICA-CONTAD-Padroes-2026-12-01/` com o mesmo hash e as instruções.
 
 Não verificado: a execução no SVAPL02; a análise do resultado e o ajuste das regras da simulação.
+
+## V-502 — D-440/D-441: verificação do MCP do Domínio no código e F0 do plano de finalização (01/12/2026)
+
+Executor Claude Code, pedido do responsável (“plano de finalização … testando e não levando somente em conta o
+que está documentado”). Base: `origin/main` em `cd665942`, branch `claude/dominio-mcp-finalizacao`. Execução em
+macOS, sem o Domínio: ODBC falso dos testes; nenhum teste vivo.
+
+- **Execução:** `dominio-mcp` com `uv run --locked`: `ruff check`, `ruff format --check`, `mypy --strict` (39
+  arquivos) limpos; `pytest` 917 passam, 53 pulados (vivos, sem `DOMINIO_MCP_LIVE`), 2 de avaliação fora do
+  padrão (pulam sem pack real). Hub: `tests/test_mcp_connector_queue.py`, `test_mcp_connector_screen.py`,
+  `test_mcp_gateway_oauth.py`, `test_mcp_connector_live.py`, `test_intelligence_mcp_django.py`: 177 passam, 1
+  pulado (vivo).
+- **Leitura do código:** duas auditorias independentes (servidor e gateway) e conferência própria das linhas
+  citadas. Achados graves MCP-1 a MCP-9 na D-440; os principais conferidos: `mcpgateway/endpoint.py:121-127`
+  (lista as 6 ferramentas do CICA sem olhar a chave), `hub/controlplane.py:264-276` (qualquer empresa com
+  `read` libera o escritório), `fly.toml:25` (`EDGE_AGENT_MTLS_REQUIRED="false"`), `dominio_mcp/config.py:108`
+  × `service.py:14` (pastas de estado diferentes), `buildpack.py:157-160` e `policy.yaml:100-138` (aceite em
+  massa, nome e banco só por comentário), `catalog.py:29` (120 s), `odbc.py:417` (driver carregado na partida),
+  `intelligence/agents.py:216-220` (assinatura só `timestamp.body`).
+- **Corrigido na F0:** `dominio-mcp/uv.lock` desatualizado desde `407d836f` (o extra `servico` não estava na
+  trava; `uv lock --check` falhava; `pywin32` resolvido em 312); job `dominio-mcp` no `ci.yml` (Ubuntu com
+  unixODBC e Windows 2022; `uv sync --locked`, `ruff`, `ruff format`, `mypy`, `pytest`), simulado localmente com
+  os mesmos comandos; documentação corrigida: estado do guia, “10 ferramentas”, Claude Code testado, mTLS
+  “ligado em produção”, DPAPI de escopo da máquina, serviço Python só diagnóstico (D-441), estado da spec Fase 2.
+
+Não verificado: o job novo no GitHub (depende de push); os secrets do Fly (Q-69, não consultados); qualquer
+comportamento no Windows real. Nenhum defeito de código além da trava foi corrigido nesta entrega.

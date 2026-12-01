@@ -10,7 +10,7 @@ Plano: [../../docs/specs/dominio-mcp-plano.md](../../docs/specs/dominio-mcp-plan
 | M3 recuperação | feito, **A3 não atendido** (21/11/2026) | `textnorm.py`, `search.py`, `evaluation.py`, `joins.py`, overlay (`glossary`, `core_tables`, `modules`). Cego v1 queimado (top-5 76%, top-1 43%); cego v2 top-5 91%, top-1 50%: [recall.md](recall.md). Falta o lote da contadora |
 | M4 consulta L2 e carga | feito, **T4.9 pendente da janela do dono** (21/11/2026) | `query_spec`, `compiler`, `scope`, `literals`, `admission`, `shaping`, `executor`; L2 vivo aprovado (agregados no banco real). Critérios de carga escritos antes do ensaio em [carga.md](carga.md); harness `tests/live/test_live_load.py` só roda com `DOMINIO_MCP_LOAD_WINDOW=1` |
 | M5 ferramentas L0 e L1 | feito (21/11/2026) | `tools_schema.py` (L0), `verified.py` + 4 YAML; vivo: SQL roda, `movimento_fiscal` bate com L2 independente: [conferencia.md](conferencia.md). Conferência contra relatório oficial do Domínio **pendente (contadora)** |
-| M6 servidor, auditoria e CLI | feito (21/11/2026) | `audit.py`, `server.py` (SDK `mcp` 2.3.0, 10 ferramentas, 3 anotações, erros estruturados, perfil), `cli.py` (`serve`, `build-pack`, `doctor`, `reset`); e2e por stdio real com ODBC falso e pelo CLI real |
+| M6 servidor, auditoria e CLI | feito (21/11/2026) | `audit.py`, `server.py` (SDK `mcp` 2.3.0, 10 ferramentas na época, 11 desde 24/11, 3 anotações, erros estruturados, perfil), `cli.py` (`serve`, `build-pack`, `doctor`, `reset`); e2e por stdio real com ODBC falso e pelo CLI real |
 | M7 prova no banco real | feito em parte (21/11/2026) | T7.1 [pack-real.md](pack-real.md); T7.2 [recall.md](recall.md) (A3 não atendido); T7.3: marcadores plantados em todas as saídas (`tests/test_markers_e2e.py`) e recusa por objeto no catálogo real ([privacidade.md](privacidade.md)) feitos, **revisão independente de 300 colunas (A7c) pendente (contadora)**; T7.4 conferência L1 × L2 viva em [conferencia.md](conferencia.md), **oficial e carga pendentes** |
 | M8 guia, registros e revisão | feito em parte (21/11/2026) | T8.1 guia do dono ([docs/dominio-mcp.md](../../docs/dominio-mcp.md), [README](../README.md)) e [clientes.md](clientes.md): **nenhum cliente real testado**, SDK `mcp` 2.3.0 e 1.30.0 testados por stdio. T8.2 revisão do Codex em duas rodadas: 18 achados, todos reproduzidos por teste que falhava e corrigidos (D-328). T8.3 registros: V-308 a V-310 em `VALIDACOES.md`, `registro-de-execucao.md`, ligações em `docs/README.md` e `docs/intelligence-mcp.md` |
 | M9 L3 (Fase 1b) | feito (23/11/2026) | `rawsql.py` (gramática mínima, traduz para L2), `tools_rawsql.py` (só perfil `local` com `raw_sql`, checado no registro e no despacho); `tests/test_rawsql_attack.py` (100 ataques recusados, 13 de política, 12 de junção, 13 consultas legítimas que passam), `tests/test_tools_rawsql.py`; vivo: 3 testes no banco real (D-330, V-312) |
@@ -93,3 +93,13 @@ Três pontos sobre o commit `0c9ab04f`, conferidos antes de decidir: agregado pe
 - Agente e serviço do Windows no pacote (`agent.py`, `service.py`, subcomandos `agent-enroll|agent-run|agent-status`), instalador `instalar-servico.ps1` (+ `-SomenteConferir`, desinstalador) e `scripts/build_instalador.py`. Manual de uma página em PDF.
 - Prova: cadeia completa com o ODBC real (`/mcp` → fila → agente → Domínio), incluindo recusa de SQL; pacote instalado em venv limpo falou com um Hub falso que confere a assinatura.
 - Pendente: instalar o serviço de verdade (exige Administrador), mTLS em produção, cliente real pelo OAuth, e `MCP_GATEWAY_ENABLED` segue desligado.
+
+## Verificação de 01/12/2026 e plano de finalização (D-440, D-441)
+
+- Leitura do código e execução (ODBC falso): 917 testes passam, `ruff`, `ruff format` e `mypy --strict` limpos;
+  gateway e conector, 177 testes. Achados graves MCP-1 a MCP-9 em `DECISOES.md` (D-440), entre eles: pacote fora
+  do CI e `uv.lock` desatualizado (corrigidos na F0), pastas de estado diferentes entre desktop e serviço,
+  aceite do catálogo em massa sem reconhecer `nome_cli`/`nome_for`, re-hash do catálogo dentro da chamada, e
+  servidor que não sobe sem o driver ODBC.
+- O serviço Python (`agent.py`, `service.py`) passa a ser só diagnóstico: o repasse vai para o serviço .NET (D-441).
+- Plano em fases F0 a F9; dúvidas abertas Q-68 (escopo de empresa), Q-69 (mTLS) e Q-70 (aceite por lista).

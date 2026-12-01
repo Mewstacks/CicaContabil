@@ -28,11 +28,11 @@ uv run dominio-mcp serve
 - L3 (`sql_somente_leitura`) só existe com `serve --profile local` e `raw_sql = true`: é SQL em gramática mínima convertido em consulta L2, com a mesma política.
 - `scripts/build_mcpb.py` monta `dist/dominio-mcp-<versão>.mcpb` (Windows x64, Python 3.12) e `scripts/prove_mcpb.py` o instala numa pasta nova com venv vazio e conversa com ele. O teste no Claude Desktop em perfil limpo ainda é manual.
 
-Cada cliente tem o seu passo a passo no guia. **Nenhum cliente real foi testado ainda** (só o cliente do SDK `mcp` por stdio): veja [reports/clientes.md](reports/clientes.md).
+Cada cliente tem o seu passo a passo no guia. Cliente real testado: só o **Claude Code** (24/11/2026, modelo e banco reais); Claude Desktop, `.mcpb` no app e ChatGPT seguem pendentes: veja [reports/clientes.md](reports/clientes.md).
 
 ## Serviço para o CICA
 
-`dominio-mcp agent-enroll`, `agent-run` e `agent-status` pareiam o computador com o CICA e respondem aos pedidos do escritório (só conexão de saída, mesmo `relay-job`). Como serviço do Windows: `python scripts/build_instalador.py` e o `instalar-servico.ps1` do pacote. Manual de uma página: [reports/manual-instalacao-uso.pdf](reports/manual-instalacao-uso.pdf); detalhes em [docs/dominio-mcp.md](../docs/dominio-mcp.md).
+**Só diagnóstico (D-441):** o repasse em produção vai para o serviço .NET (`agent-windows/`); o serviço Python abaixo não deve ser instalado. `dominio-mcp agent-enroll`, `agent-run` e `agent-status` pareiam o computador com o CICA e respondem aos pedidos do escritório (só conexão de saída, mesmo `relay-job`). Como serviço do Windows: `python scripts/build_instalador.py` e o `instalar-servico.ps1` do pacote. Manual de uma página: [reports/manual-instalacao-uso.pdf](reports/manual-instalacao-uso.pdf); detalhes em [docs/dominio-mcp.md](../docs/dominio-mcp.md).
 
 ## Verificação do pacote
 

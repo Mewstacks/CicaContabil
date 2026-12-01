@@ -6935,3 +6935,79 @@ servidor, com a credencial EXTERNO digitada na janela, e devolve o JSON.
    na D-431.
 
 Sem custo, IA, deploy ou mensagem externa. Execução no SVAPL02 depende do responsável.
+
+## D-440 — MCP do Domínio: plano de finalização com escopo integral e achados verificados no código (01/12/2026)
+
+Origem: responsável, 01/12/2026, “Monte um plano de finalização para o MCP da Domínio, analisando seus pontos,
+testando e não levando somente em conta o que está documentado”; no seletor escolheu escopo **“TUDO”**, repasse
+**no serviço .NET** (D-441) e testes vivos **no mesmo Windows** das provas de 21 a 24/11. Plano aprovado na mesma
+conversa. Executor Claude Code. Não trata da CONTAD: é o MCP como produto (`dominio-mcp/` e
+`src/apps/mcpgateway/`). As decisões D-317 a D-333 do MCP estão em
+[DECISOES-produto-vendavel.md](DECISOES-produto-vendavel.md), cuja numeração colide com a deste arquivo.
+
+1. **Escopo:** MCP local (Claude Desktop, Claude Code, `.mcpb`), conector pelo CICA (gateway OAuth, fila e
+   repasse), Serpro, governador de custo, cruzamentos e copiloto (spec `docs/specs/dominio-mcp-fase2.md`).
+2. **Fases:** F0 registro, CI e documentação; F1 núcleo do servidor; F2 privacidade e aceite do catálogo; F3
+   segurança do gateway; F4 repasse no .NET; F5 prova e calibração no Windows; F6 clientes reais; F7 Serpro,
+   registro único de ferramentas, cruzamentos e copiloto; F8 produção; F9 revisão adversarial e encerramento.
+   Ordem: F0 → (F1, F2, F3) → F4 → F5 → F6; F7 após F3; F8 e F9 por último.
+3. **Achados graves conferidos no código em 01/12 (não estavam na documentação):**
+   - MCP-1: a suíte do `dominio-mcp` não roda em nenhum workflow de CI, nem o teste de sincronia
+     `dominio_tools.json` × servidor; o `dominio-mcp/uv.lock` estava desatualizado desde `407d836f` (extra
+     `servico` sem trava).
+   - MCP-2: o conector instala um serviço Windows Python (`agent.py`, `service.py`), contra a D-80. Resolvido
+     pela D-441.
+   - MCP-3: a chave do escritório (`McpSetting`) só esconde as 11 ferramentas do Domínio; as 6 do CICA, o login
+     OAuth e o consentimento continuam valendo, e trabalhos pendentes rodam depois de desligar
+     (`mcpgateway/endpoint.py:121`, `jobs.py:154`).
+   - MCP-4: membro com acesso a parte das empresas lê a carteira inteira pelas ferramentas do Domínio
+     (`hub/controlplane.py:264` aceita qualquer empresa com `read`; nada filtra empresa no repasse). Q-68.
+   - MCP-5: `fly.toml` declara `EDGE_AGENT_MTLS_REQUIRED="false"` e não há proxy que envie `X-Hub-MTLS-*`; o
+     guia dizia “ligado em produção”. O valor real depende dos secrets do Fly, não consultados. Q-69.
+   - MCP-6: desktop e serviço usam pastas de estado diferentes (`%LOCALAPPDATA%` × `ProgramData`): trava,
+     quarentena e orçamento não são compartilhados e os dois podem consultar o banco ao mesmo tempo.
+   - MCP-7: `build-pack --aceitar` libera em massa toda coluna sem regra; nome de pessoa e dado bancário só são
+     reconhecidos pelo comentário e `column_overrides` está vazio, então `nome_cli`/`nome_for` sairiam sem
+     máscara pela consulta estruturada. Q-70.
+   - MCP-8: o re-hash do catálogo roda dentro da chamada do usuário, com 120 s por instrução e a trava presa.
+   - MCP-9: sem o driver ODBC o servidor não sobe, e as ferramentas que só leem o pack morrem junto.
+4. **Médios e baixos** (lista completa no plano e em V-502): agentes de sincronia e MCP indistintos na fila,
+   tela e endpoint legado; assinatura HMAC sem método, caminho e nonce (replay de 5 min); laço de 0,3 s no banco;
+   limite de cadastro OAuth possivelmente global; sem limpeza de `McpJob`, tokens e clientes; serviço como
+   LocalSystem com pip sem trava; `PackError` como erro interno; YAML L1 sem checagem cruzada; orçamentos
+   provisórios; agente em laço sem espera; registro único de ferramentas (`intelligence/tool_registry.py`) sem
+   uso; `.mcpb` sem os roteiros; Serpro já com governador e 59 leituras em `apps/integra`, ao contrário da spec.
+5. **Limites que não mudam:** nenhum deploy, custo, chamada paga ao Serpro, envio de mensagem, consulta aos
+   secrets do Fly ou ligação da chave em produção sem OK explícito; aceite do catálogo, janela de carga e
+   itens da contadora (lote cego A3, revisão de 300 colunas A7c, conferência com relatório oficial) dependem
+   do dono. Bloqueio documentado não equivale a conclusão.
+
+Sem custo, IA paga, deploy ou mensagem externa.
+
+## D-441 — MCP do Domínio: o repasse do conector roda no serviço .NET; o serviço Python vira só diagnóstico (01/12/2026)
+
+Origem: responsável, 01/12/2026, no seletor (“Mover para o .NET”), diante do conflito MCP-2 com a D-80. Executor
+Claude Code.
+
+1. **Regra:** o serviço nativo .NET (`agent-windows/`) continua sendo o único serviço Windows instalado e
+   suportado (D-80). Ele passa a puxar a fila do conector MCP e a executar `dominio-mcp relay-job` como processo
+   filho (JSON no stdin, envelope no stdout, D-332), com prazo e teto de saída próprios.
+2. **Fim do serviço Python em produção:** `dominio_mcp/agent.py`, `service.py`, `instalar-servico.ps1` e
+   `scripts/build_instalador.py` deixam de ser caminho de instalação; ficam só como diagnóstico até a F4 os
+   substituir. Nenhuma nova instalação do serviço Python.
+3. **Contrato:** rotas do agente sob `/api/agent/v2/` (o cliente .NET só aceita esse prefixo), identidade e mTLS
+   do `EdgeAgent` existentes e tipo de agente explícito (sincronia × MCP); assinatura com método, caminho e nonce
+   (F3). O instalador .NET leva o pacote Python em wheels travadas por hash, na pasta de estado única da máquina
+   (MCP-6).
+4. **Limite:** o computador do escritório continua precisando do pacote Python para o `relay-job`; reescrever o
+   servidor em C# fica fora desta decisão.
+
+Sem custo, deploy ou mensagem externa.
+
+## Q-68 a Q-70 — MCP do Domínio: perguntas abertas da finalização (01/12/2026)
+
+| ID | Pergunta | Quem responde e o que bloqueia |
+|---|---|---|
+| Q-68 | Membro com acesso a só parte das empresas pode usar as ferramentas do Domínio no conector? Se sim, só nas empresas dele (lista no trabalho e filtro no repasse) ou elas ficam só para quem acessa todas? | Responsável. Bloqueia a correção de MCP-4 (F3). Até a resposta, não presumir. |
+| Q-69 | Produção exige mTLS real para os agentes (proxy com TLS passthrough e `EDGE_AGENT_MTLS_PROXY_SECRET`), ou basta registrar que hoje vale só a assinatura HMAC? Autoriza consultar os secrets do Fly para confirmar o valor atual? | Responsável. Bloqueia MCP-5 (F8). |
+| Q-70 | O aceite do catálogo passa a ser por lista revisada (proposta gerada pelo `build-pack` e aprovada pelo dono) em vez do `--aceitar` em massa? | Responsável (dono do escritório de teste). Bloqueia a consulta estruturada em produção (F2). |
