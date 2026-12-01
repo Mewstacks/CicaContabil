@@ -682,7 +682,7 @@ uv run python manage.py simular_multifontes --extrato extrato.pdf --francesinha 
 | # | Passo | Dono | Depende de |
 |---|---|---|---|
 | 1 | ~~Restaurar em produção as configurações da CONTAD~~ — feito em 30/11 como secrets, v150 (V-492) | — | — |
-| 2 | ~~Atualizar a mensagem à CONTAD (§26) e a explicação do agente~~ — revistas em 30/11 (V-493/V-494). Falta: enviar as perguntas | Responsável envia | — |
+| 2 | ~~Atualizar a mensagem à CONTAD (§26) e a explicação do agente~~ — revistas em 30/11 (V-493/V-494); versão final para envio em 01/12, com os escaneados na tela e sem IDs internos. Falta: enviar | Responsável envia | — |
 | 3 | Estimativa de esforço e custo (R-25) | Responsável | — |
 | 4 | Respostas bloqueantes Q-50, Q-52, Q-53, Q-58, Q-59 e confirmação das propostas da D-420 | CONTAD | 2 |
 | 5 | Razão e francesinha de outubro da SURIA — pedidos à CONTAD em 30/11 (o agente não buscou: vínculo de 10/2026 não confirmado, V-494); rodar outubro completo e comparar com o Razão | CONTAD → desenvolvimento | — |

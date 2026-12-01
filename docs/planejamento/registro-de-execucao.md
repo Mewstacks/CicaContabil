@@ -1,3 +1,9 @@
+<!-- PC33-MSG-2026-12-01 -->
+## 01/12/2026 — Mensagem à CONTAD: versão final para envio (PC-33)
+
+- [x] Mensagem reescrita para colar no e-mail: sem IDs internos (mapa no cabeçalho), com os escaneados lidos na tela (V-497) e o pedido do Razão ajustado ao que já foi pedido em 30/11.
+- [ ] Envio pelo responsável, com a explicação do agente em anexo e a estimativa (R-25).
+
 <!-- V498-2026-12-01 -->
 ## 01/12/2026 — V-498: teste da demonstração dependente da data
 
