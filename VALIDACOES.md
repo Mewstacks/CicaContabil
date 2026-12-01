@@ -14079,3 +14079,26 @@ Executor Claude Code, autorização do responsável (“Faça push, mescle na ma
 
 Não verificado: o Fechamento do mês pela tela autenticada em produção com as fontes de outubro (sessão do
 responsável); nenhuma simulação foi rodada em produção pelo executor.
+
+## V-503 — D-440: retenção na nota paga separada na prévia (01/12/2026)
+
+Executor Claude Code, instrução do responsável (“faz tudo direto, sem ficar pausando”). Decisão D-440 registrada
+antes do código.
+
+- **Código:** `title_position.py` — a parcela ganha `gross_cents` (0 = desconhecido) e `withheld_cents`
+  (bruto - líquido); `dominio_sources.py` preenche o bruto pela coluna `gross_amount` que o agente 1.0.14 já lê
+  (`vbru`); `planned_entries.py` — parcela a pagar quitada inteira, sem pagamento anterior, com bruto maior que o
+  líquido, ganha o lançamento “Retenção na NF … (bruto …, líquido …)”: débito no fornecedor, crédito a definir,
+  situação própria; segue a marca “o Domínio já registra baixa” quando ela vale para a parcela. Resumo da prévia
+  com a linha das retenções. Movimento, status e posição não mudam.
+- **Testes:** `tests/test_multisource_withholding.py` (4: valor retido só com bruto conhecido, quitação total gera
+  a retenção contra o fornecedor, parcial/pagamento anterior não gera, retenção acompanha “já registrado”);
+  `test_dominio_sources` confere o bruto lido da fonte (bruto nulo fica 0). 125 testes do multifontes +
+  `test_dominio_sources` aprovados; `ruff check`/`format` limpos; `mypy` com os mesmos 22 erros preexistentes.
+- **Outubro pelo `.xls` (sem bruto):** 184 movimentos, 69,6% automático, prévia de lançamentos idêntica à da V-501
+  — o `.xls` não traz o bruto, então nada muda por esse caminho.
+
+Não verificado: a captura real de outubro pelo agente (posição com `vbru`) — a leitura dos dados da cliente em
+produção pelo executor foi recusada pela permissão automática; o caso da V-500 (bruto 796,84, líquido 759,22)
+está reproduzido só em teste sintético. Qual conta do tributo usar fica para o histórico (D-438) ou para a
+contadora.

@@ -6963,3 +6963,22 @@ histórico da empresa mostra).
    SVAPL02 — fora desta decisão. Retenções no pagamento (V-500) continuam fora. Tudo segue em simulação.
 
 Sem custo, IA, deploy ou mensagem externa.
+
+## D-440 — PC-33: retenção na nota paga separada na prévia de lançamentos (01/12/2026)
+
+Origem: V-500 (pagamento de 759,22; a contadora debitou o fornecedor pelo bruto 796,84 e creditou 37,62 em
+contribuições federais a recolher) e instrução do responsável de seguir sem pausas. Executor Claude Code.
+Complementa a D-421 (prévia das baixas) e a D-432 (posição de títulos pelo agente).
+
+1. **Fonte:** a posição lida pelo agente já traz, por parcela, o valor bruto (`vbru`) e o líquido (`vlor`); o saldo
+   continua pelo líquido. O `.xls` do Domínio não traz o bruto; com ele nada muda.
+2. **Regra:** quando a simulação quita a parcela a pagar inteira (baixa igual ao saldo de abertura, sem pagamento
+   anterior) e o bruto é maior que o líquido, a prévia acrescenta à baixa um lançamento da **retenção na nota**:
+   débito na conta do fornecedor, crédito na conta do tributo **a definir** (a nota não diz qual tributo; a conta
+   sai do histórico da empresa — D-437/D-438 — ou da decisão da contadora na tela). Se o Domínio já registra a
+   baixa da parcela, a retenção segue a mesma marca “não lançar”.
+3. **Não muda:** o movimento do banco, o status do movimento, a posição e o saldo final (a retenção não é dinheiro
+   do extrato). Parcela com pagamento parcial ou mais de uma baixa fica fora desta regra.
+
+Sem custo, IA, deploy de dados novos ou mensagem externa. Conferência com a captura real de outubro em produção
+não foi feita pelo executor (leitura de dados da cliente em produção recusada pela permissão automática).

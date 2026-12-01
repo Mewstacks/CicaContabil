@@ -67,6 +67,13 @@ class PositionInstallment:
     balance_cents: int
     status: str
     row: int
+    # D-440: valor bruto da parcela quando a fonte informa (agente); 0 = desconhecido (`.xls`).
+    gross_cents: int = 0
+
+    @property
+    def withheld_cents(self) -> int:
+        """Retenção na nota (bruto - líquido) quando a fonte traz o bruto; 0 se não há."""
+        return max(self.gross_cents - self.amount_cents, 0) if self.gross_cents else 0
 
     @property
     def key(self) -> tuple[str, str, str, int]:

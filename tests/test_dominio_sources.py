@@ -335,6 +335,9 @@ def test_position_balance_follows_d394_and_drops_settled_rows():
             1_000,
         )
         assert position.reported_balance_cents == 140_000 and position.warnings == ()
+        # D-440: o bruto vem da fonte (igual ao líquido: sem retenção); bruto nulo fica 0.
+        assert [i.gross_cents for i in position.installments] == [100_000, 0]
+        assert [i.withheld_cents for i in position.installments] == [0, 0]
 
 
 def test_position_contract_refuses_orphans_and_future_rows():

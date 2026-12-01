@@ -5,7 +5,8 @@
 - [x] Outubro completo simulado (184 movimentos; 47,3%; 96,2%) e comparado: 166/166 movimentos do banco no Razão; 112 de 114 baixas iguais à contadora (V-500).
 - [x] D-439: títulos emitidos no próprio mês baixados pela nota citada; outubro 47,3% → 69,6% automático; 17/17 recebimentos e 23/29 pagamentos do mês com partida igual no Razão (V-501).
 - [x] Commit `eb25b26a` na `main` e publicação na v153 (V-502).
-- [ ] Retenção federal no pagamento; contas sugeridas com o plano real.
+- [x] D-440: retenção na nota paga separada na prévia quando o agente traz o bruto (V-503).
+- [ ] Contas sugeridas com o plano real e retenção conferida com a captura real do agente (leitura em produção depende de permissão do responsável).
 
 <!-- D437-D438-V499-2026-12-01 -->
 ## 01/12/2026 — D-437/D-438/V-499: menos perguntas e padrões do Domínio (PC-33)
