@@ -98,7 +98,7 @@ def test_adversarial_values_only_ever_travel_as_parameters(pack: Pack) -> None:
         {
             "tabela": "efclientes",
             "colunas": ["codi_cli"],
-            "filtros": [{"coluna": "nome_cli", "op": "=", "valor": nasty}],
+            "filtros": [{"coluna": "muni_cli", "op": "=", "valor": nasty}],
         },
     )
     assert nasty not in c.sql and "DROP" not in c.sql and c.params == (nasty,)
@@ -114,7 +114,7 @@ def test_values_that_cannot_be_encoded_refuse_the_whole_query(pack: Pack, value:
         {
             "tabela": "efclientes",
             "colunas": ["codi_cli"],
-            "filtros": [{"coluna": "nome_cli", "op": "=", "valor": value}],
+            "filtros": [{"coluna": "muni_cli", "op": "=", "valor": value}],
         },
     )
     assert err.code in {"valor_nao_codificavel", "valor_incompativel"}

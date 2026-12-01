@@ -14043,3 +14043,30 @@ Execução em macOS com o ODBC falso dos testes; nenhum teste vivo.
 Não verificado: no banco real, se cada consulta do catálogo cabe em 30 s (antes era 120 s numa admissão só) e a
 sonda com vários processos ao mesmo tempo (F5); permissão de escrita de outros usuários na pasta da máquina (F4);
 o job de CI no GitHub (o fluxo só roda em `main`, PR ou disparo manual).
+
+## V-504 — D-443/D-444: F2 do MCP do Domínio, nomes e banco pelo nome da coluna e aceite por tabela (01/12/2026)
+
+Executor Claude Code, pedido do responsável (“siga para a F2”); Q-70 e Q-68 respondidas no seletor. Branch
+`claude/dominio-mcp-finalizacao`. Execução em macOS com o ODBC falso; nenhum teste vivo.
+
+- **Política (`policy.yaml`):** `nome_pessoa` casa também por nome de coluna de contraparte (`nome_`/`razao_` +
+  cliente, fornecedor, sócio, funcionário, dependente, responsável, contador, titular, representante, proprietário,
+  pai, mãe, cônjuge, beneficiário, motorista, tomador, prestador, destinatário, remetente, parceiro, pessoa);
+  `bancario` casa por `agencia`, `conta_corrente`, `conta_bancaria`, `ccorrente`, `chave_pix`, `pix`. Teste
+  `test_f2_policy_names.py`: 24 nomes positivos, 7 negativos (`razao_emp`, `nome_emp`, `nome_cta`, `nome_acu`,
+  `nome_contrato`, `nome_destino`, `nome_cidade`), banco por palavra inteira, aceite não libera, e ponta a ponta:
+  `consulta_estruturada` em `efclientes.nome_cli` agora é `coluna_bloqueada` (`pessoal_nao_liberado:nome`).
+  Antes passava como `normal` depois do `--aceitar`.
+- **Aceite por tabela (`acceptance.py`, `build-pack --propor|--aplicar-aceite`):** proposta por módulo
+  (`ef`, `ct`, `ge`, `lr`, `la`, `pm`, `pa` sugeridos; o resto não), nunca sobrescreve o `aceite.yaml` do dono,
+  leitura estrita (`versao: 1`, `aceitar` só sim/não), só as colunas sem regra das tabelas marcadas viram
+  `normal`, `--aceitar` responde código 2 com o caminho novo e não constrói nada. Teste `test_f2_acceptance.py`
+  (11 casos, incluindo propor → editar → aplicar pela linha de comando).
+- **Ajuste de teste:** quatro testes de literal e um de L3 usavam `nome_cli` como texto comum; passaram para a coluna
+  neutra `muni_cli` do pack de demonstração. A política nova os recusaria antes (comportamento pretendido).
+- **Verificação:** `ruff check`, `ruff format --check`, `mypy --strict` limpos; `pytest` 1004 passam (53 novos desde
+  a F1), 53 pulados (vivos).
+
+Não verificado: a política nova sobre o catálogo real (quantas colunas passam a pessoal, falso positivo e falso
+negativo), a lista proposta real e o aceite aplicado no Windows (F5); revisão de 300 colunas A7c (contadora). A
+política mudou de versão: todo pack existente fica desatualizado até um `build-pack`.

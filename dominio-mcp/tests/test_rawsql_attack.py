@@ -238,7 +238,7 @@ LEGIT = [
     "'2026-01-31' LIMIT 10 OFFSET 5",
     "SELECT codi_sai FROM efsaidas WHERE codi_emp = 1 AND dsai_sai >= '2026-01-01' AND situ_sai IN "
     "(1, 2)",
-    "SELECT nome_cli FROM efclientes WHERE codi_emp = 1 AND nome_cli LIKE 'ACME%'",
+    "SELECT muni_cli FROM efclientes WHERE codi_emp = 1 AND muni_cli LIKE 'SAO%'",
     "SELECT codi_cli FROM efclientes WHERE codi_emp = 1 AND uf_cli IS NOT NULL",
     "SELECT seg_sai, COUNT(*) AS n, SUM(vcon_sai) AS total FROM efsaidas WHERE codi_emp = 1 AND "
     "dsai_sai >= '2026-01-01' AND dsai_sai <= '2026-12-31' GROUP BY seg_sai ORDER BY total DESC",

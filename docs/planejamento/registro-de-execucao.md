@@ -5141,3 +5141,7 @@ na execução. Só teste; sem deploy.
   processos e verificação completa fora da chamada (`refresher.py`, `conferir-pack`), driver ODBC sob demanda,
   pasta única da máquina com aviso no `doctor`, `pack_ilegivel`, recursos auditados, ponteiro do pack contido,
   contrato SQL × YAML das rotinas L1 e dependências declaradas (V-503). 951 testes. Sem deploy, custo ou envio.
+- **01/12 (MCP do Domínio, F2):** pedido “siga para a F2”. Q-70 respondida (aceite por tabela, com lista, D-443) e
+  Q-68 respondida (ferramentas do Domínio só para quem vê todas as empresas, D-444, para a F3). Política reconhece
+  nome de contraparte e dado bancário pelo nome da coluna; `--aceitar` em massa trocado por `--propor` e
+  `--aplicar-aceite` (V-504). 1004 testes. Sem deploy, custo ou envio.

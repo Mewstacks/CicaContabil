@@ -96,6 +96,10 @@ class StubSession:
         return out
 
 
+def every_table(name: str = "mini_catalog.json") -> frozenset[str]:
+    return frozenset(str(t["table_name"]).lower() for t in raw(name)["tables"])
+
+
 def settings(tmp_path: Path) -> Settings:
     return Settings(dsn="contabil", home=tmp_path)
 
@@ -124,7 +128,7 @@ def test_accepting_moves_unclassified_columns_to_normal_but_not_sensitive_ones(
     tmp_path: Path,
 ) -> None:
     session = StubSession(raw())
-    report = run_build(settings(tmp_path), session, accept=True)  # type: ignore[arg-type]
+    report = run_build(settings(tmp_path), session, accept_tables=every_table())  # type: ignore[arg-type]
     assert report.unclassified == 0 and report.accepted_added > 0
     pack = open_pack(tmp_path)
     col = pack.column("efsaidas", "vcon_sai")
@@ -135,7 +139,7 @@ def test_accepting_moves_unclassified_columns_to_normal_but_not_sensitive_ones(
 
 
 def test_new_columns_stay_blocked_until_a_new_acceptance(tmp_path: Path) -> None:
-    run_build(settings(tmp_path), StubSession(raw()), accept=True)  # type: ignore[arg-type]
+    run_build(settings(tmp_path), StubSession(raw()), accept_tables=every_table())  # type: ignore[arg-type]
     data = copy.deepcopy(raw())
     data["columns"].append(
         {
@@ -157,12 +161,12 @@ def test_new_columns_stay_blocked_until_a_new_acceptance(tmp_path: Path) -> None
     old = pack.column("efsaidas", "vcon_sai")
     assert new is not None and new.klass is PolicyClass.NAO_CLASSIFICADA
     assert old is not None and old.klass is PolicyClass.NORMAL
-    again = run_build(settings(tmp_path), StubSession(data), accept=True)  # type: ignore[arg-type]
+    again = run_build(settings(tmp_path), StubSession(data), accept_tables=every_table())  # type: ignore[arg-type]
     assert again.unclassified == 0 and again.accepted_added == 1
 
 
 def test_acceptance_of_removed_columns_is_dropped(tmp_path: Path) -> None:
-    run_build(settings(tmp_path), StubSession(raw()), accept=True)  # type: ignore[arg-type]
+    run_build(settings(tmp_path), StubSession(raw()), accept_tables=every_table())  # type: ignore[arg-type]
     data = copy.deepcopy(raw())
     data["columns"] = [c for c in data["columns"] if c["column_name"] != "vcon_sai"]
     report = run_build(settings(tmp_path), StubSession(data))  # type: ignore[arg-type]
@@ -186,14 +190,15 @@ def test_a_probe_with_an_untrusted_control_publishes_nothing(tmp_path: Path) -> 
 
 
 def test_same_inputs_publish_the_same_version_twice(tmp_path: Path) -> None:
-    a = run_build(settings(tmp_path), StubSession(raw()), accept=True)  # type: ignore[arg-type]
+    a = run_build(settings(tmp_path), StubSession(raw()), accept_tables=every_table())  # type: ignore[arg-type]
     b = run_build(settings(tmp_path), StubSession(raw()))  # type: ignore[arg-type]
     assert a.version == b.version
 
 
 def test_report_text_carries_numbers_only_never_catalog_text(tmp_path: Path) -> None:
     session = StubSession(raw("synthetic_catalog.json"))
-    report = run_build(settings(tmp_path), session, accept=True)  # type: ignore[arg-type]
+    tables = every_table("synthetic_catalog.json")
+    report = run_build(settings(tmp_path), session, accept_tables=tables)  # type: ignore[arg-type]
     text = report.render()
     assert "marker" not in text.lower() and "senha" not in text.lower()
     assert report.version[:12] in text and "colunas" in text
@@ -205,7 +210,9 @@ def test_main_runs_with_a_session_factory_and_reports(
 ) -> None:
     monkeypatch.setenv("DOMINIO_MCP_HOME", str(tmp_path))
     monkeypatch.setattr(buildpack, "build_session", lambda s: StubSession(raw()))
-    assert buildpack.main(["--aceitar"]) == 0
+    assert buildpack.main(["--propor"]) == 0
     out = capsys.readouterr().out
-    assert "versao" in out and "tabelas" in out
+    assert "versao" in out and "tabelas" in out and "aceite.yaml" in out
     assert pack_store_for(settings(tmp_path)).current_path() is not None
+    assert buildpack.main(["--aplicar-aceite"]) == 0
+    assert "aceite aplicado" in capsys.readouterr().out

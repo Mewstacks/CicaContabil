@@ -101,7 +101,7 @@ def test_refusals_before_the_database_never_touch_it(tmp_path: Path) -> None:
             {
                 "tabela": "efclientes",
                 "colunas": ["codi_cli"],
-                "filtros": [{"coluna": "nome_cli", "op": "=", "valor": "a\\b"}],
+                "filtros": [{"coluna": "muni_cli", "op": "=", "valor": "a\\b"}],
             },
             "valor_nao_codificavel",
         ),

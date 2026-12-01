@@ -1,13 +1,14 @@
-"""Comando de construcao do pack: `python -m dominio_mcp.buildpack [--aceitar]` (T2.9).
+"""Comando de construcao do pack: `python -m dominio_mcp.buildpack [--propor|--aplicar-aceite]`.
 
 Le o catalogo vivo numa unica admissao (uma conta no orcamento de frequencia), confere a
 legibilidade de cada objeto, classifica as colunas pela politica e publica o pack por troca
 atomica. A saida so tem numeros: nunca comentario, nome de coluna bloqueada nem valor de linha.
 
-`--aceitar` aprova o catalogo atual como base: toda coluna que nenhuma regra classificou passa a
-`normal`. Sem ele, coluna nova (ou o catalogo inteiro, na primeira construcao) fica bloqueada como
-`nao_classificada`. Coluna sensivel (segredo, documento, pessoal, texto livre) nunca e liberada
-por aceite.
+Aceite por tabela, com lista revisada pelo dono (D-443, `acceptance.py`): `--propor` grava
+`aceite.yaml` com a sugestao por modulo; `--aplicar-aceite` libera como `normal` so as colunas sem
+regra das tabelas marcadas. Sem aceite, coluna nova (ou o catalogo inteiro, na primeira construcao)
+fica bloqueada como `nao_classificada`. Coluna sensivel (segredo, documento, pessoal, texto livre)
+nunca e liberada por aceite. O aceite em massa (`--aceitar`) deixou de existir.
 """
 
 from __future__ import annotations
@@ -18,8 +19,17 @@ import time
 from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, Protocol
 
+from dominio_mcp.acceptance import (
+    AcceptanceError,
+    load_accepted_tables,
+    propose,
+    render,
+    write_proposal,
+)
 from dominio_mcp.budget import Busy, Quarantined, RateLimited
 from dominio_mcp.catalog import (
     DEFAULT_OWNER,
@@ -81,6 +91,8 @@ class BuildReport:
     accepted_total: int
     accepted_added: int
     seconds: dict[str, float]
+    accepted_tables: int = 0
+    proposal: str = ""
 
     def render(self) -> str:
         classes = ", ".join(f"{k} {v}" for k, v in sorted(self.classes.items()))
@@ -94,10 +106,19 @@ class BuildReport:
             f"colunas aceitas: {self.accepted_total} (novas neste pack: {self.accepted_added})",
             f"objetos ilegiveis para este usuario: {self.unreadable}",
         ]
+        if self.accepted_tables:
+            lines.append(
+                f"aceite aplicado: {self.accepted_tables} tabela(s) marcadas em aceite.yaml"
+            )
+        if self.proposal:
+            lines.append(
+                f"proposta de aceite gravada em {self.proposal}: revise e rode "
+                "`dominio-mcp build-pack --aplicar-aceite`"
+            )
         if self.unclassified:
             lines.append(
-                f"{self.unclassified} colunas sem classificacao ficaram BLOQUEADAS; rode com "
-                "--aceitar para aprovar o catalogo atual"
+                f"{self.unclassified} colunas sem classificacao ficaram BLOQUEADAS; para aceitar "
+                "por tabela rode `--propor` e depois `--aplicar-aceite`"
             )
         s = self.seconds
         lines.append(
@@ -105,6 +126,14 @@ class BuildReport:
             f"geracao {s['build']:.1f} s, total {s['total']:.1f} s"
         )
         return "\n".join(lines)
+
+
+def _module_names(overlay: Overlay) -> dict[str, str]:
+    modules = overlay.data("modules.yaml").get("modules") or {}
+    return {
+        str(code): str(info.get("nome", code)) if isinstance(info, dict) else str(code)
+        for code, info in modules.items()
+    }
 
 
 def _server_info(execute: Runner) -> str:
@@ -121,7 +150,8 @@ def run_build(
     settings: Settings,
     session: BuildSession,
     *,
-    accept: bool = False,
+    accept_tables: frozenset[str] | None = None,
+    propose_to: Path | None = None,
     policy: Policy | None = None,
     overlay: Overlay | None = None,
     store: PackStore | None = None,
@@ -156,9 +186,10 @@ def run_build(
     classes = classify_for_pack(catalog, policy, accepted, approved)
     unclassified_keys = {k for k, cp in classes.items() if cp.rule == "sem_regra"}
     added = 0
-    if accept:
-        added = len(unclassified_keys - accepted)
-        accepted |= unclassified_keys
+    if accept_tables is not None:
+        chosen = {key for key in unclassified_keys if key[0] in accept_tables}
+        added = len(chosen - accepted)
+        accepted |= chosen
         classes = classify_for_pack(catalog, policy, accepted, approved)
 
     built = store.new_build_path()
@@ -176,6 +207,19 @@ def run_build(
     size = built.stat().st_size
     final = store.publish(built, meta)
     record_build(store, meta.version, baseline, time.time())  # o pack nasce verificado (D-442)
+    proposal = ""
+    if propose_to is not None:
+        rows = propose(
+            (k for k, cp in classes.items() if cp.rule == "sem_regra"),
+            accepted,
+            _module_names(overlay),
+        )
+        generated = datetime.now(UTC).isoformat(timespec="seconds")
+        proposal = str(
+            write_proposal(
+                propose_to, render(rows, pack_version=meta.version, generated_at=generated)
+            )
+        )
     done = time.perf_counter()
 
     class_counts: dict[str, int] = {}
@@ -194,6 +238,8 @@ def run_build(
         unreadable=len(readable.unreadable),
         accepted_total=len(accepted),
         accepted_added=added,
+        accepted_tables=len(accept_tables or ()),
+        proposal=proposal,
         seconds={
             "extract": t_extract - started,
             "probe": t_probe - t_extract,
@@ -207,6 +253,7 @@ _EXPECTED = (
     ConfigError,
     PolicyError,
     OverlayError,
+    AcceptanceError,
     CatalogError,
     PackStale,
     ReadableProbeError,
@@ -223,17 +270,37 @@ _EXPECTED = (
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="dominio-mcp build-pack", description=__doc__)
-    parser.add_argument(
-        "--aceitar",
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--propor",
         action="store_true",
-        help="aprova o catalogo atual como base (colunas sem regra passam a normal)",
+        help="grava aceite.yaml com a sugestao por tabela para o dono revisar",
     )
+    mode.add_argument(
+        "--aplicar-aceite",
+        action="store_true",
+        help="libera as colunas sem regra das tabelas marcadas em aceite.yaml",
+    )
+    mode.add_argument("--aceitar", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.aceitar:
+        print(
+            "erro: o aceite em massa deixou de existir (D-443). Rode `dominio-mcp build-pack "
+            "--propor`, revise o aceite.yaml e rode `dominio-mcp build-pack --aplicar-aceite`.",
+            file=sys.stderr,
+        )
+        return 2
     try:
         settings = load_settings()
+        tables = load_accepted_tables(settings.home) if args.aplicar_aceite else None
         session = build_session(settings)
         try:
-            report = run_build(settings, session, accept=args.aceitar)
+            report = run_build(
+                settings,
+                session,
+                accept_tables=tables,
+                propose_to=settings.home if args.propor else None,
+            )
         finally:
             close = getattr(session, "close", None)
             if close is not None:

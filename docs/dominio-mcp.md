@@ -62,12 +62,21 @@ Troque `C:\caminho\HubContador` pelo caminho real. `--no-dev` evita instalar as 
    uv run --no-dev --directory C:\caminho\HubContador\dominio-mcp dominio-mcp build-pack
    ```
 
-3. **Decidir o aceite (decisão do dono).** Sem `--aceitar`, toda coluna que nenhuma regra classificou fica **bloqueada** (`nao_classificada`). No banco real foram 48.560 colunas, mais 2.379 de 102 views ainda não aprovadas. Nessa situação as quatro rotinas L1 funcionam (o YAML revisado faz o papel de curadoria), mas `consulta_estruturada` não alcança nenhuma coluna de negócio: o pack real sem aceite tem 0 colunas `normal` ([reports/pack-real.md](../dominio-mcp/reports/pack-real.md)).
+3. **Decidir o aceite por tabela (decisão do dono, D-443).** Sem aceite, toda coluna que nenhuma regra classificou fica **bloqueada** (`nao_classificada`). No banco real foram 48.560 colunas, mais 2.379 de 102 views ainda não aprovadas. Nessa situação as quatro rotinas L1 funcionam (o YAML revisado faz o papel de curadoria), mas `consulta_estruturada` não alcança nenhuma coluna de negócio: o pack real sem aceite tem 0 colunas `normal` ([reports/pack-real.md](../dominio-mcp/reports/pack-real.md)).
 
-   `--aceitar` aprova o catálogo atual como base: toda coluna sem regra passa a `normal`. **Coluna sensível (segredo, documento, pessoal, texto livre) nunca é liberada por aceite.** O risco é a classificação ser heurística sobre nome e comentário: uma coluna sensível com nome sem pista passaria como `normal`. A revisão independente de 300 colunas que mede esse risco (A7c) ainda não aconteceu ([reports/privacidade.md](../dominio-mcp/reports/privacidade.md)). Só rode depois de decidir:
+   O aceite é **por tabela, com lista**. O aceite em massa (`--aceitar`) deixou de existir.
+   - `build-pack --propor` grava `aceite.yaml` na pasta de dados, com uma linha por tabela que tem coluna sem regra. Se você já tiver um `aceite.yaml`, a proposta vai para `aceite-proposta.yaml`.
+   - Vêm marcadas `aceitar: sim` as tabelas de Escrita fiscal (`ef`), Contabilidade (`ct`), Cadastros gerais (`ge`), Lucro real (`lr`, `la`) e Patrimônio (`pm`, `pa`). Folha, ponto, honorários, usuários, auditoria e o resto vêm com `nao`.
+   - Revise, troque o que quiser e aplique com `build-pack --aplicar-aceite`.
+
+   Só as colunas sem regra das tabelas marcadas passam a `normal`. Coluna nova numa tabela já aceita fica bloqueada até o próximo `--aplicar-aceite`.
+
+   **Coluna sensível (segredo, documento, pessoal, texto livre) nunca é liberada por aceite.** Desde a D-443, nome de cliente, fornecedor, sócio e outras contrapartes (`nome_cli`, `nome_for`…) e dado bancário (`agencia`, `conta_corrente`, `pix`) também são reconhecidos pelo nome da coluna, não só pelo comentário. O risco continua: a classificação é heurística sobre nome e comentário, e uma coluna sensível com nome sem pista passaria como `normal`. A revisão independente de 300 colunas que mede esse risco (A7c) ainda não aconteceu ([reports/privacidade.md](../dominio-mcp/reports/privacidade.md)). Só aplique depois de revisar:
 
    ```powershell
-   uv run --no-dev --directory C:\caminho\HubContador\dominio-mcp dominio-mcp build-pack --aceitar
+   uv run --no-dev --directory C:\caminho\HubContador\dominio-mcp dominio-mcp build-pack --propor
+   notepad "$env:PROGRAMDATA\HubContador\dominio-mcp\aceite.yaml"
+   uv run --no-dev --directory C:\caminho\HubContador\dominio-mcp dominio-mcp build-pack --aplicar-aceite
    ```
 
 4. **Conferir de novo.** Com pack e sem quarentena o `doctor` termina limpo.
@@ -231,7 +240,7 @@ Como cada classe de coluna é tratada:
 | `pessoal` (cpf, folha, endereco, contato, bancario, nascimento, nome) | Bloqueada até o dono liberar a categoria em `allow_pii`. Liberada, ainda sai mascarada, não serve de filtro e só agrega (soma, média, contagem) em grupos com pelo menos 3 **pessoas distintas** com valor (tabela com `i_empregados`) ou 3 linhas com valor (demais): doze competências de um empregado só não formam um grupo (D-329). Tabela com coluna `i_empregados` só deixa livres as colunas de chave: o texto dela também é `pessoal/folha`. |
 | `texto_livre` | **Só se lê**: nenhum filtro (`contém` e `começa com` confirmariam por contagem o que a máscara esconde). Padrões de CPF, e-mail e telefone (inclusive sem pontuação) saem mascarados e a célula é cortada em 200 caracteres. Texto de tabela de auditoria ou log fica bloqueado. A busca por conteúdo em observação e histórico não existe no L2 (D-328). |
 | `normal` | Sai como está, dentro dos limites. |
-| `nao_classificada` | Bloqueada até o aceite (`build-pack --aceitar`). |
+| `nao_classificada` | Bloqueada até o aceite da tabela (`build-pack --propor`, depois `--aplicar-aceite`). |
 
 View do banco só abre depois de aprovada em `views_aprovadas.yaml`; sem aprovação todas as colunas dela ficam bloqueadas.
 

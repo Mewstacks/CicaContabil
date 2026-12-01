@@ -5,7 +5,8 @@
 - `http-token`: mostra o token do HTTP (cria na primeira vez);
 - `serve [--profile remote|local]`: servidor MCP por stdio. O perfil so vem daqui (D-326): o padrao
   `remote` vale para tunel, gateway e qualquer processo iniciado por terceiro;
-- `build-pack [--aceitar]`: gera o pack do catalogo vivo (`buildpack.py`);
+- `build-pack [--propor|--aplicar-aceite]`: gera o pack do catalogo vivo e o aceite por tabela
+  (`buildpack.py`, `acceptance.py`, D-443);
 - `doctor [--completo]`: confere DSN, driver, versao do servidor, legibilidade, pack e quarentena.
   Nunca imprime credencial nem valor de linha;
 - `relay-job`: repasse pelo agente (Fase 2, D-332): um trabalho `{contrato, id, ferramenta,
@@ -349,6 +350,19 @@ def cmd_version(_args: argparse.Namespace) -> int:
     return 0
 
 
+def _build_pack(args: argparse.Namespace) -> int:
+    flags = [
+        flag
+        for flag, on in (
+            ("--propor", args.propor),
+            ("--aplicar-aceite", args.aplicar_aceite),
+            ("--aceitar", args.aceitar),
+        )
+        if on
+    ]
+    return buildpack_cli.main(flags)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="dominio-mcp", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -368,8 +382,17 @@ def build_parser() -> argparse.ArgumentParser:
     token = sub.add_parser("http-token", help="mostra o token do HTTP (cria na primeira vez)")
     token.set_defaults(func=cmd_http_token)
     build = sub.add_parser("build-pack", help="gera o pack do catalogo do banco")
-    build.add_argument("--aceitar", action="store_true", help="aprova o catalogo atual como base")
-    build.set_defaults(func=lambda a: buildpack_cli.main(["--aceitar"] if a.aceitar else []))
+    build_mode = build.add_mutually_exclusive_group()
+    build_mode.add_argument(
+        "--propor", action="store_true", help="grava aceite.yaml com a sugestao por tabela"
+    )
+    build_mode.add_argument(
+        "--aplicar-aceite",
+        action="store_true",
+        help="libera as colunas sem regra das tabelas marcadas em aceite.yaml",
+    )
+    build_mode.add_argument("--aceitar", action="store_true", help=argparse.SUPPRESS)
+    build.set_defaults(func=_build_pack)
     doctor = sub.add_parser("doctor", help="confere DSN, driver, legibilidade, pack e quarentena")
     doctor.add_argument(
         "--completo", action="store_true", help="mostra o que a checagem completa faz"

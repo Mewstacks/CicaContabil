@@ -115,3 +115,12 @@ Três pontos sobre o commit `0c9ab04f`, conferidos antes de decidir: agregado pe
 - Testes: 951 passam (34 novos), `ruff`, `ruff format`, `mypy --strict` limpos. Não provado no banco real: o tempo
   de cada consulta do catálogo dentro do limite de 30 s e a sonda contra o catálogo real com processos simultâneos
   (F5).
+
+## F2 — privacidade e aceite do catálogo (01/12/2026, D-443)
+
+- Nome de contraparte (`nome_cli`, `nome_for`, `razao_soc`…) e dado bancário (`agencia`, `conta_corrente`, `pix`)
+  reconhecidos pelo nome da coluna, não só pelo comentário. `consulta_estruturada` em `nome_cli` passa a ser recusada.
+- Aceite por tabela com lista (`build-pack --propor`, revisar `aceite.yaml`, `build-pack --aplicar-aceite`); o
+  `--aceitar` em massa deixou de existir (Q-70).
+- 1004 testes. Pendente no Windows (F5): rodar a política nova no catálogo real e revisar a proposta; A7c com a
+  contadora. Q-68 respondida (D-444) para a F3.

@@ -7050,3 +7050,39 @@ usuário e com a trava presa (MCP-8).
    banco real (F5); o laço sem espera do agente Python não é corrigido porque ele vira só diagnóstico (D-441).
 
 Sem custo, deploy ou mensagem externa.
+
+## D-443 — MCP do Domínio, F2: nome e banco reconhecidos pelo nome da coluna e aceite por tabela com lista (responde Q-70) (01/12/2026)
+
+Origem: responsável, 01/12/2026, “siga para a F2” e, no seletor da Q-70, **“Por tabela, com lista”**. Executor
+Claude Code. Trata MCP-7 da D-440.
+
+1. **Regras por nome (política):** a regra `nome_pessoa` (pessoal/nome) passa a casar também pelo nome da coluna
+   quando ele indica a contraparte pessoa: `nome_`/`razao_` seguido de cliente, fornecedor, sócio, funcionário,
+   dependente, responsável, contador, titular, representante, proprietário, pai, mãe, cônjuge, beneficiário,
+   motorista, tomador, prestador, destinatário, remetente ou parceiro (por extenso ou na abreviação de 3 a 4 letras
+   do Domínio, como `nome_cli` e `nome_for`). Nome de empresa da carteira (`razao_emp`, `nome_emp`), de conta
+   (`nome_cta`) e de acumulador (`nome_acu`) não entram. A regra `bancario` passa a casar também por `agencia`,
+   `conta_corrente`, `conta_bancaria` e `pix` no nome. Errar para o lado de bloquear é aceito: o dono corrige com
+   `column_overrides`. A política muda de versão, então todo pack existente fica desatualizado até um `build-pack`.
+2. **Aceite por tabela, com lista (Q-70):** o `--aceitar` em massa deixa de existir. `build-pack --propor` grava
+   `aceite.yaml` na pasta de dados (ou `aceite-proposta.yaml`, se o dono já tiver um) com cada tabela que tem
+   coluna sem regra, o módulo e a sugestão: aceitas por padrão as dos módulos Escrita fiscal (`ef`), Contabilidade
+   (`ct`), Cadastros gerais (`ge`), Lucro real (`lr`, `la`) e Patrimônio (`pm`, `pa`); fora por padrão Folha
+   (`fo`), Ponto (`po`), Honorários (`hr`, `ho`, `hn`), Usuários (`us`), Auditoria (`au`) e o resto. O dono edita e
+   roda `build-pack --aplicar-aceite`: só as colunas sem regra das tabelas marcadas passam a `normal`.
+3. **O que não muda:** coluna sensível (segredo, documento, pessoal, texto livre) nunca é liberada por aceite; o
+   aceite continua gravado no pack por coluna, e coluna nova numa tabela já aceita fica bloqueada até o próximo
+   `--aplicar-aceite`. O arquivo é do dono e nunca sai do computador.
+4. **Fica para a F5 (Windows real):** rodar a política nova sobre o catálogo real e revisar a lista do que passou a
+   pessoal; a revisão independente de 300 colunas (A7c) continua com a contadora.
+
+Sem custo, deploy ou mensagem externa.
+
+## D-444 — MCP do Domínio: ferramentas do Domínio no conector só para quem vê todas as empresas (responde Q-68) (01/12/2026)
+
+Origem: responsável, 01/12/2026, no seletor da Q-68: **“Só quem vê todas”**. Executor Claude Code. Trata MCP-4 da
+D-440; implementação na F3.
+
+As 11 ferramentas do Domínio só aparecem e só rodam no conector para dono, administrador ou membro com acesso a
+todas as empresas do escritório. Membro com acesso parcial continua vendo as ferramentas do CICA dentro do seu
+escopo. Não há filtro por empresa no repasse.

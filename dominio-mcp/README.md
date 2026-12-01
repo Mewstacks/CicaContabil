@@ -20,7 +20,7 @@ uv run dominio-mcp serve
 ```
 
 - `doctor` confere DSN, driver, legibilidade, pack, quarentena e se sobrou algo na pasta antiga por usuário. Rode antes de ligar um cliente: baixa as dependências e mostra o que falta.
-- `build-pack` lê o catálogo do banco (≈ 33 s no banco real) e gera o pack local. **Sem `--aceitar`** as colunas que nenhuma regra classificou ficam bloqueadas; aceitar o catálogo é decisão do dono (ver o guia).
+- `build-pack` lê o catálogo do banco (≈ 33 s no banco real) e gera o pack local. As colunas que nenhuma regra classificou ficam bloqueadas até o dono aceitar **por tabela**: `build-pack --propor` grava `aceite.yaml` com a sugestão por módulo e `build-pack --aplicar-aceite` aplica (D-443; o `--aceitar` em massa deixou de existir).
 - `conferir-pack` compara o pack com o catálogo inteiro do banco (o `serve` faz o mesmo em segundo plano a cada hora; a chamada do usuário só roda a sonda barata, D-442).
 - `serve` fala MCP por stdio. É o comando que Claude Desktop, Claude Code e o túnel do ChatGPT executam.
 - `serve --http` fala o mesmo MCP em `http://127.0.0.1:8765/mcp` com token (`http-token`): só loopback, sempre perfil `remote`.

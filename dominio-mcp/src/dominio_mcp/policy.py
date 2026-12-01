@@ -4,7 +4,7 @@ O usuario Externo do Dominio le quase tudo, entao a decisao do que sai e **do MC
 
 Classes: `segredo` (nunca sai), `documento` (so CNPJ valido passa inteiro), `pessoal` (bloqueada
 ate o dono liberar a categoria, sempre mascarada), `texto_livre` (mascarado por padrao de valor),
-`normal` e `nao_classificada` (bloqueada ate `build-pack --aceitar`).
+`normal` e `nao_classificada` (bloqueada ate o aceite da tabela: `build-pack --aplicar-aceite`).
 
 As regras ficam em `data/overlay/policy.yaml`; o hash do texto entra na versao do pack.
 """

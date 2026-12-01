@@ -11,7 +11,7 @@
 #                                             texto_livre ficam para depois do item 8
 #   8. table_rules restantes               -> tabela por empregado
 #   9. column_rules de texto livre         -> texto_livre (so leitura, sem filtro)
-#  10. nenhuma regra casou                 -> normal se aceita (`build-pack --aceitar`),
+#  10. nenhuma regra casou                 -> normal se a tabela foi aceita (`--aplicar-aceite`),
 #                                             senao nao_classificada (bloqueada)
 version: 1
 
@@ -100,6 +100,8 @@ column_rules:
   - id: bancario
     class: pessoal
     category: bancario
+    # nome da coluna tambem (D-443): o comentario do Dominio nem sempre diz que e dado bancario
+    name: ['(^|_)(agencia|conta_corrente|conta_bancaria|ccorrente|chave_pix|pix)(_|\d|$)']
     comment: ['conta corrente', 'agencia', '\biban\b', 'conta bancaria', '\bpix\b']
   - id: folha
     class: pessoal
@@ -108,6 +110,10 @@ column_rules:
   - id: nome_pessoa
     class: pessoal
     category: nome
+    # nome da coluna tambem (D-443): nome/razao da contraparte que pode ser pessoa (`nome_cli`,
+    # `nome_for`, `razao_soc`...). Empresa da carteira (`razao_emp`, `nome_emp`), conta (`nome_cta`) e
+    # acumulador (`nome_acu`) ficam de fora. Bloquear a mais e aceito: o dono corrige em column_overrides.
+    name: ['^(nome|nom|razao|raz)_(do_|da_)?(cliente|cli|fornecedor|forn|for|socio|soc|funcionario|func|fun|empregado|dependente|dep|responsavel|resp|res|contador|cont|titular|tit|representante|repr|rep|proprietario|prop|pai|mae|conjuge|conj|beneficiario|benef|motorista|mot|tomador|tom|prestador|prest|destinatario|dest|remetente|rem|parceiro|pessoa)(_|\d|$)']
     comment: ['nome d[oa] (empregad|funcionari|socio|dependente|trabalhador|pessoa|responsavel|contador|titular|representante|proprietario)']
   - id: texto_livre
     class: texto_livre
