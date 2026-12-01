@@ -13846,3 +13846,104 @@ V-493).
 
 Não verificado: o Razão de 10/2026 (aguarda o arquivo da CONTAD); o uso direto da SURIA em outubro (sem OFX de
 10/2026 nem vínculo confirmado para o mês).
+
+## V-495 — D-434: documentos escaneados lidos no navegador do Fechamento do mês (30/11/2026)
+
+Executor Claude Code, branch `claude/contad-fontes-dominio`, escolha do responsável (“D: OCR no navegador”).
+Sem deploy; nada saiu da máquina local.
+
+- **Bibliotecas:** `tesseract.js` 7.0.0, `tesseract.js-core` 7.0.0 (núcleos `relaxedsimd-lstm` e `simd-lstm`) e
+  `pdfjs-dist` 4.10.38 (build `legacy`) baixados com `npm pack --ignore-scripts`; integridade igual à do
+  registro npm. Modelo `por` igual ao da V-480 (SHA-256 `c4932b93…7deb`). Em `static/hub/vendor/`, com
+  licenças e `README-ocr.md` (origem, integridade e alterações: `sourceMappingURL` removido, `.mjs` → `.js`).
+  `collectstatic` com manifesto (como no build) passa e mantém os nomes sem hash usados pelo tesseract.js.
+- **Servidor:** `read_scanned_pdf` passou a usar `documents_from_pages` e `pages_to_reread`, as mesmas funções
+  aplicadas ao TSV vindo do navegador (`multisource/browser_ocr.py`, limites da D-434 item 5). Endereço
+  `fechamento/escaneados/releitura/` devolve só números de página. O campo oculto não volta na página.
+- **Testes:** `tests/test_multisource_browser_ocr.py` (7): o TSV do navegador dá os mesmos documentos que o
+  comando para o mesmo texto (boleto repetido, recibo com segunda leitura, página em branco); validação do
+  campo; tela com os escaneados sem gravar nada; bibliotecas servidas pelo CICA e CSP sem exceção; releitura
+  só com números de página, 405 em GET e 403 para perfil de consulta. Multifontes e telas vizinhas: 132
+  aprovados; suíte completa: 6.292 aprovados e 60 pulados (exigem PostgreSQL); `ruff` limpo; os erros do
+  `mypy` nos arquivos tocados são antigos.
+- **Navegador, servidor local descartável (SQLite em `.tmp/`, dados fictícios, mesma CSP de produção):** PDF
+  escaneado sintético (5 páginas JPEG a 300 dpi: boleto, ficha repetida, recibo, DANFE e página em branco)
+  lido na tela em 2 s; scripts, workers, núcleo e modelo vindos do próprio servidor, nenhum pedido externo.
+  Documentos lidos no navegador = OCR nativo (Tesseract 5.5.3) no mesmo PDF, campo a campo (página, tipo,
+  valor, vencimento, CNPJ, número, linha digitável). A simulação mostrou “3 lidos; 2 de 2 pagamentos com valor”.
+  Segunda leitura (psm 6) exercitada forçando a resposta da releitura: página 3 relida e enviada.
+- **Defeito achado e corrigido na prova:** com o painel do navegador oculto a leitura parou na página 1 — o
+  pdf.js desenha com `requestAnimationFrame`, pausado em aba fora de vista. A página passou a ser desenhada com
+  a intenção de impressão (sem `requestAnimationFrame`); com o painel oculto a leitura terminou (6 s).
+- **Celular (375 px):** campo, progresso e mensagem sem rolagem horizontal.
+
+- **Prova com os scans reais de outubro (30/11, download autorizado: “Sim, baixar”):** os dois PDFs (50 e 7
+  páginas, 43,7 e 6,0 MB) baixados do link de compartilhamento para `~/Downloads/CICA-scans-outubro-2026/`
+  (fora do repositório). Referência nativa refeita pelo comando com as mesmas fontes da V-480: 184 movimentos,
+  47,3% automático, 96,2% identificados; 47 pagamentos com documento ligados. Na tela (servidor local, mesma
+  CSP, arquivos servidos de pasta temporária fora do repositório, apagada ao fim):
+  - pdf.js direto na escala 3: leitura em 116 s; **movimentos, posição, lançamentos previstos e diferenças
+    da posição idênticos ao comando**; 42 pagamentos ligados a documento (nativo 47).
+  - pdf.js a 300 dpi reduzido com suavização de alta qualidade (versão mantida no código): 176 s; mesmos
+    movimentos idênticos; 43 pagamentos ligados. Nenhum valor ligado diverge do nativo.
+  - **Causa isolada:** nas 14 páginas que divergiram, o tesseract.js lendo as imagens geradas como no comando
+    (pypdfium2) bate com o nativo em 13 de 14; com o pdf.js, 5 a 9 de 14 (direto, 300 dpi, alta qualidade,
+    média por área e bilinear). O motor de OCR está certo; a diferença é a conversão do PDF em imagem pelo pdf.js.
+  - **Meta da D-434 item 7 não atingida** (46 a 47 pagamentos): a publicação fica bloqueada até decisão.
+
+Não verificado: conversão com o PDFium no navegador (não testada; exigiria nova biblioteca); tempo num
+computador comum de escritório; Firefox e Safari; publicação.
+
+## V-496 — D-435: PDFium no navegador com os scans reais de outubro (01/12/2026)
+
+Executor Claude Code, branch `claude/contad-fontes-dominio`, pedido do responsável (“Testar PDFium no
+navegador”). Só teste local; nada foi ao repositório além deste registro; sem deploy.
+
+- **Pacote:** `@embedpdf/pdfium` 2.15.1 (MIT; PDFium BSD-3-Clause), `npm pack --ignore-scripts` em pasta
+  temporária; integridade igual à do registro npm
+  (`sha512-qDH4gEkGSQT0iM+07Hpm3LyvoB7PEFbW3Qyk6+LPkEYLJYfHagkHM1OzYlDq2EDOhJRguykTkzdMOT3/w27x5Q==`).
+  `pdfium.wasm` 4,6 MB e `index.browser.js` 0,3 MB.
+- **CSP:** no processo principal da página o WASM do PDFium é bloqueado (`script-src 'self'`, como a D-434
+  exige). Num worker do próprio domínio funciona, como o tesseract.js; a CSP da página não precisa mudar.
+- **Desenho igual ao do comando:** bitmap BGR, fundo branco, `FPDF_ANNOT`, tamanho `ceil(largura × 3)`, mesma
+  chamada `FPDF_RenderPageBitmap` do pypdfium2 e cinza pela fórmula do Pillow. Cerca de 80 ms por página.
+- **14 páginas que divergiam com o pdf.js:** 13 de 14 iguais ao OCR nativo (mesmo resultado das imagens do
+  pypdfium2; com o pdf.js eram 5 a 9 de 14).
+- **Outubro inteiro (servidor local descartável, mesma CSP, mesmas fontes da V-480, fluxo da tela com o
+  desenho trocado pelo PDFium):** 57 páginas em 209 s com o painel do navegador oculto; segunda leitura em 6
+  páginas. Resultado na tela: **184 movimentos, 47,3% automático, 96,2% identificados; 56 documentos lidos;
+  46 pagamentos ligados** (nativo 47). Movimentos, posição, lançamentos previstos e diferenças da posição
+  idênticos ao comando. Documentos iguais em tipo, valor, pagamento e baixa em 53 de 56; o nativo liga as
+  páginas 22 e 38 e a tela liga a 16 — as mesmas páginas da V-480. **Meta da D-434 item 7 atingida.**
+- Cópias temporárias com dados da cliente apagadas; scans originais mantidos em
+  `~/Downloads/CICA-scans-outubro-2026/`.
+
+Não verificado: a troca do pdf.js pelo PDFium no código da tela (exige decisão própria, D-435 item 3); tempo
+com o painel visível e num computador comum de escritório; Firefox e Safari.
+
+## V-497 — D-436: PDFium no lugar do pdf.js na tela de fechamento (01/12/2026)
+
+Executor Claude Code, branch `claude/contad-fontes-dominio`, pedido do responsável (“Sim, trocar”). Sem deploy.
+
+- **Código:** worker `hub/multisource-pdfium-worker.js` desenha cada página com o PDFium (`@embedpdf/pdfium`
+  2.15.1 em `static/hub/vendor/pdfium/`, com `LICENSE` e `LICENSE.pdfium`) pela mesma chamada do pypdfium2 e
+  devolve a página em cinza; `multisource-scans.js` deixou o pdf.js, que saiu dos estáticos. Template com as
+  URLs do worker, do módulo e do WASM. CSP da página inalterada (teste confere `script-src 'self'`).
+- **Testes:** `test_multisource_browser_ocr` e `test_multisource_screen` (14) aprovados, inclusive estáticos do
+  PDFium presentes e pdf.js ausente; `ruff` limpo; `collectstatic` com manifesto passa (`.wasm` com hash e
+  `application/wasm`).
+- **Prova na tela, código novo, scans reais de outubro** (servidor local descartável, mesma CSP, fontes da
+  V-480; cópias temporárias apagadas ao fim): 57 páginas em **74 s** (pdf.js: 116 s e 176 s); **184
+  movimentos, 47,3% automático; 56 documentos lidos; 46 pagamentos ligados** (nativo 47); movimentos,
+  posição, lançamentos previstos e diferenças da posição idênticos ao comando; documentos iguais em tipo,
+  valor, pagamento e baixa em 53 de 56 (diferenças nas páginas 22, 38 e 16, as mesmas da V-480). Sem erro no
+  console; só pedidos ao próprio servidor. **Meta da D-434 item 7 atingida.**
+- Achado da prova (só no servidor local): o navegador usou primeiro a versão antiga de `multisource-scans.js`
+  guardada em cache, porque o servidor de teste serve os estáticos sem hash. Em produção o `{% static %}` usa o
+  nome com hash do manifesto, e a versão nova é carregada.
+- **Suíte completa (01/12):** 6.291 aprovados, 60 pulados (PostgreSQL) e 1 falha fora desta entrega:
+  `test_demo_operations.py::test_new_month_adds_only_missing_competences` depende da data de hoje (espera 84
+  criados para 01/2027 e recebe 42 quando roda em 01/12); a demonstração não foi tocada.
+
+Não verificado: tempo num computador comum de escritório; Firefox e Safari; publicação; correção do teste
+dependente da data da demonstração.

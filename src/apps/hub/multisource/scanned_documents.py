@@ -435,30 +435,69 @@ def _tsv_text(tsv: str) -> tuple[str, int]:
     return text, confidence
 
 
-def read_scanned_pdf(content: bytes, *, source: str, own_tax_id: str = "") -> list[ScannedDocument]:
-    """Um documento por página; boletos repetidos (via do pagador + ficha) contam uma vez."""
-    documents: list[ScannedDocument] = []
-    seen_barcodes: set[str] = set()
-    first = ocr_pdf_pages(content)
+PageTexts = dict[int, tuple[str, int]]  # página (1 em diante) → (texto, confiança média 0 a 100)
 
-    def read(page: int, text: str, confidence: int) -> ScannedDocument:
-        return extract_document(
-            text, source=source, page=page, confidence=confidence, own_tax_id=own_tax_id
+
+def _parse_pages(first: PageTexts, *, source: str, own_tax_id: str) -> dict[int, ScannedDocument]:
+    return {
+        page: extract_document(
+            first[page][0],
+            source=source,
+            page=page,
+            confidence=first[page][1],
+            own_tax_id=own_tax_id,
         )
+        for page in sorted(first)
+        if first[page][0].strip()
+    }
 
-    parsed = {page: read(page, *first[page]) for page in sorted(first) if first[page][0].strip()}
+
+def _retry_pages(parsed: dict[int, ScannedDocument]) -> set[int]:
     # Segunda passada (bloco único, psm 6) só onde o valor não foi lido: recupera colunas de
     # valores que a primeira leitura perdeu, como os campos do recibo de aluguel.
-    retry = {
+    return {
         page
         for page, document in parsed.items()
         if document.amount_cents is None and document.kind in ("recibo", "fatura", "boleto")
     }
-    if retry:
-        for page, (text, confidence) in ocr_pdf_pages(content, psm=6, pages=retry).items():
-            merged = read(page, f"{first[page][0]}\n{text}", min(first[page][1], confidence))
-            if merged.amount_cents is not None:
-                parsed[page] = merged
+
+
+def pages_to_reread(first: PageTexts, *, own_tax_id: str = "") -> set[int]:
+    """Páginas que pedem a segunda leitura (psm 6), a partir da primeira (D-434, navegador)."""
+    return _retry_pages(_parse_pages(first, source="", own_tax_id=own_tax_id))
+
+
+def documents_from_pages(
+    first: PageTexts, second: PageTexts, *, source: str, own_tax_id: str = ""
+) -> list[ScannedDocument]:
+    """Interpreta páginas já lidas: a primeira leitura (psm 4) e a segunda (psm 6) das páginas
+    indicadas por `pages_to_reread`. Mesmo resultado de `read_scanned_pdf` para o mesmo texto."""
+    parsed = _parse_pages(first, source=source, own_tax_id=own_tax_id)
+    for page in sorted(_retry_pages(parsed) & set(second)):
+        text, confidence = second[page]
+        merged = extract_document(
+            f"{first[page][0]}\n{text}",
+            source=source,
+            page=page,
+            confidence=min(first[page][1], confidence),
+            own_tax_id=own_tax_id,
+        )
+        if merged.amount_cents is not None:
+            parsed[page] = merged
+    return _unique_documents(parsed)
+
+
+def read_scanned_pdf(content: bytes, *, source: str, own_tax_id: str = "") -> list[ScannedDocument]:
+    """Um documento por página; boletos repetidos (via do pagador + ficha) contam uma vez."""
+    first = ocr_pdf_pages(content)
+    retry = pages_to_reread(first, own_tax_id=own_tax_id)
+    second = ocr_pdf_pages(content, psm=6, pages=retry) if retry else {}
+    return documents_from_pages(first, second, source=source, own_tax_id=own_tax_id)
+
+
+def _unique_documents(parsed: dict[int, ScannedDocument]) -> list[ScannedDocument]:
+    documents: list[ScannedDocument] = []
+    seen_barcodes: set[str] = set()
     last_invoice: dict[int, int] = {}
     for page in sorted(parsed):
         document = parsed[page]

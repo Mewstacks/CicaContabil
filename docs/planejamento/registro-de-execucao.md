@@ -1,3 +1,22 @@
+<!-- D435-V496-2026-12-01 -->
+## 01/12/2026 — D-435/V-496: PDFium no navegador para os escaneados (PC-33)
+
+- [x] Decisão D-435 (teste local) registrada antes do teste.
+- [x] `@embedpdf/pdfium` 2.15.1 baixado com integridade conferida; roda num worker sem mudar a CSP.
+- [x] Outubro inteiro: 46 de 47 documentos ligados e os mesmos 184 movimentos do comando (V-496).
+- [x] D-436: troca autorizada e feita; prova da tela com outubro: 46 de 47, 184 movimentos, 74 s (V-497).
+- [ ] Publicação autorizada.
+
+<!-- D434-V495-2026-11-30 -->
+## 30/11/2026 — D-434/V-495: escaneados lidos no navegador (PC-33)
+
+- [x] Escolha do responsável (opção D) e decisão D-434 registradas antes do código.
+- [x] Bibliotecas servidas pelo CICA (`tesseract.js` 7.0.0, núcleo 7.0.0, `pdfjs-dist` 4.10.38, modelo `por`), integridade conferida.
+- [x] Servidor reaproveita a interpretação do comando; campo oculto com o TSV; endereço de releitura só com números de página.
+- [x] Testes (7 novos; 132 no multifontes) e prova no navegador com PDF sintético = OCR nativo; leitura parada em aba oculta corrigida (V-495).
+- [x] Scans reais baixados (autorizado) e prova feita: movimentos idênticos ao comando; 43 de 47 documentos ligados (meta 46–47 não atingida; causa: conversão do pdf.js).
+- [ ] Decisão sobre a conversão (PDFium no navegador ou meta revista) e publicação autorizada.
+
 <!-- PC33-V493-2026-11-30 -->
 ## 30/11/2026 — V-493: mensagem à CONTAD com as fontes do Domínio (PC-33)
 

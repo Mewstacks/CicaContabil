@@ -76,6 +76,7 @@ OCR para fora da requisição precisa guardar o arquivo por algum tempo ou mudar
 
 - ~~Autorizar a medição em produção~~ — autorizada e feita em 25/11 (D-422).
 - ~~Autorizar a validação local da opção D~~ — autorizada e feita em 25/11 (D-423).
-- Escolher a opção (recomendada: D) e autorizar a implementação, que fica numa decisão própria.
+- ~~Escolher a opção (recomendada: D) e autorizar a implementação~~ — escolhida a D em 30/11/2026 e implementada
+  (D-434, V-495).
 - Se a escolha for C: prazo de guarda dos scans e dos campos lidos, e se aceita custo de uma máquina ou fila
   separada para o OCR.

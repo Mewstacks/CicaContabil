@@ -32,3 +32,9 @@ agent-windows/test-contad-branch-accounts.ps1 text eol=lf
 
 # PDFs are binary: no EOL or text conversion.
 *.pdf binary
+
+# D-434: bibliotecas de OCR e PDF servidas pelo CICA (minificadas, sem diff útil) e modelo binário.
+src/apps/hub/static/hub/vendor/tesseract/** -diff linguist-vendored
+src/apps/hub/static/hub/vendor/pdfium/** -diff linguist-vendored
+*.wasm binary
+*.traineddata binary

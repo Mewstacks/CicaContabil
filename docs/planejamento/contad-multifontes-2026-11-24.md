@@ -659,6 +659,24 @@ uv run python manage.py simular_multifontes --extrato extrato.pdf --francesinha 
   pelo agente (D-410). Em 30/11 o responsável já pediu à CONTAD o Razão e a francesinha de outubro; o rascunho não
   repete o pedido (V-494). A explicação do agente foi atualizada para a 1.0.14.
 
+## 26a. Escaneados lidos no navegador (D-434, V-495)
+
+- **Escolha do responsável (30/11):** opção D. A tela “Fechamento do mês” ganhou o campo “Documentos
+  escaneados”: o navegador converte cada página (pdf.js) e lê com tesseract.js e o modelo `por`, servidos pelo
+  CICA. Só o TSV de cada página vai com a simulação; o PDF não sai do computador e nada é guardado.
+- **Mesma interpretação do comando:** o servidor aplica ao TSV as mesmas funções do `simular_multifontes
+  --documentos` (inclusive a segunda leitura psm 6, pedida por um endereço que só devolve números de página).
+- **Prova local:** PDF sintético lido na tela = OCR nativo, campo a campo; defeito de leitura parada com a aba
+  fora de vista achado e corrigido.
+- **Prova com os scans reais de outubro:** movimentos, posição e lançamentos previstos idênticos ao comando
+  (184; 47,3%), mas 43 de 47 pagamentos ligados a documento: a conversão do PDF em imagem pelo pdf.js lê pior
+  que a do pypdfium2 (com as imagens do pypdfium2, o tesseract.js bate com o nativo em 13 de 14 páginas
+  divergentes). Meta da D-434 item 7 não atingida com o pdf.js.
+- **PDFium no navegador (D-435, V-496):** desenhando as páginas com o PDFium (WebAssembly, num worker, sem
+  mudar a CSP), outubro deu 46 de 47 documentos e os mesmos 184 movimentos — meta atingida.
+- **Troca feita (D-436, V-497):** a tela usa o PDFium; a prova com o código novo repetiu 46 de 47 e os 184
+  movimentos, lendo as 57 páginas em 74 s. Falta publicar.
+
 ## 27. Próximos passos, em ordem (30/11/2026)
 
 | # | Passo | Dono | Depende de |
@@ -670,6 +688,6 @@ uv run python manage.py simular_multifontes --extrato extrato.pdf --francesinha 
 | 5 | Razão e francesinha de outubro da SURIA — pedidos à CONTAD em 30/11 (o agente não buscou: vínculo de 10/2026 não confirmado, V-494); rodar outubro completo e comparar com o Razão | CONTAD → desenvolvimento | — |
 | 6 | Decidir o lançamento real das baixas (desenho D-421; conflito com a D-393) | Responsável | 4 |
 | 7 | Implementar o lançamento real e fazer a importação de teste no Domínio (V-428) | Desenvolvimento + CONTAD | 6 |
-| 8 | Escolher a opção dos escaneados na tela (§25) e implementar | Responsável → desenvolvimento | — |
+| 8 | ~~Escolher a opção dos escaneados na tela (§25) e implementar~~ — opção D implementada com PDFium (D-434 a D-436, V-495 a V-497): 46 de 47 documentos e os mesmos 184 movimentos. Falta publicar | Responsável → desenvolvimento | — |
 | 9 | Novembro da SURIA inteiro no sistema no início de dezembro; aceite pelo critério combinado | CONTAD + desenvolvimento | 5, 7 |
 | 10 | OFX de outras empresas para vincular contas e ampliar além da SURIA | CONTAD | 9 |

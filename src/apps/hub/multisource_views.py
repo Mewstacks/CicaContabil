@@ -15,7 +15,7 @@ from typing import Any, cast
 from django import forms
 from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import UploadedFile
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
@@ -30,8 +30,10 @@ from apps.hub.dominio_source_requests import (
 )
 from apps.hub.models import ClientCompany, ProductModule
 from apps.hub.module_catalog import definition
+from apps.hub.multisource.browser_ocr import parse_first_pass, parse_scans
 from apps.hub.multisource.common import MAX_SOURCE_BYTES, MultisourceError, money
 from apps.hub.multisource.matching import AUTOMATIC, FLAGGED, IDENTIFIED, STATUS_LABELS
+from apps.hub.multisource.scanned_documents import pages_to_reread
 from apps.hub.multisource.service import SimulationOutput, SimulationSources, run_simulation
 from apps.hub.multisource.suggested_accounts import chart_for_company
 from apps.hub.title_ui import private_response
@@ -91,6 +93,8 @@ class MultisourceCloseForm(forms.Form):
         required=False,
     )
     ledger = forms.FileField(label=FILE_FIELDS["ledger"][1], required=False)
+    # D-434: leitura dos escaneados feita no navegador (TSV por página); o PDF não é enviado.
+    scanned_ocr = forms.CharField(required=False, strip=False, widget=forms.HiddenInput)
 
     def __init__(self, *args: Any, companies: Any, **kwargs: Any) -> None:
         kwargs.setdefault("label_suffix", "")
@@ -118,6 +122,10 @@ class MultisourceCloseForm(forms.Form):
             self.add_error("statement", "Envie o extrato ou use o extrato trazido do Domínio.")
         if cleaned.get("cash_sheets") and not cleaned.get("cashbook"):
             self.add_error("cash_sheets", "Envie o caixa do cliente para usar as abas sem extrato.")
+        try:
+            cleaned["scans"] = parse_scans(cleaned.get("scanned_ocr") or "")
+        except MultisourceError as exc:
+            self.add_error(None, str(exc))
         return cleaned
 
 
@@ -136,6 +144,7 @@ def _workspace(request: HttpRequest, *, write: bool) -> dict[str, Any]:
         page_title="Fechamento do mês (simulação)",
         multisource_can_write=writable,
         multisource_url=reverse("hub:reconciliation-multisource"),
+        multisource_reread_url=reverse("hub:reconciliation-multisource-reread"),
         multisource_back_url=reverse("hub:reconciliation"),
     )
     return context
@@ -263,6 +272,7 @@ def _sources(form: MultisourceCloseForm) -> SimulationSources:
         ledger_csv=ledger_bytes if is_csv else None,
         tax_id=_tax_id(data["company"]),
         chart=chart_for_company(data["company"]),  # D-420: contas sugeridas, a confirmar
+        scanned_pages=data.get("scans", []),
     )
 
 
@@ -435,6 +445,18 @@ def _view_model(output: SimulationOutput) -> dict[str, Any]:
         ],
         "comparison": comparison,
         "warnings": result.warnings,
+        "documents": _documents_summary(result) if result.documents else None,
+    }
+
+
+def _documents_summary(result: Any) -> dict[str, int]:
+    """D-434: quantos documentos escaneados foram lidos e ligados a um pagamento."""
+    payments = [m for m in result.documents if m.document.is_payment]
+    return {
+        "read": len(result.documents),
+        "payments": len(payments),
+        "with_amount": sum(1 for m in payments if m.document.amount_cents),
+        "matched": sum(1 for m in payments if m.line is not None),
     }
 
 
@@ -484,6 +506,18 @@ def multisource_close(request: HttpRequest) -> HttpResponse:
     return private_response(
         render(request, "hub/reconciliation_multisource.html", context, status=status)
     )
+
+
+@office_required
+@require_http_methods(["POST"])
+def multisource_scan_reread(request: HttpRequest) -> HttpResponse:
+    """D-434: devolve só as páginas que pedem a segunda leitura (psm 6). Nada é guardado."""
+    _workspace(request, write=True)
+    try:
+        first = parse_first_pass(request.body)
+    except MultisourceError as exc:
+        return private_response(JsonResponse({"detail": str(exc)}, status=400))
+    return private_response(JsonResponse({"pages": sorted(pages_to_reread(first))}))
 
 
 def _request_dominio(

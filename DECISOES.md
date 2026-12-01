@@ -6814,3 +6814,73 @@ pela tela”, “Sim, pode baixar”, “Sim, pode rodar”). Executor Claude Co
 3. **Escopo:** só a posição de títulos da D-432. A interpretação automática das baixas no uso direto (D-394)
    não muda: parcela com tipo 5 continua sem interpretação automática (D-394 item 4) até decisão própria.
    A consulta do agente já traz o tipo 5; não há versão nova do agente.
+
+## D-434 — PC-33: documentos escaneados lidos no navegador do Fechamento do mês (opção D) (30/11/2026)
+
+Origem: responsável, 30/11/2026, escolha “D: OCR no navegador” entre as opções da análise de documentos
+escaneados (passo 8 da seção 27 do plano multifontes; medições D-422/V-479 e D-423/V-480). Executor Claude
+Code. Leva para a tela a leitura dos escaneados que hoje só existe no comando (D-412), sem mudar a regra da
+D-413 de não guardar nada.
+
+1. **Onde roda o OCR:** no navegador de quem usa a tela. O PDF escolhido não é enviado ao servidor: o navegador
+   converte cada página em imagem com `pdf.js` (`pdfjs-dist` 4.10.38, Apache-2.0) na mesma escala do comando
+   (3×, como o `pypdfium2`) e lê com `tesseract.js` 7.0.0 e `tesseract.js-core` 7.0.0 (Apache-2.0), com o mesmo
+   modelo `por` da validação (tesseract-lang 4.1.0, SHA-256 `c4932b93…7deb`), psm 4 em todas as páginas.
+2. **O que vai ao servidor:** o resultado do OCR de cada página em TSV (palavras, posição e confiança), dentro
+   da própria requisição da simulação, nunca a imagem nem o PDF. O servidor interpreta com o mesmo código do
+   comando (`_tsv_text`, `extract_document`, boleto repetido e fatura de várias páginas), que foi o caminho
+   validado na V-480; reescrever a interpretação em JavaScript duplicaria as regras e poderia divergir. O texto
+   lido tem os mesmos dados pessoais que os demais arquivos da simulação e segue a D-413: lido em memória e
+   descartado ao responder.
+3. **Segunda leitura (psm 6):** como no comando, só nas páginas cujo valor não foi lido. O navegador envia o
+   TSV da primeira leitura a um endereço próprio, que responde só os números das páginas a reler, sem guardar
+   nada; o navegador relê essas páginas e junta as duas leituras ao enviar a simulação.
+4. **Bibliotecas servidas pelo CICA**, em `static/hub/vendor/` com as licenças, sem CDN. A CSP da página não
+   muda: os workers são do próprio domínio (sem `blob:`), `pdf.js` roda sem `eval`, e a compilação do WASM fica
+   dentro do worker. O navegador pode guardar em cache o modelo `por` (não é dado da cliente).
+5. **Limites:** até 5 PDFs por simulação, 300 páginas e 100 MiB por PDF (os do comando); TSV de até 256 KiB por
+   página e 8 MiB no total; acima disso a tela recusa com mensagem. Página sem texto é ignorada, como no comando.
+6. **Mantém-se:** o comando `simular_multifontes --documentos` continua (opção A), e a tela segue em modo
+   simulação. Lançamento real, guarda de arquivos e máquina própria para OCR continuam fora (D-421, opção C).
+7. **Prova antes de publicar:** com os scans de outubro da SURIA, localmente e sem enviar dados da cliente para
+   fora da máquina, a tela tem de ler os mesmos documentos da V-480 (46 a 47 pagamentos com valor) e a
+   simulação dar os mesmos 184 movimentos. Publicação depende de autorização do responsável.
+
+Sem custo, IA, migração ou mensagem externa.
+
+## D-435 — PC-33: teste local do PDFium no navegador para os escaneados (01/12/2026)
+
+Origem: responsável, 01/12/2026, “Testar PDFium no navegador”, depois da V-495 (com o pdf.js a tela liga 43 de
+47 documentos; com as imagens do pypdfium2 o tesseract.js bate com o nativo em 13 de 14 páginas divergentes).
+Executor Claude Code. Só teste; não muda a D-434.
+
+1. **Escopo autorizado:** baixar `@embedpdf/pdfium` 2.15.1 (MIT; PDFium compilado para WebAssembly, licença do
+   PDFium BSD-3-Clause) com `npm pack --ignore-scripts` numa pasta temporária fora do repositório, conferir a
+   integridade e usá-lo no navegador, num servidor local descartável, para desenhar as páginas dos scans de
+   outubro com a mesma chamada do pypdfium2 (`FPDF_RenderPageBitmap`, escala 3, fundo branco, anotações) e
+   ler com o tesseract.js da D-434.
+2. **Critério:** nas 14 páginas divergentes, ficar perto do pypdfium2 (13 de 14); em outubro inteiro, 46 a 47
+   pagamentos ligados e os mesmos 184 movimentos (D-434 item 7). Medir também o tempo.
+3. **Não decide a troca:** o resultado volta ao responsável. Substituir o pdf.js pelo PDFium na tela (mais
+   ~4,6 MB servidos pelo CICA) exige decisão própria. Nada vai ao repositório nem a produção; os dados da
+   cliente ficam na máquina local e as cópias temporárias são apagadas ao fim.
+
+Sem custo, IA, deploy ou mensagem externa.
+
+## D-436 — PC-33: PDFium no lugar do pdf.js para os escaneados da tela (01/12/2026)
+
+Origem: responsável, 01/12/2026, “Sim, trocar”, depois da V-496 (com o PDFium a tela liga 46 de 47
+documentos de outubro e dá os mesmos 184 movimentos do comando; com o pdf.js, 43). Executor Claude Code.
+Altera só o item 1 da D-434 (como a página vira imagem); o resto da D-434 continua valendo.
+
+1. **Desenho da página:** `@embedpdf/pdfium` 2.15.1 (MIT; PDFium BSD-3-Clause) num worker do próprio CICA, com
+   a mesma chamada do comando (`FPDF_RenderPageBitmap`, bitmap BGR, fundo branco, `FPDF_ANNOT`, escala 3,
+   tamanho arredondado para cima) e cinza pela fórmula do Pillow. O pdf.js sai do código e dos estáticos.
+2. **CSP sem mudança:** o WASM do PDFium só compila dentro do worker, como o do tesseract.js; a página continua
+   com `script-src 'self'`.
+3. **Estáticos:** `pdfium.wasm` (4,6 MB) e `index.browser.js` (0,3 MB) em `static/hub/vendor/pdfium/` com as
+   duas licenças; o `sourceMappingURL` é removido, como nos demais.
+4. **Prova antes de publicar:** a tela, com o código novo, tem de repetir a V-496 com os scans de outubro (46 a
+   47 pagamentos ligados, 184 movimentos). Publicação depende de autorização do responsável.
+
+Sem custo, IA, migração ou mensagem externa.

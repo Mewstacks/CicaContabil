@@ -32,6 +32,8 @@ class SimulationSources:
     ledger_pdf: bytes | None = None
     ledger_csv: bytes | None = None
     documents: Sequence[tuple[str, bytes]] = ()  # (nome do arquivo, conteúdo)
+    # D-434: escaneados lidos no navegador da tela (nome, primeira e segunda leitura por página).
+    scanned_pages: Sequence[Any] = ()
     tax_id: str = ""
     loans: Sequence[bytes] = ()  # D-418: consulta de parcelas do empréstimo
     chart: Any = None  # D-420: plano de contas da empresa (contas sugeridas, a confirmar)
@@ -84,7 +86,7 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
         render_position_csv,
         render_summary,
     )
-    from apps.hub.multisource.scanned_documents import read_scanned_pdf
+    from apps.hub.multisource.scanned_documents import documents_from_pages, read_scanned_pdf
     from apps.hub.multisource.title_position import PAYABLE, RECEIVABLE, read_title_position_xls
     from apps.hub.reconciliation_service import ReconciliationError
 
@@ -144,6 +146,12 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
     documents = []
     for name, content in sources.documents:
         documents.extend(read_scanned_pdf(content, source=name, own_tax_id=sources.tax_id))
+    for scan in sources.scanned_pages:
+        documents.extend(
+            documents_from_pages(
+                scan.first, scan.second, source=scan.name, own_tax_id=sources.tax_id
+            )
+        )
     ledger_movements = None
     if sources.ledger_pdf:
         from apps.hub.ledger_evidence import LedgerEvidenceError, read_dominio_ledger_pdf

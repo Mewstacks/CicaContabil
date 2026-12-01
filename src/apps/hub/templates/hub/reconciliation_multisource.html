@@ -1,6 +1,6 @@
 {% extends 'hub/workspace.html' %}
 {% load static %}
-{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-titles.css' %}"><link rel="stylesheet" href="{% static 'hub/multisource.css' %}"><script src="{% static 'hub/multisource.js' %}" defer></script>{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-titles.css' %}"><link rel="stylesheet" href="{% static 'hub/multisource.css' %}"><script src="{% static 'hub/multisource.js' %}" defer></script>{% if multisource_can_write %}<script src="{% static 'hub/vendor/tesseract/tesseract.min.js' %}" defer></script><script src="{% static 'hub/multisource-scans.js' %}" defer></script>{% endif %}{% endblock %}
 {% block workspace_content %}
 <section class="workspace-panel titles-panel" aria-labelledby="multisource-heading">
   <header class="workspace-panel-head"><div><h2 id="multisource-heading">Fontes do mês</h2></div><a class="button button-quiet" href="{{ multisource_back_url }}">Conciliação bancária</a></header>
@@ -46,7 +46,11 @@
         <div class="field">{{ multisource_form.ledger.label_tag }}{{ multisource_form.ledger }}{{ multisource_form.ledger.errors }}<small class="field-help">Compara com o que já foi lançado à mão.</small></div>
       </div>
     </fieldset>
-    <p class="field-help">Documentos escaneados (boletos e recibos) ainda são lidos pelo comando de simulação, porque a leitura leva cerca de 1 segundo por página.</p>
+    <fieldset class="multisource-group" data-scans data-reread-url="{{ multisource_reread_url }}" data-pdfium-worker-url="{% static 'hub/multisource-pdfium-worker.js' %}" data-pdfium-module-url="{% static 'hub/vendor/pdfium/index.browser.js' %}" data-pdfium-wasm-url="{% static 'hub/vendor/pdfium/pdfium.wasm' %}" data-ocr-worker-url="{% static 'hub/vendor/tesseract/worker.min.js' %}" data-ocr-core-url="{% get_static_prefix %}hub/vendor/tesseract/core" data-ocr-lang-url="{% get_static_prefix %}hub/vendor/tesseract/lang"><legend>Documentos escaneados</legend>
+      <div class="field"><label for="multisource-scans">Boletos, recibos e guias escaneados (PDF)</label><input type="file" id="multisource-scans" accept=".pdf,application/pdf" multiple data-scans-input aria-describedby="multisource-scans-help"><small class="field-help" id="multisource-scans-help">A leitura é feita neste computador: o PDF não é enviado, só o texto lido de cada página vai junto da simulação. Leva alguns segundos por página (cerca de 3 minutos para 57 páginas num computador recente); mantenha esta página aberta até terminar.</small></div>
+      <input type="hidden" name="scanned_ocr" value="" data-scans-output>
+      <div class="multisource-scans-status" data-scans-status-box hidden><progress max="1" value="0" data-scans-progress aria-label="Progresso da leitura dos escaneados"></progress><p role="status" aria-live="polite" data-scans-status></p></div>
+    </fieldset>
     <div class="titles-actions"><button class="button" type="submit" name="action" value="simulate" data-busy-label="Simulando…">Simular o mês</button><button class="button button-quiet" type="submit" name="action" value="zip" data-busy-label="Gerando relatórios…">Simular e baixar relatórios (.zip)</button></div>
   </form>
   {% else %}<div class="empty-block"><strong>Acesso de consulta</strong><span>Seu perfil não permite enviar arquivos da conciliação.</span></div>{% endif %}
@@ -66,6 +70,7 @@
     <div><dt>Empréstimo e cartão</dt><dd>{{ multisource.parts.credit }}</dd></div>
     {% if multisource.suggestions %}<div><dt>Partes com conta sugerida</dt><dd>{{ multisource.suggestions.covered }} de {{ multisource.suggestions.parts }}</dd></div>{% endif %}
     <div><dt>Notas do mês (fora da posição)</dt><dd>{{ multisource.parts.document }}</dd></div>
+    {% if multisource.documents %}<div><dt>Documentos escaneados</dt><dd>{{ multisource.documents.read }} lido{{ multisource.documents.read|pluralize }}; {{ multisource.documents.with_amount }} de {{ multisource.documents.payments }} pagamento{{ multisource.documents.payments|pluralize }} com valor, {{ multisource.documents.matched }} ligado{{ multisource.documents.matched|pluralize }} ao banco ou ao caixa</dd></div>{% endif %}
     <div><dt>Natureza pelo caixa</dt><dd>{{ multisource.parts.nature }}</dd></div>
   </dl>
 </section>

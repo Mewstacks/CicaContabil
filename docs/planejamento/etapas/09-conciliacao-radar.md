@@ -29,8 +29,13 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-421: desenho do lançamento real (baixas pelo multifontes, banco pelo uso direto), prévia `lancamentos-previstos.csv` e lote 19 com um lado único contra várias partidas (V-478).
 - [x] D-422: OCR medido na máquina web de produção com página sintética: ~12 s por página no pior caso, mas o volume do mês esgota a cota de CPU da `shared-cpu-1x` (V-479).
 - [x] D-423: OCR no navegador (`tesseract.js`) validado localmente com outubro: 46 de 47 documentos com valor (nativo 47), ~0,9 s por página no navegador da M5 (V-480).
-- [ ] Documentos escaneados na tela: escolha do responsável entre as opções da análise de 25/11.
-- [ ] Documentos escaneados na tela (exige fila) e lançamento real (decisão própria, conflito com a D-393).
+- [x] Documentos escaneados na tela: responsável escolheu a opção D (OCR no navegador), D-434.
+- [x] D-434: escaneados lidos no navegador do Fechamento do mês, sem fila e sem guardar nada; prova local com PDF sintético igual ao OCR nativo (V-495).
+- [x] Prova com os scans reais de outubro: movimentos idênticos ao comando, mas 43 de 47 pagamentos ligados a documento; meta da D-434 item 7 não atingida; causa é a conversão do pdf.js (V-495).
+- [x] D-435: PDFium no navegador (worker) testado com outubro: 46 de 47 documentos e mesmos 184 movimentos; meta atingida (V-496).
+- [x] D-436: pdf.js trocado pelo PDFium na tela; prova com outubro repetiu 46 de 47 e os 184 movimentos, em 74 s (V-497).
+- [ ] Publicar a leitura de escaneados na tela (autorização do responsável).
+- [ ] Lançamento real (decisão própria, conflito com a D-393).
 - [x] D-431: script só de contagem (`inspect-contad-source-availability.ps1`) para saber quais fontes da SURIA já estão no Domínio da CONTAD, com teste de CI sintético (V-491).
 - [x] CI Windows do script aprovado (execução 46428049131).
 - [ ] Execução no SVAPL02 pelo responsável e análise do `fontes.json`; cada fonte encontrada vira contrato próprio do agente com decisão própria.

@@ -366,6 +366,11 @@ urlpatterns = [
         name="reconciliation-multisource",
     ),
     path(
+        "app/conciliacao/fechamento/escaneados/releitura/",
+        multisource_views.multisource_scan_reread,
+        name="reconciliation-multisource-reread",
+    ),
+    path(
         "app/conciliacao/processamentos/<uuid:run_id>/",
         views.reconciliation_run_status,
         name="reconciliation-run-status",
