@@ -1,3 +1,8 @@
+<!-- V498-2026-12-01 -->
+## 01/12/2026 — V-498: teste da demonstração dependente da data
+
+- [x] `test_new_month_adds_only_missing_competences` passou a usar datas relativas ao mês da semeadura; passa nos 12 meses (V-498).
+
 <!-- D435-V496-2026-12-01 -->
 ## 01/12/2026 — D-435/V-496: PDFium no navegador para os escaneados (PC-33)
 

@@ -13952,4 +13952,16 @@ Executor Claude Code, branch `claude/contad-fontes-dominio`, pedido do responsá
   (sessão do painel expirada; senha é do responsável).
 
 Não verificado: a tela autenticada em produção com um PDF; tempo num computador comum de escritório; Firefox e
-Safari; correção do teste dependente da data da demonstração.
+Safari. O teste dependente da data da demonstração foi corrigido na V-498.
+
+## V-498 — Teste da demonstração dependente da data corrigido (01/12/2026)
+
+Executor Claude Code, pedido do responsável (“Sim, corrigir”), achado na suíte da V-497.
+
+- **Causa:** `test_new_month_adds_only_missing_competences` semeava a demonstração com a data real e depois
+  populava com datas fixas (01/2027 e 02/2027). Em dezembro a janela semeada (outubro e novembro) se sobrepõe à
+  de 01/2027 (novembro e dezembro): 42 criados em vez de 84. O código da demonstração está certo.
+- **Correção (só no teste):** as datas partem do mês da semeadura (+3 e +4 meses), sem sobreposição em mês
+  algum.
+- **Prova:** os 5 testes de `test_demo_operations.py` passam; um teste descartável simulando a data de hoje em
+  cada um dos 12 meses passou nos 12.

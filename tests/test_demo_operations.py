@@ -6,8 +6,10 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import Client, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.fiscal_calendar.services import add_months
 from apps.hub.demo_scenario import persona_email, populate_operations
 from apps.hub.models import (
     ActivityTemplate,
@@ -93,9 +95,12 @@ def test_public_demo_has_personal_agenda_and_private_visitors(demo):
 
 
 def test_new_month_adds_only_missing_competences(demo):
-    first = populate_operations(demo, today=date(2027, 1, 1))
+    # A semeadura usa a data real: as datas do teste partem dela, para a janela de dois meses
+    # não se sobrepor à já semeada em nenhum mês do ano.
+    seeded = timezone.localdate().replace(day=1)
+    first = populate_operations(demo, today=add_months(seeded, 3))
     assert first["created"] == 84
-    second = populate_operations(demo, today=date(2027, 2, 1))
+    second = populate_operations(demo, today=add_months(seeded, 4))
     assert second["created"] == 42
 
 
