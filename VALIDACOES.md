@@ -14064,3 +14064,18 @@ Não verificado: contas sugeridas com o plano real (nome do recebedor do PIX/bol
 empresa de cobrança no lugar do fornecedor — nesses casos a prévia diz “sem conta sugerida”); existência dos
 títulos no Domínio (o agente só lê títulos abertos); tela do Fechamento do mês no navegador (sem mudança de layout:
 o rótulo da parte traz “emitido no mês”).
+
+## V-502 — Publicação da D-439 (v153, 01/12/2026)
+
+Executor Claude Code, autorização do responsável (“Faça push, mescle na main e publique”).
+
+- `eb25b26a` enviado ao branch `claude/contad-fontes-dominio` e à `main` por avanço direto (a `main` estava em
+  `cd665942`, ancestral do commit).
+- `fly deploy -a cica-contabil --remote-only` com o `fly.toml` do repositório: release **v153**; máquinas web
+  `891e63ef665e58` e worker `1857691da097e8` na versão 153 (worker reserva parado, como antes); verificação da web
+  aprovada; `/api/v1/health/live/` 200; secrets da CONTAD presentes (`CICA_DIRECT_USE_ORGANIZATION_IDS`,
+  `CICA_DEPARA_AI_ORGANIZATION_IDS`, `EDGE_AGENT_LATEST_VERSION`); o `matching.py` da máquina web contém a D-439.
+- CI da `main` (execução 46692836926): aprovada (`agent`, `verify` e `agent-package`).
+
+Não verificado: o Fechamento do mês pela tela autenticada em produção com as fontes de outubro (sessão do
+responsável); nenhuma simulação foi rodada em produção pelo executor.
