@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import json
+import secrets
 import time
 from datetime import timedelta
 from typing import Any
@@ -17,15 +16,15 @@ from django.utils import timezone
 
 from apps.intelligence.agents import issue_enrollment, redeem_enrollment
 from apps.intelligence.models import EdgeAgent
-from apps.mcpgateway import jobs
-from apps.mcpgateway.models import McpJob, McpSetting
+from apps.mcpgateway import jobs, signing
+from apps.mcpgateway.models import McpAgentPresence, McpJob, McpSetting
 from apps.organizations.models import Organization
 from mcp_gateway_support import browser, configure, full_flow, make_user, rpc
 
 pytestmark = pytest.mark.django_db(databases=["default", "knowledge"])
 
-CLAIM = "/api/agent/mcp/claim"
-RESULT = "/api/agent/mcp/result"
+CLAIM = "/api/agent/v2/mcp/claim"
+RESULT = "/api/agent/v2/mcp/result"
 
 
 @pytest.fixture
@@ -40,10 +39,29 @@ def make_agent(org: Organization, label: str = "Servidor") -> tuple[EdgeAgent, s
     return EdgeAgent.objects.get(id=creds.agent_id), creds.shared_secret
 
 
-def signed(client: Client, path: str, agent: EdgeAgent, secret: str, body: dict[str, Any]) -> Any:
+def signed(
+    client: Client,
+    path: str,
+    agent: EdgeAgent,
+    secret: str,
+    body: dict[str, Any],
+    *,
+    nonce: str | None = None,
+    sign_path: str | None = None,
+) -> Any:
+    """Pedido assinado na v2 (D-445): metodo, caminho, agente, carimbo, nonce e hash do corpo."""
     raw = json.dumps(body).encode()
     ts = str(int(timezone.now().timestamp()))
-    sig = hmac.new(secret.encode(), ts.encode() + b"." + raw, hashlib.sha256).hexdigest()
+    nonce = nonce or secrets.token_urlsafe(24)
+    sig = signing.sign(
+        secret,
+        method="POST",
+        path=sign_path or path,
+        agent_id=str(agent.id),
+        timestamp=ts,
+        nonce=nonce,
+        body=raw,
+    )
     return client.post(
         path,
         raw,
@@ -51,7 +69,8 @@ def signed(client: Client, path: str, agent: EdgeAgent, secret: str, body: dict[
         headers={
             "X-Hub-Agent-ID": str(agent.id),
             "X-Hub-Agent-Timestamp": ts,
-            "X-Hub-Agent-Signature": sig,
+            "X-Hub-Agent-Nonce": nonce,
+            "X-Hub-Agent-Signature-V2": sig,
         },
     )
 
@@ -61,7 +80,11 @@ def enable(org: Organization) -> None:
 
 
 def seen(agent: EdgeAgent) -> None:
-    EdgeAgent.objects.filter(pk=agent.pk).update(last_seen_at=timezone.now())
+    """O agente puxou a fila do MCP agora (D-445: so isso o deixa online para o conector)."""
+    McpAgentPresence.objects.update_or_create(
+        agent=agent,
+        defaults={"organization_id": agent.organization_id, "last_claim_at": timezone.now()},
+    )
 
 
 def make_job(org: Organization, tool: str = "mapa_do_banco", **args: Any) -> McpJob:
@@ -85,6 +108,8 @@ class TestAgentClaim:
     def test_returns_only_own_org_job_with_relay_contract(self, gateway: None) -> None:
         mine = Organization.objects.create(name="A", slug="a")
         other = Organization.objects.create(name="B", slug="b")
+        enable(mine)
+        enable(other)
         agent, secret = make_agent(mine)
         make_job(other, "empresas")
         job = make_job(mine, "empresa_perfil", codi_emp=560)
@@ -105,6 +130,7 @@ class TestAgentClaim:
         signed(Client(), CLAIM, agent, secret, {})
         agent.refresh_from_db()
         assert agent.last_seen_at is not None
+        assert McpAgentPresence.objects.get(agent=agent).organization_id == org.id
 
     def test_revoked_agent_is_refused(self, gateway: None) -> None:
         org = Organization.objects.create(name="A", slug="a")
@@ -114,6 +140,7 @@ class TestAgentClaim:
 
     def test_stale_pending_job_expires_instead_of_running_late(self, gateway: None) -> None:
         org = Organization.objects.create(name="A", slug="a")
+        enable(org)
         agent, secret = make_agent(org)
         job = make_job(org)
         McpJob.objects.filter(pk=job.pk).update(created_at=timezone.now() - timedelta(minutes=5))
@@ -131,6 +158,7 @@ class TestAgentClaim:
 
     def test_two_claims_never_share_a_job(self, gateway: None) -> None:
         org = Organization.objects.create(name="A", slug="a")
+        enable(org)
         first, s1 = make_agent(org, "um")
         second, s2 = make_agent(org, "dois")
         make_job(org)
@@ -143,6 +171,7 @@ class TestAgentClaim:
 
 class TestAgentResult:
     def claimed(self, org: Organization) -> tuple[McpJob, EdgeAgent, str]:
+        enable(org)
         agent, secret = make_agent(org)
         job = make_job(org)
         signed(Client(), CLAIM, agent, secret, {})
@@ -218,40 +247,44 @@ class TestGatewayTools:
         tools = rpc(client, token, "tools/list").json()["result"]["tools"]
         return {t["name"] for t in tools}
 
-    def test_hidden_until_switch_on_and_agent_paired(self, gateway: None) -> None:
+    def test_hidden_until_an_agent_pulls_this_queue(self, gateway: None) -> None:
         org = Organization.objects.create(name="A", slug="a")
         client, token = self.login(org)
         assert "analise_da_carteira" not in self.names(client, token)
-        enable(org)
-        assert "analise_da_carteira" not in self.names(client, token)
-        make_agent(org)
+        agent, _ = make_agent(org)
+        EdgeAgent.objects.filter(pk=agent.pk).update(last_seen_at=timezone.now())
+        assert "analise_da_carteira" not in self.names(client, token), "sincronizar nao basta"
+        seen(agent)
         listed = self.names(client, token)
         assert len(listed & jobs.dominio_tool_names()) == 11
         assert "sql_somente_leitura" not in listed
 
-    def test_switch_off_hides_again(self, gateway: None) -> None:
+    def test_switch_off_closes_the_whole_connector(self, gateway: None) -> None:
+        """D-445 (MCP-3): desligado, nem as ferramentas do CICA respondem."""
         org = Organization.objects.create(name="A", slug="a")
         client, token = self.login(org)
-        enable(org)
-        make_agent(org)
+        agent, _ = make_agent(org)
+        seen(agent)
         McpSetting.objects.filter(organization=org).update(enabled=False)
-        assert not self.names(client, token) & jobs.dominio_tool_names()
-
-    def test_call_without_switch_is_refused(self, gateway: None) -> None:
-        org = Organization.objects.create(name="A", slug="a")
-        client, token = self.login(org)
-        reply = rpc(client, token, "tools/call", {"name": "mapa_do_banco", "arguments": {}})
-        assert reply.json()["error"]["code"] == -32602
+        for method, params in (
+            ("tools/list", None),
+            ("tools/call", {"name": "mapa_do_banco", "arguments": {}}),
+            ("tools/call", {"name": "list_obligations", "arguments": {}}),
+        ):
+            reply = rpc(client, token, method, params)
+            assert reply.status_code == 403 and reply.json()["error"] == "access_denied"
         assert McpJob.objects.count() == 0
 
-    def test_call_offline_agent_says_so_and_queues_nothing(self, gateway: None) -> None:
+    def test_call_offline_agent_is_not_offered_and_queues_nothing(self, gateway: None) -> None:
         org = Organization.objects.create(name="A", slug="a")
         client, token = self.login(org)
-        enable(org)
-        make_agent(org)  # nunca puxou: offline
+        agent, _ = make_agent(org)
+        seen(agent)
+        McpAgentPresence.objects.filter(agent=agent).update(
+            last_claim_at=timezone.now() - timedelta(minutes=5)
+        )  # parou de puxar a fila
         reply = rpc(client, token, "tools/call", {"name": "mapa_do_banco", "arguments": {}})
-        result = reply.json()["result"]
-        assert result["isError"] and "não está conectado" in result["content"][0]["text"]
+        assert reply.json()["error"]["code"] == -32602
         assert McpJob.objects.count() == 0
 
     def test_call_roundtrip_returns_agent_result(self, gateway: None) -> None:

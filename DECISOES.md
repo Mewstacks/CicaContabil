@@ -7086,3 +7086,43 @@ D-440; implementação na F3.
 As 11 ferramentas do Domínio só aparecem e só rodam no conector para dono, administrador ou membro com acesso a
 todas as empresas do escritório. Membro com acesso parcial continua vendo as ferramentas do CICA dentro do seu
 escopo. Não há filtro por empresa no repasse.
+
+## D-445 — MCP do Domínio, F3: chave que desliga tudo, escopo de empresas, presença do repasse, assinatura com caminho e nonce, espera sem laço no banco e limpeza (01/12/2026)
+
+Origem: responsável, 01/12/2026, “pode dar o push e siga para a F3” (plano da D-440). Executor Claude Code. Trata
+MCP-3 e MCP-4 (com a D-444) e os médios e baixos do gateway listados na D-440.
+
+1. **Chave do escritório vale para tudo (MCP-3):** com o conector desligado no escritório, o `/mcp` responde
+   `access_denied` (as 6 ferramentas do CICA também param), o consentimento só oferece escritórios com a chave
+   ligada, e o agente não recebe trabalho; trabalho já na fila expira.
+2. **Escopo (MCP-4, D-444):** as 11 ferramentas do Domínio só aparecem e só rodam para quem acessa todas as empresas
+   ativas do escritório no CICA (o conjunto de `company_queryset_for_membership` cobre todas). Sem controle central,
+   dono e administrador cobrem tudo; com controle central, valem as concessões, inclusive para eles.
+3. **Presença do repasse:** “computador pareado” passa a ser “agente que puxou a fila do MCP nos últimos 2 minutos”
+   (registro novo `McpAgentPresence`, migração aditiva do `mcpgateway`); heartbeat de sincronização não conta. A
+   tela do conector não desconecta o agente oficial (ele é gerido na tela de agentes; pela D-441 é ele quem fará o
+   repasse).
+4. **Assinatura do repasse (v2):** os pontos do agente passam para `/api/agent/v2/mcp/claim` e `/result` e exigem a
+   assinatura v2: HMAC-SHA256 sobre método, caminho, id do agente, carimbo de tempo, nonce e SHA-256 do corpo, com
+   o nonce guardado no cache por 5 minutos (repetição recusada). Os demais pontos do agente (sincronização,
+   CONTAD) não mudam nesta decisão. O agente Python de diagnóstico passa a assinar v2; o .NET assina v2 na F4.
+   Produção já exige `REDIS_URL` (cache compartilhado); fora dela, sem Redis, a recusa de repetição vale por
+   processo. Sem cache disponível o pedido é recusado (não há como garantir o nonce novo).
+5. **Espera sem laço no banco:** quem espera (o agente no long-poll e a chamada aguardando o resultado) olha uma
+   chave de versão no cache a cada 0,3 s e só consulta o banco quando ela muda, ou a cada 3 s como garantia; a
+   varredura de expiração roda no máximo a cada 15 s por escritório e numa tarefa agendada por minuto.
+6. **Limpeza (LGPD):** tarefa agendada apaga argumentos e resultado dos trabalhos 24 h depois de terminarem e a
+   linha depois de 30 dias; roda o `cleartokens` do DOT; remove cliente cadastrado dinamicamente que não tem
+   consentimento nem token depois de 7 dias.
+7. **Auditoria:** eventos para trabalho pego, concluído, recusado e expirado; cadastro de cliente; e o alvo da
+   revogação pelo administrador.
+8. **Correções pequenas:** id de trabalho inválido responde 400 (não 500); a chamada espera até 40 s (o Domínio pode
+   levar 30 s); recusa do `relay-job` devolve o `id` quando ele foi lido; o limite de frequência do Hub passa a usar
+   o relógio de parede (com o relógio monotônico cada processo contava sua própria janela);
+   `MCP_AGENT_LONG_POLL_SECONDS` definido nas configurações; a partida em produção recusa `MCP_GATEWAY_PUBLIC_URL`
+   que não seja https ou cujo host não esteja em `DJANGO_ALLOWED_HOSTS`.
+9. **Fica para a F4 (junto da interface):** tirar o pareamento do serviço Python da tela do conector e mostrar o
+   agente oficial; revogação com bloqueio e desbloqueio; tela para a pessoa ver e revogar os próprios acessos.
+   Fica para a F8: `TRUSTED_PROXY_COUNT`, mTLS (Q-69) e alinhamento de workers.
+
+Sem custo, deploy ou mensagem externa.

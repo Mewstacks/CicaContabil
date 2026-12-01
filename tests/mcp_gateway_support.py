@@ -34,10 +34,15 @@ def configure(settings: Any) -> None:
     }
 
 
-def make_user(email: str, *orgs: Organization) -> User:
+def make_user(email: str, *orgs: Organization, switch_on: bool = True) -> User:
+    """Dono dos escritorios, por padrao com o conector ligado (D-445: desligado, nada vale)."""
+    from apps.mcpgateway.models import McpSetting
+
     user = User.objects.create_user(email=email, password=PASSWORD, full_name=email)
     for org in orgs:
         Membership.objects.create(organization=org, user=user, role=Membership.Role.OWNER)
+        if switch_on:
+            McpSetting.objects.update_or_create(organization=org, defaults={"enabled": True})
     return user
 
 

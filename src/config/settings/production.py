@@ -29,6 +29,17 @@ if len(SECRET_KEY) < 50 or SECRET_KEY.startswith("insecure-"):
     )
 if "*" in ALLOWED_HOSTS or not ALLOWED_HOSTS:
     raise ImproperlyConfigured("Set explicit DJANGO_ALLOWED_HOSTS values; wildcards are forbidden.")
+if MCP_GATEWAY_ENABLED:
+    # D-445: o endereco publico vira o `resource` do OAuth e a origem dos metadados
+    from urllib.parse import urlsplit as _urlsplit
+
+    _gateway = _urlsplit(MCP_GATEWAY_PUBLIC_URL)
+    if _gateway.scheme != "https" or not _gateway.hostname:
+        raise ImproperlyConfigured("MCP_GATEWAY_PUBLIC_URL must be an https:// origin.")
+    if _gateway.hostname not in ALLOWED_HOSTS:
+        raise ImproperlyConfigured(
+            "The MCP_GATEWAY_PUBLIC_URL host must be in DJANGO_ALLOWED_HOSTS."
+        )
 if DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
     raise ImproperlyConfigured("Production requires PostgreSQL.")
 if not env_str("KNOWLEDGE_DATABASE_URL"):

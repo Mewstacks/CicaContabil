@@ -6,9 +6,11 @@ Ordem de cada chamada, e cada degrau tem teste de recusa:
 2. token Bearer valido no DOT (hash no banco, expiracao, escopo) e **audiencia exata**: token sem
    `resource` ou de outro recurso nunca passa, ao contrario do padrao do DOT;
 3. escritorio vindo do vinculo (pessoa, cliente) gravado no consentimento, com o vinculo do
-   escritorio ainda ativo e a permissao do controle central fresca;
+   escritorio ainda ativo, a permissao do controle central fresca e a chave do conector ligada no
+   escritorio (D-445: desligada, nada responde, nem as ferramentas do CICA);
 4. teto por pessoa e por escritorio;
-5. so as ferramentas de leitura; o conjunto e filtrado pela capacidade do perfil.
+5. so as ferramentas de leitura; o conjunto e filtrado pela capacidade do perfil; as do Dominio so
+   para quem acessa todas as empresas do escritorio (D-444).
 
 O token nao carrega nada alem do que o DOT guarda; o escritorio nunca vem do corpo da chamada.
 """
@@ -115,6 +117,14 @@ def authenticate(request: HttpRequest) -> Caller | HttpResponse:
     )
     if membership is None or not authorization_is_fresh(membership.organization):
         return _json({"error": "access_denied"}, 403)
+    if not jobs.is_enabled(membership.organization):
+        return _json(
+            {
+                "error": "access_denied",
+                "error_description": "O conector MCP está desligado neste escritório.",
+            },
+            403,
+        )
     return Caller(user=token.user, membership=membership, token_id=token.pk)
 
 
@@ -122,7 +132,7 @@ def _tools_for(membership: Membership) -> list[dict[str, object]]:
     if not membership_has_capability(membership=membership, capability="read"):
         return []
     listed = [tool for tool in TOOLS if tool["name"] in EXTERNAL_TOOLS]
-    if jobs.tools_visible(membership.organization):
+    if jobs.offered_to(membership):
         listed += jobs.dominio_tools()
     return listed
 

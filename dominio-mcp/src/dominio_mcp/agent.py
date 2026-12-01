@@ -4,8 +4,10 @@ Roda onde o ODBC do Dominio esta. So faz conexao de SAIDA para o CICA: puxa o pr
 da fila do proprio escritorio, executa no `relay-job` (perfil remote fixo, so as onze ferramentas,
 sem campo de SQL) e devolve o envelope. Nao abre porta, nao guarda resultado.
 
-Identidade e assinatura sao as do agente de sincronizacao do Hub: cabecalhos `X-Hub-Agent-ID`,
-`X-Hub-Agent-Timestamp` e `X-Hub-Agent-Signature` (HMAC-SHA256 de `timestamp.corpo`). O segredo
+So diagnostico desde a D-441: em producao o repasse e do servico .NET. Identidade do agente de
+sincronizacao do Hub e assinatura v2 (D-445): cabecalhos `X-Hub-Agent-ID`, `X-Hub-Agent-Timestamp`,
+`X-Hub-Agent-Nonce` e `X-Hub-Agent-Signature-V2` (HMAC-SHA256 de metodo, caminho, agente, carimbo,
+nonce e hash do corpo; contrato em `apps/mcpgateway/signing.py` do Hub). O segredo
 fica em `agent.json` na pasta do servico, protegido pelo DPAPI do Windows (escopo da maquina); o
 arquivo so e legivel por SYSTEM e Administradores (o instalador aplica a ACL).
 
@@ -20,6 +22,7 @@ import hashlib
 import hmac
 import json
 import platform
+import secrets
 import socket
 import ssl
 import threading
@@ -34,8 +37,8 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 CONFIG_NAME = "agent.json"
-CLAIM_PATH = "/api/agent/mcp/claim"
-RESULT_PATH = "/api/agent/mcp/result"
+CLAIM_PATH = "/api/agent/v2/mcp/claim"
+RESULT_PATH = "/api/agent/v2/mcp/result"
 ENROLL_PATH = "/api/v1/intelligence/agent/enroll/"
 MAX_REPLY_BYTES = 64 * 1024
 LONG_POLL_SECONDS = 10
@@ -156,8 +159,25 @@ def _checked_base(hub_url: str) -> str:
     return f"{parts.scheme}://{parts.netloc}"
 
 
-def sign(secret: str, timestamp: str, body: bytes) -> str:
-    return hmac.new(secret.encode(), timestamp.encode() + b"." + body, hashlib.sha256).hexdigest()
+SIGNATURE_PREFIX = "cica-agent-v2"
+
+
+def sign_v2(
+    secret: str, *, method: str, path: str, agent_id: str, timestamp: str, nonce: str, body: bytes
+) -> str:
+    """Assinatura v2 do Hub (D-445): o mesmo vetor fixo e testado no Hub e no .NET."""
+    message = "\n".join(
+        (
+            SIGNATURE_PREFIX,
+            method.upper(),
+            path,
+            agent_id,
+            timestamp,
+            nonce,
+            hashlib.sha256(body).hexdigest(),
+        )
+    ).encode("utf-8")
+    return hmac.new(secret.encode("utf-8"), message, hashlib.sha256).hexdigest()
 
 
 def _context(config: AgentConfig | None) -> ssl.SSLContext | None:
@@ -239,10 +259,20 @@ def signed_post(
 ) -> dict[str, Any]:
     body = json.dumps(payload, separators=(",", ":")).encode()
     timestamp = str(int(time.time()))
+    nonce = secrets.token_urlsafe(24)
     headers = {
         "X-Hub-Agent-ID": config.agent_id,
         "X-Hub-Agent-Timestamp": timestamp,
-        "X-Hub-Agent-Signature": sign(config.shared_secret, timestamp, body),
+        "X-Hub-Agent-Nonce": nonce,
+        "X-Hub-Agent-Signature-V2": sign_v2(
+            config.shared_secret,
+            method="POST",
+            path=path,
+            agent_id=config.agent_id,
+            timestamp=timestamp,
+            nonce=nonce,
+            body=body,
+        ),
     }
     return transport(_checked_base(config.hub_url) + path, body, headers, config)
 

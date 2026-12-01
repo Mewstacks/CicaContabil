@@ -124,3 +124,13 @@ Três pontos sobre o commit `0c9ab04f`, conferidos antes de decidir: agregado pe
   `--aceitar` em massa deixou de existir (Q-70).
 - 1004 testes. Pendente no Windows (F5): rodar a política nova no catálogo real e revisar a proposta; A7c com a
   contadora. Q-68 respondida (D-444) para a F3.
+
+## F3 — segurança do gateway (01/12/2026, D-444, D-445)
+
+- Chave do escritório desligada fecha o conector inteiro (`/mcp`, consentimento e fila); ferramentas do Domínio só
+  para quem vê todas as empresas e só com agente puxando a fila do MCP (`McpAgentPresence`, migração aditiva).
+- Repasse em `/api/agent/v2/mcp/*` com assinatura v2 (método, caminho, agente, carimbo, nonce, hash do corpo) e vetor
+  fixo comum ao Hub e ao agente; o agente Python de diagnóstico assina v2; recusa do `relay-job` devolve o `id`.
+- Espera pelo cache em vez de 0,3 s no banco; varredura e limpeza agendadas (24 h para o dado, 30 dias para a linha,
+  `cleartokens`, clientes sem uso em 7 dias); auditoria do ciclo do trabalho, do cadastro e da emissão de token.
+- Para a F4: tela do conector com o agente oficial, bloqueio na revogação e tela de acessos da pessoa.

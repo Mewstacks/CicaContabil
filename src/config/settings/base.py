@@ -444,6 +444,8 @@ MCP_GATEWAY_ALLOWED_ORIGINS = env_list("MCP_GATEWAY_ALLOWED_ORIGINS")
 MCP_GATEWAY_RATE_LIMIT_PER_MINUTE = env_int("MCP_GATEWAY_RATE_LIMIT_PER_MINUTE", 60)
 MCP_GATEWAY_ORG_RATE_LIMIT_PER_MINUTE = env_int("MCP_GATEWAY_ORG_RATE_LIMIT_PER_MINUTE", 240)
 MCP_GATEWAY_REGISTRATION_PER_HOUR = env_int("MCP_GATEWAY_REGISTRATION_PER_HOUR", 30)
+# Long-poll do agente no repasse MCP (D-445): teto da espera pedida pelo agente, em segundos.
+MCP_AGENT_LONG_POLL_SECONDS = env_int("MCP_AGENT_LONG_POLL_SECONDS", 10)
 # Redirecionamentos aceitos no cadastro do cliente (comparação exata, RFC 9700 §2.1). Os
 # loopbacks sem porta cobrem o Claude Code e o MCP Inspector (RFC 8252 §7.3).
 MCP_GATEWAY_REDIRECT_URIS = [
@@ -650,6 +652,15 @@ def aligned_periodic_minutes(minutes: int) -> crontab | timedelta:
 
 
 CELERY_BEAT_SCHEDULE = {
+    # conector MCP (D-445): expira trabalho parado e limpa dado do Dominio, tokens e clientes
+    "mcpgateway-sweep-jobs": {
+        "task": "mcpgateway.sweep_jobs",
+        "schedule": timedelta(minutes=1),
+    },
+    "mcpgateway-purge": {
+        "task": "mcpgateway.purge",
+        "schedule": crontab(hour=3, minute=40),
+    },
     "generate-recurring-activities": {
         "task": "hub.generate_recurring_activities",
         "schedule": timedelta(hours=1),

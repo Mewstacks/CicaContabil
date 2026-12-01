@@ -14070,3 +14070,32 @@ Executor Claude Code, pedido do responsável (“siga para a F2”); Q-70 e Q-68
 Não verificado: a política nova sobre o catálogo real (quantas colunas passam a pessoal, falso positivo e falso
 negativo), a lista proposta real e o aceite aplicado no Windows (F5); revisão de 300 colunas A7c (contadora). A
 política mudou de versão: todo pack existente fica desatualizado até um `build-pack`.
+
+## V-505 — D-444/D-445: F3 do MCP do Domínio, segurança do gateway (01/12/2026)
+
+Executor Claude Code, pedido do responsável (“pode dar o push e siga para a F3”). Branch
+`claude/dominio-mcp-finalizacao`. Execução local (SQLite dos testes, cache em memória); nada em produção.
+
+- **Chave (MCP-3):** `/mcp` com a chave desligada responde 403 `access_denied` para `tools/list` e para chamadas do
+  Domínio e do CICA; o consentimento só lista escritórios com a chave ligada e, sem nenhum, mostra o aviso e não
+  mostra “Autorizar”; o agente não recebe trabalho e o que estava na fila expira com `conector_desligado`.
+- **Escopo (MCP-4, D-444):** membro com concessão em 1 de 2 empresas vê as ferramentas do CICA e não as 11 do
+  Domínio (lista e chamada); com as 2, vê; dono vê; escritório sem empresa cadastrada não libera membro. Achado na
+  implementação: a regra “cobre todas” passava em vazio para qualquer membro; corrigida antes do teste.
+- **Presença:** heartbeat de sincronização (`last_seen_at`) não oferece as ferramentas; só puxar a fila do MCP nos
+  últimos 2 minutos (`McpAgentPresence`, migração `mcpgateway.0003` aditiva). Agente oficial não é desconectado
+  pela tela do conector.
+- **Assinatura v2:** vetor fixo `e6f7bfbe…9df36` calculado fora das implementações e conferido no Hub
+  (`signing.py`) e no agente Python; nonce repetido, assinatura para outro caminho e só a v1 recusados (401); rotas
+  antigas `/api/agent/mcp/*` respondem 404.
+- **Correções:** id inválido em `/result` responde 400; auditoria `job_claimed`/`job_done` (e `job_failed`,
+  `job_expired`, `client_registered` sem o `client_id`, `token_issued`, revogação com o alvo); recusa do `relay-job`
+  devolve o `id` legível; limite de frequência compartilhado entre processos (relógio de parede); tarefas
+  `mcpgateway.sweep_jobs` e `mcpgateway.purge` testadas (dado apagado em 24 h, linha em 30 dias, cliente sem uso em
+  7 dias; o token de gerência do cadastro RFC 7592 não conta como uso; achado durante o teste).
+- **Verificação:** `manage.py check` e `makemigrations --check` limpos; `ruff check .` limpo; `mypy` dos módulos do
+  gateway limpo; suíte do Hub 6312 passam, 60 pulados, 202 subtestes; `dominio-mcp` 1005 passam.
+
+Não verificado: a suíte PostgreSQL (roda no CI), o Redis real do cache compartilhado (nonce e versão da fila entre
+máquinas), a checagem de partida de produção (`MCP_GATEWAY_PUBLIC_URL`), a interface no navegador (as mudanças de
+tela foram só aviso e botão condicionais, conferidos pelo HTML do teste) e qualquer cliente real.

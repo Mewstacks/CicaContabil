@@ -38,9 +38,15 @@ from apps.organizations.models import Membership
 
 
 def _memberships(user: Any) -> list[Membership]:
+    """Escritorios da pessoa com o conector ligado (D-445): desligado, nao da para autorizar."""
     return list(
         Membership.objects.select_related("organization")
-        .filter(user=user, is_active=True, organization__is_active=True)
+        .filter(
+            user=user,
+            is_active=True,
+            organization__is_active=True,
+            organization__mcp_setting__enabled=True,
+        )
         .order_by("organization__name")
     )
 
@@ -118,6 +124,8 @@ class McpAuthorizationView(AuthorizationView):
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
         context["redirect_host"] = urlsplit(str(context.get("redirect_uri", ""))).netloc
+        form = context.get("form")
+        context["has_office"] = bool(form is not None and form.fields["organization"].choices)
         return context
 
     def get(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:

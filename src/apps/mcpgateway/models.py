@@ -95,3 +95,25 @@ class McpJob(models.Model):
 
     def __str__(self) -> str:
         return f"{self.tool} ({self.status})"
+
+
+class McpAgentPresence(models.Model):
+    """Ultima vez que um agente puxou a fila do MCP (D-445).
+
+    `EdgeAgent.last_seen_at` anda com qualquer atividade do agente, inclusive a sincronizacao.
+    Para oferecer as ferramentas do Dominio o que importa e o agente estar puxando ESTA fila.
+    """
+
+    agent = models.OneToOneField(
+        "intelligence.EdgeAgent", on_delete=models.CASCADE, related_name="mcp_presence"
+    )
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="mcp_agent_presences"
+    )
+    last_claim_at = models.DateTimeField()
+
+    class Meta:
+        indexes = [models.Index(fields=["organization", "last_claim_at"])]
+
+    def __str__(self) -> str:
+        return f"{self.agent_id} @ {self.last_claim_at:%Y-%m-%d %H:%M:%S}"

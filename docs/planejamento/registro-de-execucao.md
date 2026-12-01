@@ -5145,3 +5145,7 @@ na execução. Só teste; sem deploy.
   Q-68 respondida (ferramentas do Domínio só para quem vê todas as empresas, D-444, para a F3). Política reconhece
   nome de contraparte e dado bancário pelo nome da coluna; `--aceitar` em massa trocado por `--propor` e
   `--aplicar-aceite` (V-504). 1004 testes. Sem deploy, custo ou envio.
+- **01/12 (MCP do Domínio, F3):** pedido “pode dar o push e siga para a F3”. D-445 registrada antes do código. Chave do
+  escritório fecha o conector inteiro, ferramentas do Domínio só para quem vê todas as empresas (D-444) e só com
+  agente puxando a fila, assinatura v2 com nonce nas rotas `/api/agent/v2/mcp/*`, espera pelo cache, limpeza e
+  auditoria agendadas (V-505). Hub 6312 testes, `dominio-mcp` 1005. Sem deploy, custo ou envio.

@@ -9,7 +9,7 @@ from django.test import Client
 from django.utils import timezone
 
 from apps.intelligence.models import EdgeAgent
-from apps.mcpgateway.models import McpConsent, McpSetting
+from apps.mcpgateway.models import McpAgentPresence, McpConsent, McpSetting
 from apps.organizations.models import Membership, Organization
 from mcp_gateway_support import browser, configure, full_flow, make_user, rpc
 from test_mcp_connector_queue import make_agent
@@ -104,7 +104,10 @@ def test_page_lists_only_own_office_data(gateway: None) -> None:
     other = Organization.objects.create(name="B", slug="b")
     agent, _ = make_agent(mine, "Servidor-A")
     make_agent(other, "Servidor-B")
-    EdgeAgent.objects.filter(pk=agent.pk).update(last_seen_at=timezone.now())
+    # D-445: online e ter puxado a fila do MCP, nao so ter sincronizado
+    McpAgentPresence.objects.create(
+        agent=agent, organization=mine, last_claim_at=timezone.now()
+    )
     html = owner(mine).get(URL).content.decode()
     assert "Servidor-A" in html and "Online" in html
     assert "Servidor-B" not in html

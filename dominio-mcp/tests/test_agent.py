@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import hmac
 import json
 import sys
@@ -22,7 +21,7 @@ from dominio_mcp.agent import (
     enroll,
     load_config,
     save_config,
-    sign,
+    sign_v2,
 )
 from dominio_mcp.relay import run_job
 from test_server_contract import make_deps
@@ -36,6 +35,10 @@ JOB = {
 }
 
 
+# vetor fixo da assinatura v2 (D-445), calculado fora das implementacoes; Hub e .NET usam o mesmo
+VECTOR_SIGNATURE = "e6f7bfbebe994f6c9b27d302d2c6a9712b045156f3e56d0f409d7381c9a9df36"
+
+
 class FakeHub:
     """Hub de mentira que confere a assinatura como o de verdade (`verify_agent_signature`)."""
 
@@ -43,19 +46,26 @@ class FakeHub:
         self.jobs = list(jobs or [])
         self.results: list[dict[str, Any]] = []
         self.calls: list[str] = []
+        self.nonces: set[str] = set()
 
     def __call__(
         self, url: str, body: bytes, headers: dict[str, str], config: AgentConfig | None
     ) -> dict[str, Any]:
         self.calls.append(url)
         path = url.removeprefix("https://cica.test")
-        expected = hmac.new(
-            CONFIG.shared_secret.encode(),
-            headers["X-Hub-Agent-Timestamp"].encode() + b"." + body,
-            hashlib.sha256,
-        ).hexdigest()
+        expected = sign_v2(
+            CONFIG.shared_secret,
+            method="POST",
+            path=path,
+            agent_id=headers["X-Hub-Agent-ID"],
+            timestamp=headers["X-Hub-Agent-Timestamp"],
+            nonce=headers["X-Hub-Agent-Nonce"],
+            body=body,
+        )
         assert headers["X-Hub-Agent-ID"] == "agente-1"
-        assert hmac.compare_digest(expected, headers["X-Hub-Agent-Signature"])
+        assert hmac.compare_digest(expected, headers["X-Hub-Agent-Signature-V2"])
+        assert headers["X-Hub-Agent-Nonce"] not in self.nonces, "nonce repetido"
+        self.nonces.add(headers["X-Hub-Agent-Nonce"])
         payload = json.loads(body)
         if path == CLAIM_PATH:
             return {"job": self.jobs.pop(0) if self.jobs else None}
@@ -64,9 +74,18 @@ class FakeHub:
         return {"ok": True}
 
 
-def test_signature_is_hmac_of_timestamp_dot_body() -> None:
-    expected = hmac.new(b"k", b"123.{}", hashlib.sha256).hexdigest()
-    assert sign("k", "123", b"{}") == expected
+def test_signature_v2_matches_the_hub_contract_vector() -> None:
+    """Mesmo vetor fixo de `tests/test_mcp_agent_signing.py` no Hub (e do .NET na F4)."""
+    signature = sign_v2(
+        "segredo-de-teste",
+        method="post",
+        path="/api/agent/v2/mcp/claim",
+        agent_id="7f1c9a52-0d7e-4b8a-9c3e-2a6f0b1d4e55",
+        timestamp="1764600000",
+        nonce="nonce-de-teste-0123456789",
+        body=b'{"wait":10}',
+    )
+    assert signature == VECTOR_SIGNATURE
 
 
 def test_step_without_work_returns_false_and_posts_no_result() -> None:

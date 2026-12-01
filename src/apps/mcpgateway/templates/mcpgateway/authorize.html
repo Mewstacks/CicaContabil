@@ -15,13 +15,20 @@
       {% csrf_token %}
       {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
       {% if form.errors %}<div class="form-errors" role="alert"><strong>Confira os campos abaixo.</strong></div>{% endif %}
+      {% if has_office %}
       <div class="field">
         <label for="{{ form.organization.id_for_label }}">Escritório</label>
         <div class="input-wrap">{{ form.organization }}</div>
         {% if form.organization.errors %}<p class="field-error">{{ form.organization.errors|striptags }}</p>{% endif %}
       </div>
+      {% else %}
+      <div class="form-errors" role="alert" id="sem-escritorio">
+        <strong>Nenhum escritório seu está com o conector MCP ligado.</strong>
+        Peça ao dono ou a um administrador para ligar em Configurações, Conector MCP, e tente de novo.
+      </div>
+      {% endif %}
       <div class="consent-actions">
-        <button class="button" type="submit" name="allow" value="true">Autorizar</button>
+        {% if has_office %}<button class="button" type="submit" name="allow" value="true">Autorizar</button>{% endif %}
         <button class="button button-quiet" type="submit">Cancelar</button>
       </div>
     </form>

@@ -69,6 +69,6 @@ urlpatterns = [
     path("", include((_oauth_patterns, "oauth2_provider"), namespace="oauth2_provider")),
     path("mcp", mcp_endpoint, name="mcp"),
     path("app/conector-mcp/", views.connector, name="mcp-connector"),
-    path("api/agent/mcp/claim", agent_api.claim, name="agent-mcp-claim"),
-    path("api/agent/mcp/result", agent_api.result, name="agent-mcp-result"),
+    path("api/agent/v2/mcp/claim", agent_api.claim, name="agent-mcp-claim"),
+    path("api/agent/v2/mcp/result", agent_api.result, name="agent-mcp-result"),
 ]

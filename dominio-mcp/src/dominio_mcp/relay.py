@@ -125,9 +125,22 @@ async def _call(deps: Deps, job: Job) -> dict[str, Any]:
     return _envelope(job.id, ok=True, resultado=body)
 
 
+def readable_id(raw: bytes | str) -> str | None:
+    """O `id` de um trabalho recusado, se ele for legivel e no formato do contrato (D-445).
+
+    Sem ele o Hub nao sabe de qual trabalho e a recusa e o deixa expirar em 120 s.
+    """
+    try:
+        payload = json.loads(raw)
+    except (ValueError, TypeError):
+        return None
+    value = payload.get("id") if isinstance(payload, dict) else None
+    return value if isinstance(value, str) and _ID.fullmatch(value) else None
+
+
 def run_job(deps: Deps, raw: bytes | str) -> dict[str, Any]:
     """Executa um trabalho e devolve o envelope; nao levanta para entrada ruim."""
-    job_id: str | None = None
+    job_id: str | None = readable_id(raw)
     try:
         job = parse_job(raw)
         job_id = job.id

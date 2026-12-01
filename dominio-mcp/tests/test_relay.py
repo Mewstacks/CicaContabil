@@ -170,3 +170,16 @@ def test_cli_relay_job_refuses_an_oversized_stdin_without_reading_it_all(
     assert cli.main(["relay-job"]) == 0
     assert json.loads(capsys.readouterr().out)["erro"]["codigo"] == "trabalho_grande_demais"
     assert stream.tell() == MAX_JOB_BYTES + 1
+
+
+def test_a_refused_job_with_a_readable_id_keeps_it_so_the_hub_can_close_it(tmp_path: Path) -> None:
+    """D-445: antes a recusa por contrato voltava sem `id` e o Hub deixava expirar em 120 s."""
+    deps, _ = make_deps(tmp_path)
+    raw = json.dumps(
+        {"contrato": 1, "id": JOB_ID, "ferramenta": "sql_somente_leitura", "argumentos": {}}
+    ).encode()
+    out = run_job(deps, raw)
+    assert out["id"] == JOB_ID and out["ok"] is False
+    assert out["erro"]["codigo"] == "trabalho_invalido"
+    forged = run_job(deps, json.dumps({"id": "x" * 200}).encode())
+    assert forged["id"] is None  # fora do formato: nao ecoa

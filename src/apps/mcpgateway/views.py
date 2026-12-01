@@ -49,14 +49,20 @@ def _hub_origin(request: HttpRequest) -> str:
 
 
 def _agent_rows(organization: Organization) -> list[dict[str, Any]]:
+    """Online = puxou a fila do MCP nos ultimos 2 minutos (D-445), nao so sincronizou."""
     since = timezone.now() - jobs.AGENT_ONLINE_WINDOW
-    return [
-        {
-            "agent": agent,
-            "online": agent.last_seen_at is not None and agent.last_seen_at >= since,
-        }
-        for agent in jobs.active_agents(organization).order_by("-enrolled_at")
-    ]
+    rows = []
+    for agent in jobs.active_agents(organization).select_related("mcp_presence").order_by(
+        "-enrolled_at"
+    ):
+        presence = getattr(agent, "mcp_presence", None)
+        rows.append(
+            {
+                "agent": agent,
+                "online": presence is not None and presence.last_claim_at >= since,
+            }
+        )
+    return rows
 
 
 @office_required
@@ -127,7 +133,13 @@ def _act(request: HttpRequest, office: Organization, membership: Membership) -> 
             if agent_id
             else None
         )
-        if agent is not None:
+        if agent is not None and agent.is_official:
+            # o agente oficial faz a sincronizacao do escritorio: so a tela de agentes o revoga
+            messages.error(
+                request,
+                "Este é o agente oficial do escritório. Desconecte pela tela de agentes.",
+            )
+        elif agent is not None:
             revoke_agent(agent=agent, actor=user, request=request)
             messages.success(request, "Computador desconectado.")
     elif action == "revogar-cliente":
@@ -145,8 +157,13 @@ def _act(request: HttpRequest, office: Organization, membership: Membership) -> 
                 action="mcpgateway.tokens_revoked",
                 actor=user,
                 organization=office,
+                target=consent.user,
                 request=request,
-                metadata={"reason": "office_admin"},
+                metadata={
+                    "reason": "office_admin",
+                    "user": str(consent.user_id),
+                    "client_name": str(consent.application.name)[:80],
+                },
             )
             consent.delete()
             messages.success(request, "Acesso revogado.")

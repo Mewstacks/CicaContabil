@@ -693,8 +693,12 @@ def test_consent_and_office_switch_leave_an_audit_trail_without_the_client_secre
     client_id = register(anonymous)
     consent(web, client_id, office_a)
     consent(web, client_id, office_b)
+    registered = AuditEvent.objects.get(action="mcpgateway.client_registered")  # D-445
+    assert client_id not in json.dumps(registered.metadata) and registered.metadata["client_ref"]
     events = list(
-        AuditEvent.objects.filter(action__startswith="mcpgateway.").order_by("occurred_at")
+        AuditEvent.objects.filter(action__startswith="mcpgateway.")
+        .exclude(action="mcpgateway.client_registered")
+        .order_by("occurred_at")
     )
     assert [e.action for e in events] == [
         "mcpgateway.consent_granted",
