@@ -1,3 +1,11 @@
+<!-- V500-2026-12-01 -->
+## 01/12/2026 — V-500: outubro da SURIA comparado com o Razão da CONTAD (PC-33)
+
+- [x] Razão de outubro (80 páginas, todas as contas) e francesinha recebidos da cliente; Razão lido com totais de todas as contas conferidos.
+- [x] Outubro completo simulado (184 movimentos; 47,3%; 96,2%) e comparado: 166/166 movimentos do banco no Razão; 112 de 114 baixas iguais à contadora (V-500).
+- [x] D-439: títulos emitidos no próprio mês baixados pela nota citada; outubro 47,3% → 69,6% automático; 17/17 recebimentos e 23/29 pagamentos do mês com partida igual no Razão (V-501).
+- [ ] Retenção federal no pagamento; contas sugeridas com o plano real; commit e publicação autorizados.
+
 <!-- D437-D438-V499-2026-12-01 -->
 ## 01/12/2026 — D-437/D-438/V-499: menos perguntas e padrões do Domínio (PC-33)
 
@@ -45,7 +53,7 @@
 - [x] Pedido do Razão 10/2026 pela tela achou defeito: “Buscar Razão” e “Enviar extrato” davam 400 desde a v147 (campo `action` duplicado); corrigido no `hub.js` e provado localmente (V-494).
 - [x] Correção publicada: `2df8ae72`, deploy v151; “Buscar Razão” passa da checagem e para no vínculo de 10/2026 não confirmado (V-494).
 - [x] Razão e francesinha de outubro já pedidos à CONTAD pelo responsável (mensagem curta, 30/11); vínculo de 10/2026 não confirmado; rascunho ajustado.
-- [ ] Receber o Razão e a francesinha de outubro e rodar a comparação.
+- [x] Razão e francesinha de outubro recebidos (01/12) e comparação feita (V-500).
 - [ ] Revisão e envio pelo responsável, com a estimativa (R-25).
 
 <!-- D432-V492-2026-11-30 -->

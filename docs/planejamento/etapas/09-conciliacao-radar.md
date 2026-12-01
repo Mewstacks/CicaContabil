@@ -48,6 +48,9 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] Defeito da v147 achado no pedido do Razão: “Buscar Razão” e “Enviar extrato” davam 400; correção no `hub.js` provada localmente (V-494).
 - [x] Correção publicada na v151; o Razão pelo agente para no vínculo de 10/2026 não confirmado (V-494).
 - [x] Razão e francesinha de outubro pedidos à CONTAD pelo responsável (30/11).
+- [x] Razão e francesinha de outubro recebidos (01/12) e comparados: 166/166 movimentos do banco no Razão; 112 de 114 baixas iguais à contadora (V-500).
+- [x] D-439: títulos emitidos no próprio mês baixados pela nota citada; outubro 47,3% → 69,6% automático (V-501).
+- [ ] Retenção federal no pagamento (V-500).
 - [x] D-437: perguntas reduzidas a 3 (Q-60, Q-62, Q-65); o resto decidido pelo histórico da empresa.
 - [x] D-438: script de padrões de 13 meses do Domínio (`inspect-contad-ledger-patterns.ps1`) e teste de CI sintético.
 - [x] CI Windows do script aprovado (execução 46656217562); pacote com o mesmo hash entregue ao responsável.

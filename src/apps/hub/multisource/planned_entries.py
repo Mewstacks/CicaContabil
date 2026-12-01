@@ -88,6 +88,10 @@ def plan_settlements(
                     f"Baixa NF {item.document} parc. {item.ordinal}/{item.count} — "
                     f"{item.party_name} — {part.source}"
                 )
+            elif part.issued_in_month:
+                # D-439: título emitido no mês; a posição do Domínio não detalha título quitado
+                # (Q-59), então não há como marcar “o Domínio já registra baixa”.
+                history = f"Baixa {part.document} (emitido no mês) — {part.party} — {part.source}"
             else:
                 continue
             passage = _accounts(suggestions, part, "banco")

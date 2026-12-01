@@ -214,9 +214,10 @@ def test_several_bank_lines_can_add_up_to_one_cashbook_line():
 
 
 def test_document_outside_opening_position_is_identified_not_settled():
-    bank = [BankLine(1, D1, -225400, "PAGAMENTO PIX 44444444000144 FORNECEDOR NOVO")]
+    # Sem nome da parte (nem no extrato nem no histórico), a nota só identifica (D-439).
+    bank = [BankLine(1, D1, -225400, "PAGAMENTO PIX")]
     result = simulate(
-        bank, payables=PAYABLES, cashbook=sheet(cash(3, D1, "PAGTO FORNECEDOR NF 70862", -225400))
+        bank, payables=PAYABLES, cashbook=sheet(cash(3, D1, "PAGTO NF 70862", -225400))
     )
     line = result.lines[0]
     assert line.status == IDENTIFIED and line.parts[0].kind == "document"

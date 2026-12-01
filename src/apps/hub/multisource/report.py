@@ -73,6 +73,12 @@ def render_summary(result: SimulationResult, *, title: str) -> str:
     ):
         same = [p for p in parts if p.kind == kind]
         lines.append(f"- {label}: {len(same)} · {money(sum(p.amount_cents for p in same))}")
+        month = [p for p in same if p.issued_in_month]
+        if month:
+            lines.append(
+                f"  - dos quais títulos emitidos no mês, pela nota citada (D-439): {len(month)} · "
+                f"{money(sum(p.amount_cents for p in month))}"
+            )
     lines[lines.index("## Títulos baixados na simulação")] = "## Partes identificadas"
     lines += _investment_section(result)
     lines += _transfers_section(result)

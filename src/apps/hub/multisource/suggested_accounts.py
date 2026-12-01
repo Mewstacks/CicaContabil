@@ -15,7 +15,7 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from apps.hub.multisource.common import MultisourceError, normalize_name
+from apps.hub.multisource.common import MultisourceError, names_match, normalize_name
 from apps.hub.multisource.matching import LineResult, Part, SimulationResult
 
 # Nomes de conta da prática de setembro/2026 (Razão da conta Sicredi da SURIA).
@@ -114,9 +114,26 @@ class Chart:
         exact = self.by_code.get(code.strip()) if code.strip().isdigit() else None
         if exact is not None and exact.classification.startswith(prefix):
             return (exact,)
-        return tuple(
-            a for a in self.by_name.get(wanted, ()) if a.classification.startswith(prefix)
+        return tuple(a for a in self.by_name.get(wanted, ()) if a.classification.startswith(prefix))
+
+    def party_by_name(self, kind: str, name: str) -> tuple[ChartAccount, ...]:
+        """Conta do cliente/fornecedor só pelo nome (D-439): igual, ou a única cujo nome contém o
+        nome truncado do extrato/caixa ("PULZE INDUSTRIA E C")."""
+        passage = {_plain(RECEIPT_BANK), _plain(PAYMENT_BANK)}  # contas de passagem no mesmo grupo
+        exact = tuple(a for a in self.party(kind, name) if _plain(a.name) not in passage)
+        if exact:
+            return exact
+        prefix = self.customers if kind == "receivable" else self.suppliers
+        if not prefix or not _plain(name):
+            return ()
+        found = tuple(
+            a
+            for a in self.accounts
+            if a.classification.startswith(prefix)
+            and _plain(a.name) not in passage
+            and names_match(name, _plain(a.name))
         )
+        return found if len(found) == 1 else ()
 
     def containing_digits(self, digits: str) -> tuple[ChartAccount, ...]:
         return tuple(
@@ -167,7 +184,10 @@ def suggest_part(
     if part.kind in ("receivable", "payable"):
         item = result.installments.get(part.installment_key) if part.installment_key else None
         bank = RECEIPT_BANK if part.kind == "receivable" else PAYMENT_BANK
-        party = chart.party(part.kind, item.party_name, item.party_code) if item else ()
+        if item is not None:
+            party = chart.party(part.kind, item.party_name, item.party_code)
+        else:
+            party = chart.party_by_name(part.kind, part.party)  # D-439: título emitido no mês
         return [
             Suggestion("banco", chart.named(bank)),
             Suggestion("baixa", party, "" if party else "conta do cliente/fornecedor não achada"),
