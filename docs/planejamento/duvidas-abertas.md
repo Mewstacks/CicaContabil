@@ -318,6 +318,12 @@ pendência de centavos em outubro). Q-59: diferença do Total Geral = título se
 Q-66: folha contra 4; guias em 75/100/83/78 e tributos federais divididos; PIX aos sócios como empréstimo (385
 e 386), meio a meio. Mensagem reescrita como pedido de confirmação (envio só com autorização).
 
+**01/12/2026 (D-437):** o sistema decide pelo histórico da empresa no Domínio (busca da D-438) e não pergunta
+conta por conta. **Fechadas por decisão do sistema:** Q-50, Q-51, Q-52, Q-53, Q-54, Q-55, Q-56, Q-57, Q-58, Q-66
+(padrão do histórico; o que não tiver maioria clara vai para pendência na tela), Q-59 (`.xls` não é mais fonte),
+Q-61 (posição oficial é a do CICA), Q-64 (dispensada) e Q-67 (D-433; nome buscado pela D-438). **Continuam com a
+CONTAD:** Q-60, Q-62 e Q-65 (com Q-63). Nenhuma bloqueia mais a Fase 1.
+
 **30/11/2026 (D-431 a D-433, V-492/V-493):** o extrato importado e a posição de títulos passam a vir do Domínio
 pelo agente 1.0.14; a mensagem deixa de pedir o extrato Sicredi e os `.xls` e pergunta Q-67 (tipo 5). Q-59 só
 importa se o `.xls` voltar a ser usado; mudar o bloqueio dela é decisão do responsável.
@@ -371,7 +377,7 @@ Cada pergunta tem uma única definição acima. Esta tabela apenas atribui dono 
 | Rentabilidade — conector: Q-45 | Já decidido | 03, 14 | Resolvido por D-289 |
 | Contraprova — regras fiscais: Q-46 | Responsável pelo projeto / responsável fiscal indicado | 15 | Aberto; as regras padrão de D-301 valem até a resposta |
 | Contraprova — contrato do agente: Q-47 | Responsável pelo projeto / administrador do ambiente Domínio indicado | 03, 12, 15 | Aberto; a consulta nasce `validated: false` e desligada |
-| CONTAD multifontes: Q-50–Q-67 | Contadora CONTAD responsável pela SURIA; responsável pelo projeto autoriza o envio | 09, 11, 12 | Aberto (24/11/2026); Q-50, Q-52, Q-53, Q-58 e Q-59 bloqueiam a Fase 1 do PC-33 |
+| CONTAD multifontes: Q-50–Q-67 | Contadora CONTAD responsável pela SURIA; responsável pelo projeto autoriza o envio | 09, 11, 12 | D-437 (01/12/2026): decididas pelo sistema, exceto Q-60, Q-62 e Q-65 (com Q-63), que seguem abertas e não bloqueiam a Fase 1 |
 
 Não reapresentar toda esta lista a cada etapa. Perguntar apenas o necessário para a ação seguinte que não possa ser resolvido por inspeção nem pelas decisões existentes. Atualizar o ID original quando respondido, com referência ao novo registro D.
 | Q-38 | Onde estará o backup Domínio Web `.dom` autorizado para contingência e qual será o canal seguro da chave correspondente? | Etapa 12: D-82 transferiu a homologação do backup para a liberação final. Recomenda-se usar um único backup de teste em pasta temporária e chave por canal seguro; o agente nunca registra nem exibe a chave. |

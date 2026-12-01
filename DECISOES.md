@@ -6884,3 +6884,54 @@ Altera só o item 1 da D-434 (como a página vira imagem); o resto da D-434 cont
    47 pagamentos ligados, 184 movimentos). Publicação depende de autorização do responsável.
 
 Sem custo, IA, migração ou mensagem externa.
+
+## D-437 — PC-33: o sistema decide pelo histórico da cliente; a CONTAD só responde o que não está nos dados (01/12/2026)
+
+Origem: responsável, 01/12/2026, sobre a mensagem com 18 perguntas: “a cliente não queria que a IA tivesse esse
+feeling para analisar os dados e tomar decisões? preciso que tu procure na Domínio essas coisas, e diminuir
+isso”. Executor Claude Code. Muda a D-420 item 1, 5 e 6 (“a confirmar pela contadora”) e o tratamento de
+Q-50 a Q-59, Q-61, Q-63, Q-64, Q-66 e Q-67.
+
+1. **Regra:** onde o histórico da própria empresa no Domínio mostra como a CONTAD lança (contas, desdobramento,
+   padrão do histórico), o sistema segue esse padrão sem perguntar. Onde o histórico não decide (padrão
+   misturado, conta ausente, caso novo), o movimento vai para a lista de pendências com o motivo e a sugestão;
+   a decisão da contadora na tela vira regra da empresa (R-06). Não há pergunta prévia sobre conta ou padrão.
+2. **Decididas assim, sem pergunta:** contas de passagem e baixa por cliente/fornecedor (Q-50); juros, multa e
+   desconto (Q-53); aplicação, rendimento e IRRF (Q-54); empréstimo (Q-55); cartão (Q-56); caixa e Caixa
+   Econômica (Q-57); folha, guias e sócios (Q-66); marketplace (Q-51) — pelo padrão do histórico, com conflitos
+   resolvidos pelo uso mais recente e frequente e marcados na pendência quando não houver maioria clara.
+   “Seu Nº” (Q-52) e tolerância zero (Q-58) seguem a D-420 como decisão do sistema. Q-59 deixa de bloquear: o
+   `.xls` não é mais fonte (D-432). Baixa tipo 5 (Q-67) segue a D-433; o nome é buscado no Domínio (D-438).
+   Q-64 (produto de referência) sai da lista. Q-61 fica decidida: a posição oficial é a do CICA; a do Domínio
+   serve para conferir.
+3. **Continua com a CONTAD (não está nos dados):** critério de aceite e quem valida (Q-60); quem importa o
+   arquivo no Domínio e quando (Q-62); como e até quando chegam os arquivos do mês, inclusive o formato do
+   extrato da Caixa Econômica (Q-65 com Q-63).
+4. **Limites que não mudam:** tudo segue em simulação até a decisão do lançamento real (D-421, conflito com a
+   D-393); nada é lançado no Domínio sem a importação de teste (Q-62). A evidência de setembro (D-420) vale até
+   a busca no histórico (D-438) ampliar ou corrigir; o que mudar fica registrado em VALIDACOES.
+
+Sem custo, IA paga, deploy ou mensagem externa.
+
+## D-438 — PC-33: busca no Domínio do padrão de lançamentos da SURIA em 13 meses (01/12/2026)
+
+Origem: a mesma instrução da D-437 (“procure na Domínio essas coisas”). Executor Claude Code. Segue o modelo da
+D-431: não há acesso remoto ao SVAPL02 (D-373) nem consulta livre pelo agente; o responsável roda um script no
+servidor, com a credencial EXTERNO digitada na janela, e devolve o JSON.
+
+1. **Escopo:** só a empresa da SURIA (mesmo SHA-256 do código da D-431) e só leitura. Lançamentos contábeis
+   (`CTLANCTO`) de 01/10/2025 a 01/11/2026 (13 meses, antes do CICA), agregados no próprio servidor: por par de
+   contas débito/crédito e modelo de histórico (maiúsculas, dígitos trocados por `#`, até 3 palavras) —
+   quantidade, soma, meses e lotes; por formato de lote (contas de cada lado) — quantidade e modelo. Nome e
+   classificação das contas que aparecem (o plano já está no CICA pela D-373). Tabelas de domínio pequenas cujo
+   nome indica tipo de baixa ou de pagamento, sem coluna de empresa, até 30 linhas (para o nome do tipo 5).
+2. **Não sai do servidor:** linha a linha de lançamento, valor individual, número de documento, histórico
+   inteiro. Nada é gravado no Domínio; nada é enviado pela rede; mensagens do driver nunca são exibidas.
+3. **Limites:** até 200.000 linhas lidas, 3.000 pares e 1.500 formatos de lote no relatório (os mais
+   frequentes), 120 s por consulta e 30 min no total; estouro vira relatório incompleto, nunca parcial como
+   completo.
+4. **Uso:** o JSON fica fora do repositório. A análise atualiza as regras da simulação (D-420/D-437) e é
+   registrada em VALIDACOES; regra que mudar a simulação entra com teste. Teste de CI Windows sintético, como
+   na D-431.
+
+Sem custo, IA, deploy ou mensagem externa. Execução no SVAPL02 depende do responsável.

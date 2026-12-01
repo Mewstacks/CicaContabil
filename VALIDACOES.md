@@ -13965,3 +13965,23 @@ Executor Claude Code, pedido do responsável (“Sim, corrigir”), achado na su
   algum.
 - **Prova:** os 5 testes de `test_demo_operations.py` passam; um teste descartável simulando a data de hoje em
   cada um dos 12 meses passou nos 12.
+
+## V-499 — D-437/D-438: perguntas reduzidas e busca de padrões de 13 meses no Domínio (01/12/2026)
+
+Executor Claude Code, pedido do responsável (“procure na Domínio essas coisas, e diminuir isso”).
+
+- **Mensagem:** de 18 perguntas para 3 (Q-60 aceite, Q-62 importação, Q-65 com Q-63 arquivos do mês); o resto
+  passa a ser decidido pelo histórico da empresa (D-437). Texto curto em
+  `docs/pt-BR/contad-mensagem-multifontes-2026-11-24.md`, não enviado.
+- **Script `agent-windows/inspect-contad-ledger-patterns.ps1` (D-438):** só a empresa da SURIA (mesmo hash da
+  D-431), credencial digitada, 13 meses de `CTLANCTO` agregados no servidor (pares de contas × modelo de
+  histórico de até 3 palavras com dígitos como `#`; formatos de lote), nomes do plano só das contas usadas e
+  tabelas de domínio pequenas de tipo de baixa/pagamento sem coluna de empresa. Não exporta lançamento,
+  valor individual, documento nem histórico inteiro; não grava nem envia nada.
+- **Teste `agent-windows/test-contad-ledger-patterns.ps1`:** ODBC sintético, seis cenários (sucesso, tempo,
+  limite de linhas, conexão perdida, empresa errada, falha do driver), confere agregados, que nomes e números
+  do histórico não vazam, nomes só das contas usadas, tabela de tipos lida, tabela grande e tabela com empresa
+  não lidas, e que a credencial e o texto do driver não aparecem. Ligado ao workflow `agent-windows-validation`.
+
+Não verificado: o teste no CI Windows (o PowerShell não roda nesta máquina); a execução no SVAPL02; a análise
+do resultado e o ajuste das regras da simulação.

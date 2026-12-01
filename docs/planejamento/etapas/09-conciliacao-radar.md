@@ -48,7 +48,10 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] Defeito da v147 achado no pedido do Razão: “Buscar Razão” e “Enviar extrato” davam 400; correção no `hub.js` provada localmente (V-494).
 - [x] Correção publicada na v151; o Razão pelo agente para no vínculo de 10/2026 não confirmado (V-494).
 - [x] Razão e francesinha de outubro pedidos à CONTAD pelo responsável (30/11).
-- [ ] Enviar a mensagem com as perguntas (responsável).
+- [x] D-437: perguntas reduzidas a 3 (Q-60, Q-62, Q-65); o resto decidido pelo histórico da empresa.
+- [x] D-438: script de padrões de 13 meses do Domínio (`inspect-contad-ledger-patterns.ps1`) e teste de CI sintético.
+- [ ] CI Windows do script e execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.
+- [ ] Enviar a mensagem curta (responsável).
 - [x] Prova D-432 item 6: extrato 10/2026 = PDF Sicredi (166/166); posições 30/09 e 31/10 = `.xls` 09 e 10 após D-433 (V-492, v149).
 
 <!-- D373-V412-IN-PROGRESS-2026-11-17 -->
