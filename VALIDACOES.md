@@ -14102,3 +14102,7 @@ Não verificado: a captura real de outubro pelo agente (posição com `vbru`) �
 produção pelo executor foi recusada pela permissão automática; o caso da V-500 (bruto 796,84, líquido 759,22)
 está reproduzido só em teste sintético. Qual conta do tributo usar fica para o histórico (D-438) ou para a
 contadora.
+
+- **Publicação (01/12/2026, instrução “faz tudo direto”):** `59de7655` na `main` por avanço direto; deploy
+  **v154**; web `891e63ef665e58` e worker `1857691da097e8` na versão 154; saúde 200; três secrets da CONTAD
+  presentes; `planned_entries.py` da máquina web contém a D-440. CI da `main` (46701261306): aprovada (`agent`, `verify`, `agent-package`).
