@@ -26,6 +26,9 @@ kill_timeout = "30s"
   LOG_LEVEL = "INFO"
   NFSE_ADN_SYNC_ENABLED = "true"
   NFSE_ADN_ENVIRONMENT = "production"
+  # Fora de seg a sáb 7h às 20h (Brasília), sem ninguém no sistema: agente leva 503 e a recuperação do beat roda 1x por hora.
+  # O Neon Launch suspende só após 5 min sem consulta; sem isso o agente e o beat o mantinham ligado 24 h.
+  OFFHOURS_GATE_ENABLED = "true"
   OBJECT_STORAGE_REQUIRED = "true"
   PORT = "8000"
   PRIMARY_REGION = "gru"
