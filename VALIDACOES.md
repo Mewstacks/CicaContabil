@@ -14126,5 +14126,7 @@ de dentro”). Decisão D-441 registrada antes dos scripts.
   `CICA_CONTAD` é de sistema; nomes exatos das telas do painel Zero Trust citados no guia; o túnel, o WARP e a
   primeira conexão. Nenhum acesso ao SVAPL02, à Cloudflare ou à produção foi feito.
 
+- **Primeira execução no SVAPL02 (02/12/2026):** o script parou na conferência inicial, sem alterar nada: `ReadAllText` do .NET resolveu `.\chave-publica-cica.pub` pela pasta do processo (`C:\Users\Administrador`). Corrigido resolvendo o caminho pelo PowerShell; contorno imediato: caminho completo em `-ChavePublica`.
+
 Sem custo, deploy ou mensagem externa.
 

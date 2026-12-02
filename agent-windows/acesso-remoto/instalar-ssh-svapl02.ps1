@@ -65,6 +65,8 @@ function Set-AclSoAdminESystem([string] $caminho) {
 # --- 0. Conferências antes de mudar qualquer coisa -------------------------------------------------------------
 Write-Passo 'Conferindo a chave pública e o IP'
 if (-not (Test-Path -LiteralPath $ChavePublica)) { throw "Arquivo da chave pública não encontrado: $ChavePublica" }
+# .NET resolve caminho relativo pela pasta do processo, não pela do PowerShell (V-504): resolve aqui.
+$ChavePublica = (Resolve-Path -LiteralPath $ChavePublica).ProviderPath
 $linhaChave = ([IO.File]::ReadAllText($ChavePublica)).Trim()
 if ($linhaChave -notmatch '^ssh-ed25519 [A-Za-z0-9+/]+={0,2}( [^\r\n]*)?$') {
     throw 'O arquivo não parece uma chave pública Ed25519 (uma linha começando com ssh-ed25519).'
