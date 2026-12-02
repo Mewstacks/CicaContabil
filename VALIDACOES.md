@@ -14106,3 +14106,25 @@ contadora.
 - **Publicação (01/12/2026, instrução “faz tudo direto”):** `59de7655` na `main` por avanço direto; deploy
   **v154**; web `891e63ef665e58` e worker `1857691da097e8` na versão 154; saúde 200; três secrets da CONTAD
   presentes; `planned_entries.py` da máquina web contém a D-440. CI da `main` (46701261306): aprovada (`agent`, `verify`, `agent-package`).
+
+## V-504 — D-441: acesso SSH ao SVAPL02 preparado (02/12/2026)
+
+Executor Claude Code, pedido do responsável (“liberar o servidor da CONTAD por ssh para ti executar as coisas lá
+de dentro”). Decisão D-441 registrada antes dos scripts.
+
+- **Conferido:** DNS de `cicacontabil.com.br` e `mewstack.com.br` na HostGator (por isso o modo WARP, sem
+  hostname público); `cloudflared` 2026.11.2 é a versão mais recente (23/11/2026) e o SHA-256 do MSI Windows
+  (`b74b40da…5836`) é igual nas notas da versão e no digest do GitHub; MSI do OpenSSH da Microsoft 10.4.0.0
+  (`788d8643…6ac9`), usado só com `-UsarMsiOpenSsh`, pelo digest do GitHub; SVAPL02 é Windows Server 2022
+  Standard (registros de novembro), que traz o OpenSSH Server como recurso; o script de padrões (D-438) usa o
+  DSN `CICA_CONTAD` e pede a credencial em janela, o que não funciona numa sessão SSH.
+- **Chave:** Ed25519 nova em `~/.ssh/cica_svapl02` (0600), sem frase; a pública está no pacote.
+- **Pacote:** `~/Downloads/CICA-CONTAD-SSH-2026-12-02/` com os três scripts, a chave pública, o guia e
+  `SHA256SUMS.txt` (instalar `239263c2…eac7`, credencial `3714490a…4ff0`, módulo `22af3be5…badd`).
+- **Não verificado:** nenhum dos scripts rodou num Windows (não há PowerShell neste Mac; a sintaxe passa a ser
+  conferida no job `agent-package` da CI); disponibilidade do recurso OpenSSH no SVAPL02 (WSUS); se o DSN
+  `CICA_CONTAD` é de sistema; nomes exatos das telas do painel Zero Trust citados no guia; o túnel, o WARP e a
+  primeira conexão. Nenhum acesso ao SVAPL02, à Cloudflare ou à produção foi feito.
+
+Sem custo, deploy ou mensagem externa.
+

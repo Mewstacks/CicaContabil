@@ -72,7 +72,8 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          Get-ChildItem agent-windows -Filter *.ps1 | ForEach-Object {
+          # D-441: scripts do acesso SSH ao SVAPL02 também são conferidos (sem executar).
+          @(Get-ChildItem agent-windows -Filter *.ps1) + @(Get-ChildItem agent-windows/acesso-remoto -File) | ForEach-Object {
             $tokens = $null
             $errors = $null
             [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)

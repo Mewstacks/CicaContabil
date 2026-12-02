@@ -1,3 +1,14 @@
+<!-- D441-V504-2026-12-02 -->
+## 02/12/2026 — D-441/V-504: acesso SSH do CICA ao SVAPL02 (PC-33)
+
+- [x] Escolhas do responsável registradas antes de executar (D-441): Cloudflare Tunnel em modo rede privada com WARP (DNS na HostGator), usuário administrador, credencial do Domínio salva uma vez por ele, autorização da CONTAD informada pelo responsável.
+- [x] Chave Ed25519 dedicada no Mac (`~/.ssh/cica_svapl02`, `SHA256:hJWGhvhnIfz2mD2baHvCek/yDNjB63aq/Y8KYZRVCO8`).
+- [x] Scripts `agent-windows/acesso-remoto/` (instalação, credencial DPAPI de máquina, módulo de conexão) e guia `docs/pt-BR/contad-acesso-ssh.md`; pacote em `~/Downloads/CICA-CONTAD-SSH-2026-12-02/` com `SHA256SUMS.txt`.
+- [x] CI passa a conferir a sintaxe dos scripts de `acesso-remoto` (parse, sem executar).
+- [ ] Partes A (Cloudflare), B (SVAPL02) e C (WARP no Mac) pelo responsável.
+- [ ] `~/.ssh/config` e `known_hosts_cica` com o IP e a chave do servidor; teste `ssh svapl02 hostname` e conexão ao Domínio pela sessão SSH.
+- [ ] Leitura dos scripts `inspect-contad-*` sem prompt (código da empresa por parâmetro e credencial guardada), começando pelo de padrões (D-438).
+
 <!-- V500-2026-12-01 -->
 ## 01/12/2026 — V-500: outubro da SURIA comparado com o Razão da CONTAD (PC-33)
 

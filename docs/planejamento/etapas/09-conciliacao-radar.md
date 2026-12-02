@@ -37,6 +37,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] Leitura de escaneados na tela publicada: `a63cc7cf`, v152 (V-497).
 - [ ] Primeiro uso real pela tela com os escaneados do mês (CONTAD ou responsável).
 - [ ] Lançamento real (decisão própria, conflito com a D-393).
+- [x] D-441: acesso SSH ao SVAPL02 por Cloudflare Tunnel + WARP preparado: decisão, chave dedicada, scripts do servidor e guia (V-504).
+- [ ] Partes A/B/C do guia `docs/pt-BR/contad-acesso-ssh.md` pelo responsável; teste `ssh svapl02 hostname` e credencial do Domínio pela sessão SSH.
 - [x] D-431: script só de contagem (`inspect-contad-source-availability.ps1`) para saber quais fontes da SURIA já estão no Domínio da CONTAD, com teste de CI sintético (V-491).
 - [x] CI Windows do script aprovado (execução 46428049131).
 - [ ] Execução no SVAPL02 pelo responsável e análise do `fontes.json`; cada fonte encontrada vira contrato próprio do agente com decisão própria.

@@ -6982,3 +6982,39 @@ Complementa a D-421 (prévia das baixas) e a D-432 (posição de títulos pelo a
 
 Sem custo, IA, deploy de dados novos ou mensagem externa. Conferência com a captura real de outubro em produção
 não foi feita pelo executor (leitura de dados da cliente em produção recusada pela permissão automática).
+
+## D-441 — PC-33: acesso SSH do CICA ao SVAPL02 pelo Cloudflare Tunnel com WARP (02/12/2026)
+
+Origem: responsável, 02/12/2026: “liberar o servidor da CONTAD por ssh para ti executar as coisas lá de dentro”,
+com as escolhas feitas na conversa: Cloudflare Tunnel, usuário administrador, credencial do Domínio salva uma
+vez por ele e **autorização da CONTAD já dada** (informada pelo responsável). Como o DNS do `cicacontabil.com.br`
+está na HostGator, o responsável escolheu o modo rede privada (WARP no Mac), sem domínio novo. Executor Claude
+Code. Substitui, daqui em diante, o “não há acesso remoto ao SVAPL02” da D-373/D-431 e o uso do AnyDesk
+acompanhado como único caminho (D-324); não reabre nenhuma outra decisão.
+
+1. **Caminho:** `cloudflared` 2026.11.2 (MSI oficial, SHA-256 conferido) como serviço no SVAPL02, túnel da conta
+   Cloudflare Zero Trust do responsável, rota privada só para o IP do SVAPL02 (`/32`). O Mac entra pelo app
+   Cloudflare WARP, em túnel dividido que inclui só esse `/32`. Nenhuma porta aberta no roteador da CONTAD.
+2. **No Windows:** OpenSSH Server do próprio Windows Server 2022; usuário local `cica-ssh`, membro de
+   Administradores, senha aleatória descartada (entra só por chave); `sshd` só aceita chave e só esse usuário,
+   escuta em `127.0.0.1` e no IP do servidor; a regra de firewall da porta 22 aceita só o próprio servidor (de
+   onde o `cloudflared` conecta). Shell padrão: Windows PowerShell. Não mexe no agente CICA, no Domínio, em
+   outros usuários nem em chaves de outros administradores (só acrescenta a do CICA).
+3. **Chave:** par Ed25519 dedicado no Mac do responsável (`~/.ssh/cica_svapl02`), sem frase, para uso não
+   interativo; a chave do servidor fica fixada em `~/.ssh/known_hosts_cica` com conferência estrita.
+4. **Credencial do Domínio (EXTERNO):** o responsável a digita uma vez no SVAPL02; o script testa a conexão pelo
+   DSN de sistema e guarda usuário e senha cifrados com DPAPI de máquina, num arquivo só de Administradores e
+   SYSTEM. O DPAPI do usuário não serve porque a sessão SSH por chave não tem a senha do usuário. O executor
+   nunca vê nem digita a senha; os scripts a leem desse arquivo e nunca a imprimem.
+5. **O que o executor faz por SSH:** leituras do Domínio pelos scripts `inspect-contad-*` (só leitura, como hoje),
+   logs e arquivos do agente, diagnóstico do serviço. Instalar ou atualizar o agente, reiniciar serviços e mudar
+   configuração do servidor continuam exigindo pedido do responsável em cada caso, mesmo com usuário admin.
+   Nada é escrito no Domínio. Cada execução fica registrada em VALIDACOES.
+6. **Tokens e contas:** a organização Zero Trust, o túnel, a rota, as regras de entrada do WARP e o token do túnel
+   são criados e digitados pelo responsável; o executor não entra no painel da Cloudflare nem vê o token.
+7. **Retirada:** desligar o serviço `cloudflared` ou apagar o túnel no painel corta o acesso na hora; o script
+   imprime os comandos para remover usuário, chave e regra.
+
+Sem custo (plano gratuito do Zero Trust), sem deploy e sem mensagem externa. Não verificado até a instalação:
+versão real do OpenSSH disponível no SVAPL02 (WSUS pode bloquear o recurso do Windows) e se o DSN `CICA_CONTAD`
+é de sistema.
