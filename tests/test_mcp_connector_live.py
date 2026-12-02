@@ -37,7 +37,17 @@ def test_assistant_question_reaches_the_real_dominio(live_server: Any, settings:
     code = issue_enrollment(organization=org).code
     env = {**os.environ, "DOMINIO_MCP_HOME": HOME}
     enrolled = subprocess.run(  # noqa: S603
-        [CLI, "agent-enroll", "--hub", live_server.url, "--codigo", code, "--nome", "pc-teste"],
+        [
+            CLI,
+            "agent-enroll",
+            "--diagnostico",
+            "--hub",
+            live_server.url,
+            "--codigo",
+            code,
+            "--nome",
+            "pc-teste",
+        ],
         env=env,
         capture_output=True,
         text=True,
@@ -45,7 +55,9 @@ def test_assistant_question_reaches_the_real_dominio(live_server: Any, settings:
         check=False,
     )
     assert enrolled.returncode == 0, enrolled.stderr
-    agent = subprocess.Popen([CLI, "agent-run"], env=env, stderr=subprocess.PIPE, text=True)  # noqa: S603
+    agent = subprocess.Popen(  # noqa: S603
+        [CLI, "agent-run", "--diagnostico"], env=env, stderr=subprocess.PIPE, text=True
+    )
     try:
         client = Client()
         listed = rpc(client, token, "tools/list").json()["result"]["tools"]

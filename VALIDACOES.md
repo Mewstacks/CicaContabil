@@ -14217,3 +14217,53 @@ Executor Claude Code, pedido do responsável (“pode dar o push e siga para a F
 Não verificado: a suíte PostgreSQL (roda no CI), o Redis real do cache compartilhado (nonce e versão da fila entre
 máquinas), a checagem de partida de produção (`MCP_GATEWAY_PUBLIC_URL`), a interface no navegador (as mudanças de
 tela foram só aviso e botão condicionais, conferidos pelo HTML do teste) e qualquer cliente real.
+
+## V-508 — D-447: F4 do MCP do Domínio, repasse no serviço .NET (02/12/2026)
+
+Executor Claude Code, pedido do responsável (“Siga o desenvolvimento com base no plano, pelo o que ainda não foi
+concluído”). Branch `claude/dominio-mcp-finalizacao`, atualizado com o `origin/main` (IDs do MCP renumerados para
+D-441 a D-446 e V-504 a V-507 porque o main passou a usar D-440 e V-502/V-503). Execução local no Mac; nada no
+Windows real, no Hub publicado ou em produção.
+
+- **Vetor v2 no .NET:** `AgentSignatureV2.Sign` reproduz `e6f7bfbe…9df36`, o mesmo do Hub e do agente Python; nonce
+  de 24 caracteres no formato que o Hub aceita, sem repetição em 200 amostras.
+- **Runner (`McpRelayJobRunner`, transporte e processo falsos):** sem trabalho fica ocioso e não roda nada; 404 =
+  gateway desligado; trabalho válido roda exatamente `-I -m dominio_mcp relay-job` com 35 s e entrega o envelope
+  (acento preservado); 7 saídas fora do contrato (vazia, texto, contrato 2, `id` de outro trabalho, sem `ok`, `ok`
+  com `id` nulo, lista) viram `resposta_invalida` com o `id` certo; recusa do `relay-job` sem `id` mantém o código
+  e ganha o `id`; prazo, saída grande e Python ausente viram `tempo_esgotado`, `resposta_grande_demais` e
+  `repasse_indisponivel`; `id` com caminho, curto ou com espaço é recusado antes de rodar e sem resultado;
+  trabalho acima de 32 KB é recusado sem rodar; 409 do Hub no resultado não é erro, 500 é; `conferir-pack` roda com
+  10 min.
+- **Processo filho real (`/bin/sh` no Mac; `cmd.exe` no CI Windows):** stdin e stdout em bytes, processo de 30 s
+  morto em 1 s, saída acima do teto interrompida, código de saída e `DOMINIO_MCP_HOME` repassados, programa
+  inexistente ou relativo não inicia.
+- **Ativação:** sem Python, sem pack, com pasta de pack sem `current.json` ou só com pack não ativa; Python e pack
+  publicado ativam.
+- **Ponta a ponta local:** Python 3.12.13 gerenciado pelo `uv`, dependências do `uv.lock` com `--require-hashes` e só
+  binários, roda do `dominio-mcp` deste commit; o runner .NET real chamou esse Python com `-I` e recebeu
+  `pack_ausente` com o `id` do trabalho (`EmbeddedRelayTests`, 0,5 s). As mesmas dependências resolvem para
+  `x86_64-pc-windows-msvc` só com binários e hash.
+- **`relay-job` em UTF-8:** com o stdout em cp1252 (como num pipe no Windows) e um nome com acento e caracteres
+  japoneses, o envelope sai em UTF-8 e idêntico; antes da correção o mesmo caso levantava `UnicodeEncodeError`.
+- **Agente Python:** `agent-enroll` e `agent-run` sem `--diagnostico` saem com código 2 e explicam; o teste vivo
+  passou a usar a opção.
+- **Tela do conector:** sem botão “Gerar código”, sem comando do `instalar-servico.ps1`, `parear` não cria
+  `AgentEnrollment`; link para Configurações e a versão 1.0.15 aparecem; agente oficial marcado e sem
+  “Desconectar”. Conferido pelo HTML no teste; não aberto no navegador (o servidor de QA local é configurado no
+  checkout principal, que tem alterações de outra frente e não foi tocado).
+- **Verificação:** .NET 264 passam e 5 pulados (o `EmbeddedRelayTests` pula sem `CICA_MCP_RELAY_PYTHON`; com ele, 1
+  passa); serviço compila sem aviso; `dominio-mcp` 1009 passam, `ruff`, `ruff format`, `mypy --strict` limpos;
+  gateway e conector 198 passam; suíte inteira do Hub 6342 passam, 60 pulados, 202 subtestes; `ruff check .` do Hub
+  limpo.
+
+- **`.mcpb` (F6):** os 3 roteiros do servidor (`conferir_empresa`, `briefing_da_carteira`, `explorar_assunto`)
+  entram no manifesto com os mesmos argumentos; teste compara o manifesto com o `list_prompts` do servidor. O
+  validador oficial `mcpb validate` não rodou (não estava em cache; roda no `build_mcpb.py`).
+- **Governador do Serpro (F7, critério 4 da spec):** já coberto antes desta entrega por `test_integra_governor.py`
+  com transporte falso (pré-checagem de procuração antes de gastar, teto por conversa e por mês, chamada em voo
+  conta no limite); 37 testes de governador, ferramentas e radar passam. Nenhuma chamada ao Serpro.
+
+Não verificado: o MSI com o Python embutido (montagem, instalação, ACL da pasta de dados, desinstalação e atualização
+1.0.14 → 1.0.15 só rodam no CI Windows, no PR), o `cmd.exe` dos testes de processo, o agente 1.0.15 no Windows real
+com o Domínio e o Hub publicado, p95 do repasse e o tamanho final do MSI.

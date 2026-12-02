@@ -3,14 +3,17 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$BaselineMsi,
-    [Parameter(Mandatory=$true)][ValidateSet('1.0.10','1.0.11','1.0.12','1.0.13')][string]$BaselineVersion
+    [Parameter(Mandatory=$true)][ValidateSet('1.0.10','1.0.11','1.0.12','1.0.13','1.0.14')][string]$BaselineVersion
 )
 $baselineSource=switch($BaselineVersion) {
     '1.0.10' { '57bcfe26065b800336ccb23e90ad0c2d0ed3b9b5' }
     '1.0.11' { '17660ea62e90e9dfe4ffaebf6328e97d3ed5d1c2' }
     '1.0.12' { '7d075261c88408ec3ef5b93ba1c276478dc33971' }
     '1.0.13' { '1c9935745b45855c8c13e63e38d038a52a3beafa' }
+    '1.0.14' { '589f43534f01c34af7e09f590b4e654be6d0b4fc' }
 }
+# Versão que este pacote instala (Directory.Build.props).
+$TargetVersion='1.0.15'
 $ErrorActionPreference='Stop'
 if($env:GITHUB_ACTIONS -ne 'true') { throw 'Ensaio exclusivo do CI descartável.' }
 $config=Join-Path $env:ProgramData 'CICA\Agent\agent.config'
@@ -47,11 +50,11 @@ try {
     try { & (Join-Path $PSScriptRoot 'upgrade-active-queue.ps1') -MsiPath $target -ExpectedSha256 $targetHash -TimeoutSeconds 15 }
     catch { $expectedDiagnostic=$_.Exception.Message.StartsWith('Atualização instalada, mas ciclo saudável') }
     if(-not $expectedDiagnostic) { throw 'Upgrade did not complete with expected synthetic diagnostic.' }
-    if((Get-Item $exe).VersionInfo.FileVersion -ne '1.0.14.0' -or (Get-FileHash $config).Hash -ne $hash) { throw 'Version/configuration was not preserved.' }
+    if((Get-Item $exe).VersionInfo.FileVersion -ne ($TargetVersion+'.0') -or (Get-FileHash $config).Hash -ne $hash) { throw 'Version/configuration was not preserved.' }
     $service=Get-CimInstance Win32_Service -Filter "Name='CicaAgent'"
     if($service.State -ne 'Running' -or $service.StartMode -ne 'Auto' -or $service.StartName -ne 'LocalSystem') { throw 'Unexpected service account or mode after upgrade.' }
     $state=Get-Content $statusFile -Raw | ConvertFrom-Json
-    if($state.version -ne '1.0.14' -or $state.state -ne 'configuration_error' -or -not $state.detail.Contains('HTTPS')) { throw 'SYSTEM did not reopen the original DPAPI configuration.' }
+    if($state.version -ne $TargetVersion -or $state.state -ne 'configuration_error' -or -not $state.detail.Contains('HTTPS')) { throw 'SYSTEM did not reopen the original DPAPI configuration.' }
     $start=[DateTimeOffset]::UtcNow
     Restart-Service CicaAgent
     $deadline=$start.AddSeconds(20)
@@ -59,7 +62,7 @@ try {
         Start-Sleep -Milliseconds 400
         $state=Get-Content $statusFile -Raw | ConvertFrom-Json
     } while(([DateTimeOffset]$state.observed_at_utc) -lt $start -and [DateTimeOffset]::UtcNow -lt $deadline)
-    if(([DateTimeOffset]$state.observed_at_utc) -lt $start -or $state.version -ne '1.0.14' -or (Get-FileHash $config).Hash -ne $hash) { throw 'Restart did not preserve the upgraded configuration.' }
+    if(([DateTimeOffset]$state.observed_at_utc) -lt $start -or $state.version -ne $TargetVersion -or (Get-FileHash $config).Hash -ne $hash) { throw 'Restart did not preserve the upgraded configuration.' }
     # Exercise the updater decision with a synthetic fresh status, independently of
     # the real SYSTEM/DPAPI proof above. No backend or ERP success is claimed here.
     # A called .ps1 has its own $script: scope. Capture one mutable context in
@@ -71,7 +74,7 @@ try {
         if($LiteralPath -eq $syntheticContext.path) {
             $now=[DateTimeOffset]::UtcNow
             $completed=if($syntheticContext.mode -eq 'stale') { $now.AddDays(-1) } elseif($syntheticContext.mode -eq 'future') { $now.AddMinutes(1) } else { $now }
-            return (@{version='1.0.14';state=$syntheticContext.state;observed_at_utc=$now.ToString('O');last_completed_at_utc=$completed.ToString('O');last_completed_state='source_review_required'} | ConvertTo-Json)
+            return (@{version=$TargetVersion;state=$syntheticContext.state;observed_at_utc=$now.ToString('O');last_completed_at_utc=$completed.ToString('O');last_completed_state='source_review_required'} | ConvertTo-Json)
         }
         Microsoft.PowerShell.Management\Get-Content -LiteralPath $LiteralPath -Raw:$Raw
     }.GetNewClosure()
@@ -80,7 +83,7 @@ try {
     [IO.File]::WriteAllText($mockProbe, 'param([string]$StatusPath)' + [Environment]::NewLine + 'Get-Content -LiteralPath $StatusPath -Raw', [Text.UTF8Encoding]::new($false))
     function Assert-SyntheticChildStatus {
         $probe = & $mockProbe -StatusPath $syntheticContext.path | ConvertFrom-Json
-        if($probe.state -ne $syntheticContext.state -or $probe.version -ne '1.0.14') {
+        if($probe.state -ne $syntheticContext.state -or $probe.version -ne $TargetVersion) {
             throw 'Synthetic status context was lost in a child script scope.'
         }
         $offset=([DateTimeOffset]$probe.last_completed_at_utc) - ([DateTimeOffset]$probe.observed_at_utc)
@@ -116,13 +119,13 @@ try {
     } finally {
         Remove-Item Function:\Get-Content
     }
-    @{passed=$true;baseline_source=$baselineSource;from=$BaselineVersion;to='1.0.14';encrypted_bytes_preserved=$true;system_dpapi_reopened=$true;restart_verified=$true;source_review_required_handling_tested=$true;source_review_test_synthetic=$true;active_queue_status_tested=$true;child_script_mock_scope_tested=$true;stale_future_error_status_rejected=$true;network_erp_used=$false;source_sha=$env:GITHUB_SHA} |
+    @{passed=$true;baseline_source=$baselineSource;from=$BaselineVersion;to=$TargetVersion;encrypted_bytes_preserved=$true;system_dpapi_reopened=$true;restart_verified=$true;source_review_required_handling_tested=$true;source_review_test_synthetic=$true;active_queue_status_tested=$true;child_script_mock_scope_tested=$true;stale_future_error_status_rejected=$true;network_erp_used=$false;source_sha=$env:GITHUB_SHA} |
         ConvertTo-Json | Set-Content (Join-Path $folder 'upgrade-test.json') -Encoding UTF8
-    Write-Host ('Upgrade '+$BaselineVersion+' -> 1.0.14 preserved encrypted configuration, SYSTEM DPAPI and restart.')
+    Write-Host ('Upgrade '+$BaselineVersion+' -> '+$TargetVersion+' preserved encrypted configuration, SYSTEM DPAPI and restart.')
 } finally {
     if($syntheticWritten -and (Test-Path $config)) { Stop-Service CicaAgent -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $config }
     if($installed -or (Get-Service CicaAgent -ErrorAction SilentlyContinue)) {
-        $uninstall=if((Test-Path $exe) -and (Get-Item $exe).VersionInfo.FileVersion -eq '1.0.14.0') { $target } else { (Resolve-Path $BaselineMsi).Path }
+        $uninstall=if((Test-Path $exe) -and (Get-Item $exe).VersionInfo.FileVersion -eq ($TargetVersion+'.0')) { $target } else { (Resolve-Path $BaselineMsi).Path }
         Install-Msi $uninstall '/x' 'upgrade-uninstall.log'
     }
 }

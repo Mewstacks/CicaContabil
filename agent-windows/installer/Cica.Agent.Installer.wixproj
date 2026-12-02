@@ -6,4 +6,8 @@
     <InstallerVersion Condition="'$(InstallerVersion)' == ''">1.0.0</InstallerVersion>
     <DefineConstants>ServiceDir=$(ServiceDir);ConfiguratorDir=$(ConfiguratorDir);DiagnosticScript=$(DiagnosticScript);InstallerVersion=$(InstallerVersion)</DefineConstants>
   </PropertyGroup>
+  <!-- D-447: a pasta do repasse MCP só entra quando o build.ps1 a montou. -->
+  <PropertyGroup Condition="'$(McpRelayDir)' != ''">
+    <DefineConstants>$(DefineConstants);McpRelayDir=$(McpRelayDir)</DefineConstants>
+  </PropertyGroup>
 </Project>

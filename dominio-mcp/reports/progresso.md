@@ -134,3 +134,19 @@ Três pontos sobre o commit `0c9ab04f`, conferidos antes de decidir: agregado pe
 - Espera pelo cache em vez de 0,3 s no banco; varredura e limpeza agendadas (24 h para o dado, 30 dias para a linha,
   `cleartokens`, clientes sem uso em 7 dias); auditoria do ciclo do trabalho, do cadastro e da emissão de token.
 - Para a F4: tela do conector com o agente oficial, bloqueio na revogação e tela de acessos da pessoa.
+
+## F4 — repasse no agente .NET (02/12/2026, D-447)
+
+- O serviço .NET ganhou um laço próprio (`McpRelayWorker`) que faz long-poll na fila do MCP com a mesma identidade
+  do agente oficial e a assinatura v2 (`AgentSignatureV2`, mesmo vetor do Hub e do agente Python), roda
+  `python.exe -I -m dominio_mcp relay-job` como processo filho (35 s, 64 KB) e devolve o envelope. Recusa local com
+  o `id` certo para saída fora do contrato, prazo estourado ou Python ausente. `conferir-pack` a cada hora.
+- Só pede trabalho com o Python embutido instalado, Domínio Local com DSN e um pack publicado pelo dono.
+- `build.ps1 -WithMcpRelay`: Python 3.12.13 do `uv` e dependências do `uv.lock` com `--require-hashes`, só binários,
+  bytecode compilado; o MSI cria `ProgramData\HubContador\dominio-mcp` com escrita para Usuários. Agente 1.0.15;
+  CI Windows monta o MSI com o repasse, roda o runner .NET contra o `dominio-mcp` embutido e testa 1.0.14 → 1.0.15.
+- `relay-job` escreve o envelope em bytes UTF-8 (no Windows, com pipe, o stdout seria cp1252 e um nome fora dela
+  derrubaria o repasse). Agente Python só com `--diagnostico`; `instalar-servico.ps1` e `build_instalador.py` saíram.
+- Tela do conector: sem código de pareamento do serviço Python, aponta para o agente do escritório e marca o oficial.
+- Pendente (F5/F6): o agente 1.0.15 no Windows real com o Domínio, p95 ≤ 5 s, manual em PDF refeito, revogação com
+  bloqueio e tela de acessos da pessoa.

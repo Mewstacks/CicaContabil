@@ -4,6 +4,6 @@ using Cica.Agent.Service;
 
 Host.CreateDefaultBuilder(args)
     .UseWindowsService(options => options.ServiceName = "CICA Agent")
-    .ConfigureServices(services => services.AddHostedService<Worker>())
+    .ConfigureServices(services => services.AddHostedService<Worker>().AddHostedService<McpRelayWorker>())
     .Build()
     .Run();

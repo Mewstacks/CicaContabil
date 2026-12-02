@@ -40,9 +40,13 @@ jobs:
           dotnet test agent-windows/tests/Cica.Agent.Tests/Cica.Agent.Tests.csproj
           -c Release --logger 'trx;LogFileName=contracts.trx'
           --results-directory agent-windows/artifacts/validation
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - run: python -m pip install uv==0.12.0
       - name: Build MSI
         shell: pwsh
-        run: ./agent-windows/build.ps1 -Version 1.0.14
+        run: ./agent-windows/build.ps1 -Version 1.0.15 -WithMcpRelay
       - name: Install, repair, restart, diagnose and uninstall
         shell: pwsh
         run: ./agent-windows/test-installer.ps1
@@ -51,7 +55,7 @@ jobs:
           ref: 1c9935745b45855c8c13e63e38d038a52a3beafa
           path: baseline-agent
           persist-credentials: false
-      - name: Verify configured upgrade from 1.0.13 (CONTAD) to 1.0.14
+      - name: Verify configured upgrade from 1.0.13 (CONTAD) to 1.0.15
         shell: pwsh
         run: |
           ./baseline-agent/agent-windows/build.ps1 -Version 1.0.13
@@ -61,7 +65,7 @@ jobs:
           ref: 17660ea62e90e9dfe4ffaebf6328e97d3ed5d1c2
           path: baseline-ledger-agent
           persist-credentials: false
-      - name: Verify configured upgrade from 1.0.11 to 1.0.14
+      - name: Verify configured upgrade from 1.0.11 to 1.0.15
         shell: pwsh
         run: |
           ./baseline-ledger-agent/agent-windows/build.ps1 -Version 1.0.11
@@ -71,11 +75,21 @@ jobs:
           ref: 7d075261c88408ec3ef5b93ba1c276478dc33971
           path: baseline-title-agent
           persist-credentials: false
-      - name: Verify configured upgrade from 1.0.12 to 1.0.14
+      - name: Verify configured upgrade from 1.0.12 to 1.0.15
         shell: pwsh
         run: |
           ./baseline-title-agent/agent-windows/build.ps1 -Version 1.0.12
           ./agent-windows/test-active-queue-upgrade.ps1 -BaselineMsi ./baseline-title-agent/agent-windows/artifacts/CicaAgent.msi -BaselineVersion 1.0.12
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 589f43534f01c34af7e09f590b4e654be6d0b4fc
+          path: baseline-relay-agent
+          persist-credentials: false
+      - name: Verify configured upgrade from 1.0.14 to 1.0.15 (MCP relay, D-447)
+        shell: pwsh
+        run: |
+          ./baseline-relay-agent/agent-windows/build.ps1 -Version 1.0.14
+          ./agent-windows/test-active-queue-upgrade.ps1 -BaselineMsi ./baseline-relay-agent/agent-windows/artifacts/CicaAgent.msi -BaselineVersion 1.0.14
       - name: Preserve tested installer
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

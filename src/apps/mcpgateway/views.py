@@ -1,8 +1,8 @@
 """Tela do escritorio para configurar o proprio conector MCP.
 
-Dono ou administrador liga a chave, pareia o computador onde fica o Dominio (codigo de uso unico),
-ve quem esta conectado e revoga. Nada aqui mostra segredo: o codigo de pareamento aparece uma vez,
-guardado na sessao so ate a proxima carga.
+Dono ou administrador liga a chave, ve se o agente do computador do Dominio esta puxando a fila,
+quem esta conectado e revoga. O repasse roda no agente oficial (.NET, D-442, D-447), pareado na tela
+de configuracoes: esta tela nao gera mais codigo para o servico Python.
 """
 
 from __future__ import annotations
@@ -19,16 +19,14 @@ from apps.accounts.models import User
 from apps.audit.services import record_event
 from apps.hub.support_membership import office_wide
 from apps.hub.views import office_required, refuse, workspace_context
-from apps.intelligence.agents import issue_enrollment, revoke_agent
+from apps.intelligence.agents import revoke_agent
 from apps.intelligence.models import EdgeAgent
 from apps.mcpgateway import conf, jobs
 from apps.mcpgateway.authorize import revoke_tokens
 from apps.mcpgateway.models import McpConsent, McpJob, McpSetting
 from apps.organizations.models import Membership, Organization
 
-SESSION_CODE = "mcp_enrollment_code"
 RECENT_JOBS = 8
-INSTALLER = "instalar-servico.ps1"
 
 
 def _manager(context: dict[str, object]) -> Membership | None:
@@ -42,10 +40,6 @@ def _manager(context: dict[str, object]) -> Membership | None:
     ):
         return membership
     return None
-
-
-def _hub_origin(request: HttpRequest) -> str:
-    return conf.origin() if conf.enabled() else request.build_absolute_uri("/").rstrip("/")
 
 
 def _agent_rows(organization: Organization) -> list[dict[str, Any]]:
@@ -78,7 +72,6 @@ def connector(request: HttpRequest) -> HttpResponse:
         return _act(request, office, membership)
     setting = McpSetting.objects.filter(organization=office).first()
     rows = _agent_rows(office)
-    code = request.session.pop(SESSION_CODE, "")
     context.update(
         {
             "page_title": "Conector MCP",
@@ -86,10 +79,6 @@ def connector(request: HttpRequest) -> HttpResponse:
             "mcp_enabled": bool(setting and setting.enabled),
             "agents": rows,
             "agent_online": any(row["online"] for row in rows),
-            "enrollment_code": code,
-            "install_command": (
-                f".\\{INSTALLER} -Hub {_hub_origin(request)} -Codigo {code}" if code else ""
-            ),
             "connector_url": conf.resource_url() if conf.enabled() else "",
             "consents": McpConsent.objects.filter(organization=office)
             .select_related("user", "application")
@@ -120,10 +109,6 @@ def _act(request: HttpRequest, office: Organization, membership: Membership) -> 
         messages.success(
             request, "Conector ligado." if action == "ligar" else "Conector desligado."
         )
-    elif action == "parear":
-        credentials = issue_enrollment(organization=office, actor=user, request=request)
-        request.session[SESSION_CODE] = credentials.code
-        messages.success(request, "Código criado. Vale por 30 minutos.")
     elif action == "revogar-agente":
         agent_id = _uuid_or_none(request.POST.get("id"))
         agent = (

@@ -1,6 +1,8 @@
 param(
   [ValidatePattern('^\d+\.\d+\.\d+(\.\d+)?$')]
-  [string]$Version = '1.0.14'
+  [string]$Version = '1.0.15',
+  # D-447: leva o repasse MCP (Python embutido e dominio-mcp) na pasta McpRelay do agente.
+  [switch]$WithMcpRelay
 )
 
 $ErrorActionPreference = 'Stop'
@@ -10,7 +12,8 @@ $service = Join-Path $artifacts 'service'
 $configurator = Join-Path $artifacts 'configurator'
 $diagnosticScript = Join-Path $root 'diagnosticar.ps1'
 New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
-foreach ($output in @($service, $configurator)) {
+$mcpRelay = Join-Path $artifacts 'mcp-relay'
+foreach ($output in @($service, $configurator, $mcpRelay)) {
   if (Test-Path -LiteralPath $output) { Remove-Item -LiteralPath $output -Recurse -Force }
 }
 dotnet publish (Join-Path $root 'src\Cica.Agent.Service\Cica.Agent.Service.csproj') -c Release -o $service `
@@ -36,9 +39,17 @@ foreach ($expectedFile in $expectedFiles) {
     throw "Arquivo obrigatório ausente do pacote: $expectedFile"
   }
 }
+$relayArguments = @()
+if ($WithMcpRelay) {
+  & (Join-Path $root 'build-mcp-relay.ps1') -Output $mcpRelay
+  if (-not (Test-Path -LiteralPath (Join-Path $mcpRelay 'python\python.exe') -PathType Leaf)) {
+    throw 'O repasse MCP não foi montado.'
+  }
+  $relayArguments = @("-p:McpRelayDir=$mcpRelay")
+}
 dotnet build (Join-Path $root 'installer\Cica.Agent.Installer.wixproj') -c Release `
   -p:ServiceDir=$service -p:ConfiguratorDir=$configurator -p:DiagnosticScript=$diagnosticScript `
-  -p:InstallerVersion=$Version
+  -p:InstallerVersion=$Version @relayArguments
 if ($LASTEXITCODE -ne 0) { throw 'A construção do MSI falhou.' }
 $msi = Get-ChildItem -LiteralPath (Join-Path $root 'installer\bin') -Filter '*.msi' -Recurse |
   Sort-Object LastWriteTimeUtc -Descending |
@@ -50,7 +61,7 @@ Copy-Item -LiteralPath (Join-Path $root 'upgrade-active-queue.ps1') -Destination
 $hash = Get-FileHash -Algorithm SHA256 -LiteralPath $finalMsi
 $hash.Hash.ToLowerInvariant() + '  CicaAgent.msi' |
   Set-Content -LiteralPath (Join-Path $artifacts 'CicaAgent.msi.sha256') -Encoding ascii
-@{ version = $Version; sha256 = $hash.Hash.ToLowerInvariant(); filename = 'CicaAgent.msi' } |
+@{ version = $Version; sha256 = $hash.Hash.ToLowerInvariant(); filename = 'CicaAgent.msi'; mcp_relay = [bool]$WithMcpRelay } |
   ConvertTo-Json | Set-Content -LiteralPath (Join-Path $artifacts 'release.json') -Encoding utf8
 dotnet list (Join-Path $root 'src\Cica.Agent.Service\Cica.Agent.Service.csproj') package `
   --include-transitive --format json |

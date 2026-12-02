@@ -5160,3 +5160,9 @@ na execução. Só teste; sem deploy.
   escritório fecha o conector inteiro, ferramentas do Domínio só para quem vê todas as empresas (D-445) e só com
   agente puxando a fila, assinatura v2 com nonce nas rotas `/api/agent/v2/mcp/*`, espera pelo cache, limpeza e
   auditoria agendadas (V-507). Hub 6312 testes, `dominio-mcp` 1005. Sem deploy, custo ou envio.
+- **02/12 (MCP do Domínio, F4):** pedido “Siga o desenvolvimento com base no plano, pelo o que ainda não foi
+  concluído”. Branch atualizado com o `origin/main` (merge; o main passou a usar D-440 e V-502/V-503): registros do MCP
+  renumerados para D-441 a D-446 e V-504 a V-507. D-447 registrada antes do código. Repasse no serviço .NET
+  (`McpRelayWorker`, `McpRelayJobRunner`, assinatura v2), Python embutido no MSI com `-WithMcpRelay`, agente 1.0.15,
+  `relay-job` em UTF-8, agente Python só com `--diagnostico`, tela do conector sem pareamento Python, roteiros no `.mcpb` (V-508). .NET
+  264 testes, `dominio-mcp` 1009, gateway 198. Sem deploy, custo ou envio; nada no Windows real.

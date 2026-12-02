@@ -303,3 +303,26 @@ def test_every_call_is_audited_without_arguments_or_rows(tmp_path: Path) -> None
     ]
     text = json.dumps(events)
     assert "notas fiscais" not in text and "nao_existe" not in text
+
+
+def test_the_mcpb_manifest_declares_the_servers_three_prompts(tmp_path: Path) -> None:
+    """O `.mcpb` anuncia os mesmos roteiros do servidor, com os mesmos argumentos (F6, D-441)."""
+    manifest = json.loads(
+        (Path(__file__).resolve().parents[1] / "mcpb" / "manifest.json").read_text(encoding="utf-8")
+    )
+    deps, _ = make_deps(tmp_path)
+
+    async def go() -> dict[str, list[str]]:
+        async with Client(build_server(deps)) as client:
+            return {
+                p.name: [a.name for a in (p.arguments or [])]
+                for p in (await client.list_prompts()).prompts
+            }
+
+    served = run(go)
+    declared = {p["name"]: p["arguments"] for p in manifest["prompts"]}
+    assert declared == served
+    for prompt in manifest["prompts"]:
+        assert prompt["description"] and prompt["text"]
+        for argument in prompt["arguments"]:
+            assert "${arguments." + argument + "}" in prompt["text"]

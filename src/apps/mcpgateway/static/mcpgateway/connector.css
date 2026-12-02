@@ -11,11 +11,8 @@
 .mcp-table tr:last-child td { border-bottom: 0; }
 .mcp-actions { text-align: right; white-space: nowrap; }
 .mcp-empty { margin: 0; color: var(--muted); }
-.mcp-code { margin: 0 0 16px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-subtle); }
-.mcp-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; }
-.mcp-facts dt { color: var(--muted); font-weight: 600; }
-.mcp-facts dd { margin: 0; min-width: 0; }
-.mcp-command { display: block; padding: 8px 10px; border-radius: 6px; background: var(--surface); overflow-wrap: anywhere; white-space: pre-wrap; user-select: all; }
+.mcp-note { max-width: 72ch; margin: 0 0 16px; color: var(--muted); }
+.mcp-tag { display: inline-block; margin-left: 6px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .mcp-field input { width: 100%; max-width: 640px; }
 @media (max-width: 600px) {
   .mcp-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -24,5 +21,4 @@
   .mcp-table td { padding: 4px 0; border: 0; }
   .mcp-actions { text-align: left; }
   .mcp-panel .button { min-height: 44px; }
-  .mcp-facts { grid-template-columns: 1fr; }
 }

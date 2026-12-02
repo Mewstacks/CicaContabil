@@ -9,13 +9,20 @@
     "name": "HubContador"
   },
   "license": "UNLICENSED",
-  "keywords": ["dominio", "contabilidade", "sql-anywhere", "somente-leitura"],
+  "keywords": [
+    "dominio",
+    "contabilidade",
+    "sql-anywhere",
+    "somente-leitura"
+  ],
   "server": {
     "type": "python",
     "entry_point": "server/main.py",
     "mcp_config": {
       "command": "python",
-      "args": ["${__dirname}/server/main.py"],
+      "args": [
+        "${__dirname}/server/main.py"
+      ],
       "env": {
         "PYTHONPATH": "${__dirname}/server/lib",
         "PYTHONNOUSERSITE": "1",
@@ -70,6 +77,34 @@
       "description": "Consulta em JSON validada contra o catálogo e a política de dados."
     }
   ],
+  "prompts": [
+    {
+      "name": "conferir_empresa",
+      "description": "Roteiro para conferir uma empresa: perfil, movimento fiscal e numeração.",
+      "arguments": [
+        "codi_emp",
+        "inicio",
+        "fim"
+      ],
+      "text": "Confira a empresa ${arguments.codi_emp} de ${arguments.inicio} a ${arguments.fim} com empresa_perfil, movimento_fiscal e conferir_numeracao."
+    },
+    {
+      "name": "briefing_da_carteira",
+      "description": "Briefing do escritório: o que olhar primeiro na carteira de um mês.",
+      "arguments": [
+        "mes"
+      ],
+      "text": "Monte o briefing da carteira de ${arguments.mes} com analise_da_carteira."
+    },
+    {
+      "name": "explorar_assunto",
+      "description": "Roteiro para descobrir onde um assunto mora no banco.",
+      "arguments": [
+        "assunto"
+      ],
+      "text": "Descubra onde ${arguments.assunto} mora no banco com buscar_esquema, descrever_tabela e caminho_entre_tabelas."
+    }
+  ],
   "user_config": {
     "dsn": {
       "type": "string",
@@ -80,7 +115,9 @@
     }
   },
   "compatibility": {
-    "platforms": ["win32"],
+    "platforms": [
+      "win32"
+    ],
     "runtimes": {
       "python": ">=3.12,<3.13"
     }

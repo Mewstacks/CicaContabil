@@ -33,7 +33,7 @@ Cada cliente tem o seu passo a passo no guia. Cliente real testado: só o **Clau
 
 ## Serviço para o CICA
 
-**Só diagnóstico (D-442):** o repasse em produção vai para o serviço .NET (`agent-windows/`); o serviço Python abaixo não deve ser instalado. `dominio-mcp agent-enroll`, `agent-run` e `agent-status` pareiam o computador com o CICA e respondem aos pedidos do escritório (só conexão de saída, mesmo `relay-job`). Como serviço do Windows: `python scripts/build_instalador.py` e o `instalar-servico.ps1` do pacote. Manual de uma página: [reports/manual-instalacao-uso.pdf](reports/manual-instalacao-uso.pdf); detalhes em [docs/dominio-mcp.md](../docs/dominio-mcp.md).
+**Repasse no agente CICA (.NET), D-442 e D-447:** a partir da versão 1.0.15 o agente oficial (`agent-windows/`), montado com `build.ps1 -WithMcpRelay`, leva este pacote num Python embutido e roda `relay-job` para cada pedido do escritório. Ele só puxa a fila depois que existe um pack publicado (`build-pack` com o aceite por tabela). O agente Python (`agent-enroll`, `agent-run`) ficou só para diagnóstico e pede `--diagnostico`; não há mais instalador do serviço Python (o `instalador/desinstalar-servico.ps1` remove a versão antiga). O manual em PDF ([reports/manual-instalacao-uso.pdf](reports/manual-instalacao-uso.pdf)) ainda descreve o serviço Python e precisa ser refeito; o caminho atual está em [docs/dominio-mcp.md](../docs/dominio-mcp.md).
 
 ## Verificação do pacote
 

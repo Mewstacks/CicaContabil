@@ -7173,3 +7173,39 @@ MCP-3 e MCP-4 (com a D-445) e os médios e baixos do gateway listados na D-441.
    Fica para a F8: `TRUSTED_PROXY_COUNT`, mTLS (Q-69) e alinhamento de workers.
 
 Sem custo, deploy ou mensagem externa.
+
+## D-447 — MCP do Domínio, F4: repasse no serviço .NET com Python embutido e ativação pelo pack construído (02/12/2026)
+
+Origem: responsável, 02/12/2026, “Siga o desenvolvimento com base no plano, pelo o que ainda não foi concluído”
+(plano da D-441, repasse no .NET pela D-442). Executor Claude Code.
+
+1. **Fila própria e contínua:** o serviço .NET ganha um segundo laço (`McpRelayWorker`), separado do ciclo de
+   sincronização de 1 minuto, que faz long-poll em `/api/agent/v2/mcp/claim` com a mesma identidade do agente
+   oficial e devolve em `/api/agent/v2/mcp/result`. Falha do repasse nunca derruba a sincronização, e vice-versa.
+   As regras (pedir, conferir `id` e envelope, recusar localmente, decidir a espera) ficam em
+   `McpRelayJobRunner`, na biblioteca de contratos, testável sem Windows.
+2. **Assinatura v2 no .NET:** `AgentSignatureV2` reproduz o vetor fixo do Hub e do agente Python
+   (`e6f7bfbe…df36`); só as duas rotas do MCP usam v2 nesta entrega. As demais rotas do agente seguem na v1.
+3. **Processo filho, programa fixo:** cada trabalho roda `python.exe -I -m dominio_mcp relay-job` com o Python
+   embutido em `<pasta do agente>\McpRelay\python\` (a nuvem nunca escolhe o programa), JSON no stdin, prazo de
+   35 s (o Hub espera 40 s e o Domínio tem 30 s por consulta) e teto de 64 KB na saída. Saída fora do contrato
+   (sem JSON, `id` de outro trabalho, sem `ok`) vira recusa local com código próprio, e o Hub recebe o `id`
+   certo. A verificação completa do frescor (`conferir-pack`, D-443) roda pelo mesmo laço a cada hora, com
+   prazo de 10 minutos, só quando não há trabalho.
+4. **Ativação (consentimento local):** o laço só pede trabalho quando, ao mesmo tempo, o Python embutido existe,
+   o agente está configurado para o Domínio Local com DSN e já existe um pack publicado em
+   `%PROGRAMDATA%\HubContador\dominio-mcp\packs\*\current.json`. O pack só existe depois de o dono rodar
+   `build-pack` com o aceite por tabela (D-444); sem ele o agente nem consulta a fila. No Hub continuam valendo
+   a chave do escritório, a presença e o escopo (D-445, D-446).
+5. **Pacote:** `build.ps1 -WithMcpRelay` monta a pasta `McpRelay` com o Python gerenciado do `uv` (download com
+   hash conferido pelo próprio `uv`, versão fixa) e as dependências exportadas do `uv.lock` com
+   `--require-hashes`, só binários, mais a roda do `dominio-mcp` construída no mesmo commit. O MSI só leva a
+   pasta quando ela é montada. A pasta de dados `%PROGRAMDATA%\HubContador\dominio-mcp` passa a ser criada pelo
+   MSI com escrita para Usuários (o desktop do dono e o serviço dividem trava, quarentena e orçamento, MCP-6).
+   Versão do agente 1.0.15.
+6. **Serviço Python fora:** `instalar-servico.ps1` e `scripts/build_instalador.py` saem do repositório;
+   `agent-enroll` e `agent-run` só rodam com `--diagnostico`; o `desinstalar-servico.ps1` fica para quem já
+   instalou.
+7. **Limites desta entrega:** nada roda no Windows real nem contra o Hub publicado; o MSI com Python é provado
+   só na integração contínua (instalação, `relay-job` sem pack devolvendo recusa). Prova ponta a ponta, p95 e
+   tela do conector ficam para a F5/F6. Sem custo, deploy ou mensagem externa.

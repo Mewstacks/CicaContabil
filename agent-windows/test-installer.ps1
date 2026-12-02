@@ -24,6 +24,12 @@ $servicePath = Join-Path $installRoot 'Service\Cica.Agent.Service.exe'
 $bridgePath = Join-Path $installRoot 'Service\odbc-bridge\Cica.Agent.OdbcBridge.exe'
 $guiPath = Join-Path $installRoot 'Configurator\Cica.Agent.Configurator.exe'
 $diagnosticPath = Join-Path $installRoot 'Configurator\diagnosticar.ps1'
+# D-447: o repasse MCP só existe no pacote montado com -WithMcpRelay (release.json diz qual).
+$relayPython = Join-Path $installRoot 'McpRelay\python\python.exe'
+$relayData = Join-Path $env:ProgramData 'HubContador\dominio-mcp'
+$releasePath = Join-Path (Split-Path -Parent $MsiPath) 'release.json'
+$withRelay = (Test-Path -LiteralPath $releasePath) -and
+    [bool]((Get-Content -LiteralPath $releasePath -Raw | ConvertFrom-Json).mcp_relay)
 $checks = [System.Collections.Generic.List[string]]::new()
 $installed = $false
 $testConfigWritten = $false
@@ -104,6 +110,17 @@ try {
     Assert-Check ((Get-PeMachine $servicePath) -eq 0x8664) 'service is x64'
     Assert-Check ((Get-PeMachine $guiPath) -eq 0x8664) 'configurator is x64'
     Assert-Check ((Get-PeMachine $bridgePath) -eq 0x014c) 'ODBC bridge is x86'
+    if ($withRelay) {
+        Assert-Check (Test-Path -LiteralPath $relayPython) 'installed MCP relay python.exe'
+        $relayVersion = & $relayPython -I -m dominio_mcp version
+        Assert-Check ($LASTEXITCODE -eq 0 -and $relayVersion) 'installed MCP relay imports with -I'
+        Assert-Check (Test-Path -LiteralPath $relayData) 'MCP relay data folder created'
+        $relayAcl = (Get-Acl -LiteralPath $relayData).Access
+        Assert-Check (@($relayAcl | Where-Object {
+            $_.IdentityReference.Value -match 'Users$' -and
+            ($_.FileSystemRights.ToString() -match 'Modify|Write')
+        }).Count -gt 0) 'MCP relay data folder writable by Users'
+    }
     $state = Wait-AgentState 'awaiting_configuration' $started
     Assert-Check (-not (Test-Path -LiteralPath $configPath)) 'unconfigured service creates no ERP configuration'
 
@@ -206,6 +223,9 @@ finally {
             Invoke-Msi '/x' 'uninstall.log'
             Assert-Check ($null -eq (Get-Service CicaAgent -ErrorAction SilentlyContinue)) 'uninstall removes service'
             Assert-Check (-not (Test-Path -LiteralPath $servicePath)) 'uninstall removes service executable'
+            if ($withRelay) {
+                Assert-Check (-not (Test-Path -LiteralPath $relayPython)) 'uninstall removes MCP relay'
+            }
         }
         catch { if (-not $failure) { $failure = $_.Exception.Message } }
     }

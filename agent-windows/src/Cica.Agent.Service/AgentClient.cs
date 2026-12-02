@@ -57,6 +57,30 @@ internal sealed class AgentClient : IDisposable
         return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(token), cancellationToken: token);
     }
 
+    /// Assinatura v2 (D-446, D-447): método, caminho, agente, nonce de uso único e hash do corpo.
+    /// Só as rotas do repasse MCP exigem v2; o caminho assinado é o que o Hub vê, com o prefixo
+    /// do endereço configurado.
+    internal async Task<JsonDocument> PostV2Async(string path, object payload, CancellationToken token)
+    {
+        byte[] body = JsonSerializer.SerializeToUtf8Bytes(payload);
+        Uri target = new(http.BaseAddress!, path);
+        string timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
+        string nonce = AgentSignatureV2.NewNonce();
+        using var request = new HttpRequestMessage(HttpMethod.Post, target);
+        request.Headers.Add("X-Hub-Agent-ID", config.AgentId);
+        request.Headers.Add("X-Hub-Agent-Timestamp", timestamp);
+        request.Headers.Add(AgentSignatureV2.NonceHeader, nonce);
+        request.Headers.Add(AgentSignatureV2.SignatureHeader, AgentSignatureV2.Sign(
+            config.SharedSecret, "POST", target.AbsolutePath, config.AgentId, timestamp, nonce, body));
+        request.Content = new ByteArrayContent(body);
+        request.Content.Headers.ContentType = new("application/json");
+        using var response = await http.SendAsync(request, token);
+        if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+            throw new AgentAuthorizationException();
+        response.EnsureSuccessStatusCode();
+        return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(token), cancellationToken: token);
+    }
+
     internal async Task<(string? ArchiveRoot, AgentSyncScope? Scope, bool CollectionEnabled)> GetConfigurationAsync(CancellationToken token)
     {
         using JsonDocument result = await PostAsync("api/agent/v2/configuration/next", new { }, token);

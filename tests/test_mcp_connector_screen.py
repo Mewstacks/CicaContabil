@@ -57,13 +57,27 @@ def test_toggle_on_and_off(gateway: None) -> None:
     assert McpSetting.objects.get(organization=org).enabled is False
 
 
-def test_pairing_code_shows_once_and_pairs_a_computer(gateway: None) -> None:
+def test_the_screen_no_longer_pairs_the_python_service(gateway: None) -> None:
+    """D-442/D-447: o repasse roda no agente oficial; a tela aponta para ele e nao gera codigo."""
+    from apps.intelligence.models import AgentEnrollment
+
     org = Organization.objects.create(name="A", slug="a")
     web = owner(org)
+    before = AgentEnrollment.objects.count()
     web.post(URL, {"action": "parear"})
-    first = web.get(URL).content.decode()
-    assert "instalar-servico.ps1 -Hub https://cica.test -Codigo " in first
-    assert "instalar-servico.ps1" not in web.get(URL).content.decode()
+    page = web.get(URL).content.decode()
+    assert AgentEnrollment.objects.count() == before
+    assert "instalar-servico.ps1" not in page and "Gerar código" not in page
+    assert "/app/configuracoes/" in page and "1.0.15" in page
+
+
+def test_the_official_agent_is_marked_and_has_no_disconnect_button(gateway: None) -> None:
+    org = Organization.objects.create(name="A", slug="a")
+    agent, _ = make_agent(org)
+    EdgeAgent.objects.filter(pk=agent.pk).update(is_official=True)
+    page = owner(org).get(URL).content.decode()
+    assert "Oficial" in page
+    assert 'value="revogar-agente"' not in page
 
 
 def test_revoke_agent_only_in_own_office(gateway: None) -> None:

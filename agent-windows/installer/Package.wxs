@@ -8,12 +8,20 @@
       <Directory Id="INSTALLFOLDER" Name="CICA Agent">
         <Directory Id="SERVICEFOLDER" Name="Service" />
         <Directory Id="CONFIGURATORFOLDER" Name="Configurator" />
+<?ifdef McpRelayDir ?>
+        <Directory Id="MCPRELAYFOLDER" Name="McpRelay" />
+<?endif?>
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="CommonAppDataFolder">
       <Directory Id="CicaData" Name="CICA">
         <Directory Id="AgentData" Name="Agent" />
       </Directory>
+<?ifdef McpRelayDir ?>
+      <Directory Id="HubContadorData" Name="HubContador">
+        <Directory Id="DominioMcpData" Name="dominio-mcp" />
+      </Directory>
+<?endif?>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder">
       <Directory Id="CicaProgramsFolder" Name="CICA" />
@@ -25,6 +33,10 @@
       <ComponentRef Id="DataPermissions" />
       <ComponentRef Id="DiagnosticScript" />
       <ComponentRef Id="ConfiguratorShortcut" />
+<?ifdef McpRelayDir ?>
+      <ComponentGroupRef Id="McpRelayFiles" />
+      <ComponentRef Id="DominioMcpDataPermissions" />
+<?endif?>
     </Feature>
     <CustomAction Id="LaunchConfigurator" Directory="CONFIGURATORFOLDER"
                   ExeCommand="Cica.Agent.Configurator.exe"
@@ -43,6 +55,21 @@
     <ComponentGroup Id="ConfiguratorFiles" Directory="CONFIGURATORFOLDER">
       <Files Include="$(ConfiguratorDir)\**" />
     </ComponentGroup>
+<?ifdef McpRelayDir ?>
+    <!-- D-447: Python embutido e dominio-mcp; o serviço roda `python.exe -I -m dominio_mcp relay-job`. -->
+    <ComponentGroup Id="McpRelayFiles" Directory="MCPRELAYFOLDER">
+      <Files Include="$(McpRelayDir)\**" />
+    </ComponentGroup>
+    <!-- Pack, trava, quarentena e orçamento são da máquina (MCP-6): o serviço (SYSTEM) e o Claude
+         Desktop do usuário escrevem na mesma pasta. -->
+    <DirectoryRef Id="DominioMcpData">
+      <Component Id="DominioMcpDataPermissions" Guid="4C3F7E52-6E1B-4E0A-9B8D-2F5A7C1D9E36">
+        <CreateFolder>
+          <PermissionEx Sddl="D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;BU)" />
+        </CreateFolder>
+      </Component>
+    </DirectoryRef>
+<?endif?>
     <DirectoryRef Id="SERVICEFOLDER">
       <Component Id="ServiceRegistration" Guid="507A8F88-251B-4FE1-BE99-2A692A17EC33" Bitness="always64">
         <File Id="ServiceExe" Source="$(ServiceDir)\Cica.Agent.Service.exe" KeyPath="yes" />

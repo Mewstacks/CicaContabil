@@ -183,3 +183,30 @@ def test_a_refused_job_with_a_readable_id_keeps_it_so_the_hub_can_close_it(tmp_p
     assert out["erro"]["codigo"] == "trabalho_invalido"
     forged = run_job(deps, json.dumps({"id": "x" * 200}).encode())
     assert forged["id"] is None  # fora do formato: nao ecoa
+
+
+def test_cli_relay_job_writes_utf8_even_when_stdout_uses_a_windows_code_page(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D-447: o servico .NET le o envelope em UTF-8; com pipe, o Windows abriria o stdout em cp1252
+    e um nome fora dela (ou acento) sairia errado ou derrubaria o repasse."""
+    monkeypatch.setenv("DOMINIO_MCP_HOME", str(tmp_path))
+    monkeypatch.setattr("sys.stdin", type("S", (), {"buffer": io.BytesIO(b"{}")})())
+    raw = io.BytesIO()
+    monkeypatch.setattr("sys.stdout", io.TextIOWrapper(raw, encoding="cp1252"))
+    monkeypatch.setattr("dominio_mcp.server.build_deps", lambda settings: None)
+    envelope = {"contrato": 1, "id": "abcdefgh", "ok": True, "resultado": {"nome": "Ação 日本"}}
+    monkeypatch.setattr("dominio_mcp.relay.run_job", lambda deps, data: envelope)
+    assert cli.main(["relay-job"]) == 0
+    assert json.loads(raw.getvalue().decode("utf-8")) == envelope
+
+
+@pytest.mark.parametrize(
+    "command", [["agent-run"], ["agent-enroll", "--hub", "https://x", "--codigo", "c"]]
+)
+def test_the_python_agent_only_runs_as_a_diagnostic(
+    command: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """D-442/D-447: o repasse de producao e do servico .NET; o agente Python pede --diagnostico."""
+    assert cli.main(command) == 2
+    assert "--diagnostico" in capsys.readouterr().err

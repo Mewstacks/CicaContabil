@@ -291,7 +291,12 @@ def cmd_relay_job(_args: argparse.Namespace) -> int:
     else:
         deps = build_deps(load_settings(profile=Profile.REMOTE))
         envelope = run_job(deps, data)
-    sys.stdout.write(json.dumps(envelope, ensure_ascii=False, separators=(",", ":")) + "\n")
+    # bytes UTF-8: com o stdout num pipe o Windows usaria a pagina de codigo (cp1252) e um nome fora
+    # dela derrubaria o repasse; o servico .NET le o envelope em UTF-8 (D-447)
+    line = json.dumps(envelope, ensure_ascii=False, separators=(",", ":")) + "\n"
+    sys.stdout.flush()
+    sys.stdout.buffer.write(line.encode("utf-8"))
+    sys.stdout.buffer.flush()
     return 0
 
 
@@ -303,9 +308,25 @@ def _agent_home() -> Any:
     return default_home(os.environ)
 
 
+DIAGNOSTIC_ONLY = (
+    "o agente Python e so diagnostico (D-442, D-447): em producao o repasse roda no agente CICA "
+    "(.NET) a partir da versao 1.0.15; para diagnosticar, repita com --diagnostico"
+)
+
+
+def _diagnostic_only(args: argparse.Namespace) -> bool:
+    if getattr(args, "diagnostico", False):
+        return True
+    print(f"ERRO: {DIAGNOSTIC_ONLY}", file=sys.stderr)
+    return False
+
+
 def cmd_agent_enroll(args: argparse.Namespace) -> int:
     """Troca o codigo do CICA pela identidade deste computador e guarda protegida."""
     from dominio_mcp.agent import enroll, save_config
+
+    if not _diagnostic_only(args):
+        return 2
 
     config = enroll(
         hub_url=args.hub,
@@ -320,11 +341,14 @@ def cmd_agent_enroll(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_agent_run(_args: argparse.Namespace) -> int:
-    """Laco do agente em primeiro plano (o servico do Windows usa o mesmo laco)."""
+def cmd_agent_run(args: argparse.Namespace) -> int:
+    """Laco do agente em primeiro plano, so para diagnostico (o repasse e do servico .NET)."""
     import threading
 
     from dominio_mcp.agent import Agent, load_config, relay_runner
+
+    if not _diagnostic_only(args):
+        return 2
 
     config = load_config(_agent_home())
     stop = threading.Event()
@@ -408,7 +432,9 @@ def build_parser() -> argparse.ArgumentParser:
         "relay-job", help="executa um trabalho do gateway (JSON no stdin, JSON no stdout)"
     )
     relay.set_defaults(func=cmd_relay_job)
-    enroll_cmd = sub.add_parser("agent-enroll", help="pareia este computador com o CICA")
+    enroll_cmd = sub.add_parser(
+        "agent-enroll", help="pareia este computador com o CICA (diagnostico)"
+    )
     enroll_cmd.add_argument("--hub", required=True, help="endereco https do CICA")
     enroll_cmd.add_argument("--codigo", required=True, help="codigo gerado na tela Conector MCP")
     enroll_cmd.add_argument("--nome", default="", help="nome deste computador na tela do CICA")
@@ -417,8 +443,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     enroll_cmd.add_argument("--chave", default="", help="chave do certificado de cliente")
     enroll_cmd.add_argument("--ca", default="", help="CA do Hub (so se o Hub exigir)")
+    enroll_cmd.add_argument(
+        "--diagnostico", action="store_true", help="confirma o uso so para diagnostico"
+    )
     enroll_cmd.set_defaults(func=cmd_agent_enroll)
-    run_cmd = sub.add_parser("agent-run", help="roda o agente em primeiro plano")
+    run_cmd = sub.add_parser("agent-run", help="roda o agente em primeiro plano (diagnostico)")
+    run_cmd.add_argument(
+        "--diagnostico", action="store_true", help="confirma o uso so para diagnostico"
+    )
     run_cmd.set_defaults(func=cmd_agent_run)
     status_cmd = sub.add_parser("agent-status", help="mostra o pareamento (sem segredo)")
     status_cmd.set_defaults(func=cmd_agent_status)

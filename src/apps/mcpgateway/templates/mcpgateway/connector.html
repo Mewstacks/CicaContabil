@@ -18,29 +18,25 @@
 <section class="workspace-panel mcp-panel" aria-labelledby="mcp-pc">
   <header class="workspace-panel-head">
     <h2 id="mcp-pc">Computador</h2>
-    <form method="post">{% csrf_token %}<button class="button{% if agents %} button-quiet{% endif %}" type="submit" name="action" value="parear">Gerar código</button></form>
+    <a class="button button-quiet" href="{% url 'hub:settings' %}">Agente do escritório</a>
   </header>
-  {% if enrollment_code %}
-  <div class="mcp-code" role="status">
-    <dl class="mcp-facts"><dt>Código</dt><dd><code translate="no">{{ enrollment_code }}</code></dd><dt>Comando</dt><dd><code class="mcp-command" translate="no">{{ install_command }}</code></dd></dl>
-  </div>
-  {% endif %}
+  <p class="mcp-note">As consultas ao Domínio passam pelo agente CICA do computador onde o Domínio está instalado, versão 1.0.15 ou mais nova. Ele só puxa consultas depois que o catálogo do banco é preparado e aceito nesse computador.</p>
   {% if agents %}
   <table class="mcp-table">
     <thead><tr><th scope="col">Nome</th><th scope="col">Estado</th><th scope="col">Visto</th><th scope="col"><span class="sr-only">Ação</span></th></tr></thead>
     <tbody>
     {% for row in agents %}
       <tr>
-        <td>{{ row.agent.label }}</td>
+        <td>{{ row.agent.label }}{% if row.agent.is_official %} <span class="mcp-tag">Oficial</span>{% endif %}</td>
         <td><span class="mcp-chip {% if row.online %}is-on{% endif %}">{% if row.online %}Online{% else %}Offline{% endif %}</span></td>
         <td>{% if row.agent.last_seen_at %}{{ row.agent.last_seen_at|date:"d/m H:i" }}{% else %}—{% endif %}</td>
-        <td class="mcp-actions"><form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ row.agent.id }}"><button class="button button-quiet" type="submit" name="action" value="revogar-agente">Desconectar</button></form></td>
+        <td class="mcp-actions">{% if not row.agent.is_official %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ row.agent.id }}"><button class="button button-quiet" type="submit" name="action" value="revogar-agente">Desconectar</button></form>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <p class="mcp-empty">Nenhum computador pareado</p>
+  <p class="mcp-empty">Nenhum agente pareado</p>
   {% endif %}
 </section>
 
