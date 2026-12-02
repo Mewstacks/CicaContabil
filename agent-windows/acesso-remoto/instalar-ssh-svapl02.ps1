@@ -58,6 +58,9 @@ function Install-Msi([string] $caminho) {
 }
 
 function Set-AclSoAdminESystem([string] $caminho) {
+    # O sshd do Windows recusa o arquivo se o dono não for Administradores, SYSTEM ou o próprio usuário (V-504).
+    & icacls.exe $caminho /setowner "*${sidAdministradores}" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "icacls /setowner falhou em $caminho." }
     & icacls.exe $caminho /inheritance:r /grant "*${sidAdministradores}:F" /grant "*${sidSystem}:F" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "icacls falhou em $caminho." }
 }
@@ -158,6 +161,10 @@ Write-Host "Chaves no arquivo: $($linhas.Count) (as existentes foram preservadas
 # --- 4. sshd_config ---------------------------------------------------------------------------------------------
 Write-Passo 'Configurando o sshd'
 $arquivoConfig = Join-Path $sshDir 'sshd_config'
+# O sshd confere o nome com o prefixo que o Windows devolve (ex.: contad\cica-ssh); só o nome curto é recusado (V-504).
+$contaCompleta = (New-Object Security.Principal.NTAccount($usuario)).Translate([Security.Principal.SecurityIdentifier]).Translate(
+    [Security.Principal.NTAccount]).Value.ToLowerInvariant()
+$usuariosPermitidos = (@($usuario, $contaCompleta) | Select-Object -Unique) -join ' '
 if (Test-Path -LiteralPath $arquivoConfig) {
     $copia = "$arquivoConfig.antes-cica-" + (Get-Date -Format 'yyyyMMdd-HHmmss')
     Copy-Item -LiteralPath $arquivoConfig -Destination $copia
@@ -172,7 +179,7 @@ ListenAddress $IpDoServidor
 PubkeyAuthentication yes
 PasswordAuthentication no
 PermitEmptyPasswords no
-AllowUsers $usuario
+AllowUsers $usuariosPermitidos
 AuthorizedKeysFile __PROGRAMDATA__/ssh/administrators_authorized_keys
 LoginGraceTime 30
 MaxAuthTries 3
@@ -193,7 +200,8 @@ New-ItemProperty -Path 'HKLM:\SOFTWARE\OpenSSH' -Name DefaultShell -PropertyType
     -Value (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') | Out-Null
 
 Set-Service -Name sshd -StartupType Automatic
-Start-Service sshd
+# O sshd já foi iniciado no passo 1 com a configuração padrão; Start-Service não relê o arquivo (V-504).
+Restart-Service sshd -Force
 
 # --- 5. Firewall ------------------------------------------------------------------------------------------------
 Write-Passo 'Restringindo a porta 22 ao próprio servidor'

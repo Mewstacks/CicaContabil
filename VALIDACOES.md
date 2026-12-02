@@ -14130,5 +14130,31 @@ de dentro”). Decisão D-441 registrada antes dos scripts.
 
 - **Segunda execução (02/12/2026):** IP `10.0.0.212`; OpenSSH instalado (serviço parado) e usuário `cica-ssh` criado; `Add-LocalGroupMember -SID S-1-5-32-544` respondeu “grupo não encontrado” e o script parou antes da chave, do `sshd_config`, do firewall e do `cloudflared`. Corrigido com o nome do grupo traduzido do SID e o provedor WinNT; a nova execução usa `-SubstituirSshExistente`, porque o `sshd` agora existe (instalado por este script).
 
+- **Terceira execução e túnel (02/12/2026):** a instalação terminou. O `cloudflared` ficou como serviço e o túnel
+  `cica-svapl02` ficou saudável, com a rota `10.0.0.212/32`. A credencial EXTERNO foi conferida e guardada.
+  - **Painel e WARP:** no painel Zero Trust (equipe `winter-rice-9f4d`, plano Free), o login pelo provedor
+    “Cloudflare” falhou com “Failed to fetch user/group information”; passou a valer só o código por e-mail
+    (One-time PIN). O Mac ficou registrado na conta `04cb6d33…b0b7`, e `warp-cli status` respondeu
+    `Connected / Network: healthy`, com a rota para `10.0.0.212` pela `utun6`.
+  - **Chave recusada, primeira hipótese:** o `sshd` (OpenSSH_for_Windows_9.5) recusava a chave certa
+    (`SHA256:hJWG…VCO8`). Duas correções preventivas no script, sem confirmação de que eram a causa:
+    `Restart-Service` em vez de `Start-Service` no final, porque o `sshd` já estava rodando desde o passo 1, e
+    `icacls /setowner` para Administradores no arquivo de chaves.
+  - **Causa real:** o log `OpenSSH/Operational` mostrou `User contad\\cica-ssh ... not listed in AllowUsers`.
+    O SVAPL02 é o **controlador principal do domínio** `contad.local` (DomainRole 5), e o `cica-ssh` é usuário do
+    domínio. O responsável trocou a linha para `AllowUsers cica-ssh contad\cica-ssh` (o `sshd -t` aceitou) e
+    reiniciou o `sshd`. O script passou a gerar as duas formas a partir do SID.
+  - **Privilégio:** o responsável foi avisado de que a conta é administradora do domínio inteiro e escolheu
+    manter (D-441, item 8).
+- **Primeiro acesso por SSH (02/12/2026):** `ssh svapl02` devolveu `SVAPL02`, `contad\cica-ssh` e
+  `Microsoft Windows Server 2022 Standard`. A chave do servidor foi conferida com `known_hosts_cica`.
+- **Conexão ao Domínio pela sessão SSH:** com o módulo `CicaDominio.psm1`, a credencial guardada abriu a conexão.
+  - Resultado: `State Open`, driver `dbodbc16.dll`, servidor `17.00.0011`.
+  - Nenhuma consulta foi feita e nenhum dado foi lido; a senha não apareceu.
+  - Os arquivos estão em `C:\CICA\acesso-remoto\CICA-CONTAD-SSH-2026-12-02\`, uma pasta a mais do que o guia
+    indica.
+- **Não verificado:** a leitura de dados pelos scripts `inspect-contad-*`, que ainda pedem credencial em janela.
+  O token do túnel apareceu no chat; a troca dele fica com o responsável.
+
 Sem custo, deploy ou mensagem externa.
 

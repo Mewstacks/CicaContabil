@@ -5,8 +5,10 @@
 - [x] Chave Ed25519 dedicada no Mac (`~/.ssh/cica_svapl02`, `SHA256:hJWGhvhnIfz2mD2baHvCek/yDNjB63aq/Y8KYZRVCO8`).
 - [x] Scripts `agent-windows/acesso-remoto/` (instalação, credencial DPAPI de máquina, módulo de conexão) e guia `docs/pt-BR/contad-acesso-ssh.md`; pacote em `~/Downloads/CICA-CONTAD-SSH-2026-12-02/` com `SHA256SUMS.txt`.
 - [x] CI passa a conferir a sintaxe dos scripts de `acesso-remoto` (parse, sem executar).
-- [ ] Partes A (Cloudflare), B (SVAPL02) e C (WARP no Mac) pelo responsável.
-- [ ] `~/.ssh/config` e `known_hosts_cica` com o IP e a chave do servidor; teste `ssh svapl02 hostname` e conexão ao Domínio pela sessão SSH.
+- [x] Partes A (Cloudflare), B (SVAPL02) e C (WARP no Mac). O painel foi feito pelo Chrome, a pedido do responsável.
+- [x] `~/.ssh/config` e `known_hosts_cica` configurados. `ssh svapl02` funciona, e a conexão ao Domínio abre pela sessão SSH (V-504).
+- [x] `AllowUsers` corrigido com o nome de domínio (`contad\cica-ssh`), porque o SVAPL02 é controlador de domínio. O responsável decidiu manter o usuário como administrador (D-441, item 8).
+- [ ] Troca do token do túnel pelo responsável, porque o token apareceu no chat.
 - [ ] Leitura dos scripts `inspect-contad-*` sem prompt (código da empresa por parâmetro e credencial guardada), começando pelo de padrões (D-438).
 
 <!-- V500-2026-12-01 -->

@@ -7014,6 +7014,21 @@ acompanhado como único caminho (D-324); não reabre nenhuma outra decisão.
    são criados e digitados pelo responsável; o executor não entra no painel da Cloudflare nem vê o token.
 7. **Retirada:** desligar o serviço `cloudflared` ou apagar o túnel no painel corta o acesso na hora; o script
    imprime os comandos para remover usuário, chave e regra.
+8. **Complemento de 02/12/2026, depois da instalação:**
+   - **Controlador de domínio:** o SVAPL02 é o controlador principal do domínio `contad.local` (DomainRole 5).
+     Por isso o `cica-ssh` não é usuário local, e sim **usuário do domínio** (`contad\cica-ssh`), no grupo
+     Administradores do domínio. Na prática, a conta pode administrar a rede inteira da CONTAD, não só o
+     SVAPL02.
+   - **Escolha do responsável:** foi avisado disso e respondeu “Manter administrador”. A alternativa recusada era
+     tirar a conta do grupo e liberar só a leitura da credencial.
+   - **O que limita o risco:** a senha da conta é aleatória e foi descartada, e o SSH só aceita a chave do item 3.
+     O item 5 continua valendo: nenhuma mudança no servidor, no domínio ou em contas sem pedido do responsável em
+     cada caso.
+   - **Nome no `sshd`:** o `AllowUsers` lista `cica-ssh` e `contad\cica-ssh`, porque o `sshd` confere o nome com o
+     prefixo do domínio.
+   - **Painel da Cloudflare (corrige o item 6):** a pedido do responsável (“faz tu pelo chrome”), o executor
+     configurou pelo Chrome o perfil do WARP, a regra de entrada e o login por código. O token do túnel continuou
+     só com o responsável.
 
 Sem custo (plano gratuito do Zero Trust), sem deploy e sem mensagem externa. Não verificado até a instalação:
 versão real do OpenSSH disponível no SVAPL02 (WSUS pode bloquear o recurso do Windows) e se o DSN `CICA_CONTAD`

@@ -106,7 +106,11 @@ Depois disso, eu faço sozinho:
 
 ## Detalhes técnicos
 
-- **Usuário:** local `cica-ssh`, administrador, com senha aleatória descartada. Só entra com a chave Ed25519
+- **Usuário:** `cica-ssh`, administrador, com senha aleatória descartada.
+  - O SVAPL02 é o controlador do domínio `contad.local`. Por isso a conta é do domínio (`contad\cica-ssh`) e
+    administra a rede inteira, não só o servidor. O responsável decidiu mantê-la assim (D-441, item 8).
+  - O `AllowUsers` lista as duas formas do nome.
+  - Só entra com a chave Ed25519
   `SHA256:hJWGhvhnIfz2mD2baHvCek/yDNjB63aq/Y8KYZRVCO8`, gerada só para isso e guardada em `~/.ssh/cica_svapl02`
   no Mac do responsável.
 - **`sshd`:**
