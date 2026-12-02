@@ -19,7 +19,7 @@ $installedService=Get-CimInstance Win32_Service -Filter "Name='CicaAgent'"
 if(-not $installedService -or $installedService.PathName.Trim('"') -ne $exe -or $installedService.StartName -ne 'LocalSystem') { throw 'Serviço esperado não encontrado; nada alterado.' }
 if(Get-Process -Name 'Cica.Agent.Configurator' -ErrorAction SilentlyContinue) { throw 'Feche o configurador antes de atualizar.' }
 $sourceVersion=(Get-Item -LiteralPath $exe).VersionInfo.FileVersion
-if($sourceVersion -notin @('1.0.10.0','1.0.11.0','1.0.12.0','1.0.13.0','1.0.14.0')) { throw 'Versão de origem inesperada; nada alterado.' }
+if($sourceVersion -notin @('1.0.10.0','1.0.11.0','1.0.12.0','1.0.13.0','1.0.14.0','1.0.15.0')) { throw 'Versão de origem inesperada; nada alterado.' }
 $MsiPath=(Resolve-Path -LiteralPath $MsiPath).Path
 if((Get-FileHash -LiteralPath $MsiPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $ExpectedSha256) { throw 'SHA-256 do MSI não confere; nada alterado.' }
 $manifest=Get-Content -LiteralPath (Join-Path (Split-Path $MsiPath) 'release.json') -Raw | ConvertFrom-Json
