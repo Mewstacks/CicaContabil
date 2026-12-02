@@ -14264,6 +14264,14 @@ Windows real, no Hub publicado ou em produção.
   com transporte falso (pré-checagem de procuração antes de gastar, teto por conversa e por mês, chamada em voo
   conta no limite); 37 testes de governador, ferramentas e radar passam. Nenhuma chamada ao Serpro.
 
-Não verificado: o MSI com o Python embutido (montagem, instalação, ACL da pasta de dados, desinstalação e atualização
-1.0.14 → 1.0.15 só rodam no CI Windows, no PR), o `cmd.exe` dos testes de processo, o agente 1.0.15 no Windows real
-com o Domínio e o Hub publicado, p95 do repasse e o tamanho final do MSI.
+- **CI Windows (run 46891277215, disparado no branch, 02/12):** testes .NET no Windows (inclusive os de processo
+  com `cmd.exe`), `build.ps1 -Version 1.0.15 -WithMcpRelay`, o runner .NET contra o `dominio-mcp` embutido
+  (`EmbeddedRelayTests`), manifesto `mcp_relay: true`, instalação em Windows descartável com `python.exe -I -m
+  dominio_mcp version`, pasta de dados com escrita para Usuários e desinstalação removendo o repasse, e as
+  atualizações configuradas 1.0.11, 1.0.12, 1.0.13 e 1.0.14 → 1.0.15. Duas rodadas anteriores falharam e foram
+  corrigidas: o script de atualização do cliente não aceitava reexecução em 1.0.15 nem instalava sobre 1.0.14; e o
+  teste dos lotes cegos do `dominio-mcp` falhava no Windows porque o checkout trocava LF por CRLF (defeito anterior a
+  esta entrega, agora `eol=lf` no `.gitattributes`).
+
+Não verificado: o agente 1.0.15 no Windows real com o Domínio e o Hub publicado, p95 do repasse, o tamanho final do
+MSI comparado ao 1.0.14 e o `mcpb validate`.
