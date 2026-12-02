@@ -35,7 +35,7 @@ foreach($sid in @($identity.User,[Security.Principal.SecurityIdentifier]::new('S
 Set-Acl -LiteralPath $output -AclObject $acl
 $started=[DateTimeOffset]::UtcNow
 $msiExit=0
-if($sourceVersion -in @('1.0.10.0','1.0.11.0','1.0.12.0','1.0.13.0')) {
+if($sourceVersion -in @('1.0.10.0','1.0.11.0','1.0.12.0','1.0.13.0','1.0.14.0')) {
     $install=Start-Process msiexec.exe -ArgumentList @('/i',('"'+$MsiPath+'"'),'/qn','/norestart','/l*v',('"'+(Join-Path $output 'upgrade.log')+'"')) -Wait -PassThru
     $msiExit=$install.ExitCode
     if($msiExit -notin @(0,3010)) { throw ('Atualização MSI não concluída. Código: '+$msiExit+'. Preserve configuração e não refaça pareamento.') }
