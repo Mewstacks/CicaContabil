@@ -38,3 +38,5 @@ src/apps/hub/static/hub/vendor/tesseract/** -diff linguist-vendored
 src/apps/hub/static/hub/vendor/pdfium/** -diff linguist-vendored
 *.wasm binary
 *.traineddata binary
+# Os lotes cegos do dominio-mcp são congelados pelo SHA-256 dos bytes (tests/eval/frozen.json).
+dominio-mcp/tests/eval/*.yaml text eol=lf
