@@ -133,6 +133,7 @@ def position_from_snapshot(
                 balance_cents=balance,
                 status="Parcial" if principal > 0 else "Aberta",
                 row=row_number,
+                gross_cents=_cents(row["gross_amount"]),  # D-440: retenção = bruto - líquido
             )
         )
     if missing_party:

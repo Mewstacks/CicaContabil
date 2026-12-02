@@ -6936,6 +6936,53 @@ servidor, com a credencial EXTERNO digitada na janela, e devolve o JSON.
 
 Sem custo, IA, deploy ou mensagem externa. Execução no SVAPL02 depende do responsável.
 
+## D-439 — PC-33: baixa de título emitido no próprio mês pela nota citada (01/12/2026)
+
+Origem: comparação de outubro com o Razão da CONTAD (V-500) e pedido do responsável (“Sim, implemente”).
+Executor Claude Code. Complementa a D-409 (passo 3 e 4 do motor) e segue a regra da D-437 (o sistema faz o que o
+histórico da empresa mostra).
+
+1. **Problema:** a posição de abertura (`.xls` ou agente, D-432) só tem títulos abertos na data de corte. Nota
+   emitida e paga no mesmo mês não aparece nela nem na posição do fim do mês; a simulação só a identificava
+   (“citado no caixa, fora da posição de abertura”). Em outubro, a contadora baixou essas notas na conta do
+   cliente/fornecedor pelo valor pago: os 12 títulos da francesinha (10.718,04) e 23 de 31 pagamentos têm partida
+   igual no Razão; nos outros 8 o banco foi lançado contra a conta de passagem, como nos demais pagamentos.
+2. **Regra:** quando o movimento cita **um único** documento (NF, CT-e ou fatura) que não está na posição de
+   abertura, não há título do mesmo nome e valor (a dica de número digitado errado continua antes) e o nome da
+   parte é conhecido, a simulação registra a **baixa do título emitido no mês**: recebimento ou pagamento pelo
+   valor nominal (juros da francesinha ficam como hoje, Q-53), com o número do documento e o nome. O nome vem do
+   pagador da francesinha, do nome após o CPF/CNPJ no extrato ou, nas abas sem extrato, do histórico do caixa sem
+   verbos e números de documento. Sem nome, ou com vários documentos citados (valor de cada um desconhecido), fica
+   como hoje (identificado, sem baixa).
+3. **Efeito:** o movimento passa a “automático”. Na prévia de lançamentos (D-421) a baixa usa a conta de passagem
+   e a conta da parte pelo nome no plano (igual ou, se única, a do nome truncado do extrato); não se aplica a
+   marca “o Domínio já registra baixa”, porque a posição do Domínio não detalha título quitado (Q-59). Esses
+   títulos não entram na posição de abertura nem no saldo final.
+4. **Limites:** a existência do título no Domínio não é conferida (o agente lê só títulos abertos); a fonte
+   definitiva seria uma consulta de títulos emitidos no mês no agente, que exige versão nova e instalação no
+   SVAPL02 — fora desta decisão. Retenções no pagamento (V-500) continuam fora. Tudo segue em simulação.
+
+Sem custo, IA, deploy ou mensagem externa.
+
+## D-440 — PC-33: retenção na nota paga separada na prévia de lançamentos (01/12/2026)
+
+Origem: V-500 (pagamento de 759,22; a contadora debitou o fornecedor pelo bruto 796,84 e creditou 37,62 em
+contribuições federais a recolher) e instrução do responsável de seguir sem pausas. Executor Claude Code.
+Complementa a D-421 (prévia das baixas) e a D-432 (posição de títulos pelo agente).
+
+1. **Fonte:** a posição lida pelo agente já traz, por parcela, o valor bruto (`vbru`) e o líquido (`vlor`); o saldo
+   continua pelo líquido. O `.xls` do Domínio não traz o bruto; com ele nada muda.
+2. **Regra:** quando a simulação quita a parcela a pagar inteira (baixa igual ao saldo de abertura, sem pagamento
+   anterior) e o bruto é maior que o líquido, a prévia acrescenta à baixa um lançamento da **retenção na nota**:
+   débito na conta do fornecedor, crédito na conta do tributo **a definir** (a nota não diz qual tributo; a conta
+   sai do histórico da empresa — D-437/D-438 — ou da decisão da contadora na tela). Se o Domínio já registra a
+   baixa da parcela, a retenção segue a mesma marca “não lançar”.
+3. **Não muda:** o movimento do banco, o status do movimento, a posição e o saldo final (a retenção não é dinheiro
+   do extrato). Parcela com pagamento parcial ou mais de uma baixa fica fora desta regra.
+
+Sem custo, IA, deploy de dados novos ou mensagem externa. Conferência com a captura real de outubro em produção
+não foi feita pelo executor (leitura de dados da cliente em produção recusada pela permissão automática).
+
 ## D-441 — MCP do Domínio: plano de finalização com escopo integral e achados verificados no código (01/12/2026)
 
 Origem: responsável, 01/12/2026, “Monte um plano de finalização para o MCP da Domínio, analisando seus pontos,

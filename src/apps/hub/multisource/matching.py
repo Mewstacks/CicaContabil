@@ -93,6 +93,13 @@ class Part:
     label: str
     installment_key: tuple[str, str, str, int] | None = None
     source: str = ""
+    # D-439: baixa de título emitido no próprio mês (fora da posição de abertura), pela nota citada.
+    party: str = ""
+    document: str = ""
+
+    @property
+    def issued_in_month(self) -> bool:
+        return self.kind in (RECEIVABLE, PAYABLE) and bool(self.document)
 
 
 @dataclass
@@ -847,11 +854,13 @@ def _classify(
                 if hint:
                     problems += 1
                     result.reasons.append(f"{item.payer} {money(item.amount_cents)}: {hint}")
-                else:
-                    source = f"francesinha {item.our_number}"
+                    continue
+                source = f"francesinha {item.our_number}"
+                parts = _month_parts(RECEIVABLE, refs, item.nominal_cents, item.payer, source)
+                if not parts:
                     result.parts.append(_outside_part(refs, item.amount_cents, source))
-                continue
-            if reason:
+                    continue
+            elif reason:
                 problems += 1
                 result.reasons.append(f"{item.payer} {money(item.amount_cents)}: {reason}")
                 continue
@@ -905,9 +914,14 @@ def _classify(
                 if hint:
                     result.reasons.append(f"{cash.history}: {hint}")
                     return
-                result.parts.append(
-                    _outside_part(refs, abs(bank.amount_cents), f"caixa linha {cash.row}")
-                )
+                source = f"caixa linha {cash.row}"
+                party = name or _party_from_history(cash.history)
+                month = _month_parts(kind, refs, abs(bank.amount_cents), party, source)
+                if month:
+                    result.parts.extend(month)
+                    result.status = AUTOMATIC
+                    return
+                result.parts.append(_outside_part(refs, abs(bank.amount_cents), source))
                 result.status = IDENTIFIED
                 return
             if not reason:
@@ -964,6 +978,47 @@ def _same_party_hint(
         f"{cited} citado no caixa não está em aberto; há título do mesmo nome e valor "
         f"({same[0].label}) — confirmar se é o mesmo documento"
     )
+
+
+_HISTORY_NOISE = re.compile(
+    r"\b(?:PAGTO|PGTO|PATGO|PAGO|PAG|PAGAMENTO|RECEB|RECEBIMENTO|RECTO|PIX|TED|BOLETO|CFE|REF|"
+    r"ADIANTAMENTO|CLIENTE|FORNECEDOR|NFE?|NOTA|FISCAL|CTE|CT|FATURA|DEBITO|DÉBITO|SERIE|PARC)\b"
+)
+
+
+def _party_from_history(history: str) -> str:
+    """Nome no histórico do caixa ("PAGTO BELLA ACESS NF 1414" → "BELLA ACESS")."""
+    text = _HISTORY_NOISE.sub(" ", history.upper())
+    text = re.sub(r"[\d/.,;:()\-]+", " ", text)
+    words = text.split()
+    while words and words[0] in {"DE", "DA", "DO", "E"}:
+        words.pop(0)
+    while words and words[-1] in {"DE", "DA", "DO", "E"}:
+        words.pop()
+    name = " ".join(words)
+    return name if sum(c.isalpha() for c in name) >= 3 else ""
+
+
+def _month_parts(
+    kind: str, refs: Sequence[DocumentRef], nominal: int, name: str, source: str
+) -> list[Part]:
+    """D-439: um único documento citado, fora da posição de abertura, e parte com nome → baixa
+    do título emitido no mês. Lista vazia quando a regra não se aplica (fica identificado)."""
+    documents = list(dict.fromkeys(r for r in refs if r.kind in ("nf", "cte", "doc")))
+    name = " ".join(name.split())
+    if len(documents) != 1 or not name or nominal <= 0:
+        return []
+    document = str(documents[0])
+    return [
+        Part(
+            kind,
+            nominal,
+            f"{document} · emitido no mês · {name}",
+            source=source,
+            party=name,
+            document=document,
+        )
+    ]
 
 
 def _outside_part(refs: Sequence[DocumentRef], cents: int, source: str) -> Part:

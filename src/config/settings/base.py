@@ -131,8 +131,17 @@ FGTS_EMISSAO_HABILITADA = env_bool("FGTS_EMISSAO_HABILITADA", False)
 # Credencial (conta de serviço) da planilha de controle da folha; vazio = marcações adiadas.
 PLANILHA_FOLHA_CREDENTIALS_FILE = env_str("PLANILHA_FOLHA_CREDENTIALS_FILE", "")
 
+# Expediente (apps.common.offhours): fora dele, sem ninguém usando, o agente Windows leva 503
+# antes de qualquer consulta e a recuperação do beat roda uma vez por hora, para o Neon suspender.
+OFFHOURS_GATE_ENABLED = env_bool("OFFHOURS_GATE_ENABLED", False)
+OFFHOURS_TIMEZONE = env_str("OFFHOURS_TIMEZONE", "America/Sao_Paulo")
+OFFHOURS_START_HOUR = env_int("OFFHOURS_START_HOUR", 7)
+OFFHOURS_END_HOUR = env_int("OFFHOURS_END_HOUR", 20)
+OFFHOURS_HUMAN_GRACE_MINUTES = env_int("OFFHOURS_HUMAN_GRACE_MINUTES", 30)
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.common.middleware.OffHoursAgentGateMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "apps.common.middleware.RequestContextMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",

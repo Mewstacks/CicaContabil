@@ -4,11 +4,40 @@ import re
 import uuid
 from collections.abc import Callable
 
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 
+from apps.common import offhours
 from apps.common.context import request_id_var
 
 REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+
+class OffHoursAgentGateMiddleware:
+    """Primeiro da pilha, antes de sessão e autenticação: o 503 do agente não consulta o banco."""
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        if offhours.enabled():
+            path = request.path_info
+            if path.startswith(offhours.AGENT_PREFIX):
+                if (
+                    path.rstrip("/") not in offhours.AGENT_OPEN_PATHS
+                    and offhours.agent_gate_closed()
+                ):
+                    response = JsonResponse(
+                        {
+                            "detail": "Fora do expediente: o agente retoma na próxima janela."
+                        },
+                        status=503,
+                    )
+                    response["Retry-After"] = "300"
+                    response["Cache-Control"] = "no-store"
+                    return response
+            elif offhours.is_human_request(path, request.COOKIES):
+                offhours.mark_human_active()
+        return self.get_response(request)
 
 
 class RequestContextMiddleware:

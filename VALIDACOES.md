@@ -13989,6 +13989,124 @@ Executor Claude Code, pedido do responsável (“procure na Domínio essas coisa
 
 Não verificado: a execução no SVAPL02; a análise do resultado e o ajuste das regras da simulação.
 
+## V-500 — PC-33: outubro completo da SURIA comparado com o Razão lançado pela CONTAD (01/12/2026)
+
+Executor Claude Code, pedido do responsável (“Sim, rode aqui”), passo 5 da §27 do plano multifontes. Fontes
+recebidas da cliente em 01/12: `Razão Suria 10.2026.pdf` (Domínio, gerado em 01/12, 80 páginas, todas as contas)
+e `relatorioFrancesinha 102026.pdf` (mesmo texto da francesinha usada desde 24/11; só um byte final difere).
+Nada foi gravado no banco, enviado ou publicado; o Razão não foi pedido ao agente (vínculo de 10/2026 continua
+não confirmado, V-494). Intermediários e scripts em `.tmp/contad-razao-outubro-2026-12-01/` (fora do git).
+
+- **Leitura do Razão completo:** script local (mesma geometria do `ledger_evidence`, separado por conta): 474
+  contas, 2.311 partidas; a soma de débitos e créditos de **todas** as contas bate com o “Total da conta” impresso.
+  Conta 8 (BANCO SICREDI): 166 partidas, 320.587,76 a débito e a crédito — o mesmo número de movimentos do
+  extrato. No Domínio cada partida de lote tem número próprio; os 5 lançamentos do banco em lote foram
+  reconstruídos pelos números seguintes do mesmo dia até fechar (todos fecharam). Resultado no contrato
+  `ledger-csv-v1` e passado ao comando com `--razao-csv`.
+- **Simulação:** `simular_multifontes` com todas as fontes da cliente (extrato, francesinha, posições 09 e 10,
+  caixa com CAIXA/CEF, aplicação, empréstimo, cartão e os dois escaneados): 184 movimentos, 47,3% automático,
+  96,2% identificados — igual à V-480. Sem `--plano-contas` (o plano da D-373 não está nesta máquina).
+- **Banco × Razão (comparação do comando, D-410):** 166 de 166 movimentos do extrato achados no Razão, todos na
+  mesma data; nenhum lançamento só no Razão. Mesmo desdobramento em 145. Os 21 restantes têm o mesmo valor:
+  18 cobranças que a contadora lança pelo total do dia contra 9 COBRANÇA e desdobra depois num lote (a simulação
+  já desdobra por título) e 3 pagamentos lançados por inteiro contra 4 PAGAMENTO DE FORNECEDORES que a
+  simulação dividiu (boleto de transportadora com 2 NFs, boleto de transportadora com 4 NFs, folha em 7
+  naturezas). Contrapartidas observadas: aplicação 13 (35), tarifas e custas 227, guias 75/100/78 e federais
+  74/82/85, distribuição de lucros 385/386 (e 1 no caixa), transferências 3/1, empréstimo 117, cartão 4.
+- **Baixas título a título (script local, mesma conta do cliente/fornecedor e mesmo valor, até 5 dias):**
+  - Recebimentos: 81 de 82 baixas da simulação têm crédito igual na conta do cliente. A exceção é 1 centavo:
+    a cliente tem parcelas de 3.317,46/3.317,47 e 4.949,66/4.949,67; a contadora baixou a parcela do outro
+    centavo e acertou a diferença nos juros (francesinha 44,54 e 9,95; Razão 44,53, 9,94 e 0,01 num título sem
+    juros). Juros ativos (132): 89,05 no Razão contra 89,06 na francesinha.
+  - Pagamentos: 31 de 32. A exceção é retenção: boleto pago de 759,22; a contadora debitou o fornecedor pelo
+    valor da nota (796,84) e creditou 37,62 em 82 CONTRIBUIÇÕES FEDERAIS A RECOLHER. A simulação baixa só o pago.
+  - Títulos que a simulação não baixa: 12 da francesinha (10.718,04), de NFs emitidas em outubro e por isso fora
+    da posição de 30/09 (“nota citada no caixa, fora da posição de abertura”). A contadora baixou os 12 na conta
+    do cliente com o mesmo valor. É a maior diferença de outubro do lado dos recebimentos.
+
+Conclusão: onde a simulação baixa, ela baixa o mesmo título, na mesma conta e pelo mesmo valor que a contadora
+(112 de 114; as duas exceções são 1 centavo de parcela e uma retenção federal). O que falta para chegar ao Razão
+é baixar os títulos emitidos no próprio mês e tratar retenções; o desdobramento do banco (total contra
+COBRANÇA × por título) é diferença de forma, não de valor.
+
+Não verificado: contas sugeridas com o plano real (sem `--plano-contas`); o Razão de outubro pelo agente; a
+comparação das contas de despesa/natureza linha a linha; o lote dos pagamentos de fornecedor cujas NFs são do
+próprio mês (227 débitos de fornecedores no Razão fora das baixas da simulação, a maioria notas do mês).
+
+## V-501 — D-439: títulos emitidos no próprio mês baixados pela nota citada (01/12/2026)
+
+Executor Claude Code, pedido do responsável (“Sim, implemente”) depois da V-500. Decisão D-439 registrada antes
+do código. Só simulação; sem commit, deploy ou mensagem.
+
+- **Código:** `matching.py` — a parte ganha `party` e `document`; nota única fora da posição de abertura, sem dica
+  de mesmo nome e valor e com nome conhecido (francesinha, extrato após o CPF/CNPJ ou histórico do caixa sem
+  verbos/números) vira recebimento/pagamento “emitido no mês” e o movimento fica automático; juros da francesinha
+  seguem como parte separada. Vários documentos ou sem nome: continua “identificado”. `planned_entries.py` — baixa
+  com histórico próprio e sem a marca “o Domínio já registra baixa”. `suggested_accounts.py` — conta da parte pelo
+  nome igual ou, se única, pelo nome truncado (`names_match`). `report.py` — linha “dos quais títulos emitidos no
+  mês”. A posição de abertura e o saldo final não mudam.
+- **Testes:** `tests/test_multisource_month_titles.py` (13: pagamento e cobrança do mês, juros preservados, vários
+  documentos e sem nome ficam identificados, dica de NF digitada errada continua antes, aba sem extrato, nome pelo
+  histórico, prévia com conta pelo nome truncado e sem “já registrado”, resumo, busca por nome nunca devolve as
+  contas de passagem); teste antigo de nota fora da posição ajustado para o caso sem nome. 121 testes do
+  multifontes + `test_dominio_sources` e 342 de `test_dominio_sources` + `test_tenant_isolation_matrix` aprovados; `ruff check`/`format` limpos nos arquivos tocados; `mypy` com os mesmos
+  22 erros preexistentes da base (nenhum novo).
+- **Outubro real, mesmas fontes da V-500:** 184 movimentos; automático **47,3% → 69,6%** (87 → 128 movimentos);
+  identificados 96,2% (igual); sinalizados 7 (igual). Baixas do mês: 17 recebimentos (49.811,55, inclui os 12 da
+  francesinha) e 29 pagamentos (76.677,08); ficaram 2 notas sem baixa (vários CT-e no mesmo boleto).
+- **Contra o Razão da CONTAD:** 17 de 17 recebimentos do mês têm crédito de mesmo valor em conta de cliente;
+  23 de 29 pagamentos têm débito de mesmo valor em conta de fornecedor (68.783,67). Nos 6 restantes (4 PIX ao
+  mesmo fornecedor, uma nota de débito e um boleto) a contadora lançou o banco contra PAGAMENTO DE FORNECEDORES,
+  mas não há débito de mesmo valor na conta do fornecedor até 5 dias — baixa agrupada ou em outra data; ficam para
+  conferência na revisão. Comparação do banco igual à V-500 (166/166; 145 mesmo desdobramento).
+
+Não verificado: contas sugeridas com o plano real (nome do recebedor do PIX/boleto às vezes difere da conta, ex.:
+empresa de cobrança no lugar do fornecedor — nesses casos a prévia diz “sem conta sugerida”); existência dos
+títulos no Domínio (o agente só lê títulos abertos); tela do Fechamento do mês no navegador (sem mudança de layout:
+o rótulo da parte traz “emitido no mês”).
+
+## V-502 — Publicação da D-439 (v153, 01/12/2026)
+
+Executor Claude Code, autorização do responsável (“Faça push, mescle na main e publique”).
+
+- `eb25b26a` enviado ao branch `claude/contad-fontes-dominio` e à `main` por avanço direto (a `main` estava em
+  `cd665942`, ancestral do commit).
+- `fly deploy -a cica-contabil --remote-only` com o `fly.toml` do repositório: release **v153**; máquinas web
+  `891e63ef665e58` e worker `1857691da097e8` na versão 153 (worker reserva parado, como antes); verificação da web
+  aprovada; `/api/v1/health/live/` 200; secrets da CONTAD presentes (`CICA_DIRECT_USE_ORGANIZATION_IDS`,
+  `CICA_DEPARA_AI_ORGANIZATION_IDS`, `EDGE_AGENT_LATEST_VERSION`); o `matching.py` da máquina web contém a D-439.
+- CI da `main` (execução 46692836926): aprovada (`agent`, `verify` e `agent-package`).
+
+Não verificado: o Fechamento do mês pela tela autenticada em produção com as fontes de outubro (sessão do
+responsável); nenhuma simulação foi rodada em produção pelo executor.
+
+## V-503 — D-440: retenção na nota paga separada na prévia (01/12/2026)
+
+Executor Claude Code, instrução do responsável (“faz tudo direto, sem ficar pausando”). Decisão D-440 registrada
+antes do código.
+
+- **Código:** `title_position.py` — a parcela ganha `gross_cents` (0 = desconhecido) e `withheld_cents`
+  (bruto - líquido); `dominio_sources.py` preenche o bruto pela coluna `gross_amount` que o agente 1.0.14 já lê
+  (`vbru`); `planned_entries.py` — parcela a pagar quitada inteira, sem pagamento anterior, com bruto maior que o
+  líquido, ganha o lançamento “Retenção na NF … (bruto …, líquido …)”: débito no fornecedor, crédito a definir,
+  situação própria; segue a marca “o Domínio já registra baixa” quando ela vale para a parcela. Resumo da prévia
+  com a linha das retenções. Movimento, status e posição não mudam.
+- **Testes:** `tests/test_multisource_withholding.py` (4: valor retido só com bruto conhecido, quitação total gera
+  a retenção contra o fornecedor, parcial/pagamento anterior não gera, retenção acompanha “já registrado”);
+  `test_dominio_sources` confere o bruto lido da fonte (bruto nulo fica 0). 125 testes do multifontes +
+  `test_dominio_sources` aprovados; `ruff check`/`format` limpos; `mypy` com os mesmos 22 erros preexistentes.
+- **Outubro pelo `.xls` (sem bruto):** 184 movimentos, 69,6% automático, prévia de lançamentos idêntica à da V-501
+  — o `.xls` não traz o bruto, então nada muda por esse caminho.
+
+Não verificado: a captura real de outubro pelo agente (posição com `vbru`) — a leitura dos dados da cliente em
+produção pelo executor foi recusada pela permissão automática; o caso da V-500 (bruto 796,84, líquido 759,22)
+está reproduzido só em teste sintético. Qual conta do tributo usar fica para o histórico (D-438) ou para a
+contadora.
+
+- **Publicação (01/12/2026, instrução “faz tudo direto”):** `59de7655` na `main` por avanço direto; deploy
+  **v154**; web `891e63ef665e58` e worker `1857691da097e8` na versão 154; saúde 200; três secrets da CONTAD
+  presentes; `planned_entries.py` da máquina web contém a D-440. CI da `main` (46701261306): aprovada (`agent`, `verify`, `agent-package`).
+
 ## V-504 — D-441/D-442: verificação do MCP do Domínio no código e F0 do plano de finalização (01/12/2026)
 
 Executor Claude Code, pedido do responsável (“plano de finalização … testando e não levando somente em conta o

@@ -685,7 +685,7 @@ uv run python manage.py simular_multifontes --extrato extrato.pdf --francesinha 
 | 2 | ~~Atualizar a mensagem à CONTAD (§26) e a explicação do agente~~ — revistas em 30/11 (V-493/V-494); em 01/12 reduzida a 3 perguntas (D-437): o sistema decide pelo histórico. Falta: enviar | Responsável envia | — |
 | 3 | Estimativa de esforço e custo (R-25) | Responsável | — |
 | 4 | ~~Respostas bloqueantes e confirmação da D-420~~ — decididas pelo histórico (D-437). Agora: rodar no SVAPL02 a busca de 13 meses (D-438) e ajustar as regras pelo resultado | Responsável roda → desenvolvimento | — |
-| 5 | Razão e francesinha de outubro da SURIA — pedidos à CONTAD em 30/11 (o agente não buscou: vínculo de 10/2026 não confirmado, V-494); rodar outubro completo e comparar com o Razão | CONTAD → desenvolvimento | — |
+| 5 | ~~Razão e francesinha de outubro; rodar outubro completo e comparar~~ — recebidos em 01/12 e comparados (V-500): 166/166 movimentos do banco no Razão; 112 de 114 baixas iguais à contadora. Títulos emitidos no mês passaram a ser baixados pela nota citada (D-439, V-501): automático 47,3% → 69,6%. Retenção na nota separada na prévia pelo bruto do agente (D-440, V-503) | Desenvolvimento | — |
 | 6 | Decidir o lançamento real das baixas (desenho D-421; conflito com a D-393) | Responsável | — |
 | 7 | Implementar o lançamento real e fazer a importação de teste no Domínio (V-428) | Desenvolvimento + CONTAD | 6 |
 | 8 | ~~Escolher a opção dos escaneados na tela (§25) e implementar~~ — opção D implementada com PDFium (D-434 a D-436, V-495 a V-497): 46 de 47 documentos e os mesmos 184 movimentos; publicado na v152 | Responsável → desenvolvimento | — |

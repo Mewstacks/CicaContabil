@@ -21,6 +21,7 @@ READY = "pronto quando as contas forem confirmadas"
 NO_ACCOUNT = "sem conta sugerida"
 AMBIGUOUS = "mais de uma conta com o mesmo nome no plano — escolher"
 ALREADY = "o Domínio já registra baixa deste título — não lançar"
+WITHHELD = "retenção na nota — conta do tributo a definir"
 
 
 @dataclass(frozen=True)
@@ -88,6 +89,10 @@ def plan_settlements(
                     f"Baixa NF {item.document} parc. {item.ordinal}/{item.count} — "
                     f"{item.party_name} — {part.source}"
                 )
+            elif part.issued_in_month:
+                # D-439: título emitido no mês; a posição do Domínio não detalha título quitado
+                # (Q-59), então não há como marcar “o Domínio já registra baixa”.
+                history = f"Baixa {part.document} (emitido no mês) — {part.party} — {part.source}"
             else:
                 continue
             passage = _accounts(suggestions, part, "banco")
@@ -114,7 +119,33 @@ def plan_settlements(
                     situation,
                 )
             )
+            withheld = _withheld(part, item)
+            if withheld:
+                # D-440: o fornecedor fica com o bruto; a retenção vai para a conta do tributo.
+                assert item is not None
+                entries.append(
+                    PlannedEntry(
+                        bank.occurred_on,
+                        f"Retenção na NF {item.document} parc. {item.ordinal}/{item.count} — "
+                        f"{item.party_name} (bruto {money(item.gross_cents)}, líquido "
+                        f"{money(item.amount_cents)})",
+                        " | ".join(debit),
+                        "",
+                        withheld,
+                        origin,
+                        ALREADY if situation == ALREADY else WITHHELD,
+                    )
+                )
     return entries
+
+
+def _withheld(part: object, item: object) -> int:
+    """Retenção da parcela a pagar quitada inteira nesta baixa (D-440); 0 nos outros casos."""
+    if item is None or getattr(part, "kind", "") != PAYABLE:
+        return 0
+    if item.paid_cents or part.amount_cents != item.balance_cents:  # type: ignore[attr-defined]
+        return 0  # parcial ou com pagamento anterior: fora da regra
+    return int(item.withheld_cents)  # type: ignore[attr-defined]
 
 
 def render_planned_csv(entries: list[PlannedEntry]) -> str:
@@ -146,6 +177,7 @@ def planned_summary(entries: list[PlannedEntry]) -> list[str]:
     already = [e for e in entries if e.situation == ALREADY]
     missing = [e for e in entries if e.situation == NO_ACCOUNT]
     ambiguous = [e for e in entries if e.situation == AMBIGUOUS]
+    withheld = [e for e in entries if e.situation == WITHHELD]
     return [
         "",
         "## Lançamentos de baixa previstos (D-421, prévia)",
@@ -157,4 +189,12 @@ def planned_summary(entries: list[PlannedEntry]) -> list[str]:
         f"- O Domínio já registra a baixa (não lançar): {len(already)} · {total(already)}",
         f"- Sem conta sugerida: {len(missing)} · {total(missing)}",
         f"- Mais de uma conta com o mesmo nome (escolher): {len(ambiguous)} · {total(ambiguous)}",
+        *(
+            [
+                f"- Retenções na nota, conta do tributo a definir (D-440): {len(withheld)} · "
+                f"{total(withheld)}"
+            ]
+            if withheld
+            else []
+        ),
     ]
