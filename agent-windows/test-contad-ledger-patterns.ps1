@@ -106,9 +106,10 @@ public sealed class PatternFixtureCommand:IDisposable {
 }
 '@
     [PatternFixtureConnection]::Scenario=$Scenario
-    function Read-Host {param([Parameter(Position=0)]$Prompt);if($Scenario -eq 'wrong_company'){return '8'};return '7'}
+    function Read-Host {param([Parameter(Position=0)]$Prompt);if($Scenario -eq 'saved_credential'){throw 'Prompt over SSH.'};if($Scenario -eq 'wrong_company'){return '8'};return '7'}
     function Get-Credential {
         param($UserName,$Message)
+        if($Scenario -eq 'saved_credential'){throw 'Credential prompt over SSH.'}
         if($Scenario -eq 'wrong_company'){throw 'Credential requested outside the approved scope.'}
         return [Management.Automation.PSCredential]::new('EXTERNO',(ConvertTo-SecureString 'synthetic-pattern-secret' -AsPlainText -Force))
     }
@@ -118,16 +119,27 @@ public sealed class PatternFixtureCommand:IDisposable {
         Microsoft.PowerShell.Utility\New-Object @PSBoundParameters
     }
     $copy=New-FixtureCopy
-    try {$global:LASTEXITCODE=0;& $copy;exit $LASTEXITCODE} finally {Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue}
+    $arguments=@{}
+    $module=$null
+    if($Scenario -eq 'saved_credential'){
+        # Stand-in for CicaDominio.psm1 (D-441): same function, synthetic connection, no DPAPI file.
+        $module=Join-Path ([IO.Path]::GetTempPath()) ('CicaDominio-fixture-'+[Guid]::NewGuid().ToString('N')+'.psm1')
+        [IO.File]::WriteAllText($module,'function New-CicaDominioConnection { param([string]$Dsn=''CICA_CONTAD'',[switch]$NaoAbrir); if(-not $NaoAbrir){throw ''must not open''}; return [PatternFixtureConnection]::new() }')
+        $arguments=@{CodigoEmpresa='7';ModuloCredencial=$module}
+    }
+    try {$global:LASTEXITCODE=0;& $copy @arguments;exit $LASTEXITCODE} finally {
+        Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue
+        if($module){Remove-Item -LiteralPath $module -Force -ErrorAction SilentlyContinue}
+    }
 }
 
 $evidence=@()
-foreach($case in @('success','time_limit','row_limit','connection_lost','wrong_company','driver_failure')){
+foreach($case in @('success','saved_credential','time_limit','row_limit','connection_lost','wrong_company','driver_failure')){
     $saved=$ErrorActionPreference
     try{$ErrorActionPreference='Continue';$lines=@(& "$PSHOME\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $MyInvocation.MyCommand.Path -Scenario $case 2>&1);$code=$LASTEXITCODE}finally{$ErrorActionPreference=$saved}
     $output=$lines | Out-String
     if($output.Contains('synthetic-pattern-secret') -or $output.Contains('synthetic link failure')){throw 'Credential or driver message leaked.'}
-    if($case -in @('success','time_limit','row_limit','connection_lost')){
+    if($case -in @('success','saved_credential','time_limit','row_limit','connection_lost')){
         $pathMatch=[regex]::Match($output,'Arquivo local restrito: (.+padroes\.json)')
         if(-not $pathMatch.Success){throw ('Missing private report: '+$output)}
         $reportPath=$pathMatch.Groups[1].Value.Trim()
@@ -143,8 +155,10 @@ foreach($case in @('success','time_limit','row_limit','connection_lost','wrong_c
         }elseif($case -eq 'connection_lost'){
             $lost=@($result.lookups | Where-Object {$_.name -eq 'EFFORMAS_PAGAMENTO'})
             if($code -ne 2 -or $result.completed -or $result.interrupted_reason -ne 'conexao_perdida' -or $lost.Count -ne 1 -or $lost[0].status -ne 'erro'){throw 'Lost connection not reported as incomplete.'}
+        }elseif($case -eq 'saved_credential'){
+            if($code -ne 0 -or -not $result.completed -or $result.rows_read -ne 10 -or $result.credential_source -ne 'saved_dpapi_d441'){throw ('Saved credential run: '+$output)}
         }else{
-            if($code -ne 0 -or -not $result.completed -or $result.rows_read -ne 10 -or $result.lots_read -ne 6){throw ('Wrong coverage: '+$output)}
+            if($code -ne 0 -or -not $result.completed -or $result.rows_read -ne 10 -or $result.lots_read -ne 6 -or $result.credential_source -ne 'typed'){throw ('Wrong coverage: '+$output)}
             $pairs=@{};foreach($p in $result.pairs){$pairs[('{0}|{1}|{2}' -f $p.debit,$p.credit,$p.template)]=$p}
             $cobranca=$pairs['8|0|H1|LIQ.COBRANCA SIMPLES #']
             if($null -eq $cobranca -or $cobranca.entries -ne 2 -or $cobranca.lots -ne 2 -or $cobranca.total_cents -ne 33050 -or $cobranca.months.'2025-10' -ne 1 -or $cobranca.months.'2025-11' -ne 1){throw 'Cobranca pair.'}

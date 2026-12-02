@@ -7,9 +7,16 @@ amounts, document numbers and full history texts never leave the server. Also li
 of the accounts that appear and small domain lookup tables about payment/write-off types (no company column).
 Never writes to the ERP, never reads the agent configuration, never uploads. The company code is typed by the
 operator and checked by SHA-256, so the public script does not carry it.
+
+D-441: over SSH, where nothing can be typed, -CodigoEmpresa takes the code (same SHA-256 check) and
+-ModuloCredencial points to CicaDominio.psm1, which opens the read-only connection with the credential the owner
+saved under machine DPAPI. Without these parameters the script asks on screen, as before.
 #>
 [CmdletBinding()]
-param()
+param(
+    [string] $CodigoEmpresa,
+    [string] $ModuloCredencial
+)
 $ErrorActionPreference = 'Stop'
 if (-not [Environment]::Is64BitProcess) { throw 'Use o Windows PowerShell de 64 bits.' }
 Add-Type -AssemblyName System.Data
@@ -32,6 +39,7 @@ $lookupPattern = '(?i)TIPO_?BAIXA|BAIXA_?TIPO|TIPOS?_?PAG|FORMAS?_?PAG|TIPO_?PAG
 $connection = $null
 $builder = $null
 $credential = $null
+$credentialSource = 'typed'
 $stage = 'company_prompt'
 
 function Get-SqlStates([object]$ErrorRecord) {
@@ -89,7 +97,11 @@ function Add-Month([hashtable]$Entry, [string]$Month) {
 
 try {
     # Scope first: refuse any other company before asking for the database credential.
-    $typed = [string](Read-Host 'Código da empresa no Domínio (informado pela CICA)')
+    if ($PSBoundParameters.ContainsKey('CodigoEmpresa')) {
+        $typed = [string]$CodigoEmpresa
+    } else {
+        $typed = [string](Read-Host 'Código da empresa no Domínio (informado pela CICA)')
+    }
     $typed = $typed.Trim()
     if ($typed -notmatch '^[0-9]{1,9}$') { throw 'Código de empresa inválido.' }
     $hasher = [Security.Cryptography.SHA256]::Create()
@@ -97,19 +109,27 @@ try {
     if ($typedSha -cne $expectedCompanyCodeSha256) { throw 'Empresa fora do escopo autorizado (D-438).' }
     $companyCode = [int]$typed
 
-    $stage = 'credential_prompt'
-    # Local entry only. Never inspect the registry or decrypt the agent configuration.
-    $credential = Get-Credential -UserName 'EXTERNO' -Message 'Somente leitura: informe a credencial local do Domínio. Não a envie ao chat.'
-    if ($null -eq $credential) { throw 'Consulta cancelada.' }
-    $builder = New-Object System.Data.Odbc.OdbcConnectionStringBuilder
-    $builder['DSN'] = 'CICA_CONTAD'
-    $builder['UID'] = $credential.UserName
-    $builder['PWD'] = $credential.GetNetworkCredential().Password
-    $connection = New-Object System.Data.Odbc.OdbcConnection -ArgumentList $builder.ConnectionString
+    if ($ModuloCredencial) {
+        # D-441: credential saved once by the owner (machine DPAPI). Not the agent configuration.
+        $stage = 'saved_credential'
+        Import-Module -Name $ModuloCredencial -Force
+        $connection = New-CicaDominioConnection -NaoAbrir
+        $credentialSource = 'saved_dpapi_d441'
+    } else {
+        $stage = 'credential_prompt'
+        # Local entry only. Never inspect the registry or decrypt the agent configuration.
+        $credential = Get-Credential -UserName 'EXTERNO' -Message 'Somente leitura: informe a credencial local do Domínio. Não a envie ao chat.'
+        if ($null -eq $credential) { throw 'Consulta cancelada.' }
+        $builder = New-Object System.Data.Odbc.OdbcConnectionStringBuilder
+        $builder['DSN'] = 'CICA_CONTAD'
+        $builder['UID'] = $credential.UserName
+        $builder['PWD'] = $credential.GetNetworkCredential().Password
+        $connection = New-Object System.Data.Odbc.OdbcConnection -ArgumentList $builder.ConnectionString
+    }
     $connection.ConnectionTimeout = 20
     $stage = 'opening_connection'
     $connection.Open()
-    $builder.Clear()
+    if ($null -ne $builder) { $builder.Clear() }
     $credential = $null
     $timer = [Diagnostics.Stopwatch]::StartNew()
 
@@ -268,6 +288,7 @@ try {
         full_history_exported = $false
         erp_write_performed = $false
         agent_configuration_read = $false
+        credential_source = $credentialSource
         network_upload_performed = $false
         elapsed_seconds = [Math]::Round($timer.Elapsed.TotalSeconds, 2)
     }
