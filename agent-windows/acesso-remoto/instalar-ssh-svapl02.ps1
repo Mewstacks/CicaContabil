@@ -136,8 +136,14 @@ if (-not (Get-LocalUser -Name $usuario -ErrorAction SilentlyContinue)) {
 } else {
     Write-Host 'Usuário já existia; mantido.'
 }
-try { Add-LocalGroupMember -SID $sidAdministradores -Member $usuario -ErrorAction Stop }
-catch [Microsoft.PowerShell.Commands.MemberExistsException] { }
+# Add-LocalGroupMember -SID falhou no SVAPL02 ("grupo S-1-5-32-544 não encontrado", V-504): usa o nome local do
+# grupo traduzido do SID e o provedor WinNT, que funciona em qualquer idioma do Windows.
+$nomeAdministradores = (New-Object Security.Principal.SecurityIdentifier($sidAdministradores)).Translate(
+    [Security.Principal.NTAccount]).Value.Split('\')[-1]
+$grupo = [ADSI]"WinNT://$env:COMPUTERNAME/$nomeAdministradores,group"
+$membros = @($grupo.Invoke('Members') | ForEach-Object { $_.GetType().InvokeMember('Name', 'GetProperty', $null, $_, $null) })
+if ($membros -notcontains $usuario) { $grupo.Add("WinNT://$env:COMPUTERNAME/$usuario,user") }
+Write-Host "Usuário $usuario no grupo $nomeAdministradores."
 
 # --- 3. Chave pública -------------------------------------------------------------------------------------------
 Write-Passo 'Gravando a chave pública da CICA'

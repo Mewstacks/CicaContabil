@@ -14128,5 +14128,7 @@ de dentro”). Decisão D-441 registrada antes dos scripts.
 
 - **Primeira execução no SVAPL02 (02/12/2026):** o script parou na conferência inicial, sem alterar nada: `ReadAllText` do .NET resolveu `.\chave-publica-cica.pub` pela pasta do processo (`C:\Users\Administrador`). Corrigido resolvendo o caminho pelo PowerShell; contorno imediato: caminho completo em `-ChavePublica`.
 
+- **Segunda execução (02/12/2026):** IP `10.0.0.212`; OpenSSH instalado (serviço parado) e usuário `cica-ssh` criado; `Add-LocalGroupMember -SID S-1-5-32-544` respondeu “grupo não encontrado” e o script parou antes da chave, do `sshd_config`, do firewall e do `cloudflared`. Corrigido com o nome do grupo traduzido do SID e o provedor WinNT; a nova execução usa `-SubstituirSshExistente`, porque o `sshd` agora existe (instalado por este script).
+
 Sem custo, deploy ou mensagem externa.
 
