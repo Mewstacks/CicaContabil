@@ -219,7 +219,7 @@ def error_result(code: str, message: str, details: dict[str, Any] | None = None)
 async def read_resource(
     deps: Deps, uri: str, profile: Profile, work: Callable[[], dict[str, Any]]
 ) -> str:
-    """Recurso pelo mesmo caminho das ferramentas (D-442): thread, auditoria e erro estruturado."""
+    """Recurso pelo mesmo caminho das ferramentas (D-443): thread, auditoria e erro estruturado."""
     started = time.perf_counter()
     try:
         text = compact(await anyio.to_thread.run_sync(work))

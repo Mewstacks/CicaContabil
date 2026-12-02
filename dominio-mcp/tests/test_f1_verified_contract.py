@@ -1,4 +1,4 @@
-"""D-442: contrato das rotinas L1 entre o SQL escrito por nos e o que o YAML declara.
+"""D-443: contrato das rotinas L1 entre o SQL escrito por nos e o que o YAML declara.
 
 `tool_status` confere so as `dependencias` declaradas contra o pack. Se o SQL usar uma tabela ou
 coluna que o YAML nao declara, ou se uma saida vier de uma coluna mais restrita do que a classe

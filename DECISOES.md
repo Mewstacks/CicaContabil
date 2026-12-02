@@ -6936,11 +6936,11 @@ servidor, com a credencial EXTERNO digitada na janela, e devolve o JSON.
 
 Sem custo, IA, deploy ou mensagem externa. Execução no SVAPL02 depende do responsável.
 
-## D-440 — MCP do Domínio: plano de finalização com escopo integral e achados verificados no código (01/12/2026)
+## D-441 — MCP do Domínio: plano de finalização com escopo integral e achados verificados no código (01/12/2026)
 
 Origem: responsável, 01/12/2026, “Monte um plano de finalização para o MCP da Domínio, analisando seus pontos,
 testando e não levando somente em conta o que está documentado”; no seletor escolheu escopo **“TUDO”**, repasse
-**no serviço .NET** (D-441) e testes vivos **no mesmo Windows** das provas de 21 a 24/11. Plano aprovado na mesma
+**no serviço .NET** (D-442) e testes vivos **no mesmo Windows** das provas de 21 a 24/11. Plano aprovado na mesma
 conversa. Executor Claude Code. Não trata da CONTAD: é o MCP como produto (`dominio-mcp/` e
 `src/apps/mcpgateway/`). As decisões D-317 a D-333 do MCP estão em
 [DECISOES-produto-vendavel.md](DECISOES-produto-vendavel.md), cuja numeração colide com a deste arquivo.
@@ -6956,7 +6956,7 @@ conversa. Executor Claude Code. Não trata da CONTAD: é o MCP como produto (`do
      `dominio_tools.json` × servidor; o `dominio-mcp/uv.lock` estava desatualizado desde `407d836f` (extra
      `servico` sem trava).
    - MCP-2: o conector instala um serviço Windows Python (`agent.py`, `service.py`), contra a D-80. Resolvido
-     pela D-441.
+     pela D-442.
    - MCP-3: a chave do escritório (`McpSetting`) só esconde as 11 ferramentas do Domínio; as 6 do CICA, o login
      OAuth e o consentimento continuam valendo, e trabalhos pendentes rodam depois de desligar
      (`mcpgateway/endpoint.py:121`, `jobs.py:154`).
@@ -6971,7 +6971,7 @@ conversa. Executor Claude Code. Não trata da CONTAD: é o MCP como produto (`do
      máscara pela consulta estruturada. Q-70.
    - MCP-8: o re-hash do catálogo roda dentro da chamada do usuário, com 120 s por instrução e a trava presa.
    - MCP-9: sem o driver ODBC o servidor não sobe, e as ferramentas que só leem o pack morrem junto.
-4. **Médios e baixos** (lista completa no plano e em V-502): agentes de sincronia e MCP indistintos na fila,
+4. **Médios e baixos** (lista completa no plano e em V-504): agentes de sincronia e MCP indistintos na fila,
    tela e endpoint legado; assinatura HMAC sem método, caminho e nonce (replay de 5 min); laço de 0,3 s no banco;
    limite de cadastro OAuth possivelmente global; sem limpeza de `McpJob`, tokens e clientes; serviço como
    LocalSystem com pip sem trava; `PackError` como erro interno; YAML L1 sem checagem cruzada; orçamentos
@@ -6984,7 +6984,7 @@ conversa. Executor Claude Code. Não trata da CONTAD: é o MCP como produto (`do
 
 Sem custo, IA paga, deploy ou mensagem externa.
 
-## D-441 — MCP do Domínio: o repasse do conector roda no serviço .NET; o serviço Python vira só diagnóstico (01/12/2026)
+## D-442 — MCP do Domínio: o repasse do conector roda no serviço .NET; o serviço Python vira só diagnóstico (01/12/2026)
 
 Origem: responsável, 01/12/2026, no seletor (“Mover para o .NET”), diante do conflito MCP-2 com a D-80. Executor
 Claude Code.
@@ -7012,12 +7012,12 @@ Sem custo, deploy ou mensagem externa.
 | Q-69 | Produção exige mTLS real para os agentes (proxy com TLS passthrough e `EDGE_AGENT_MTLS_PROXY_SECRET`), ou basta registrar que hoje vale só a assinatura HMAC? Autoriza consultar os secrets do Fly para confirmar o valor atual? | Responsável. Bloqueia MCP-5 (F8). |
 | Q-70 | O aceite do catálogo passa a ser por lista revisada (proposta gerada pelo `build-pack` e aprovada pelo dono) em vez do `--aceitar` em massa? | Responsável (dono do escritório de teste). Bloqueia a consulta estruturada em produção (F2). |
 
-## D-442 — MCP do Domínio, F1: frescor do pack fora da chamada, driver sob demanda e pasta única da máquina (01/12/2026)
+## D-443 — MCP do Domínio, F1: frescor do pack fora da chamada, driver sob demanda e pasta única da máquina (01/12/2026)
 
-Origem: responsável, 01/12/2026, “faça o push e siga para a F1” (plano da D-440). Executor Claude Code. Achado
+Origem: responsável, 01/12/2026, “faça o push e siga para a F1” (plano da D-441). Executor Claude Code. Achado
 novo na leitura da F1: **MCP-10** — o `relay-job` monta as dependências do zero a cada trabalho, então a primeira
 consulta L1/L2 de cada processo relê o catálogo inteiro (7 consultas, 20 a 33 s no banco real, V-309). Com o
-serviço .NET chamando um processo por trabalho (D-441), cada chamada pelo conector passaria do prazo de 25 s do
+serviço .NET chamando um processo por trabalho (D-442), cada chamada pelo conector passaria do prazo de 25 s do
 gateway. O mesmo re-hash acontecia na primeira chamada de todo `serve` e a cada hora, dentro da chamada do
 usuário e com a trava presa (MCP-8).
 
@@ -7047,14 +7047,14 @@ usuário e com a trava presa (MCP-8).
    em `dependencias`, classe da saída no mínimo tão restrita quanto a da coluna de origem); dependências usadas
    diretamente (`uvicorn`, `starlette`, `cryptography`) declaradas com a versão já travada.
 7. **Fica para depois:** orçamento próprio de `empresas`, `empresa_perfil` e `movimento_fiscal` só com medição no
-   banco real (F5); o laço sem espera do agente Python não é corrigido porque ele vira só diagnóstico (D-441).
+   banco real (F5); o laço sem espera do agente Python não é corrigido porque ele vira só diagnóstico (D-442).
 
 Sem custo, deploy ou mensagem externa.
 
-## D-443 — MCP do Domínio, F2: nome e banco reconhecidos pelo nome da coluna e aceite por tabela com lista (responde Q-70) (01/12/2026)
+## D-444 — MCP do Domínio, F2: nome e banco reconhecidos pelo nome da coluna e aceite por tabela com lista (responde Q-70) (01/12/2026)
 
 Origem: responsável, 01/12/2026, “siga para a F2” e, no seletor da Q-70, **“Por tabela, com lista”**. Executor
-Claude Code. Trata MCP-7 da D-440.
+Claude Code. Trata MCP-7 da D-441.
 
 1. **Regras por nome (política):** a regra `nome_pessoa` (pessoal/nome) passa a casar também pelo nome da coluna
    quando ele indica a contraparte pessoa: `nome_`/`razao_` seguido de cliente, fornecedor, sócio, funcionário,
@@ -7078,29 +7078,29 @@ Claude Code. Trata MCP-7 da D-440.
 
 Sem custo, deploy ou mensagem externa.
 
-## D-444 — MCP do Domínio: ferramentas do Domínio no conector só para quem vê todas as empresas (responde Q-68) (01/12/2026)
+## D-445 — MCP do Domínio: ferramentas do Domínio no conector só para quem vê todas as empresas (responde Q-68) (01/12/2026)
 
 Origem: responsável, 01/12/2026, no seletor da Q-68: **“Só quem vê todas”**. Executor Claude Code. Trata MCP-4 da
-D-440; implementação na F3.
+D-441; implementação na F3.
 
 As 11 ferramentas do Domínio só aparecem e só rodam no conector para dono, administrador ou membro com acesso a
 todas as empresas do escritório. Membro com acesso parcial continua vendo as ferramentas do CICA dentro do seu
 escopo. Não há filtro por empresa no repasse.
 
-## D-445 — MCP do Domínio, F3: chave que desliga tudo, escopo de empresas, presença do repasse, assinatura com caminho e nonce, espera sem laço no banco e limpeza (01/12/2026)
+## D-446 — MCP do Domínio, F3: chave que desliga tudo, escopo de empresas, presença do repasse, assinatura com caminho e nonce, espera sem laço no banco e limpeza (01/12/2026)
 
-Origem: responsável, 01/12/2026, “pode dar o push e siga para a F3” (plano da D-440). Executor Claude Code. Trata
-MCP-3 e MCP-4 (com a D-444) e os médios e baixos do gateway listados na D-440.
+Origem: responsável, 01/12/2026, “pode dar o push e siga para a F3” (plano da D-441). Executor Claude Code. Trata
+MCP-3 e MCP-4 (com a D-445) e os médios e baixos do gateway listados na D-441.
 
 1. **Chave do escritório vale para tudo (MCP-3):** com o conector desligado no escritório, o `/mcp` responde
    `access_denied` (as 6 ferramentas do CICA também param), o consentimento só oferece escritórios com a chave
    ligada, e o agente não recebe trabalho; trabalho já na fila expira.
-2. **Escopo (MCP-4, D-444):** as 11 ferramentas do Domínio só aparecem e só rodam para quem acessa todas as empresas
+2. **Escopo (MCP-4, D-445):** as 11 ferramentas do Domínio só aparecem e só rodam para quem acessa todas as empresas
    ativas do escritório no CICA (o conjunto de `company_queryset_for_membership` cobre todas). Sem controle central,
    dono e administrador cobrem tudo; com controle central, valem as concessões, inclusive para eles.
 3. **Presença do repasse:** “computador pareado” passa a ser “agente que puxou a fila do MCP nos últimos 2 minutos”
    (registro novo `McpAgentPresence`, migração aditiva do `mcpgateway`); heartbeat de sincronização não conta. A
-   tela do conector não desconecta o agente oficial (ele é gerido na tela de agentes; pela D-441 é ele quem fará o
+   tela do conector não desconecta o agente oficial (ele é gerido na tela de agentes; pela D-442 é ele quem fará o
    repasse).
 4. **Assinatura do repasse (v2):** os pontos do agente passam para `/api/agent/v2/mcp/claim` e `/result` e exigem a
    assinatura v2: HMAC-SHA256 sobre método, caminho, id do agente, carimbo de tempo, nonce e SHA-256 do corpo, com

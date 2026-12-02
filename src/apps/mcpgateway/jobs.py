@@ -1,4 +1,4 @@
-"""Fila de trabalhos do escritorio (Fase 2, peca 3, D-332; D-445).
+"""Fila de trabalhos do escritorio (Fase 2, peca 3, D-332; D-446).
 
 O gateway nunca fala com o banco do Dominio. Ele enfileira um trabalho (`ferramenta` e
 `argumentos`, o contrato do `dominio-mcp relay-job`) e o agente do computador do escritorio,
@@ -9,8 +9,8 @@ Limites, todos com teste: so as onze ferramentas do arquivo `dominio_tools.json`
 60 s ou em execucao por mais de 120 s expira; so o agente que pegou o trabalho entrega o
 resultado, uma vez, com o `id` e o contrato conferidos.
 
-D-445: a chave do escritorio desligada para tudo (nada e pego e o que estava na fila expira); as
-ferramentas so aparecem para quem acessa todas as empresas (D-444) e so com um agente puxando ESTA
+D-446: a chave do escritorio desligada para tudo (nada e pego e o que estava na fila expira); as
+ferramentas so aparecem para quem acessa todas as empresas (D-445) e so com um agente puxando ESTA
 fila; quem espera olha uma chave de versao no cache e so vai ao banco quando ela muda (ou a cada
 3 s); cada passo do trabalho vira evento de auditoria.
 """
@@ -81,7 +81,7 @@ def is_enabled(organization: Organization | Any) -> bool:
 
 
 def sees_every_company(membership: Membership) -> bool:
-    """D-444: as ferramentas do Dominio leem a carteira inteira, entao so para quem a ve inteira."""
+    """D-445: as ferramentas do Dominio leem a carteira inteira, entao so para quem a ve inteira."""
     every = set(
         ClientCompany.objects.filter(
             organization=membership.organization, active=True

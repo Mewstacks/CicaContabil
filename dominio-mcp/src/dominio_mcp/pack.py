@@ -508,7 +508,7 @@ class PackStore:
             name = str(data["file"])
         except (OSError, ValueError, KeyError, TypeError):
             return None
-        # o ponteiro so pode nomear um arquivo desta pasta (D-442): nada de caminho absoluto ou `..`
+        # o ponteiro so pode nomear um arquivo desta pasta (D-443): nada de caminho absoluto ou `..`
         if not name or Path(name).name != name or name in (".", ".."):
             return None
         path = self.directory / name

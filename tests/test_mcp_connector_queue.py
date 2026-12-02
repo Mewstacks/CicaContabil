@@ -49,7 +49,7 @@ def signed(
     nonce: str | None = None,
     sign_path: str | None = None,
 ) -> Any:
-    """Pedido assinado na v2 (D-445): metodo, caminho, agente, carimbo, nonce e hash do corpo."""
+    """Pedido assinado na v2 (D-446): metodo, caminho, agente, carimbo, nonce e hash do corpo."""
     raw = json.dumps(body).encode()
     ts = str(int(timezone.now().timestamp()))
     nonce = nonce or secrets.token_urlsafe(24)
@@ -80,7 +80,7 @@ def enable(org: Organization) -> None:
 
 
 def seen(agent: EdgeAgent) -> None:
-    """O agente puxou a fila do MCP agora (D-445: so isso o deixa online para o conector)."""
+    """O agente puxou a fila do MCP agora (D-446: so isso o deixa online para o conector)."""
     McpAgentPresence.objects.update_or_create(
         agent=agent,
         defaults={"organization_id": agent.organization_id, "last_claim_at": timezone.now()},
@@ -260,7 +260,7 @@ class TestGatewayTools:
         assert "sql_somente_leitura" not in listed
 
     def test_switch_off_closes_the_whole_connector(self, gateway: None) -> None:
-        """D-445 (MCP-3): desligado, nem as ferramentas do CICA respondem."""
+        """D-446 (MCP-3): desligado, nem as ferramentas do CICA respondem."""
         org = Organization.objects.create(name="A", slug="a")
         client, token = self.login(org)
         agent, _ = make_agent(org)

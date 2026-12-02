@@ -13989,7 +13989,7 @@ Executor Claude Code, pedido do responsável (“procure na Domínio essas coisa
 
 Não verificado: a execução no SVAPL02; a análise do resultado e o ajuste das regras da simulação.
 
-## V-502 — D-440/D-441: verificação do MCP do Domínio no código e F0 do plano de finalização (01/12/2026)
+## V-504 — D-441/D-442: verificação do MCP do Domínio no código e F0 do plano de finalização (01/12/2026)
 
 Executor Claude Code, pedido do responsável (“plano de finalização … testando e não levando somente em conta o
 que está documentado”). Base: `origin/main` em `cd665942`, branch `claude/dominio-mcp-finalizacao`. Execução em
@@ -14001,7 +14001,7 @@ macOS, sem o Domínio: ODBC falso dos testes; nenhum teste vivo.
   `test_mcp_gateway_oauth.py`, `test_mcp_connector_live.py`, `test_intelligence_mcp_django.py`: 177 passam, 1
   pulado (vivo).
 - **Leitura do código:** duas auditorias independentes (servidor e gateway) e conferência própria das linhas
-  citadas. Achados graves MCP-1 a MCP-9 na D-440; os principais conferidos: `mcpgateway/endpoint.py:121-127`
+  citadas. Achados graves MCP-1 a MCP-9 na D-441; os principais conferidos: `mcpgateway/endpoint.py:121-127`
   (lista as 6 ferramentas do CICA sem olhar a chave), `hub/controlplane.py:264-276` (qualquer empresa com
   `read` libera o escritório), `fly.toml:25` (`EDGE_AGENT_MTLS_REQUIRED="false"`), `dominio_mcp/config.py:108`
   × `service.py:14` (pastas de estado diferentes), `buildpack.py:157-160` e `policy.yaml:100-138` (aceite em
@@ -14011,12 +14011,12 @@ macOS, sem o Domínio: ODBC falso dos testes; nenhum teste vivo.
   trava; `uv lock --check` falhava; `pywin32` resolvido em 312); job `dominio-mcp` no `ci.yml` (Ubuntu com
   unixODBC e Windows 2022; `uv sync --locked`, `ruff`, `ruff format`, `mypy`, `pytest`), simulado localmente com
   os mesmos comandos; documentação corrigida: estado do guia, “10 ferramentas”, Claude Code testado, mTLS
-  “ligado em produção”, DPAPI de escopo da máquina, serviço Python só diagnóstico (D-441), estado da spec Fase 2.
+  “ligado em produção”, DPAPI de escopo da máquina, serviço Python só diagnóstico (D-442), estado da spec Fase 2.
 
 Não verificado: o job novo no GitHub (depende de push); os secrets do Fly (Q-69, não consultados); qualquer
 comportamento no Windows real. Nenhum defeito de código além da trava foi corrigido nesta entrega.
 
-## V-503 — D-442: F1 do MCP do Domínio, núcleo do servidor (01/12/2026)
+## V-505 — D-443: F1 do MCP do Domínio, núcleo do servidor (01/12/2026)
 
 Executor Claude Code, pedido do responsável (“faça o push e siga para a F1”). Branch `claude/dominio-mcp-finalizacao`.
 Execução em macOS com o ODBC falso dos testes; nenhum teste vivo.
@@ -14044,7 +14044,7 @@ Não verificado: no banco real, se cada consulta do catálogo cabe em 30 s (ante
 sonda com vários processos ao mesmo tempo (F5); permissão de escrita de outros usuários na pasta da máquina (F4);
 o job de CI no GitHub (o fluxo só roda em `main`, PR ou disparo manual).
 
-## V-504 — D-443/D-444: F2 do MCP do Domínio, nomes e banco pelo nome da coluna e aceite por tabela (01/12/2026)
+## V-506 — D-444/D-445: F2 do MCP do Domínio, nomes e banco pelo nome da coluna e aceite por tabela (01/12/2026)
 
 Executor Claude Code, pedido do responsável (“siga para a F2”); Q-70 e Q-68 respondidas no seletor. Branch
 `claude/dominio-mcp-finalizacao`. Execução em macOS com o ODBC falso; nenhum teste vivo.
@@ -14071,7 +14071,7 @@ Não verificado: a política nova sobre o catálogo real (quantas colunas passam
 negativo), a lista proposta real e o aceite aplicado no Windows (F5); revisão de 300 colunas A7c (contadora). A
 política mudou de versão: todo pack existente fica desatualizado até um `build-pack`.
 
-## V-505 — D-444/D-445: F3 do MCP do Domínio, segurança do gateway (01/12/2026)
+## V-507 — D-445/D-446: F3 do MCP do Domínio, segurança do gateway (01/12/2026)
 
 Executor Claude Code, pedido do responsável (“pode dar o push e siga para a F3”). Branch
 `claude/dominio-mcp-finalizacao`. Execução local (SQLite dos testes, cache em memória); nada em produção.
@@ -14079,7 +14079,7 @@ Executor Claude Code, pedido do responsável (“pode dar o push e siga para a F
 - **Chave (MCP-3):** `/mcp` com a chave desligada responde 403 `access_denied` para `tools/list` e para chamadas do
   Domínio e do CICA; o consentimento só lista escritórios com a chave ligada e, sem nenhum, mostra o aviso e não
   mostra “Autorizar”; o agente não recebe trabalho e o que estava na fila expira com `conector_desligado`.
-- **Escopo (MCP-4, D-444):** membro com concessão em 1 de 2 empresas vê as ferramentas do CICA e não as 11 do
+- **Escopo (MCP-4, D-445):** membro com concessão em 1 de 2 empresas vê as ferramentas do CICA e não as 11 do
   Domínio (lista e chamada); com as 2, vê; dono vê; escritório sem empresa cadastrada não libera membro. Achado na
   implementação: a regra “cobre todas” passava em vazio para qualquer membro; corrigida antes do teste.
 - **Presença:** heartbeat de sincronização (`last_seen_at`) não oferece as ferramentas; só puxar a fila do MCP nos

@@ -83,7 +83,7 @@ def load_driver() -> Any:
 
 
 class LazyDriver:
-    """O `pyodbc` carregado na primeira consulta ao banco (D-442, MCP-9).
+    """O `pyodbc` carregado na primeira consulta ao banco (D-443, MCP-9).
 
     Sem o driver, as ferramentas que so leem o pack seguem funcionando; quem precisa do banco
     recebe `OdbcUnavailable` na hora da consulta, nao na partida do servidor.

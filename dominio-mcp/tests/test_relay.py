@@ -173,7 +173,7 @@ def test_cli_relay_job_refuses_an_oversized_stdin_without_reading_it_all(
 
 
 def test_a_refused_job_with_a_readable_id_keeps_it_so_the_hub_can_close_it(tmp_path: Path) -> None:
-    """D-445: antes a recusa por contrato voltava sem `id` e o Hub deixava expirar em 120 s."""
+    """D-446: antes a recusa por contrato voltava sem `id` e o Hub deixava expirar em 120 s."""
     deps, _ = make_deps(tmp_path)
     raw = json.dumps(
         {"contrato": 1, "id": JOB_ID, "ferramenta": "sql_somente_leitura", "argumentos": {}}

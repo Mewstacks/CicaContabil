@@ -104,7 +104,7 @@ def test_page_lists_only_own_office_data(gateway: None) -> None:
     other = Organization.objects.create(name="B", slug="b")
     agent, _ = make_agent(mine, "Servidor-A")
     make_agent(other, "Servidor-B")
-    # D-445: online e ter puxado a fila do MCP, nao so ter sincronizado
+    # D-446: online e ter puxado a fila do MCP, nao so ter sincronizado
     McpAgentPresence.objects.create(
         agent=agent, organization=mine, last_claim_at=timezone.now()
     )

@@ -98,7 +98,7 @@ def demo_catalog() -> Catalog:
             col("codi_emp", "integer", 4),
             col("codi_cli", "integer", 4),
             col("nome_cli", "varchar", 60),
-            col("muni_cli", "varchar", 60),  # texto comum para os testes de literal (D-443)
+            col("muni_cli", "varchar", 60),  # texto comum para os testes de literal (D-444)
             col("uf_cli", "char", 2),
         ],
         ("codi_emp", "codi_cli"),

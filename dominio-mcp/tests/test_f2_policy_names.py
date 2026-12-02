@@ -1,4 +1,4 @@
-"""D-443: nome de pessoa e dado bancario reconhecidos tambem pelo nome da coluna (MCP-7)."""
+"""D-444: nome de pessoa e dado bancario reconhecidos tambem pelo nome da coluna (MCP-7)."""
 
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ def test_accepting_never_unlocks_a_name_found_by_the_column_name() -> None:
 
 
 def test_client_name_is_refused_end_to_end_in_a_structured_query(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """Antes da D-443, `nome_cli` sem comentario era aceito como normal e saia sem mascara."""
+    """Antes da D-444, `nome_cli` sem comentario era aceito como normal e saia sem mascara."""
     from test_server_contract import body, call, make_deps, run
 
     deps, _ = make_deps(tmp_path)

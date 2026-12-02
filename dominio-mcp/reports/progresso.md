@@ -94,17 +94,17 @@ Três pontos sobre o commit `0c9ab04f`, conferidos antes de decidir: agregado pe
 - Prova: cadeia completa com o ODBC real (`/mcp` → fila → agente → Domínio), incluindo recusa de SQL; pacote instalado em venv limpo falou com um Hub falso que confere a assinatura.
 - Pendente: instalar o serviço de verdade (exige Administrador), mTLS em produção, cliente real pelo OAuth, e `MCP_GATEWAY_ENABLED` segue desligado.
 
-## Verificação de 01/12/2026 e plano de finalização (D-440, D-441)
+## Verificação de 01/12/2026 e plano de finalização (D-441, D-442)
 
 - Leitura do código e execução (ODBC falso): 917 testes passam, `ruff`, `ruff format` e `mypy --strict` limpos;
-  gateway e conector, 177 testes. Achados graves MCP-1 a MCP-9 em `DECISOES.md` (D-440), entre eles: pacote fora
+  gateway e conector, 177 testes. Achados graves MCP-1 a MCP-9 em `DECISOES.md` (D-441), entre eles: pacote fora
   do CI e `uv.lock` desatualizado (corrigidos na F0), pastas de estado diferentes entre desktop e serviço,
   aceite do catálogo em massa sem reconhecer `nome_cli`/`nome_for`, re-hash do catálogo dentro da chamada, e
   servidor que não sobe sem o driver ODBC.
-- O serviço Python (`agent.py`, `service.py`) passa a ser só diagnóstico: o repasse vai para o serviço .NET (D-441).
+- O serviço Python (`agent.py`, `service.py`) passa a ser só diagnóstico: o repasse vai para o serviço .NET (D-442).
 - Plano em fases F0 a F9; dúvidas abertas Q-68 (escopo de empresa), Q-69 (mTLS) e Q-70 (aceite por lista).
 
-## F1 — núcleo do servidor (01/12/2026, D-442)
+## F1 — núcleo do servidor (01/12/2026, D-443)
 
 - **MCP-10 (achado na F1):** o `relay-job` relia o catálogo inteiro a cada trabalho. Agora o frescor fica gravado
   em `packs/<dsn>/frescor.json`; a chamada só roda a sonda; a verificação completa vai para o fundo do `serve` e
@@ -116,16 +116,16 @@ Três pontos sobre o commit `0c9ab04f`, conferidos antes de decidir: agregado pe
   de cada consulta do catálogo dentro do limite de 30 s e a sonda contra o catálogo real com processos simultâneos
   (F5).
 
-## F2 — privacidade e aceite do catálogo (01/12/2026, D-443)
+## F2 — privacidade e aceite do catálogo (01/12/2026, D-444)
 
 - Nome de contraparte (`nome_cli`, `nome_for`, `razao_soc`…) e dado bancário (`agencia`, `conta_corrente`, `pix`)
   reconhecidos pelo nome da coluna, não só pelo comentário. `consulta_estruturada` em `nome_cli` passa a ser recusada.
 - Aceite por tabela com lista (`build-pack --propor`, revisar `aceite.yaml`, `build-pack --aplicar-aceite`); o
   `--aceitar` em massa deixou de existir (Q-70).
 - 1004 testes. Pendente no Windows (F5): rodar a política nova no catálogo real e revisar a proposta; A7c com a
-  contadora. Q-68 respondida (D-444) para a F3.
+  contadora. Q-68 respondida (D-445) para a F3.
 
-## F3 — segurança do gateway (01/12/2026, D-444, D-445)
+## F3 — segurança do gateway (01/12/2026, D-445, D-446)
 
 - Chave do escritório desligada fecha o conector inteiro (`/mcp`, consentimento e fila); ferramentas do Domínio só
   para quem vê todas as empresas e só com agente puxando a fila do MCP (`McpAgentPresence`, migração aditiva).

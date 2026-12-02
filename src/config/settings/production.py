@@ -30,7 +30,7 @@ if len(SECRET_KEY) < 50 or SECRET_KEY.startswith("insecure-"):
 if "*" in ALLOWED_HOSTS or not ALLOWED_HOSTS:
     raise ImproperlyConfigured("Set explicit DJANGO_ALLOWED_HOSTS values; wildcards are forbidden.")
 if MCP_GATEWAY_ENABLED:
-    # D-445: o endereco publico vira o `resource` do OAuth e a origem dos metadados
+    # D-446: o endereco publico vira o `resource` do OAuth e a origem dos metadados
     from urllib.parse import urlsplit as _urlsplit
 
     _gateway = _urlsplit(MCP_GATEWAY_PUBLIC_URL)

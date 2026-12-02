@@ -98,7 +98,7 @@ class McpJob(models.Model):
 
 
 class McpAgentPresence(models.Model):
-    """Ultima vez que um agente puxou a fila do MCP (D-445).
+    """Ultima vez que um agente puxou a fila do MCP (D-446).
 
     `EdgeAgent.last_seen_at` anda com qualquer atividade do agente, inclusive a sincronizacao.
     Para oferecer as ferramentas do Dominio o que importa e o agente estar puxando ESTA fila.

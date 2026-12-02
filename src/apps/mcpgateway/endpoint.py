@@ -7,10 +7,10 @@ Ordem de cada chamada, e cada degrau tem teste de recusa:
    `resource` ou de outro recurso nunca passa, ao contrario do padrao do DOT;
 3. escritorio vindo do vinculo (pessoa, cliente) gravado no consentimento, com o vinculo do
    escritorio ainda ativo, a permissao do controle central fresca e a chave do conector ligada no
-   escritorio (D-445: desligada, nada responde, nem as ferramentas do CICA);
+   escritorio (D-446: desligada, nada responde, nem as ferramentas do CICA);
 4. teto por pessoa e por escritorio;
 5. so as ferramentas de leitura; o conjunto e filtrado pela capacidade do perfil; as do Dominio so
-   para quem acessa todas as empresas do escritorio (D-444).
+   para quem acessa todas as empresas do escritorio (D-445).
 
 O token nao carrega nada alem do que o DOT guarda; o escritorio nunca vem do corpo da chamada.
 """

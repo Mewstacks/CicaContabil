@@ -38,7 +38,7 @@ from apps.organizations.models import Membership
 
 
 def _memberships(user: Any) -> list[Membership]:
-    """Escritorios da pessoa com o conector ligado (D-445): desligado, nao da para autorizar."""
+    """Escritorios da pessoa com o conector ligado (D-446): desligado, nao da para autorizar."""
     return list(
         Membership.objects.select_related("organization")
         .filter(

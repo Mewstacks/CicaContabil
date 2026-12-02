@@ -4,8 +4,8 @@ Roda onde o ODBC do Dominio esta. So faz conexao de SAIDA para o CICA: puxa o pr
 da fila do proprio escritorio, executa no `relay-job` (perfil remote fixo, so as onze ferramentas,
 sem campo de SQL) e devolve o envelope. Nao abre porta, nao guarda resultado.
 
-So diagnostico desde a D-441: em producao o repasse e do servico .NET. Identidade do agente de
-sincronizacao do Hub e assinatura v2 (D-445): cabecalhos `X-Hub-Agent-ID`, `X-Hub-Agent-Timestamp`,
+So diagnostico desde a D-442: em producao o repasse e do servico .NET. Identidade do agente de
+sincronizacao do Hub e assinatura v2 (D-446): cabecalhos `X-Hub-Agent-ID`, `X-Hub-Agent-Timestamp`,
 `X-Hub-Agent-Nonce` e `X-Hub-Agent-Signature-V2` (HMAC-SHA256 de metodo, caminho, agente, carimbo,
 nonce e hash do corpo; contrato em `apps/mcpgateway/signing.py` do Hub). O segredo
 fica em `agent.json` na pasta do servico, protegido pelo DPAPI do Windows (escopo da maquina); o
@@ -165,7 +165,7 @@ SIGNATURE_PREFIX = "cica-agent-v2"
 def sign_v2(
     secret: str, *, method: str, path: str, agent_id: str, timestamp: str, nonce: str, body: bytes
 ) -> str:
-    """Assinatura v2 do Hub (D-445): o mesmo vetor fixo e testado no Hub e no .NET."""
+    """Assinatura v2 do Hub (D-446): o mesmo vetor fixo e testado no Hub e no .NET."""
     message = "\n".join(
         (
             SIGNATURE_PREFIX,

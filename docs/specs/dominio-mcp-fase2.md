@@ -40,12 +40,12 @@ Escrita, guias, declarações e ciência de intimação (`MSGDETALHAMENTO62` só
 
 Nada aplicado. Qualquer chamada paga ao Serpro, VM, worker ou deploy exige confirmação com valor (regra de custo). Perguntas à Serpro (relatório, seção 4): armazenamento e retenção, repasse a LLM de terceiros, TTL de cache, reuso de credencial por produto, vigência máxima do Termo de Autorização. Quem contrata: no piloto cada escritório com o próprio e-CNPJ; o contrato do Integra Contador não é público e precisa ser lido.
 
-## Estado em 01/12/2026 (verificado no código, D-440)
+## Estado em 01/12/2026 (verificado no código, D-441)
 
 O quadro de 23/11 abaixo ficou desatualizado:
 
 - **Peça 3:** a fila no Hub (`McpJob`, `McpSetting`, `/api/agent/mcp/claim|result`) e um agente **Python** foram
-  feitos em 24 e 25/11; pela D-441 o agente passa a ser o serviço **.NET** (D-80), então a peça segue aberta (F4).
+  feitos em 24 e 25/11; pela D-442 o agente passa a ser o serviço **.NET** (D-80), então a peça segue aberta (F4).
   A allowlist do repasse tem **onze** ferramentas (inclui `analise_da_carteira`).
 - **Peças 1 e 2:** o endpoint já lista as 11 ferramentas do Domínio quando a chave está ligada e há agente; achados
   graves abertos: chave que não desliga o conector (MCP-3) e membro restrito lendo a carteira inteira (MCP-4).

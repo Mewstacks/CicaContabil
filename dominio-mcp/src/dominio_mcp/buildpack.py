@@ -4,7 +4,7 @@ Le o catalogo vivo numa unica admissao (uma conta no orcamento de frequencia), c
 legibilidade de cada objeto, classifica as colunas pela politica e publica o pack por troca
 atomica. A saida so tem numeros: nunca comentario, nome de coluna bloqueada nem valor de linha.
 
-Aceite por tabela, com lista revisada pelo dono (D-443, `acceptance.py`): `--propor` grava
+Aceite por tabela, com lista revisada pelo dono (D-444, `acceptance.py`): `--propor` grava
 `aceite.yaml` com a sugestao por modulo; `--aplicar-aceite` libera como `normal` so as colunas sem
 regra das tabelas marcadas. Sem aceite, coluna nova (ou o catalogo inteiro, na primeira construcao)
 fica bloqueada como `nao_classificada`. Coluna sensivel (segredo, documento, pessoal, texto livre)
@@ -206,7 +206,7 @@ def run_build(
     )
     size = built.stat().st_size
     final = store.publish(built, meta)
-    record_build(store, meta.version, baseline, time.time())  # o pack nasce verificado (D-442)
+    record_build(store, meta.version, baseline, time.time())  # o pack nasce verificado (D-443)
     proposal = ""
     if propose_to is not None:
         rows = propose(
@@ -285,7 +285,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.aceitar:
         print(
-            "erro: o aceite em massa deixou de existir (D-443). Rode `dominio-mcp build-pack "
+            "erro: o aceite em massa deixou de existir (D-444). Rode `dominio-mcp build-pack "
             "--propor`, revise o aceite.yaml e rode `dominio-mcp build-pack --aplicar-aceite`.",
             file=sys.stderr,
         )

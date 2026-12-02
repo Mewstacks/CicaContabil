@@ -49,7 +49,7 @@ def _hub_origin(request: HttpRequest) -> str:
 
 
 def _agent_rows(organization: Organization) -> list[dict[str, Any]]:
-    """Online = puxou a fila do MCP nos ultimos 2 minutos (D-445), nao so sincronizou."""
+    """Online = puxou a fila do MCP nos ultimos 2 minutos (D-446), nao so sincronizou."""
     since = timezone.now() - jobs.AGENT_ONLINE_WINDOW
     rows = []
     for agent in jobs.active_agents(organization).select_related("mcp_presence").order_by(

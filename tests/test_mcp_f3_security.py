@@ -1,4 +1,4 @@
-"""F3 do MCP do Dominio (D-444, D-445): o que a auditoria de 01/12 achou no gateway, com teste."""
+"""F3 do MCP do Dominio (D-445, D-446): o que a auditoria de 01/12 achou no gateway, com teste."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def member_token(org: Organization, companies: list[ClientCompany], role: str) -
 
 
 class TestCompanyScope:
-    """D-444 (MCP-4): as ferramentas do Dominio leem a carteira inteira."""
+    """D-445 (MCP-4): as ferramentas do Dominio leem a carteira inteira."""
 
     def setup_office(self) -> tuple[Organization, list[ClientCompany]]:
         org = Organization.objects.create(name="A", slug="a")

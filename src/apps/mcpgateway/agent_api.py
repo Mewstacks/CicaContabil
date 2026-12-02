@@ -1,6 +1,6 @@
 """Pontos do agente do escritorio: puxar o proximo trabalho e devolver o resultado.
 
-`/api/agent/v2/mcp/claim` e `/result` (D-445; o cliente .NET so fala com `/api/agent/v2/`). Mesma
+`/api/agent/v2/mcp/claim` e `/result` (D-446; o cliente .NET so fala com `/api/agent/v2/`). Mesma
 identidade do agente de sincronizacao, mTLS opcional, e a assinatura v2 (`signing.py`): metodo,
 caminho, agente, carimbo de tempo, nonce de uso unico e hash do corpo. O agente so le a fila do
 proprio escritorio e so entrega resultado de trabalho que ele mesmo pegou. Desligado com o gateway.

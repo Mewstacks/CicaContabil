@@ -20,8 +20,8 @@ uv run dominio-mcp serve
 ```
 
 - `doctor` confere DSN, driver, legibilidade, pack, quarentena e se sobrou algo na pasta antiga por usuário. Rode antes de ligar um cliente: baixa as dependências e mostra o que falta.
-- `build-pack` lê o catálogo do banco (≈ 33 s no banco real) e gera o pack local. As colunas que nenhuma regra classificou ficam bloqueadas até o dono aceitar **por tabela**: `build-pack --propor` grava `aceite.yaml` com a sugestão por módulo e `build-pack --aplicar-aceite` aplica (D-443; o `--aceitar` em massa deixou de existir).
-- `conferir-pack` compara o pack com o catálogo inteiro do banco (o `serve` faz o mesmo em segundo plano a cada hora; a chamada do usuário só roda a sonda barata, D-442).
+- `build-pack` lê o catálogo do banco (≈ 33 s no banco real) e gera o pack local. As colunas que nenhuma regra classificou ficam bloqueadas até o dono aceitar **por tabela**: `build-pack --propor` grava `aceite.yaml` com a sugestão por módulo e `build-pack --aplicar-aceite` aplica (D-444; o `--aceitar` em massa deixou de existir).
+- `conferir-pack` compara o pack com o catálogo inteiro do banco (o `serve` faz o mesmo em segundo plano a cada hora; a chamada do usuário só roda a sonda barata, D-443).
 - `serve` fala MCP por stdio. É o comando que Claude Desktop, Claude Code e o túnel do ChatGPT executam.
 - `serve --http` fala o mesmo MCP em `http://127.0.0.1:8765/mcp` com token (`http-token`): só loopback, sempre perfil `remote`.
 - `relay-job` (stdin JSON, stdout JSON) é o repasse do gateway pelo agente: só as onze ferramentas L0 a L2, perfil `remote`, sem SQL.
@@ -33,7 +33,7 @@ Cada cliente tem o seu passo a passo no guia. Cliente real testado: só o **Clau
 
 ## Serviço para o CICA
 
-**Só diagnóstico (D-441):** o repasse em produção vai para o serviço .NET (`agent-windows/`); o serviço Python abaixo não deve ser instalado. `dominio-mcp agent-enroll`, `agent-run` e `agent-status` pareiam o computador com o CICA e respondem aos pedidos do escritório (só conexão de saída, mesmo `relay-job`). Como serviço do Windows: `python scripts/build_instalador.py` e o `instalar-servico.ps1` do pacote. Manual de uma página: [reports/manual-instalacao-uso.pdf](reports/manual-instalacao-uso.pdf); detalhes em [docs/dominio-mcp.md](../docs/dominio-mcp.md).
+**Só diagnóstico (D-442):** o repasse em produção vai para o serviço .NET (`agent-windows/`); o serviço Python abaixo não deve ser instalado. `dominio-mcp agent-enroll`, `agent-run` e `agent-status` pareiam o computador com o CICA e respondem aos pedidos do escritório (só conexão de saída, mesmo `relay-job`). Como serviço do Windows: `python scripts/build_instalador.py` e o `instalar-servico.ps1` do pacote. Manual de uma página: [reports/manual-instalacao-uso.pdf](reports/manual-instalacao-uso.pdf); detalhes em [docs/dominio-mcp.md](../docs/dominio-mcp.md).
 
 ## Verificação do pacote
 

@@ -1,4 +1,4 @@
-"""Verificacao completa do pack fora da chamada do usuario (D-442, MCP-8 e MCP-10).
+"""Verificacao completa do pack fora da chamada do usuario (D-443, MCP-8 e MCP-10).
 
 A leitura do catalogo inteiro (sete consultas, 20 a 33 s no banco real) nao pode ficar dentro de
 uma chamada: estourava o limite de 30 s e prendia a trava do DSN. Aqui ela roda:

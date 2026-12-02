@@ -1,4 +1,4 @@
-"""Assinatura v2 dos pontos do agente no repasse MCP (D-445).
+"""Assinatura v2 dos pontos do agente no repasse MCP (D-446).
 
 A v1 (`intelligence.agents.verify_agent_signature`) assina so `timestamp.corpo`: um pedido
 capturado vale por 5 minutos e em qualquer outro ponto do agente que aceite o mesmo corpo. A v2
@@ -13,7 +13,7 @@ caracteres de `A-Z a-z 0-9 _ -`). O vetor fixo de `tests/test_mcp_agent_signing.
 o agente Python e o .NET (F4) tambem testam.
 
 O nonce fica no cache por 10 minutos (o dobro da janela). Sem cache compartilhado entre maquinas a
-recusa de repeticao vale por processo (limite registrado na D-445).
+recusa de repeticao vale por processo (limite registrado na D-446).
 """
 
 from __future__ import annotations

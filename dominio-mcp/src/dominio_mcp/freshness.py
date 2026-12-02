@@ -1,4 +1,4 @@
-"""Frescor do pack (D-318, T2.8; D-442): detectar que o banco mudou e travar L1 e L2.
+"""Frescor do pack (D-318, T2.8; D-443): detectar que o banco mudou e travar L1 e L2.
 
 Tres camadas, da mais barata para a mais completa:
 
@@ -11,7 +11,7 @@ Tres camadas, da mais barata para a mais completa:
    fora: anda sem DDL (E13).
 3. **Verificacao completa** (`refresh`): le o catalogo inteiro e compara os tres hashes (estrutura,
    views, comentarios) com os do pack. E o que pega comentario editado e coluna que mudou de tipo
-   sem mudar contagem. **Nunca roda dentro da chamada do usuario** (D-442, MCP-8 e MCP-10): o
+   sem mudar contagem. **Nunca roda dentro da chamada do usuario** (D-443, MCP-8 e MCP-10): o
    `build-pack` ja e uma verificacao completa; depois, o `serve` repete em segundo plano a cada hora
    e o `dominio-mcp conferir-pack` faz sob pedido (o servico .NET agenda).
 
@@ -106,7 +106,7 @@ STATE_FILE = "frescor.json"
 
 @dataclass(frozen=True, slots=True)
 class FreshnessState:
-    """O que um processo deixa para o proximo sobre o pack `version` (D-442)."""
+    """O que um processo deixa para o proximo sobre o pack `version` (D-443)."""
 
     version: str
     baseline: dict[str, int] | None = None

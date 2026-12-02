@@ -1,4 +1,4 @@
-"""Aceite do catalogo por tabela, com lista revisada pelo dono (D-443, responde Q-70).
+"""Aceite do catalogo por tabela, com lista revisada pelo dono (D-444, responde Q-70).
 
 O aceite em massa (`--aceitar`) liberava de uma vez dezenas de milhares de colunas que nenhuma regra
 classificou. Agora:
@@ -78,7 +78,7 @@ def propose(
 
 def render(proposals: list[TableProposal], *, pack_version: str, generated_at: str) -> str:
     lines = [
-        "# Aceite do catalogo do Dominio por tabela (D-443).",
+        "# Aceite do catalogo do Dominio por tabela (D-444).",
         "# Troque `aceitar` para sim ou nao e rode `dominio-mcp build-pack --aplicar-aceite`.",
         "# Aceitar libera so as colunas que nenhuma regra classificou (as sensiveis ja ficaram",
         "# bloqueadas pela politica). Sugestao: fiscal, contabil, cadastros, lucro real,",

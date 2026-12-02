@@ -267,7 +267,7 @@ def test_settings_are_immutable(tmp_path: Path) -> None:
 
 
 def test_home_is_the_machine_folder_when_programdata_exists() -> None:
-    """D-442 (MCP-6): desktop, `.mcpb`, CLI e servico dividem a mesma pasta."""
+    """D-443 (MCP-6): desktop, `.mcpb`, CLI e servico dividem a mesma pasta."""
     env = {**WIN_ENV, "PROGRAMDATA": "C:/ProgramData"}
     s = load_settings(env=env, config_path=Path("nao-existe.toml"))
     assert s.home == Path("C:/ProgramData") / "HubContador" / "dominio-mcp"

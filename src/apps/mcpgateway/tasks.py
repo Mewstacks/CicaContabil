@@ -1,4 +1,4 @@
-"""Tarefas agendadas do conector MCP (D-445): expirar trabalhos parados e limpar o que nao serve.
+"""Tarefas agendadas do conector MCP (D-446): expirar trabalhos parados e limpar o que nao serve.
 
 - `mcpgateway.sweep_jobs` (a cada minuto): expira trabalho parado na fila ou em execucao e o que
   ficou na fila de escritorio com a chave desligada; quem espera nao precisa varrer a cada volta.

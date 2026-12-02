@@ -1,4 +1,4 @@
-"""D-443 (Q-70): aceite do catalogo por tabela, com lista revisada pelo dono."""
+"""D-444 (Q-70): aceite do catalogo por tabela, com lista revisada pelo dono."""
 
 from __future__ import annotations
 

@@ -6,12 +6,12 @@
 - `serve [--profile remote|local]`: servidor MCP por stdio. O perfil so vem daqui (D-326): o padrao
   `remote` vale para tunel, gateway e qualquer processo iniciado por terceiro;
 - `build-pack [--propor|--aplicar-aceite]`: gera o pack do catalogo vivo e o aceite por tabela
-  (`buildpack.py`, `acceptance.py`, D-443);
+  (`buildpack.py`, `acceptance.py`, D-444);
 - `doctor [--completo]`: confere DSN, driver, versao do servidor, legibilidade, pack e quarentena.
   Nunca imprime credencial nem valor de linha;
 - `relay-job`: repasse pelo agente (Fase 2, D-332): um trabalho `{contrato, id, ferramenta,
   argumentos}` no stdin vira uma chamada das onze ferramentas L0 a L2 e um envelope no stdout;
-- `conferir-pack`: verificacao completa do frescor do pack, fora de qualquer chamada (D-442); o
+- `conferir-pack`: verificacao completa do frescor do pack, fora de qualquer chamada (D-443); o
   `serve` faz o mesmo em segundo plano a cada hora e o servico .NET agenda este comando;
 - `reset`: libera a quarentena de execucao incerta, depois de o dono conferir no servidor.
 
@@ -153,7 +153,7 @@ def run_doctor(
 
 
 def _legacy_lines(settings: Settings, env: Mapping[str, str]) -> tuple[list[str], int]:
-    """A pasta padrao mudou para a da maquina (D-442): avisa do que ficou na pasta antiga."""
+    """A pasta padrao mudou para a da maquina (D-443): avisa do que ficou na pasta antiga."""
     legacy = legacy_home(env)
     if legacy is None or legacy == settings.home or not legacy.is_dir():
         return [], 0
@@ -236,7 +236,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
     server = build_server(deps, profile)
     from dominio_mcp.refresher import Refresher
 
-    Refresher(deps.guard, deps.session, deps.auditor).start()  # re-hash fora da chamada (D-442)
+    Refresher(deps.guard, deps.session, deps.auditor).start()  # re-hash fora da chamada (D-443)
     if args.http:
         host = check_bind(args.host)
         port = check_port(args.port)

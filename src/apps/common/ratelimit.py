@@ -14,7 +14,7 @@ def rate_limited(key: str, *, limit: int, window_seconds: int) -> bool:
 
     if limit <= 0:
         return False
-    # relogio de parede: com `monotonic` cada processo tinha a sua propria janela (D-445)
+    # relogio de parede: com `monotonic` cada processo tinha a sua propria janela (D-446)
     bucket = f"ratelimit:{key}:{int(time.time()) // window_seconds}"
     try:
         hits = cache.incr(bucket)

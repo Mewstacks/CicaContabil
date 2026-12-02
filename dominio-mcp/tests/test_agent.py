@@ -35,7 +35,7 @@ JOB = {
 }
 
 
-# vetor fixo da assinatura v2 (D-445), calculado fora das implementacoes; Hub e .NET usam o mesmo
+# vetor fixo da assinatura v2 (D-446), calculado fora das implementacoes; Hub e .NET usam o mesmo
 VECTOR_SIGNATURE = "e6f7bfbebe994f6c9b27d302d2c6a9712b045156f3e56d0f409d7381c9a9df36"
 
 

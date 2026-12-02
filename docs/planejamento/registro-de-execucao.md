@@ -5133,19 +5133,19 @@ na execução. Só teste; sem deploy.
 - **23/11 (MCP do Domínio, Fase 2, gateway OAuth):** pedido "continua a fase 2" (sem custo, sem envio). Entrou o gateway MCP externo atrás de `MCP_GATEWAY_ENABLED` desligado (D-333, V-314): `django-oauth-toolkit` 3.4.1, app `apps/mcpgateway`, endpoint `/mcp` com seis leituras do Hub, consentimento com escritório por pessoa e cliente. O Codex recusou a revisão duas vezes; um revisor Claude independente achou 20 itens e os confirmados foram corrigidos com teste vermelho primeiro. Falta: ferramentas do Domínio no endpoint (fila e agente), tela de conectores, `cleartokens` agendado, teste com Claude e ChatGPT reais e ligar em produção (OK explícito).
 - **01/12 (MCP do Domínio, plano de finalização e F0):** pedido do responsável para um plano que analise e teste,
   sem se apoiar só na documentação; escopo “tudo”, repasse no serviço .NET e testes vivos no Windows das provas
-  anteriores. Registrados D-440 (plano F0 a F9 e achados MCP-1 a MCP-9), D-441 (repasse no .NET, serviço Python só
+  anteriores. Registrados D-441 (plano F0 a F9 e achados MCP-1 a MCP-9), D-442 (repasse no .NET, serviço Python só
   diagnóstico, conforme D-80) e Q-68 a Q-70. F0: `uv.lock` do pacote atualizado, job `dominio-mcp` no CI (Ubuntu e
-  Windows), documentação corrigida (V-502). Sem deploy, custo ou envio; nada no Windows real.
-- **01/12 (MCP do Domínio, F1):** pedido “faça o push e siga para a F1”. Branch publicado. D-442 registrada antes do
+  Windows), documentação corrigida (V-504). Sem deploy, custo ou envio; nada no Windows real.
+- **01/12 (MCP do Domínio, F1):** pedido “faça o push e siga para a F1”. Branch publicado. D-443 registrada antes do
   código, com o achado novo MCP-10 (re-hash do catálogo a cada `relay-job`). Entraram frescor gravado entre
   processos e verificação completa fora da chamada (`refresher.py`, `conferir-pack`), driver ODBC sob demanda,
   pasta única da máquina com aviso no `doctor`, `pack_ilegivel`, recursos auditados, ponteiro do pack contido,
-  contrato SQL × YAML das rotinas L1 e dependências declaradas (V-503). 951 testes. Sem deploy, custo ou envio.
-- **01/12 (MCP do Domínio, F2):** pedido “siga para a F2”. Q-70 respondida (aceite por tabela, com lista, D-443) e
-  Q-68 respondida (ferramentas do Domínio só para quem vê todas as empresas, D-444, para a F3). Política reconhece
+  contrato SQL × YAML das rotinas L1 e dependências declaradas (V-505). 951 testes. Sem deploy, custo ou envio.
+- **01/12 (MCP do Domínio, F2):** pedido “siga para a F2”. Q-70 respondida (aceite por tabela, com lista, D-444) e
+  Q-68 respondida (ferramentas do Domínio só para quem vê todas as empresas, D-445, para a F3). Política reconhece
   nome de contraparte e dado bancário pelo nome da coluna; `--aceitar` em massa trocado por `--propor` e
-  `--aplicar-aceite` (V-504). 1004 testes. Sem deploy, custo ou envio.
-- **01/12 (MCP do Domínio, F3):** pedido “pode dar o push e siga para a F3”. D-445 registrada antes do código. Chave do
-  escritório fecha o conector inteiro, ferramentas do Domínio só para quem vê todas as empresas (D-444) e só com
+  `--aplicar-aceite` (V-506). 1004 testes. Sem deploy, custo ou envio.
+- **01/12 (MCP do Domínio, F3):** pedido “pode dar o push e siga para a F3”. D-446 registrada antes do código. Chave do
+  escritório fecha o conector inteiro, ferramentas do Domínio só para quem vê todas as empresas (D-445) e só com
   agente puxando a fila, assinatura v2 com nonce nas rotas `/api/agent/v2/mcp/*`, espera pelo cache, limpeza e
-  auditoria agendadas (V-505). Hub 6312 testes, `dominio-mcp` 1005. Sem deploy, custo ou envio.
+  auditoria agendadas (V-507). Hub 6312 testes, `dominio-mcp` 1005. Sem deploy, custo ou envio.

@@ -161,7 +161,7 @@ def test_demo_pack_helper_still_builds(tmp_path: Path) -> None:
 
 
 def test_doctor_warns_about_the_old_per_user_folder(tmp_path: Path) -> None:
-    """D-442: a pasta padrao mudou; o config.toml antigo nao pode sumir calado."""
+    """D-443: a pasta padrao mudou; o config.toml antigo nao pode sumir calado."""
     local = tmp_path / "Local"
     (local / "dominio-mcp" / "packs").mkdir(parents=True)
     (local / "dominio-mcp" / "config.toml").write_text('dsn = "contabil"\n', encoding="utf-8")

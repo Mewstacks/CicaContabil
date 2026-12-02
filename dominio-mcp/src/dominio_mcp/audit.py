@@ -37,7 +37,7 @@ ALLOWED = frozenset(
         "tipo",
         "sqlstate",
         "ferramenta",
-        "recurso",  # URI fixa do servidor (`dominio://mapa`, `dominio://glossario`), D-442
+        "recurso",  # URI fixa do servidor (`dominio://mapa`, `dominio://glossario`), D-443
         "perfil",
         "versao",
         "codigo",

@@ -126,7 +126,7 @@ async def _call(deps: Deps, job: Job) -> dict[str, Any]:
 
 
 def readable_id(raw: bytes | str) -> str | None:
-    """O `id` de um trabalho recusado, se ele for legivel e no formato do contrato (D-445).
+    """O `id` de um trabalho recusado, se ele for legivel e no formato do contrato (D-446).
 
     Sem ele o Hub nao sabe de qual trabalho e a recusa e o deixa expirar em 120 s.
     """

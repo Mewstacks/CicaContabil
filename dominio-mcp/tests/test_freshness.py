@@ -106,7 +106,7 @@ def test_missing_pack_is_reported(tmp_path: Path) -> None:
 
 
 def test_the_call_path_never_reads_the_whole_catalog(tmp_path: Path) -> None:
-    """D-442 (MCP-8, MCP-10): a chamada do usuario so roda a sonda; o re-hash e `refresh`."""
+    """D-443 (MCP-8, MCP-10): a chamada do usuario so roda a sonda; o re-hash e `refresh`."""
     guard, _, meta, db, clock = make_guard(tmp_path)
     pack = guard.check(db.execute)
     assert pack.meta.version == meta.version
