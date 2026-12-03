@@ -54,6 +54,12 @@ class Command(BaseCommand):
             help="EMPRESA:CONTA:AAAA-MM[,AAAA-MM] (códigos da empresa e da conta no Domínio).",
         )
         parser.add_argument("--competencia", help="Mês (AAAA-MM) das fontes e do Razão a pedir.")
+        parser.add_argument(
+            "--importar-extrato",
+            action="store_true",
+            help="Importa no uso direto o extrato do Domínio já recebido do mês (D-447) e roda "
+            "conferência, regras e lançamento da conta.",
+        )
 
     def handle(self, *args: Any, **options: Any) -> None:
         from django.db import OperationalError
@@ -116,6 +122,9 @@ class Command(BaseCommand):
                 )
             if month is None:
                 continue
+            if options["importar_extrato"]:
+                self._import(code, company, linked, month, actor)
+                continue
             try:
                 jobs = _retry(
                     lambda company=company: request_month_sources(
@@ -145,3 +154,32 @@ class Command(BaseCommand):
                     self.stdout.write(
                         f"EMPRESA {code} CONTA {account.ledger_code}: Razão não pedido ({exc})"
                     )
+
+    def _import(
+        self, code: str, company: Any, accounts: list[Any], month: date, actor: Any
+    ) -> None:
+        from apps.hub.dominio_source_requests import month_sources
+        from apps.hub.dominio_statement_import import import_dominio_statement
+        from apps.hub.multisource.common import MultisourceError
+        from apps.hub.reconciliation_service import ReconciliationError
+
+        job = month_sources(company, month)["statement"]
+        if job is None or job.state != "captured":
+            self.stdout.write(f"EMPRESA {code}: extrato de {month:%m/%Y} ainda não recebido")
+            return
+        for account in accounts:
+            try:
+                result = _retry(
+                    lambda account=account: import_dominio_statement(
+                        job=job, account=account, actor=actor
+                    )
+                )
+            except (MultisourceError, ReconciliationError) as exc:
+                self.stdout.write(
+                    f"EMPRESA {code} CONTA {account.ledger_code}: não importado ({exc})"
+                )
+                continue
+            self.stdout.write(
+                f"EMPRESA {code} CONTA {account.ledger_code}: extrato importado no uso direto; "
+                + ", ".join(f"{key}={value}" for key, value in sorted(result.items()))
+            )

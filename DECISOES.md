@@ -7208,3 +7208,26 @@ Executor Claude Code. Muda a D-443, a D-445 e a mensagem da CONTAD.
    coleta ao agente (item 4.3). Nada é escrito no Domínio; nenhum lançamento é gerado.
 
 Sem custo novo, IA nem mensagem externa.
+
+## D-447 — PC-33: o extrato importado no Domínio entra no uso direto como extrato da conta (03/12/2026)
+
+Origem: V-516 (sem caixa e francesinha, o fechamento com várias fontes quase não automatiza as empresas novas) e
+pedido do responsável (“Sim, ligue”). Executor Claude Code. Complementa a D-393 (uso direto), a D-432 (coleta do
+extrato pelo agente) e a D-446 (vínculo pela conta do extrato).
+
+1. **Entrada:** a coleta do extrato do mês (D-432) vira o extrato bancário da conta vinculada (D-446) no uso direto,
+   como um OFX gerado pelo CICA. A identidade é a da conta (`dominio-extrato:<empresa>:<conta>`, como banco,
+   agência e conta), e cada item vira uma transação com FITID `dominio:<extrato>:<item>`. É um arquivo por conta e
+   mês; pedir de novo o mesmo conteúdo reaproveita a importação. O PDF ou OFX da cliente continua aceito como antes.
+2. **Processamento:** o mesmo de qualquer extrato no uso direto, sem caminho especial:
+   - conferência automática com o Razão lido pelo agente;
+   - regras DE-PARA aprendidas do Razão, com a segunda opinião da IA no teto de US$ 1 por dia (D-395);
+   - títulos e baixas do Domínio (D-394);
+   - lançamento automático do que falta no Razão, com as travas da D-397 (D-393).
+3. **Trava própria:** item que o Domínio já liga a um lançamento (`linked_postings` > 0 na coleta) leva `:lancado`
+   no FITID e nunca gera lançamento automático, mesmo que a conferência com o Razão não o ache.
+4. **Gatilho:** o comando `ampliar_carteira_dominio --importar-extrato` importa as coletas de extrato já recebidas
+   das contas vinculadas e roda o uso direto da conta. Importar sozinho a cada coleta nova fica para depois.
+5. **Escopo:** as contas vinculadas pela D-446. Nada é escrito no Domínio.
+
+Sem custo novo além do teto da D-395 e sem mensagem externa.

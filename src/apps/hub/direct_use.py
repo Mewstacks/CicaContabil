@@ -156,6 +156,7 @@ def post_unbooked(account: FinancialAccount) -> dict[str, int]:
     months = _ledger_months(account)
     if not months:
         return {"posted": 0, "skipped_similar": 0, "failed": 0}
+    from apps.hub.dominio_statement_import import already_posted_in_dominio
     from apps.hub.double_booking import is_similar, ledger_index, statement_complement
     from apps.hub.month_close import covers_movement
 
@@ -181,6 +182,9 @@ def post_unbooked(account: FinancialAccount) -> dict[str, int]:
         if occurred is None or (occurred.year, occurred.month) not in months:
             continue
         if movement.journal_entries.exclude(state=JournalEntry.State.INVALID).exists():
+            continue
+        if already_posted_in_dominio(movement):  # D-447: o Domínio já tem lançamento do item
+            similar += 1
             continue
         if covers_movement(movement):  # D-445: o fechamento do mês já lançou este movimento
             similar += 1
