@@ -1291,12 +1291,16 @@ def _owned_run_write(run: ReconciliationRun, token: uuid.UUID) -> Iterator[None]
         ClientCompany.objects.select_for_update().get(
             pk=run.source_file.company_id, organization_id=run.organization_id
         )
-        owned = ReconciliationRun.objects.select_for_update().filter(
-            pk=run.pk,
-            state=ReconciliationRun.State.PROCESSING,
-            lease_token=token,
-            lease_until__gt=timezone.now(),
-        ).first()
+        owned = (
+            ReconciliationRun.objects.select_for_update()
+            .filter(
+                pk=run.pk,
+                state=ReconciliationRun.State.PROCESSING,
+                lease_token=token,
+                lease_until__gt=timezone.now(),
+            )
+            .first()
+        )
         if owned is None:
             raise ReconciliationLeaseLost
         yield
@@ -1792,9 +1796,7 @@ def validate_journal_entry(entry: JournalEntry) -> list[str]:
     if entry.movement_id:
         movement = entry.movement
         if movement is not None and movement_has_ledger_match(movement):
-            errors.append(
-                "O movimento já possui conciliação; não pode gerar nova escrituração."
-            )
+            errors.append("O movimento já possui conciliação; não pode gerar nova escrituração.")
         if entry.source_movement_revision is None:
             errors.append("O lançamento não possui a revisão de origem para validação.")
         elif movement is None or movement.revision != entry.source_movement_revision:
@@ -1905,7 +1907,8 @@ def approve_journal_entry(
             .get(id=entry.id)
         )
         prior_ids = AccountingExport.objects.filter(
-            organization_id=locked.organization_id, company_id=locked.company_id,
+            organization_id=locked.organization_id,
+            company_id=locked.company_id,
             state__in=[AccountingExport.State.READY, AccountingExport.State.CONFIRMED],
         ).values_list("entry_ids", flat=True)
         if locked.state == JournalEntry.State.EXPORTED or any(
@@ -2045,26 +2048,23 @@ def _lote19_pairs(parts: list[JournalLine]) -> list[tuple[str, str, int]]:
     )
 
 
-def render_dominio_lote19(entries: Iterable[JournalEntry]) -> bytes:
-    """Render approved entries of one company as the official fixed-width lote file."""
-    entries = list(entries)
-    if not entries:
+def render_lote19_rows(
+    company_code: int | str,
+    cnpj: str,
+    rows: Iterable[tuple[date, str, str, str, int]],
+) -> bytes:
+    """Núcleo do leiaute 19: linhas (data, histórico, débito, crédito, valor) em pares X, na ordem
+    do arquivo. Usado pelo uso direto e pelo arquivo de teste do fechamento (D-443)."""
+    rows = list(rows)
+    if not rows:
         raise ReconciliationError("Não há lançamentos para o arquivo Domínio.")
-    companies = {entry.company_id for entry in entries}
-    if len(companies) != 1:
-        raise ReconciliationError("O arquivo Domínio deve conter uma única empresa.")
-    company = entries[0].company
-    if not company.dominio_code:
-        raise ReconciliationError("A empresa precisa do código Domínio para exportar.")
-    company_code = _fixed_number(company.dominio_code, 7, "Código da empresa")
-    registration = "".join(ch for ch in str(company.dominio_registration_raw or "") if ch.isdigit())
-    cnpj = registration if len(registration) == 14 else ""
-    start = min(entry.occurred_on for entry in entries)
-    end = max(entry.occurred_on for entry in entries)
+    code = _fixed_number(company_code, 7, "Código da empresa")
+    start = min(row[0] for row in rows)
+    end = max(row[0] for row in rows)
     lines = [
         _dominio_record(
             "01",
-            company_code
+            code
             + cnpj.ljust(14)
             + start.strftime("%d/%m/%Y")
             + end.strftime("%d/%m/%Y")
@@ -2076,6 +2076,51 @@ def render_dominio_lote19(entries: Iterable[JournalEntry]) -> bytes:
         )
     ]
     sequence = 0
+    for occurred_on, history, debit_code, credit_code, amount in rows:
+        if amount <= 0:
+            raise ReconciliationError("O valor do lançamento deve ser maior que zero.")
+        sequence += 1
+        lines.append(
+            _dominio_record(
+                "02",
+                _fixed_number(sequence, 7, "Sequencial")
+                + "X"
+                + occurred_on.strftime("%d/%m/%Y")
+                + _fixed_text("CICA", 30),
+            )
+        )
+        sequence += 1
+        lines.append(
+            _dominio_record(
+                "03",
+                _fixed_number(sequence, 7, "Sequencial")
+                + _fixed_number(debit_code, 7, "Conta débito")
+                + _fixed_number(credit_code, 7, "Conta crédito")
+                + _fixed_number(amount, 15, "Valor")
+                + "0" * 7
+                + _fixed_text(history, 512)
+                + code,
+            )
+        )
+    lines.append(_dominio_record("99", "9" * 98))
+    return ("\r\n".join(lines) + "\r\n").encode("cp1252")
+
+
+def render_dominio_lote19(entries: Iterable[JournalEntry]) -> bytes:
+    """Render approved entries of one company as the official fixed-width lote file."""
+    entries = list(entries)
+    if not entries:
+        raise ReconciliationError("Não há lançamentos para o arquivo Domínio.")
+    companies = {entry.company_id for entry in entries}
+    if len(companies) != 1:
+        raise ReconciliationError("O arquivo Domínio deve conter uma única empresa.")
+    company = entries[0].company
+    if not company.dominio_code:
+        raise ReconciliationError("A empresa precisa do código Domínio para exportar.")
+    _fixed_number(company.dominio_code, 7, "Código da empresa")
+    registration = "".join(ch for ch in str(company.dominio_registration_raw or "") if ch.isdigit())
+    cnpj = registration if len(registration) == 14 else ""
+    rows: list[tuple[date, str, str, str, int]] = []
     for entry in sorted(entries, key=lambda item: (item.occurred_on, str(item.pk))):
         # Ordem do banco não é contrato: sem ORDER BY o Postgres devolve as linhas na ordem
         # física, que muda com o estado da tabela. Ordenar pelo valor e pela conta faz pares
@@ -2085,33 +2130,8 @@ def render_dominio_lote19(entries: Iterable[JournalEntry]) -> bytes:
             key=lambda line: (line.amount_cents, line.account_code, str(line.pk)),
         )
         for debit_code, credit_code, amount in _lote19_pairs(parts):
-            if amount <= 0:
-                raise ReconciliationError("O valor do lançamento deve ser maior que zero.")
-            sequence += 1
-            lines.append(
-                _dominio_record(
-                    "02",
-                    _fixed_number(sequence, 7, "Sequencial")
-                    + "X"
-                    + entry.occurred_on.strftime("%d/%m/%Y")
-                    + _fixed_text("CICA", 30),
-                )
-            )
-            sequence += 1
-            lines.append(
-                _dominio_record(
-                    "03",
-                    _fixed_number(sequence, 7, "Sequencial")
-                    + _fixed_number(debit_code, 7, "Conta débito")
-                    + _fixed_number(credit_code, 7, "Conta crédito")
-                    + _fixed_number(amount, 15, "Valor")
-                    + "0" * 7
-                    + _fixed_text(entry.history, 512)
-                    + company_code,
-                )
-            )
-    lines.append(_dominio_record("99", "9" * 98))
-    return ("\r\n".join(lines) + "\r\n").encode("cp1252")
+            rows.append((entry.occurred_on, entry.history, debit_code, credit_code, amount))
+    return render_lote19_rows(company.dominio_code, cnpj, rows)
 
 
 @dataclass(frozen=True)
@@ -2211,9 +2231,8 @@ def create_export(
             or reexport_of.target != target
             or reexport_of.period_start != start
             or reexport_of.period_end != end
-            or reexport_of.state not in {
-                AccountingExport.State.READY, AccountingExport.State.CONFIRMED
-            }
+            or reexport_of.state
+            not in {AccountingExport.State.READY, AccountingExport.State.CONFIRMED}
         ):
             raise ReconciliationError(
                 "Reexportação exige original íntegro da empresa, mesmo destino/período e motivo."
@@ -2231,7 +2250,8 @@ def create_export(
     if reexport_of is None:
         selected_ids = {str(entry.pk) for entry in entries}
         prior_ids = AccountingExport.objects.filter(
-            organization=organization, company=company,
+            organization=organization,
+            company=company,
             state__in=[AccountingExport.State.READY, AccountingExport.State.CONFIRMED],
         ).values_list("entry_ids", flat=True)
         if any(selected_ids.intersection(ids) for ids in prior_ids.iterator()):

@@ -1,12 +1,13 @@
 # Mensagem à CONTAD — conciliação da SURIA com várias fontes
 
-> **VERSÃO CURTA PARA ENVIO, AINDA NÃO ENVIADA** (01/12/2026, D-437). Substitui a versão de 18 perguntas: o sistema
+> **VERSÃO CURTA PARA ENVIO, AINDA NÃO ENVIADA** (01/12/2026, D-437; revista em 03/12/2026 pela D-443: novembro
+> em paralelo com arquivo numa empresa de teste). Substitui a versão de 18 perguntas: o sistema
 > decide pelo histórico da própria empresa no Domínio (D-437, busca da D-438) e só pergunta o que não está nos
 > dados. O envio é do responsável (AGENTS.md: nenhuma mensagem por inferência). Texto sem formatação, pronto para
 > colar.
 > **Perguntas internas:** 1 = Q-60, 2 = Q-62, 3 = Q-65 com Q-63. As demais (Q-50 a Q-59, Q-61, Q-64, Q-66, Q-67)
 > são decididas pelo sistema (D-437).
-> **Já pedido à parte (30/11):** Razão e francesinha de outubro.
+> **Já recebido (01/12):** Razão e francesinha de outubro (V-500).
 > **Fora desta mensagem:** a estimativa de esforço e custo (R-25), do responsável.
 > **Anexo opcional:** [`contad-agente-o-que-esta-instalado.md`](contad-agente-o-que-esta-instalado.md), sem o bloco
 > de anotação interna do início.
@@ -34,19 +35,20 @@ Um resumo de como ficou depois da nossa reunião:
 
 Só precisamos combinar 3 coisas:
 
-1. Aceite: qual percentual de lançamento automático e qual taxa de erro vocês consideram bons para aprovar?
-   Novembro roda em paralelo com a operadora ou já só no sistema? Quem de vocês valida?
+1. Aceite: novembro vai rodar em paralelo. Vocês lançam como sempre e o CICA gera o mês inteiro num arquivo
+   para uma empresa de teste; depois comparamos os dois Razões. Qual percentual de lançamento automático e
+   qual taxa de erro vocês consideram bons para aprovar? Quem de vocês valida?
 
-2. Importação: quem importa no Domínio o arquivo de lançamentos que o CICA gera, e quando podemos fazer uma
-   importação de teste?
+2. Empresa de teste e importação: dá para criar no Domínio uma empresa de teste que use o mesmo plano de
+   contas da SURIA? Quem importa nela o arquivo que o CICA gera, e quando? Na SURIA real nada é importado
+   nesta fase.
 
 3. Arquivos do mês: como vão chegar (pela tela do CICA, por quem e até que dia)? E o extrato da Caixa
    Econômica dá para vir em OFX ou PDF, em vez do texto copiado no Word?
 
-Sobre o Razão e a francesinha de outubro que pedimos ontem: se o Razão não trouxer o caixa em dinheiro e a
-Caixa Econômica, mandem essas duas contas também, em PDF.
-
-Assim que outubro estiver pronto para olharmos juntos, avisamos.
+Obrigado pelo Razão e pela francesinha de outubro: comparamos com o que o sistema faria e onde ele lança
+sozinho bateu com o que vocês lançaram em quase tudo. Para novembro, quando puderem, mandem os arquivos
+listados acima.
 
 Abraço,
 ```

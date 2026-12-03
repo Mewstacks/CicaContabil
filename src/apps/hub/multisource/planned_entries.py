@@ -33,6 +33,7 @@ class PlannedEntry:
     amount_cents: int
     origin: str
     situation: str
+    line_key: tuple[str, int] = ("", -1)  # (conta, índice) do movimento; D-443
 
 
 def _accounts(suggestions: object, part: object, role: str) -> list[str]:
@@ -117,6 +118,7 @@ def plan_settlements(
                     part.amount_cents,
                     origin,
                     situation,
+                    (bank.account, bank.index),
                 )
             )
             withheld = _withheld(part, item)
@@ -134,6 +136,7 @@ def plan_settlements(
                         withheld,
                         origin,
                         ALREADY if situation == ALREADY else WITHHELD,
+                        (bank.account, bank.index),
                     )
                 )
     return entries

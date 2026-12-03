@@ -86,6 +86,17 @@ class Command(BaseCommand):
             "nome pelas que tiveram movimento (D-442).",
         )
         parser.add_argument(
+            "--empresa-teste",
+            type=int,
+            help="Código da empresa de TESTE no Domínio: gera o lote 19 do mês para importar lá "
+            "(D-443); nunca a empresa do plano.",
+        )
+        parser.add_argument(
+            "--conta-banco",
+            type=int,
+            help="Código da conta contábil do banco do extrato (ex.: 8), para o arquivo de teste.",
+        )
+        parser.add_argument(
             "--emprestimo",
             type=Path,
             action="append",
@@ -132,6 +143,15 @@ class Command(BaseCommand):
             raise CommandError("Informe o Razão em PDF ou em CSV, não os dois.")
         if options["aba_sem_extrato"] and not options["caixa"]:
             raise CommandError("--aba-sem-extrato exige --caixa.")
+        if options["empresa_teste"] is not None and (
+            options["conta_banco"] is None or options["plano_contas"] is None
+        ):
+            raise CommandError("--empresa-teste exige --conta-banco e --plano-contas.")
+        if (
+            options["empresa_teste"] is not None
+            and options["empresa_teste"] == options["plano_empresa"]
+        ):
+            raise CommandError("A empresa de teste não pode ser a empresa do plano (D-443).")
         documents = []
         for path in options["documentos"]:
             content = _read(path, MAX_SCAN_BYTES)
@@ -155,6 +175,9 @@ class Command(BaseCommand):
             loans=[_read(path) or b"" for path in options["emprestimo"]],
             chart=_chart(options),
             cards=[_read(path) or b"" for path in options["fatura_cartao"]],
+            test_company=options["empresa_teste"],
+            plan_company=options["plano_empresa"],
+            bank_account=options["conta_banco"],
         )
         try:
             output = run_simulation(sources)

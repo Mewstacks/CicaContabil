@@ -7064,3 +7064,37 @@ saldo não mudam, e nada vira lançamento.
 
 Sem custo, IA, deploy ou mensagem externa. A tela do Fechamento do mês não recebe o arquivo de padrões nesta
 decisão (não há padrões guardados no servidor); lá valem os itens 2 a 5.
+
+## D-443 — PC-33: lançamento real em duas fases — paralelo em empresa de teste agora, sistema primeiro depois (03/12/2026)
+
+Origem: responsável, 03/12/2026, “B agora, C depois”, sobre as opções de
+`docs/planejamento/analise-lancamento-real-2026-12-03.md` (passo 6 da §27). Executor Claude Code. Resolve o conflito
+D-393 × D-421 em duas fases. Nada é lançado na empresa real nesta decisão.
+
+1. **Fase B (agora): arquivo do mês para uma empresa de teste do Domínio.** A simulação gera, além da prévia, um
+   arquivo lote 19 (`dominio-lote19-v1`, só pares tipo X, D-421 item 4) com o mês inteiro como o CICA lançaria:
+   - **lançamento do banco** de cada movimento não sinalizado cuja conta do lado do banco é uma só em todas as
+     partes (contas sugeridas, D-420/D-438/D-442), contra a conta do próprio banco ou da aba do caixa;
+   - **baixas** da prévia (D-421) com débito e crédito únicos — inclusive as que o Domínio já registra na empresa
+     real, porque o destino é a empresa de teste e a comparação é com o Razão real;
+   - **outra ponta** das naturezas com conta de passagem (folha, pró-labore, cartão; D-438) quando única;
+   - **transferência** entre contas da empresa só pelo lado que paga, para não sair duas vezes.
+   Fica **fora do arquivo**, num CSV com o motivo: movimento sinalizado; movimento com alguma parte sem conta ou com
+   mais de uma (o banco não fica pela metade); baixa sem conta ou “escolher”; retenção (D-440) e divisão do empréstimo
+   (Q-55), que não têm conta única.
+2. **Destino só de teste:** o código da empresa de teste é informado a cada geração e **nunca pode ser o da empresa
+   do plano** (a empresa real); o cabeçalho sai sem CNPJ. A trava “Razão recebido” da D-393 não se aplica, porque o
+   arquivo não vai para a empresa real. A conta do banco do extrato é informada pelo código (sem adivinhar pelo nome).
+   A empresa de teste precisa usar o mesmo plano de contas da real; quem importa e quando é a Q-62.
+3. **Onde roda:** comando `simular_multifontes` (`--empresa-teste`, `--conta-banco`), com os arquivos do mês. A tela
+   do Fechamento do mês não ganha a opção nesta decisão (mudança de interface com protocolo próprio). Regras DE-PARA
+   do uso direto não entram no comando (ele não lê o banco de dados); o lado do banco vem das contas sugeridas.
+4. **Conferência:** antes da importação, os pares do arquivo são conferidos com o Razão real do mês pelos scripts
+   locais; depois dela, o Razão da empresa de teste com o da real. O resultado dá o número do aceite (Q-60).
+5. **Fase C (depois, decisão própria quando for a hora):** sistema primeiro na empresa real a partir de uma
+   competência combinada com a CONTAD, com a precedência do lado do banco (regra DE-PARA ativa, depois conta sugerida
+   única, senão contadora), a leitura do Razão na hora de gerar no lugar de “Razão recebido”, a carteira própria de
+   títulos (R-07) e a guarda das fontes do mês (LGPD, Q-65). Nada disso é feito agora.
+
+Sem custo, IA, deploy ou mensagem externa. A mensagem à CONTAD passa a pedir a empresa de teste (Q-62); o envio é do
+responsável.

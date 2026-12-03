@@ -42,6 +42,10 @@ class SimulationSources:
     bank_lines: Sequence[Any] | None = None
     period_start: date | None = None
     positions: dict[str, Any] = field(default_factory=dict)
+    # D-443 fase B: arquivo do mês para uma empresa de teste (nunca a do plano).
+    test_company: int | None = None
+    plan_company: int | None = None
+    bank_account: int | None = None
 
 
 @dataclass
@@ -224,6 +228,28 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
                 )
             )
             + "\n"
+        )
+    if sources.test_company is not None:
+        from apps.hub.multisource.month_file import (
+            build_month_file,
+            month_summary,
+            render_month_csv,
+            render_month_txt,
+        )
+
+        if sources.chart is None or sources.bank_account is None or sources.plan_company is None:
+            raise MultisourceError(
+                "O arquivo da empresa de teste exige o plano de contas e a conta do banco (D-443)."
+            )
+        month = build_month_file(
+            result, output.suggestions, sources.chart, planned, bank_account=sources.bank_account
+        )
+        output.reports["lancamentos-empresa-teste.txt"] = render_month_txt(
+            month, test_company=sources.test_company, plan_company=sources.plan_company
+        )
+        output.reports["lancamentos-empresa-teste.csv"] = render_month_csv(month)
+        output.reports["resumo.md"] += (
+            "\n".join(month_summary(month, test_company=sources.test_company)) + "\n"
         )
     if ledger_movements is not None:
         output.comparison = compare_with_ledger(result, ledger_movements)

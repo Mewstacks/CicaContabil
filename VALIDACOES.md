@@ -14317,3 +14317,50 @@ adiantamento); produção (sem deploy).
   também na 157); `/api/v1/health/live/` 200; três secrets da CONTAD presentes; o `suggested_accounts.py` da máquina
   web contém a D-442. CI da `main` (47110774198): aprovada (`verify`, `agent`, `agent-package`).
   Não verificado: a tela do Fechamento do mês autenticada em produção.
+
+## V-508 — D-443 fase B: arquivo do mês para a empresa de teste, outubro gerado e conferido com o Razão (03/12/2026)
+
+Executor Claude Code, escolha do responsável (“B agora, C depois”). Decisão D-443 registrada antes do código. Nada
+foi importado no Domínio, publicado ou enviado.
+
+- **Código:**
+  - `reconciliation_service.py` — o núcleo do leiaute 19 virou `render_lote19_rows` (linhas em pares X). O
+    `render_dominio_lote19` do uso direto passa a usá-lo, com o mesmo resultado (13 testes do lote 19 aprovados).
+  - `multisource/month_file.py` (novo):
+    - lançamento do banco por movimento não sinalizado, com uma conta única por parte; transferência só pelo lado
+      que paga;
+    - nas abas sem extrato (dinheiro), o título vai direto contra o cliente/fornecedor, sem baixa à parte —
+      prática do Razão de outubro;
+    - baixas da prévia com conta única, inclusive as que o Domínio já registra na empresa real;
+    - outra ponta das naturezas com conta de passagem;
+    - baixa de movimento cujo banco ficou fora também fica fora;
+    - CSV com o que entrou e o que ficou fora, com o motivo; recusa a empresa do plano; cabeçalho sem CNPJ.
+  - `planned_entries.py` — cada baixa guarda o movimento de origem (`line_key`).
+  - `simular_multifontes --empresa-teste N --conta-banco C` (exige o plano e recusa N igual a `--plano-empresa`).
+- **Testes:** `tests/test_multisource_month_file.py` (7, dados fictícios: cobrança com juros, folha com a outra ponta,
+  sinalizado e sócios fora com o motivo, transferência uma vez só, dinheiro direto contra o cliente, baixas de
+  movimento fora também fora, recusa da empresa do plano e cabeçalho do arquivo). 223 testes (multifontes,
+  `test_dominio_sources`, lote 19, uso direto e exportações) aprovados; `ruff` e `mypy` limpos nos arquivos tocados.
+- **Outubro real** (mesmas fontes da V-507, plano + padrões, empresa de teste fictícia 9212, conta do banco 8):
+  - **no arquivo:** 165 pares do banco (628.482,08), 138 baixas (203.733,72) e 9 outras pontas (16.920,34);
+  - **fora, com motivo:** 17 movimentos (7 sinalizados, 6 com a conta do banco a escolher, 4 sem conta) e 17 baixas
+    (6 “escolher”, 5 sem conta, 5 retenção/ajuste já registrados, 1 de movimento fora).
+- **Pares do arquivo × Razão real** (mesma conta, mesmo lado, mesmo valor, até 5 dias):
+  - banco: **158 de 165 com os dois lados iguais**; nos 7 restantes (recebimentos em dinheiro de um mesmo cliente),
+    a conta do cliente bate e a contadora lançou o CAIXA num lote só;
+  - outra ponta da natureza: 9 de 9;
+  - baixas: **129 de 138 na mesma conta do cliente/fornecedor**; os 9 restantes são os casos conhecidos (baixa
+    agrupada de um fornecedor, retenção pelo bruto, parcela de 1 centavo e seus juros, recibo lançado direto em
+    despesa). O lado COBRANÇA/PAGAMENTO DE FORNECEDORES não casa título a título porque a contadora o lança pelo total
+    do dia (V-500).
+- **Arquivos locais** (fora do git, com dados da cliente): `.tmp/contad-outubro-plano-completo-2026-12-03/d443/`.
+  O arquivo de outubro usa um código de empresa fictício e **não é para importar**.
+
+Não verificado:
+- a importação real numa empresa de teste (Q-62, V-428);
+- o código da empresa de teste;
+- a tela do Fechamento do mês, que não ganhou a opção (D-443 item 3).
+
+Para novembro pelo comando, o extrato e as posições precisam vir como arquivo (PDF e `.xls`) ou ser lidos das
+coletas do agente em produção. Essa leitura depende de autorização do responsável.
+

@@ -60,6 +60,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] CI Windows do script aprovado (execução 46656217562); pacote com o mesmo hash entregue ao responsável.
 - [x] Outubro simulado com o plano completo da empresa 212: 129 de 135 baixas na mesma conta da contadora; 22 títulos do mês sem conta pelo nome do caixa e 3 contrapartidas do banco diferentes (saques → CAIXA, PIX Receita → guia da folha) (V-506).
 - [x] D-442: contas sugeridas corrigidas; outubro com 140 baixas na mesma conta da contadora, 6 sem conta e banco 158 de 166 (V-507).
+- [x] D-443 fase B: arquivo lote 19 do mês para empresa de teste; outubro conferido com o Razão (V-508).
+- [ ] Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.
 - [ ] Enviar a mensagem curta (responsável).
 - [x] Prova D-432 item 6: extrato 10/2026 = PDF Sicredi (166/166); posições 30/09 e 31/10 = `.xls` 09 e 10 após D-433 (V-492, v149).
