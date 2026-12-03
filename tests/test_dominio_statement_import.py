@@ -80,3 +80,31 @@ def test_import_feeds_direct_use_once_and_marks_what_the_dominio_already_posted(
     again = import_dominio_statement(job=job, account=account, actor=user)
     assert again["created"] is False
     assert ReconciliationSourceFile.objects.filter(financial_account=account).count() == 1
+
+
+def test_a_new_collection_imports_only_the_new_items(captured):
+    """D-448: o mesmo item do Domínio nunca entra duas vezes, mesmo depois de lançado lá."""
+    job, account, user = captured
+    import_dominio_statement(job=job, account=account, actor=user)
+    later = request_month_sources(
+        company=account.company, actor=user, month=date(2026, 10, 1), refresh=True
+    )[0]
+    items = [
+        ("2026-10-02", "PIX RECEBIDO CLIENTE A", "100.00", "D", 1),
+        ("2026-10-01", "TARIFA", "5.00", "C", 1),  # agora ligado a lançamento no Domínio
+        ("2026-10-03", "PIX RECEBIDO CLIENTE B", "40.00", "D", 0),
+    ]
+    agent = job.agent
+    assert complete(agent, later, statement_snapshot(later.scope, items=items)).status_code == 200
+    later.refresh_from_db()
+    result = import_dominio_statement(job=later, account=account, actor=user)
+    assert result["created"] is True and result["new"] == 1
+    descriptions = sorted(
+        NormalizedMovement.objects.filter(financial_account=account).values_list(
+            "description", flat=True
+        )
+    )
+    assert descriptions == ["PIX RECEBIDO CLIENTE A", "PIX RECEBIDO CLIENTE B", "TARIFA"]
+    assert ReconciliationSourceFile.objects.filter(financial_account=account).count() == 2
+    nothing = import_dominio_statement(job=later, account=account, actor=user)
+    assert nothing == {"created": False, "new": 0, "month": "2026-10-01"}

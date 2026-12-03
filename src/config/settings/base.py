@@ -666,6 +666,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "hub.purge_expired_month_close_sources",
         "schedule": crontab(hour=10, minute=20),
     },
+    "dominio-statement-cycle": {  # D-448: a cada 2 h no expediente do agente
+        "task": "hub.dominio_statement_cycle",
+        "schedule": crontab(minute=10, hour="8-18/2", day_of_week="mon-sat"),
+    },
     "generate-recurring-activities": {
         "task": "hub.generate_recurring_activities",
         "schedule": timedelta(hours=1),

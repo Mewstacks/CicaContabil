@@ -7231,3 +7231,29 @@ extrato pelo agente) e a D-446 (vínculo pela conta do extrato).
 5. **Escopo:** as contas vinculadas pela D-446. Nada é escrito no Domínio.
 
 Sem custo novo além do teto da D-395 e sem mensagem externa.
+
+## D-448 — PC-33: ciclo mensal automático do extrato do Domínio nas contas vinculadas (03/12/2026)
+
+Origem: V-517 (o uso direto pelo extrato do Domínio só rodava por comando) e pedido do responsável (“Sim, comece”:
+importação automática e novembro). Executor Claude Code, dentro da delegação da D-445. Completa o item 4 da D-447.
+
+1. **Contas:** as vinculadas pelo extrato do Domínio (`dominio-extrato:<empresa>:<conta>`, D-446) que estejam ativas,
+   em escritório com uso direto ligado (D-393). As contas vinculadas por OFX seguem como estão.
+2. **Janela:** a competência anterior ao mês corrente, todo dia útil. Até o dia 15, também a competência
+   retrasada, porque o Domínio ainda recebe lançamentos do mês anterior. Exemplo: em 3 de dezembro, novembro e
+   outubro; em 16 de dezembro, só novembro.
+3. **Passos por conta e competência, cada um só quando falta:**
+   - confirmar o vínculo do mês pelo extrato (D-446), em nome de quem revisou o vínculo da conta;
+   - pedir o extrato do mês. Só o extrato é pedido de novo, no máximo uma vez a cada 20 horas, e as posições de
+     títulos não são repetidas;
+   - pedir o Razão do mês, no máximo uma vez por dia, enquanto o mês estiver na janela;
+   - importar no uso direto **só os itens novos** do extrato, identificados pelo par extrato/item do Domínio,
+     ignorando o sufixo `:lancado`. Um item já importado nunca entra de novo.
+4. **Depois de importar:** o processamento de sempre (D-447): conferência com o Razão, regras, segunda opinião
+   da IA no teto da D-395, retirada do lançamento que o Razão passou a cobrir (D-397) e lançamento do que falta.
+   O Razão pedido de novo também confere os itens importados antes.
+5. **Execução:** tarefa do Celery a cada 2 horas, das 8h às 18h, de segunda a sábado (horário de Brasília), dentro
+   do expediente do agente. Cada conta roda em uma mensagem própria, para que a falha de uma não pare as outras.
+   Nenhum processo extra roda no worker de 512 MB (V-517).
+6. **Escopo:** nada é escrito no Domínio, nada é pedido à CONTAD (D-446), sem custo novo além do teto da D-395 e
+   sem mensagem externa.

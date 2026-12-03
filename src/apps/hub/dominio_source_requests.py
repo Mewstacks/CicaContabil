@@ -104,9 +104,11 @@ def request_month_sources(
     month: date,
     request: Any = None,
     refresh: bool = False,
+    kinds: frozenset[str] | None = None,
 ) -> list[DominioSourceCollection]:
     """Queue what is missing for the month; a source already received or waiting is reused
-    (D-432), except an empty statement or, with `refresh`, anything already received (D-444)."""
+    (D-432), except an empty statement or, with `refresh`, anything already received (D-444).
+    `kinds` limits the request to some sources (D-448: only the statement is asked again)."""
     authorize_title_company(company, actor)
     if type(month) is not date or month < date(2026, 1, 1):
         raise SourceRequestError("Escolha uma competência a partir de janeiro de 2026.")
@@ -117,6 +119,8 @@ def request_month_sources(
     jobs: list[DominioSourceCollection] = []
     created: list[DominioSourceCollection] = []
     for kind, reference, scope_month in planned_jobs(month):
+        if kinds is not None and kind not in kinds:
+            continue
         current = (
             DominioSourceCollection.objects.filter(
                 organization=company.organization,
@@ -188,6 +192,23 @@ def month_sources(company: ClientCompany, month: date) -> dict[str, DominioSourc
             .first()
         )
     return result
+
+
+def latest_captured_statement(
+    company: ClientCompany, month: date
+) -> DominioSourceCollection | None:
+    """Latest received statement collection of the month (D-448), even while a newer one waits."""
+    return (
+        DominioSourceCollection.objects.filter(
+            organization=company.organization,
+            company=company,
+            kind=Kind.STATEMENT,
+            reference_month=date(month.year, month.month, 1),
+            state=State.CAPTURED,
+        )
+        .order_by("-completed_at", "-created_at")
+        .first()
+    )
 
 
 def load_snapshot(job: DominioSourceCollection) -> dict[str, Any]:

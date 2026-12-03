@@ -107,6 +107,24 @@ def purge_expired_month_close_sources_task() -> int:
     return purge_expired_sources()
 
 
+@shared_task(name="hub.dominio_statement_cycle")  # type: ignore[untyped-decorator]
+def dominio_statement_cycle_task() -> int:
+    """D-448: uma mensagem por conta vinculada pelo extrato do Domínio."""
+    from apps.hub.dominio_statement_cycle import cycle_accounts
+
+    accounts = [str(account.pk) for account in cycle_accounts()]
+    for account_id in accounts:
+        dominio_statement_cycle_account_task.delay(account_id)
+    return len(accounts)
+
+
+@shared_task(name="hub.dominio_statement_cycle_account")  # type: ignore[untyped-decorator]
+def dominio_statement_cycle_account_task(account_id: str) -> dict[str, Any]:
+    from apps.hub.dominio_statement_cycle import run_account_cycle_safely
+
+    return run_account_cycle_safely(account_id)
+
+
 @shared_task(name="hub.refresh_demo_operations")  # type: ignore[untyped-decorator]
 def refresh_demo_operations() -> dict[str, int]:
     """Roll the synthetic demonstration window so its dates stay coherent every day."""
