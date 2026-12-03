@@ -1,3 +1,12 @@
+<!-- D446-2026-12-03 -->
+## 03/12/2026 — D-446: carteira ampliada só com o Domínio (PC-33)
+
+- [x] D-446: nada mais é pedido à CONTAD; fontes só do Domínio (agente e SSH).
+- [x] Inventário: 13 empresas com extrato importado em 2026; 9 com outubro (V-515).
+- [x] 12 contas vinculadas em 9 empresas, coletas e Razão de outubro recebidos, padrões de 13 meses lidos (V-516).
+- [x] Outubro simulado: automático perto de zero sem caixa e francesinha; banco × Razão quase todo igual (V-516).
+- [ ] Ligar o extrato do Domínio ao uso direto (extrato × Razão, DE-PARA, baixas × banco) — decisão própria.
+
 <!-- D445-2026-12-03 -->
 ## 03/12/2026 — D-445: decisões delegadas e fase C pronta, desligada (PC-33)
 

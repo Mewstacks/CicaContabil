@@ -14581,3 +14581,42 @@ CONTAD”). Decisão D-446 registrada antes do código.
   - 82 testes (vínculo pelo OFX, fontes do Domínio, conferência da descoberta, tela) aprovados; `ruff` e `mypy`
     limpos nos arquivos tocados.
 
+## V-516 — D-446: carteira ampliada em produção com 8 empresas novas; outubro simulado só com o Domínio (03/12/2026)
+
+Executor Claude Code, autorização do responsável no chat (“Sim, autorizo tudo”): publicar, rodar a ampliação em
+produção e ler pelo SSH o histórico das empresas novas.
+
+- **Publicação:**
+  - v161 com a D-446 e o script de padrões ampliado (`10ae0592`);
+  - v162 com a nova tentativa em caso de deadlock (`5bf2d83e`). Na primeira rodada, o pedido de fontes da 293
+    disputou a linha do agente oficial com a fila (`deadlock detected` em `_official_agent`); o comando passou a
+    tentar até 3 vezes, com teste.
+  - CI da v160 (fase C) aprovada.
+- **Ampliação em produção** (`ampliar_carteira_dominio`, usuário responsável, rodado em segundo plano na máquina do
+  worker):
+  - **12 contas vinculadas em 9 empresas** (SURIA 8; 281/3; 293/3; 329/5; 345/4 e 5; 410/3 e 5; 431/6 e 7; 437/5;
+    10000/7), pela conferência da descoberta, com a evidência D-446 e a referência `dominio-extrato:…`;
+  - outubro confirmado em todas, inclusive a SURIA, cujo Razão de outubro estava parado desde a V-494;
+  - **24 coletas** pedidas (extrato e posições de outubro das 8 empresas novas) e **12 Razões de outubro**. O
+    agente entregou tudo em poucos minutos: coletas recebidas e Razões importados.
+- **Histórico de 13 meses pelo SSH** (`inspect-contad-ledger-patterns.ps1`, escopo pelo SHA-256 dos códigos da
+  D-446, SHA-256 do script `54ab5fcd…f768`): 11 empresas lidas, todas completas, de 2 s a 90 s cada.
+  - Uma primeira rodada rodou os scripts, mas não trouxe os arquivos (erro de shell local); os 11 relatórios órfãos
+    ficaram na pasta do `cica-ssh` no SVAPL02.
+- **Simulação de outubro** (comando, com coletas, Razão normalizado pela rotina da importação, plano D-373 e padrões
+  de cada empresa), 11 contas:
+  - **automático perto de zero:** 3 de 84 movimentos na 10000 e 2 de 141 na 437; nas demais, todos sinalizados;
+  - motivo único: “sem caixa do cliente e sem título de valor exato”. As empresas têm títulos no Domínio (de 26 a
+    7.656 parcelas), mas os pagamentos são de notas do próprio mês ou agrupados;
+  - **banco × Razão:** na maior parte das contas, quase todos os movimentos estão no Razão com o mesmo desdobramento
+    (281: 78 de 79; 329: 68 de 68; 345: 227 de 228; 431/7: 264 de 275; 10000: 84 de 84). As exceções são 293 (58
+    não encontrados) e 431/6 (76 não encontrados, 46 só no Razão).
+  Arquivos em `.tmp/contad-carteira-2026-12-03/` (fora do git, com dados das empresas).
+
+Conclusão: a carteira está ampliada (contas vinculadas, extrato, títulos e Razão chegando pelo agente). Mas o
+fechamento com várias fontes não automatiza nada sem o caixa e a francesinha. Para essas empresas, o ganho viria do
+uso direto (D-393/D-394: extrato × Razão, regras DE-PARA do histórico, baixas do Domínio × banco), que hoje só recebe
+o extrato por OFX.
+
+Não verificado: a tela do Fechamento do mês com uma empresa nova em produção (sessão do responsável).
+
