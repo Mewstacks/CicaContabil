@@ -14225,3 +14225,53 @@ SSH (D-441, item 5).
   - Não verificado: o arquivo dentro da máquina, porque `fly ssh console` respondeu “unauthorized”.
 
 Sem custo ou mensagem externa. Nada foi escrito no Domínio.
+
+## V-506 — PC-33: outubro da SURIA simulado com o plano de contas completo da empresa 212 (03/12/2026)
+
+Executor Claude Code, pedido do responsável (“roda a simulação de outubro com o plano completo”). Fecha o item
+“não verificado” da V-505 e o pendente da V-500 (contas sugeridas com o plano real). Só simulação local: nada foi
+gravado no banco, enviado, publicado ou escrito no Domínio. Código igual à `main` (`87178c4a`, v156). Relatórios
+e scripts em `.tmp/contad-outubro-plano-completo-2026-12-03/` (fora do git, com dados da cliente).
+
+- **Plano:** `chart-accounts.jsonl` da descoberta D-373 (`planos-contas.zip` de 17/11, 217.891 contas de 122
+  planos); empresa do plano 212 com 4.134 contas, 4.022 analíticas ativas — inclui os grupos de clientes e
+  fornecedores que faltavam no `padroes.json`.
+- **Simulação:** `simular_multifontes` com as mesmas fontes da V-500/V-501 (extrato, francesinha, posições 09 e 10,
+  caixa com CAIXA/CEF, aplicação, empréstimo, cartão, os dois escaneados e o Razão de outubro em `ledger-csv-v1`),
+  com e sem `--plano-contas … --plano-empresa 212`; ~74 s cada. Os dois: 184 movimentos, **69,6%** automático,
+  96,2% identificados, 7 sinalizados; banco × Razão 166/166 (145 mesmo desdobramento) — igual à V-501. O plano
+  não muda movimento, situação nem posição.
+- **Contas sugeridas:** 234 de 260 partes com conta; 23 baixas sem conta do cliente/fornecedor. Prévia: 26 baixas
+  prontas quando as contas forem confirmadas (25.920,47; sem plano eram 0), 118 que o Domínio já registra
+  (145.026,22), 22 sem conta (103.895,57), 0 para escolher entre nomes iguais.
+- **Lado do título × Razão (script local; mesma conta, mesmo lado, mesmo valor, até 5 dias; as contas de
+  passagem 9 e 4 ficam fora porque a contadora as lança pelo total do dia):** das 166 baixas previstas,
+  - **129 na mesma conta da contadora** (110 já registradas + 19 a lançar);
+  - 5 de uma transportadora com 9 contas de mesmo nome no plano; a da contadora está entre elas (já registradas);
+  - 1 com outra conta: um recibo de serviço que a contadora lançou direto em 188 MÃO-DE-OBRA DE TERCEIROS;
+  - 8 sem partida de mesmo valor, todas já conhecidas: 5 do mesmo fornecedor (baixa agrupada, V-501), 1 retenção
+    (D-440), a parcela de 1 centavo e 2 juros (V-500);
+  - 23 sem conta: 1 título da posição (2 contas de nome parecido) e 22 títulos do mês achados pelo nome do caixa
+    (D-439). O nome do caixa não acha a conta quando é abreviado ou diferente do cadastro (razão social abreviada,
+    nome fantasia, filial com outro nome) ou quando há várias contas de mesmo nome (de 2 a 13 por fornecedor).
+    Em 3 deles a contadora baixou pelo CAIXA. **Um recebimento de 22.731,00 não é baixa no Razão:** a contadora
+    lançou em 71 ADIANTAMENTO DE CLIENTES.
+- **Lado do banco (contrapartida sugerida × contrapartida da conta 8 no Razão), 166 movimentos:** 151 iguais; 5 em
+  parte (4 PIX a um sócio sugeridos 385+386 meio a meio, a contadora usou só a 385; parcela do Pronampe sugerida
+  117+118+231, a contadora usou só a 117 — Q-55); 3 diferentes; 7 sem sugestão (4 PIX da instituição de pagamento
+  do marketplace, Q-51, a contadora usou 9; 3 boletos sem natureza no caixa, a contadora usou 4). Os 3 diferentes:
+  - 2 **saques em dinheiro** (30.000,00 em 16/10 e 25.000,00 em 20/10) que o caixa chama de “DISTRIBUIÇÃO DE
+    LUCROS”: sugeridos 385/386, a contadora lançou em **1 CAIXA** (o padrão de 13 meses da V-505 também é saque →
+    CAIXA). O saque de 29/10, que o caixa chama de transferência, já ia para 1;
+  - 1 PIX à Receita Federal (2.187,83, “PAGTO RECEITA FEDERAL” no caixa): sugerido 4, a contadora lançou em
+    **74 INSS A RECOLHER**.
+
+Conclusão: com o plano completo, onde a simulação sugere conta para a baixa ela acerta a conta da contadora em
+129 de 135 casos com partida de mesmo valor (os outros 5, da transportadora, têm a conta certa entre as candidatas; 1 é
+lançamento direto em despesa). O que falta é achar a conta dos títulos do mês pelo nome do caixa (abreviações e
+nomes repetidos; o código do fornecedor ou o CNPJ resolveria) e três ajustes de regra do lado do banco: saque em
+dinheiro → CAIXA mesmo com natureza “distribuição de lucros” no caixa, PIX “Receita Federal” da folha → 74, e o
+recebimento de 22.731,00 tratado como adiantamento. Nenhum ajuste foi feito; cada um exige decisão própria.
+
+Não verificado: o plano usado é de 17/11 (contas criadas depois não aparecem); a tela do Fechamento do mês com o
+plano da descoberta em produção; a captura real de outubro pelo agente (bruto da D-440).

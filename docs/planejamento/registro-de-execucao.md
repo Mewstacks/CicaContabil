@@ -1,3 +1,11 @@
+<!-- V506-2026-12-03 -->
+## 03/12/2026 — V-506: outubro da SURIA com o plano de contas completo (PC-33)
+
+- [x] Simulação de outubro com todas as fontes e o plano completo da empresa 212 (4.134 contas da D-373): 184 movimentos, 69,6% automático, 96,2% identificados — igual à V-501; 234 de 260 partes com conta sugerida (V-506).
+- [x] Conferência com o Razão de outubro: 129 de 135 baixas com partida de mesmo valor na mesma conta da contadora; lado do banco 151 de 166 iguais (V-506).
+- [ ] Decidir: conta dos títulos do mês pelo código/CNPJ do fornecedor em vez do nome do caixa (22 sem conta).
+- [ ] Decidir: saque em dinheiro → CAIXA mesmo com natureza “distribuição de lucros”; PIX “Receita Federal” → 74; recebimento de 22.731,00 como adiantamento (71).
+
 <!-- D441-V504-2026-12-02 -->
 ## 02/12/2026 — D-441/V-504: acesso SSH do CICA ao SVAPL02 (PC-33)
 
@@ -21,7 +29,8 @@
 - [x] Commit `eb25b26a` na `main` e publicação na v153 (V-502).
 - [x] D-440: retenção na nota paga separada na prévia quando o agente traz o bruto (V-503).
 - [x] D-440 publicada: `59de7655` na `main`, v154 (V-503).
-- [ ] Contas sugeridas com o plano real e retenção conferida com a captura real do agente (leitura em produção depende de permissão do responsável).
+- [x] Contas sugeridas com o plano real (V-506): plano completo da empresa 212; 129 de 135 baixas com partida de mesmo valor na mesma conta da contadora.
+- [ ] Retenção conferida com a captura real do agente (leitura em produção depende de permissão do responsável).
 
 <!-- D437-D438-V499-2026-12-01 -->
 ## 01/12/2026 — D-437/D-438/V-499: menos perguntas e padrões do Domínio (PC-33)

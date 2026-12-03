@@ -58,6 +58,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-438: script de padrões de 13 meses do Domínio (`inspect-contad-ledger-patterns.ps1`) e teste de CI sintético.
 - [x] D-438 executada pelo SSH (V-505): 13.307 lançamentos da SURIA. As regras de contas sugeridas foram ajustadas para folha, pró-labore, cartão, guia da folha e ICMS diferencial.
 - [x] CI Windows do script aprovado (execução 46656217562); pacote com o mesmo hash entregue ao responsável.
+- [x] Outubro simulado com o plano completo da empresa 212: 129 de 135 baixas na mesma conta da contadora; 22 títulos do mês sem conta pelo nome do caixa e 3 contrapartidas do banco diferentes (saques → CAIXA, PIX Receita → 74) (V-506).
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.
 - [ ] Enviar a mensagem curta (responsável).
 - [x] Prova D-432 item 6: extrato 10/2026 = PDF Sicredi (166/166); posições 30/09 e 31/10 = `.xls` 09 e 10 após D-433 (V-492, v149).
