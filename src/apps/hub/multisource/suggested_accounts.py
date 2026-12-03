@@ -5,6 +5,11 @@ parte recebe a conta que a contadora usou para o mesmo tipo de movimento, procur
 plano de contas da empresa (descoberta D-373). A conta analítica do cliente ou fornecedor da baixa
 é procurada pelo nome da parte. Nada vira lançamento: é evidência para a contadora confirmar (Q-50
 e seguintes).
+
+D-438 (V-505): os 13 meses de lançamentos da SURIA no Domínio (10/2025 a 10/2026) confirmaram as
+contas de setembro e acrescentaram a outra ponta do lote onde o banco passa por uma conta de
+passagem: folha, pró-labore e fatura do cartão, além da guia da folha e da conta de passivo do
+ICMS diferencial.
 """
 
 from __future__ import annotations
@@ -27,20 +32,41 @@ INVESTMENT_INCOME = "RECEITA DE APLICACOES FINANCEIRAS"
 INVESTMENT_TAX = "IRRF S APLICACAO FINANCEIRA"
 LOAN_INTEREST = "JUROS PASSIVOS"
 TAB_ACCOUNTS = {"CEF": "CAIXA ECONOMICA FEDERAL", "SICREDI": "BANCO SICREDI"}
-# Natureza informada pelo caixa do cliente -> nome (ou início do nome) da conta usada em setembro.
-NATURE_RULES: tuple[tuple[str, tuple[str, ...], str], ...] = (
-    (r"TARIFA|CESTA|CUSTAS|PROTESTO", ("DESPESAS BANCARIAS",), ""),
-    (r"FGTS", ("FGTS A RECOLHER",), ""),
-    (r"SIMPLES", ("SIMPLES A RECOLHER",), ""),
-    (r"ICMS|DIFAL|DIFERENCIAL", ("ICMS DIFERENCIAL S COMPRAS",), ""),
-    (r"CONSIGNADO", ("EMPRESTIMOS CONSIGNADOS",), ""),
+CARD_PAYABLE = "CARTAO DE CREDITO*@2"
+# Natureza informada pelo caixa do cliente -> contas (nome ou início do nome; `@2` = só do passivo)
+# da ponta do banco e, quando o lote passa por conta de passagem, da outra ponta (baixa).
+NATURE_RULES: tuple[tuple[str, tuple[str, ...], tuple[str, ...], str], ...] = (
+    (r"TARIFA|CESTA|CUSTAS|PROTESTO", ("DESPESAS BANCARIAS",), (), ""),
+    (r"FGTS", ("FGTS A RECOLHER",), (), ""),
+    (r"SIMPLES", ("SIMPLES A RECOLHER",), (), ""),
+    (
+        r"ICMS|DIFAL|DIFERENCIAL",
+        ("ICMS DIFERENCIAL S COMPRAS@2",),
+        (),
+        "conta do passivo; a de mesmo nome no resultado é a da apropriação",
+    ),
+    (r"CONSIGNADO", ("EMPRESTIMOS CONSIGNADOS",), (), ""),
+    (
+        r"INSS|DCTF|PREVIDENCI|\bGPS\b",
+        ("INSS A RECOLHER", "CONTRIBUICOES FEDERAIS A RECOLHER", "IRF A RECOLHER"),
+        (),
+        "guia da folha desdobrada nessas contas todo mês; a divisão vem da guia",
+    ),
     (
         r"DISTRIBUI\w* LUCRO|LUCROS",
         ("EMPRESTIMO AO SOCIO*", "EMPRESTIMO A SOCIA*"),
-        "em setembro, PIX aos sócios foi lançado como empréstimo aos sócios, meio a meio",
+        (),
+        "PIX aos sócios lançado como empréstimo aos sócios, meio a meio, e reclassificado para "
+        "lucros distribuídos no fim do mês",
     ),
-    (r"SALARIO|FOLHA|ESTAGIAR|PRO ?LABORE", (PAYMENT_BANK,), "prática de setembro para a folha"),
-    (r"FATURA|CARTAO", (PAYMENT_BANK,), "prática de setembro para a fatura do cartão"),
+    (r"PRO ?LABORE", (PAYMENT_BANK,), ("PRO-LABORE A PAGAR",), "prática de 13 meses"),
+    (
+        r"SALARIO|FOLHA|ESTAGIAR",
+        (PAYMENT_BANK,),
+        ("SALARIOS E ORDENADOS A PAGAR",),
+        "prática de 13 meses",
+    ),
+    (r"FATURA|CARTAO", (PAYMENT_BANK,), (CARD_PAYABLE,), "fatura do cartão desde 12/2025"),
 )
 
 
@@ -97,13 +123,17 @@ class Chart:
         return len(self.accounts)
 
     def named(self, pattern: str) -> tuple[ChartAccount, ...]:
-        """Conta de nome igual; `*` no fim aceita qualquer complemento (ex.: um por sócio)."""
+        """Conta de nome igual; `*` no fim aceita qualquer complemento (ex.: um por sócio) e
+        `@N` só aceita classificação que começa por N (o plano repete nomes entre grupos)."""
+        pattern, _, group = pattern.partition("@")
         wanted = _plain(pattern.rstrip("*"))
         if pattern.endswith("*"):
-            return tuple(
+            found = tuple(
                 a for key, items in self.by_name.items() if key.startswith(wanted) for a in items
             )
-        return tuple(self.by_name.get(wanted, ()))
+        else:
+            found = tuple(self.by_name.get(wanted, ()))
+        return tuple(a for a in found if a.classification.startswith(group))
 
     def party(self, kind: str, name: str, code: str = "") -> tuple[ChartAccount, ...]:
         prefix = self.customers if kind == "receivable" else self.suppliers
@@ -166,10 +196,14 @@ def _bank_side(line: LineResult) -> str:
 
 def _nature(line: LineResult, part: Part, chart: Chart) -> list[Suggestion]:
     text = _plain(part.label)
-    for pattern, names, note in NATURE_RULES:
+    for pattern, names, settlement, note in NATURE_RULES:
         if re.search(pattern, text):
             found = tuple(a for name in names for a in chart.named(name))
-            return [Suggestion("banco", found, note)]
+            suggestions = [Suggestion("banco", found, note)]
+            if settlement:
+                other = tuple(a for name in settlement for a in chart.named(name))
+                suggestions.append(Suggestion("baixa", other))
+            return suggestions
     if line.bank.tax_id or line.bank.counterparty:
         # Em setembro, todo PIX/boleto pago foi contra PAGAMENTO DE FORNECEDORES e todo recebido
         # contra COBRANÇA.
@@ -216,7 +250,10 @@ def suggest_part(
             )
         ]
     if part.kind == "card":
-        return [Suggestion("banco", chart.named(PAYMENT_BANK), "prática de setembro (Q-56)")]
+        return [
+            Suggestion("banco", chart.named(PAYMENT_BANK), "prática de 13 meses (Q-56)"),
+            Suggestion("baixa", chart.named(CARD_PAYABLE)),
+        ]
     if part.kind == "nature":
         return _nature(line, part, chart)
     return []
@@ -248,7 +285,9 @@ def suggest_accounts(result: SimulationResult, chart: Chart) -> AccountSuggestio
             by_part[id(part)] = found
             if found and all(s.accounts for s in found):
                 covered += 1
-            missing_party += any(s.role == "baixa" and not s.accounts for s in found)
+            missing_party += part.kind in ("receivable", "payable") and any(
+                s.role == "baixa" and not s.accounts for s in found
+            )
             for suggestion in found:
                 for account in suggestion.accounts:
                     roles[f"{suggestion.role}: {account}"] += 1

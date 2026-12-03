@@ -56,6 +56,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-440: retenção na nota paga separada na prévia de lançamentos, pelo bruto lido pelo agente (V-503).
 - [x] D-437: perguntas reduzidas a 3 (Q-60, Q-62, Q-65); o resto decidido pelo histórico da empresa.
 - [x] D-438: script de padrões de 13 meses do Domínio (`inspect-contad-ledger-patterns.ps1`) e teste de CI sintético.
+- [x] D-438 executada pelo SSH (V-505): 13.307 lançamentos da SURIA. As regras de contas sugeridas foram ajustadas para folha, pró-labore, cartão, guia da folha e ICMS diferencial.
 - [x] CI Windows do script aprovado (execução 46656217562); pacote com o mesmo hash entregue ao responsável.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.
 - [ ] Enviar a mensagem curta (responsável).

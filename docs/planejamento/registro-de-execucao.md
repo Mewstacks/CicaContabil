@@ -9,7 +9,8 @@
 - [x] `~/.ssh/config` e `known_hosts_cica` configurados. `ssh svapl02` funciona, e a conexão ao Domínio abre pela sessão SSH (V-504).
 - [x] `AllowUsers` corrigido com o nome de domínio (`contad\cica-ssh`), porque o SVAPL02 é controlador de domínio. O responsável decidiu manter o usuário como administrador (D-441, item 8).
 - [ ] Troca do token do túnel pelo responsável, porque o token apareceu no chat.
-- [ ] Leitura dos scripts `inspect-contad-*` sem prompt (código da empresa por parâmetro e credencial guardada), começando pelo de padrões (D-438).
+- [x] Script de padrões (D-438) sem prompt: código por parâmetro e credencial guardada (V-505).
+- [ ] Demais scripts `inspect-contad-*` sem prompt, quando forem usados.
 
 <!-- V500-2026-12-01 -->
 ## 01/12/2026 — V-500: outubro da SURIA comparado com o Razão da CONTAD (PC-33)
@@ -28,7 +29,8 @@
 - [x] D-437: o sistema decide pelo histórico; mensagem à CONTAD reduzida a 3 perguntas.
 - [x] D-438: script de padrões de 13 meses e teste sintético preparados (V-499).
 - [x] CI Windows aprovado (46656217562); pacote em `~/Downloads/CICA-CONTAD-Padroes-2026-12-01/`.
-- [ ] Execução no SVAPL02 pelo responsável e análise do `padroes.json`.
+- [x] Execução no SVAPL02, pelo SSH, autorizada pelo responsável, e análise do `padroes.json`: regras de folha, pró-labore, cartão, guia da folha e ICMS ajustadas com teste (V-505).
+- [ ] Nome da baixa tipo 5 (Q-67): não achado nas tabelas do Domínio.
 
 <!-- PC33-MSG-2026-12-01 -->
 ## 01/12/2026 — Mensagem à CONTAD: versão final para envio (PC-33)

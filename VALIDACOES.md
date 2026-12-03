@@ -14158,3 +14158,61 @@ de dentro”). Decisão D-441 registrada antes dos scripts.
 
 Sem custo, deploy ou mensagem externa.
 
+
+## V-505 — D-438: padrões de 13 meses da SURIA lidos pelo SSH e regras de contas ajustadas (02/12/2026)
+
+Executor Claude Code. O responsável autorizou no chat (“Sim, autorizo”) a leitura da SURIA (empresa 212) pelo
+SSH (D-441, item 5).
+
+- **Script:** `inspect-contad-ledger-patterns.ps1` ganhou `-CodigoEmpresa` e `-ModuloCredencial`, para rodar sem
+  janela usando a credencial guardada; o escopo continua conferido pelo SHA-256. Sem esses parâmetros, o script
+  pergunta na tela como antes.
+  - O relatório passou a ter o campo `credential_source`.
+  - O teste sintético ganhou o cenário `saved_credential`, que falha se o script perguntar algo na tela.
+  - CI Windows `46962362701`: sucesso.
+  - A sintaxe também foi conferida no PowerShell do SVAPL02, sem executar.
+- **Execução:**
+  - O script foi copiado para `C:\Users\cica-ssh\cica-leituras\`, com o SHA-256 igual ao do repositório
+    (`3bd9dab4…bc20`), e rodou em 16,9 s.
+  - Resultado: `completed: true`; 13.307 lançamentos em 8.646 lotes; 3.694 pares de contas (3.000 no relatório);
+    2.498 formatos de lote (1.500 no relatório); plano da própria empresa (212).
+  - A sessão SSH caiu depois do fim, por troca de rede no Mac; o relatório já estava gravado.
+  - `padroes.json` (`4f848b4f…67cb9`) foi trazido para
+    `~/Downloads/CICA-CONTAD-Padroes-2026-12-01/resultado-ssh-2026-12-02/` (pasta 0700), fora do repositório.
+- **Confirmado nos 13 meses (as regras de setembro seguem iguais):**
+  - recebimento pela COBRANÇA (9) e pagamento pela PAGAMENTO DE FORNECEDORES (4) (Q-50);
+  - JUROS ATIVOS (132) em 13 meses (Q-53);
+  - aplicação e resgate pela 13, rendimento na 134, IRRF na 232 (Q-54);
+  - consignado na 78 (Q-55);
+  - saque para CAIXA (1) e transferência para a CEF (3) (Q-57);
+  - tarifas em DESPESAS BANCÁRIAS (227); FGTS (75) e SIMPLES (100) pagos do banco;
+  - PIX aos sócios como empréstimo (385/386), reclassificado todo mês para lucros distribuídos (9380/9381) (Q-66).
+- **Acrescentado (D-437: o histórico decide):**
+  - **Folha:**
+    - salário: banco → PAGAMENTO DE FORNECEDORES e outra ponta em SALÁRIOS E ORDENADOS A PAGAR (73; 93
+      lançamentos em 13 meses);
+    - pró-labore: outra ponta em PRÓ-LABORE A PAGAR (95; 13 meses). Antes, salário e pró-labore só tinham a ponta
+      do banco.
+  - **Fatura do cartão:** outra ponta em CARTÃO DE CRÉDITO BANCO SICREDI A PAGAR (112), usada desde 12/2025 (11
+    meses). Antes disso, o banco pagava a 112 direto. Vale o uso mais recente (Q-56).
+  - **Guia da folha (nova regra):** a guia sai do banco desdobrada todo mês em INSS A RECOLHER (74),
+    CONTRIBUIÇÕES FEDERAIS A RECOLHER (82) e IRF A RECOLHER (85).
+  - **ICMS diferencial (correção):** o plano tem duas contas com esse nome, a 35 (resultado) e a 83 (passivo). A
+    regra sugeria as duas; o pagamento usa só a 83. A busca por nome passou a aceitar `@2`, que restringe ao
+    grupo do passivo.
+  - O contador “baixas sem conta do cliente/fornecedor” passou a contar só clientes e fornecedores.
+- **Testes:**
+  - `tests/test_multisource_suggested_accounts.py`: 6 testes, 2 novos;
+  - 121 testes de multifontes passaram;
+  - `ruff` limpo.
+- **Não resolvido:**
+  - **Nome da baixa tipo 5 (Q-67):** nenhuma tabela de tipo de baixa sem coluna de empresa apareceu. Só vieram as
+    formas de pagamento do importador de NF-e/NFC-e, em que 5 = “Cartão Loja”, e isso não é o tipo de baixa da
+    D-433. Fica como está.
+  - **Marketplace (Q-51):** a Shopee aparece como fornecedor SHPS (786109), com frete em FRETES PJ S/VENDAS, e como
+    CONTA CORRENTE SHOPEE (225), com comissão. O padrão do recebimento pelo banco não ficou isolado nos agregados
+    e segue na lista de pendências.
+- **Não verificado:** o efeito na simulação de outubro com o plano real completo. O relatório traz só as 1.802
+  contas usadas, sem os grupos de clientes e fornecedores.
+
+Sem custo, deploy ou mensagem externa. Nada foi escrito no Domínio.
