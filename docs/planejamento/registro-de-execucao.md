@@ -30,6 +30,7 @@
 - [x] D-438: script de padrões de 13 meses e teste sintético preparados (V-499).
 - [x] CI Windows aprovado (46656217562); pacote em `~/Downloads/CICA-CONTAD-Padroes-2026-12-01/`.
 - [x] Execução no SVAPL02, pelo SSH, autorizada pelo responsável, e análise do `padroes.json`: regras de folha, pró-labore, cartão, guia da folha e ICMS ajustadas com teste (V-505).
+- [x] Publicado na v156 (`1523dcf8`), mantendo a v155 do Germano, que já estava na `main` (V-505).
 - [ ] Nome da baixa tipo 5 (Q-67): não achado nas tabelas do Domínio.
 
 <!-- PC33-MSG-2026-12-01 -->

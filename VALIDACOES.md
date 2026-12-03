@@ -14214,5 +14214,14 @@ SSH (D-441, item 5).
     e segue na lista de pendências.
 - **Não verificado:** o efeito na simulação de outubro com o plano real completo. O relatório traz só as 1.802
   contas usadas, sem os grupos de clientes e fornecedores.
+- **Publicação (03/12/2026, “Sim, publique”):**
+  - `1523dcf8` na `main`; CI da `main` `46999698963` aprovada.
+  - Antes do deploy, foi conferida a v155 (Germano, 02/12 00:21): o commit dela, `589f4353` (bloqueio do agente
+    fora do expediente, `OFFHOURS_GATE_ENABLED` no `fly.toml`), já está na `main`, então a publicação o mantém.
+  - `fly deploy -a cica-contabil --remote-only` com o `fly.toml` do repositório: release **v156**. As máquinas web
+    `891e63ef665e58` e worker `1857691da097e8` ficaram na versão 156; o worker reserva `18535e1c707538` segue
+    parado, também na 156.
+  - `/api/v1/health/live/` respondeu 200, e os três secrets da CONTAD estão presentes.
+  - Não verificado: o arquivo dentro da máquina, porque `fly ssh console` respondeu “unauthorized”.
 
-Sem custo, deploy ou mensagem externa. Nada foi escrito no Domínio.
+Sem custo ou mensagem externa. Nada foi escrito no Domínio.
