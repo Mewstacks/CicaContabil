@@ -14668,3 +14668,37 @@ comandos pesados em produção, a regra passa a ser usar uma máquina temporári
 
 Não verificado: a tela de revisão do uso direto dessas contas na sessão do responsável e a exportação do lote 19 com os
 4 lançamentos. A importação automática a cada coleta nova continua pendente (D-447 item 4).
+
+## V-518 — D-448: ciclo mensal automático do extrato do Domínio publicado; novembro ainda vazio no Domínio (03/12/2026)
+
+Executor Claude Code, autorização do responsável no chat (“Sim, comece”: importação automática e novembro).
+
+- **Código** (`5d0e67f5`):
+  - módulo `dominio_statement_cycle.py` e tarefas `hub.dominio_statement_cycle` e
+    `hub.dominio_statement_cycle_account`, uma mensagem por conta;
+  - agenda a cada 2 horas, das 8h às 18h, de segunda a sábado;
+  - pedido só do extrato (`kinds`);
+  - importação só dos itens novos, pela identidade `dominio:<extrato>:<item>` sem o `:lancado`.
+- **Testes:** 5 novos (janela; ciclo pede só o extrato e o Razão e depois importa; extrato pedido de novo após 20 h
+  sem duplicar; falha isolada por conta; escritório sem uso direto fora do ciclo; nova coleta só traz os itens novos).
+  Regressão de conciliação, uso direto, Domínio e fechamento: 933 aprovados, 11 pulados por exigirem PostgreSQL. Os
+  contratos de agenda e implantação passam (26). Ruff limpo.
+- **Publicação:** v164 (deploy a partir de `main`), concluída. A CI de `5d0e67f5` ainda estava em execução quando
+  isto foi registrado.
+- **Primeira passagem em produção** (às 18:33, disparada pela fila do worker, sem processo extra): 11 de 11 contas
+  sem erro.
+  - **Novembro:** vínculo do mês confirmado nas 11 contas pelo extrato (D-446). Extrato pedido em 8 empresas (3
+    reaproveitaram o pedido da mesma empresa) e Razão pedido nas 11.
+  - **Outubro:** nada novo a importar em nenhuma conta; o Razão foi pedido de novo para conferir.
+- **Retorno do agente** em poucos minutos:
+  - extratos de novembro recebidos em 10 contas, todos **sem nenhum item**: a CONTAD ainda não importou no Domínio
+    o extrato de novembro dessas contas. O da 437/5 ainda estava na fila;
+  - Razão de novembro importado em 4 contas, com 0 a 4 partidas; nas demais, ainda na fila.
+  - Por isso nenhum item de novembro entrou no uso direto. Esse é o comportamento esperado: o ciclo pede o extrato
+    de novo a cada 20 horas e importa quando o Domínio tiver os itens.
+
+Conclusão: o uso direto pelo extrato do Domínio passou a rodar sozinho nas contas vinculadas. Novembro entra assim que
+a CONTAD importar os extratos no Domínio, sem comando e sem pedido à CONTAD.
+
+Não verificado: uma passagem com itens novos de novembro, que depende do Domínio, e o consumo de memória do worker
+numa passagem com importação de verdade. A de outubro, numa máquina de 2 GB, levou cerca de 1,5 minuto por conta.

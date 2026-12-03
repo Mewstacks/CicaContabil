@@ -1,3 +1,11 @@
+<!-- D448-2026-12-03 -->
+## 03/12/2026 — D-448: ciclo mensal automático do extrato do Domínio (PC-33)
+
+- [x] D-448 registrada; ciclo a cada 2 h no expediente; só itens novos; publicado na v164 (V-518).
+- [x] Primeira passagem: novembro vinculado nas 11 contas, extrato e Razão pedidos, outubro sem novidade (V-518).
+- [ ] Novembro com itens: depende de a CONTAD importar o extrato no Domínio; o ciclo importa sozinho quando houver.
+- [ ] Conferir a memória do worker na primeira passagem com importação real.
+
 <!-- D447-2026-12-03 -->
 ## 03/12/2026 — D-447: extrato do Domínio no uso direto (PC-33)
 
@@ -5,7 +13,7 @@
 - [x] 11 contas de 8 empresas importadas: 1.393 linhas, 1.223 conferidas com o Razão, 82 regras ativadas, 4 lançamentos aprovados (V-517).
 - [x] Incidente: a primeira rodada esgotou a memória do worker de 512 MB por cerca de 1h50; worker reiniciado e importação refeita em máquina temporária de 2 GB, já destruída (V-517).
 - [ ] Revisão humana dos 166 itens em aberto (sobretudo 431/6 e 293/3).
-- [ ] Importar sozinho a cada coleta nova de extrato (D-447 item 4).
+- [x] Importar sozinho a cada coleta nova de extrato (D-448, v164).
 
 <!-- D446-2026-12-03 -->
 ## 03/12/2026 — D-446: carteira ampliada só com o Domínio (PC-33)
