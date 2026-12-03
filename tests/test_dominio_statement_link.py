@@ -79,3 +79,23 @@ def test_command_links_and_reports_what_it_could_not_request(web, organization):
     # Sem agente oficial ativo, nada vai para a fila, e o comando diz isso.
     assert "fontes não pedidas" in text and "Razão não pedido" in text
     assert FinancialAccount.objects.filter(ledger_code="901").count() == 1
+
+
+def test_retry_survives_a_deadlock_with_the_agent_queue(monkeypatch):
+    from django.db import OperationalError
+
+    from apps.hub.management.commands import ampliar_carteira_dominio as command
+
+    monkeypatch.setattr("time.sleep", lambda _seconds: None)
+    calls = []
+
+    def flaky():
+        calls.append(1)
+        if len(calls) < 3:
+            raise OperationalError("deadlock detected")
+        return "ok"
+
+    assert command._retry(flaky) == "ok" and len(calls) == 3
+    calls.clear()
+    with pytest.raises(OperationalError):
+        command._retry(lambda: (_ for _ in ()).throw(OperationalError("deadlock detected")))

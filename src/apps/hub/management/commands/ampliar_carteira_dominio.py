@@ -20,6 +20,24 @@ from uuid import uuid4
 
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 
+
+def _retry(action: Any, attempts: int = 3) -> Any:
+    """A fila do agente trava a linha do agente oficial a cada busca; um pedido simultâneo pode
+    cair em deadlock (V-515). Tenta de novo, com pausa curta, antes de desistir."""
+    import time
+
+    from django.db import OperationalError
+
+    for attempt in range(attempts):
+        try:
+            return action()
+        except OperationalError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(2 * (attempt + 1))
+    return None
+
+
 LINK = re.compile(r"^([0-9]{1,10}):([0-9]{1,7}):([0-9]{4}-[0-9]{2}(?:,[0-9]{4}-[0-9]{2})*)$")
 
 
@@ -38,6 +56,8 @@ class Command(BaseCommand):
         parser.add_argument("--competencia", help="Mês (AAAA-MM) das fontes e do Razão a pedir.")
 
     def handle(self, *args: Any, **options: Any) -> None:
+        from django.db import OperationalError
+
         from apps.accounts.models import User
         from apps.hub.account_auto_link import AutoLinkError
         from apps.hub.dominio_source_requests import SourceRequestError, request_month_sources
@@ -74,15 +94,19 @@ class Command(BaseCommand):
             linked = []
             for account_code, months in accounts:
                 try:
-                    account, confirmed = link_from_dominio_statement(
-                        office=office,
-                        company=company,
-                        account_code=account_code,
-                        months=months,
-                        actor=actor,
-                        authorized_companies=companies,
+                    account, confirmed = _retry(
+                        lambda account_code=account_code, months=months, company=company: (
+                            link_from_dominio_statement(
+                                office=office,
+                                company=company,
+                                account_code=account_code,
+                                months=months,
+                                actor=actor,
+                                authorized_companies=companies,
+                            )
+                        )
                     )
-                except AutoLinkError as exc:
+                except (AutoLinkError, OperationalError) as exc:
                     self.stdout.write(f"EMPRESA {code} CONTA {account_code}: não vinculada ({exc})")
                     continue
                 linked.append(account)
@@ -93,25 +117,31 @@ class Command(BaseCommand):
             if month is None:
                 continue
             try:
-                jobs = request_month_sources(company=company, actor=actor, month=month)
+                jobs = _retry(
+                    lambda company=company: request_month_sources(
+                        company=company, actor=actor, month=month
+                    )
+                )
                 waiting = sum(1 for job in jobs if job.state == "queued")
                 self.stdout.write(f"EMPRESA {code}: fontes de {month:%m/%Y} — {waiting} na fila")
-            except SourceRequestError as exc:
+            except (SourceRequestError, OperationalError) as exc:
                 self.stdout.write(f"EMPRESA {code}: fontes não pedidas ({exc})")
             for account in linked:
                 try:
-                    job, created = request_ledger(
-                        account=account,
-                        actor=actor,
-                        month=month,
-                        request_key=uuid4(),
-                        expected_mapping_revision=_mapping(account)["revision"],
+                    job, created = _retry(
+                        lambda account=account: request_ledger(
+                            account=account,
+                            actor=actor,
+                            month=month,
+                            request_key=uuid4(),
+                            expected_mapping_revision=_mapping(account)["revision"],
+                        )
                     )
                     self.stdout.write(
                         f"EMPRESA {code} CONTA {account.ledger_code}: Razão de {month:%m/%Y} "
                         + ("pedido" if created else f"já pedido ({job.state})")
                     )
-                except LedgerRequestError as exc:
+                except (LedgerRequestError, OperationalError) as exc:
                     self.stdout.write(
                         f"EMPRESA {code} CONTA {account.ledger_code}: Razão não pedido ({exc})"
                     )
