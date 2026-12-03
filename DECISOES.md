@@ -7033,3 +7033,34 @@ acompanhado como único caminho (D-324); não reabre nenhuma outra decisão.
 Sem custo (plano gratuito do Zero Trust), sem deploy e sem mensagem externa. Não verificado até a instalação:
 versão real do OpenSSH disponível no SVAPL02 (WSUS pode bloquear o recurso do Windows) e se o DSN `CICA_CONTAD`
 é de sistema.
+
+## D-442 — PC-33: contas sugeridas corrigidas pela conferência de outubro com o plano completo (03/12/2026)
+
+Origem: V-506 (outubro da SURIA com o plano completo da empresa 212, conferido com o Razão da CONTAD) e pedido do
+responsável (“Sim, corrija”). Executor Claude Code. Complementa a D-420 (contas sugeridas), a D-438 (padrões de 13
+meses) e a D-439 (títulos emitidos no mês). Só muda a **sugestão** de conta e a prévia; movimento, status, posição e
+saldo não mudam, e nada vira lançamento.
+
+1. **Contas com movimento nos 13 meses (D-438):** o comando aceita `--padroes padroes.json` (relatório do
+   `inspect-contad-ledger-patterns.ps1`, mesma empresa do plano). Quando o nome do cliente/fornecedor acha mais de
+   uma conta, ficam só as que tiveram movimento na janela; se sobrar uma, ela é a sugestão; se sobrarem várias, a
+   prévia mostra “escolher”. Sem o arquivo (ou sem nenhuma usada), vale a regra anterior: só nome único.
+   - Vale para os títulos do mês (D-439) e, quando o código da posição não acha a conta e o nome exato também não,
+     para os títulos da posição.
+2. **Nome abreviado no caixa ou no extrato:** depois do nome igual e do nome truncado (D-439), o nome também acha a
+   conta quando cada termo, na ordem, é início do termo da conta ou o contrário (“J. SILVEIRA” × “JOAO SILVEIRA”,
+   “IND DE PECAS” × “INDUSTRIA DE PECAS”), com ao menos um termo igual que não seja sufixo societário ou preposição.
+   Continua exigindo conta única (depois do item 1).
+3. **Saque em dinheiro:** movimento do extrato com “SAQUE” vai contra **CAIXA**, qualquer que seja a natureza que o
+   caixa do cliente dá (ex.: “distribuição de lucros”): a natureza vale para a saída do caixa, não para o banco.
+   Prática de 13 meses: 20 saques em 9 meses contra CAIXA.
+4. **Guia federal da folha:** “RECEITA FEDERAL” e “DARF” na natureza do caixa entram na regra da guia da folha
+   (INSS, contribuições federais e IRF a recolher, divisão pela guia). A regra do SIMPLES continua antes. Prática:
+   o lote 8 → 74/82/85 em 12 dos 13 meses; o PIX de 2.187,83 de outubro foi esse lote.
+5. **Recebimento sem cliente no plano:** recebimento de título emitido no mês (D-439) cujo pagador não acha conta
+   de cliente (itens 1 e 2) sugere **ADIANTAMENTO DE CLIENTES** na baixa, com a nota “pagamento antes da nota ou
+   por terceiro; a contadora compensa com o cliente depois”. Prática: 9 → 71 em 7 dos 13 meses e 71 → cliente
+   depois; em outubro, 22.731,00 pagos por terceiro antes da nota.
+
+Sem custo, IA, deploy ou mensagem externa. A tela do Fechamento do mês não recebe o arquivo de padrões nesta
+decisão (não há padrões guardados no servidor); lá valem os itens 2 a 5.

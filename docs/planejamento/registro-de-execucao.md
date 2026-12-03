@@ -2,9 +2,11 @@
 ## 03/12/2026 — V-506: outubro da SURIA com o plano de contas completo (PC-33)
 
 - [x] Simulação de outubro com todas as fontes e o plano completo da empresa 212 (4.134 contas da D-373): 184 movimentos, 69,6% automático, 96,2% identificados — igual à V-501; 234 de 260 partes com conta sugerida (V-506).
-- [x] Conferência com o Razão de outubro: 129 de 135 baixas com partida de mesmo valor na mesma conta da contadora; lado do banco 151 de 166 iguais (V-506).
-- [ ] Decidir: conta dos títulos do mês pelo código/CNPJ do fornecedor em vez do nome do caixa (22 sem conta).
-- [ ] Decidir: saque em dinheiro → CAIXA mesmo com natureza “distribuição de lucros”; PIX “Receita Federal” → 74; recebimento de 22.731,00 como adiantamento (71).
+- [x] Conferência com o Razão de outubro: 129 de 135 baixas com partida de mesmo valor na mesma conta da contadora; lado do banco 155 de 166 iguais (V-506, contagem corrigida na V-507).
+- [x] D-442: contas usadas nos 13 meses desempatam nomes iguais, nome abreviado, saque → CAIXA, Receita Federal → guia da folha, recebimento sem cliente → adiantamento (V-507).
+- [x] Outubro de novo: 140 baixas na mesma conta da contadora (eram 129), 6 sem conta (eram 23), banco 158 de 166 (eram 155), nenhuma conta errada nova (V-507).
+- [ ] Os 6 sem conta: só o código ou o CNPJ do fornecedor resolveria.
+- [ ] Publicar a D-442 (push, `main`, deploy) — depende do responsável.
 
 <!-- D441-V504-2026-12-02 -->
 ## 02/12/2026 — D-441/V-504: acesso SSH do CICA ao SVAPL02 (PC-33)

@@ -87,6 +87,30 @@ def names_match(a: str, b: str) -> bool:
     return any(term.startswith(last) for term in long_) or last in long_join
 
 
+_LINK_TERMS = {"LTDA", "ME", "EPP", "EIRELI", "SA", "S", "A", "DE", "DA", "DO", "E", "COM", "IND"}
+
+
+def _raw_terms(value: str) -> list[str]:
+    text = unicodedata.normalize("NFKD", value or "").encode("ascii", "ignore").decode()
+    text = re.sub(r"\s*-\s*\d+\s*$", "", text)  # " - código" do Domínio no fim do nome
+    return re.sub(r"[^A-Z0-9 ]+", " ", text.upper()).split()
+
+
+def abbreviation_match(short: str, long_: str) -> bool:
+    """D-442 item 2: nome abreviado no caixa ou no extrato ("J. SILVEIRA" e "JOAO SILVEIRA").
+
+    Cada termo do nome curto, na ordem, é início do termo do nome longo ou o contrário, e ao
+    menos um termo é igual e não é sufixo societário nem preposição. Quem chama exige conta única.
+    """
+    left, right = _raw_terms(short), _raw_terms(long_)
+    if len(left) < 2 or len(right) < len(left):
+        return False
+    pairs = list(zip(left, right, strict=False))
+    if not all(a.startswith(b) or b.startswith(a) for a, b in pairs):
+        return False
+    return any(a == b and len(a) >= 2 and a not in _LINK_TERMS for a, b in pairs)
+
+
 def money(cents: int) -> str:
     sign = "-" if cents < 0 else ""
     value = f"{abs(cents) / 100:,.2f}"

@@ -216,7 +216,14 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
         from apps.hub.multisource.suggested_accounts import summary_lines
 
         output.reports["resumo.md"] += (
-            "\n".join(summary_lines(output.suggestions, chart_size=len(sources.chart))) + "\n"
+            "\n".join(
+                summary_lines(
+                    output.suggestions,
+                    chart_size=len(sources.chart),
+                    used=len(getattr(sources.chart, "used", ())),
+                )
+            )
+            + "\n"
         )
     if ledger_movements is not None:
         output.comparison = compare_with_ledger(result, ledger_movements)

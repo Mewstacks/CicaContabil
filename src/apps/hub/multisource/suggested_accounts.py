@@ -10,6 +10,11 @@ D-438 (V-505): os 13 meses de lançamentos da SURIA no Domínio (10/2025 a 10/20
 contas de setembro e acrescentaram a outra ponta do lote onde o banco passa por uma conta de
 passagem: folha, pró-labore e fatura do cartão, além da guia da folha e da conta de passivo do
 ICMS diferencial.
+
+D-442 (V-506, outubro com o plano completo): com mais de uma conta de mesmo nome valem as que
+tiveram movimento nos 13 meses (`padroes.json`); nome abreviado no caixa/extrato; saque em dinheiro
+contra CAIXA; guia federal da folha pelo nome "Receita Federal"/DARF; recebimento sem cliente no
+plano como adiantamento de clientes.
 """
 
 from __future__ import annotations
@@ -20,7 +25,12 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from apps.hub.multisource.common import MultisourceError, names_match, normalize_name
+from apps.hub.multisource.common import (
+    MultisourceError,
+    abbreviation_match,
+    names_match,
+    normalize_name,
+)
 from apps.hub.multisource.matching import LineResult, Part, SimulationResult
 
 # Nomes de conta da prática de setembro/2026 (Razão da conta Sicredi da SURIA).
@@ -31,6 +41,16 @@ INVESTMENT = "APLICACAO SICREDINVEST AUTOMATICO"
 INVESTMENT_INCOME = "RECEITA DE APLICACOES FINANCEIRAS"
 INVESTMENT_TAX = "IRRF S APLICACAO FINANCEIRA"
 LOAN_INTEREST = "JUROS PASSIVOS"
+CASH = "CAIXA"
+CUSTOMER_ADVANCE = "ADIANTAMENTO DE CLIENTES"
+ADVANCE_NOTE = (
+    "pagador sem conta de cliente no plano: pagamento antes da nota ou por terceiro; a contadora "
+    "compensa com o cliente depois (prática de 13 meses, D-442)"
+)
+CASH_WITHDRAWAL_NOTE = (
+    "saque em dinheiro vai para o caixa (prática de 13 meses); a natureza do caixa vale para a "
+    "saída do caixa (D-442)"
+)
 TAB_ACCOUNTS = {"CEF": "CAIXA ECONOMICA FEDERAL", "SICREDI": "BANCO SICREDI"}
 CARD_PAYABLE = "CARTAO DE CREDITO*@2"
 # Natureza informada pelo caixa do cliente -> contas (nome ou início do nome; `@2` = só do passivo)
@@ -47,7 +67,7 @@ NATURE_RULES: tuple[tuple[str, tuple[str, ...], tuple[str, ...], str], ...] = (
     ),
     (r"CONSIGNADO", ("EMPRESTIMOS CONSIGNADOS",), (), ""),
     (
-        r"INSS|DCTF|PREVIDENCI|\bGPS\b",
+        r"INSS|DCTF|PREVIDENCI|\bGPS\b|RECEITA FED|\bDARF\b",
         ("INSS A RECOLHER", "CONTRIBUICOES FEDERAIS A RECOLHER", "IRF A RECOLHER"),
         (),
         "guia da folha desdobrada nessas contas todo mês; a divisão vem da guia",
@@ -118,6 +138,29 @@ class Chart:
         self.by_code = {str(a.code): a for a in self.accounts}
         self.customers = groups.get("CLIENTES", "")
         self.suppliers = groups.get("FORNECEDORES", "")
+        self.used: frozenset[str] = frozenset()  # D-442: contas com movimento nos 13 meses
+
+    def with_usage(self, codes: Iterable[str]) -> Chart:
+        self.used = frozenset(str(c) for c in codes)
+        return self
+
+    def _used_only(self, found: tuple[ChartAccount, ...]) -> tuple[ChartAccount, ...]:
+        """D-442 item 1: com mais de uma conta, só as que tiveram movimento na janela, se houver."""
+        if len(found) > 1 and self.used:
+            used = tuple(a for a in found if str(a.code) in self.used)
+            if used:
+                return used
+        return found
+
+    def _exact(self, kind: str, name: str) -> tuple[ChartAccount, ...]:
+        prefix = self.customers if kind == "receivable" else self.suppliers
+        wanted = _plain(name)
+        if not prefix or not wanted:
+            return ()
+        found = tuple(
+            a for a in self.by_name.get(wanted, ()) if a.classification.startswith(prefix)
+        )
+        return self._used_only(found)
 
     def __len__(self) -> int:
         return len(self.accounts)
@@ -137,33 +180,42 @@ class Chart:
 
     def party(self, kind: str, name: str, code: str = "") -> tuple[ChartAccount, ...]:
         prefix = self.customers if kind == "receivable" else self.suppliers
-        wanted = _plain(name)
-        if not prefix or not wanted:
+        if not prefix or not _plain(name):
             return ()
         # V-477: o código do cliente/fornecedor na posição do Domínio é o código da conta analítica.
         exact = self.by_code.get(code.strip()) if code.strip().isdigit() else None
         if exact is not None and exact.classification.startswith(prefix):
             return (exact,)
-        return tuple(a for a in self.by_name.get(wanted, ()) if a.classification.startswith(prefix))
+        # D-442 item 1: sem código nem nome igual, o título da posição procura como o do mês.
+        return self._exact(kind, name) or self.party_by_name(kind, name)
 
     def party_by_name(self, kind: str, name: str) -> tuple[ChartAccount, ...]:
         """Conta do cliente/fornecedor só pelo nome (D-439): igual, ou a única cujo nome contém o
         nome truncado do extrato/caixa ("PULZE INDUSTRIA E C")."""
         passage = {_plain(RECEIPT_BANK), _plain(PAYMENT_BANK)}  # contas de passagem no mesmo grupo
-        exact = tuple(a for a in self.party(kind, name) if _plain(a.name) not in passage)
+        exact = tuple(a for a in self._exact(kind, name) if _plain(a.name) not in passage)
         if exact:
             return exact
         prefix = self.customers if kind == "receivable" else self.suppliers
         if not prefix or not _plain(name):
             return ()
-        found = tuple(
+        pool = [
             a
             for a in self.accounts
-            if a.classification.startswith(prefix)
-            and _plain(a.name) not in passage
-            and names_match(name, _plain(a.name))
-        )
-        return found if len(found) == 1 else ()
+            if a.classification.startswith(prefix) and _plain(a.name) not in passage
+        ]
+        # D-439: nome truncado; D-442 item 2: nome abreviado, só se o truncado não achar nada.
+        for matches in (
+            lambda a: names_match(name, _plain(a.name)),
+            lambda a: abbreviation_match(name, a.name),
+        ):
+            found = self._used_only(tuple(a for a in pool if matches(a)))
+            if len(found) == 1:
+                return found
+            if found:
+                # Várias: só servem (para escolher) se todas tiveram movimento nos 13 meses.
+                return found if all(str(a.code) in self.used for a in found) else ()
+        return ()
 
     def containing_digits(self, digits: str) -> tuple[ChartAccount, ...]:
         return tuple(
@@ -190,11 +242,36 @@ def read_chart_jsonl(content: bytes, chart_company_code: int) -> Chart:
     return Chart(rows)
 
 
+def read_usage_json(content: bytes, chart_company_code: int) -> frozenset[str]:
+    """Contas com movimento no relatório de padrões de 13 meses (D-438), para a D-442 item 1."""
+    try:
+        data = json.loads(content.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise MultisourceError("Padrões: arquivo JSON inválido.") from exc
+    if not isinstance(data, dict) or data.get("completed") is not True:
+        raise MultisourceError("Padrões: relatório incompleto.")
+    accounts = data.get("accounts")
+    codes = frozenset(
+        str(code)
+        for code, info in (accounts.items() if isinstance(accounts, dict) else ())
+        if isinstance(info, dict) and info.get("chart_company") == chart_company_code
+    )
+    if not codes:
+        raise MultisourceError(f"Padrões: plano da empresa {chart_company_code} ausente.")
+    return codes
+
+
 def _bank_side(line: LineResult) -> str:
     return RECEIPT_BANK if line.bank.amount_cents > 0 else PAYMENT_BANK
 
 
 def _nature(line: LineResult, part: Part, chart: Chart) -> list[Suggestion]:
+    if (
+        line.bank.amount_cents < 0
+        and line.bank.account != CASH
+        and re.search(r"\bSAQUE\b", line.bank.description.upper())
+    ):
+        return [Suggestion("banco", chart.named(CASH), CASH_WITHDRAWAL_NOTE)]  # D-442 item 3
     text = _plain(part.label)
     for pattern, names, settlement, note in NATURE_RULES:
         if re.search(pattern, text):
@@ -222,6 +299,13 @@ def suggest_part(
             party = chart.party(part.kind, item.party_name, item.party_code)
         else:
             party = chart.party_by_name(part.kind, part.party)  # D-439: título emitido no mês
+            if not party and part.kind == "receivable":
+                advance = chart.named(CUSTOMER_ADVANCE)  # D-442 item 5
+                if advance:
+                    return [
+                        Suggestion("banco", chart.named(bank)),
+                        Suggestion("baixa", advance, ADVANCE_NOTE),
+                    ]
         return [
             Suggestion("banco", chart.named(bank)),
             Suggestion("baixa", party, "" if party else "conta do cliente/fornecedor não achada"),
@@ -294,12 +378,17 @@ def suggest_accounts(result: SimulationResult, chart: Chart) -> AccountSuggestio
     return AccountSuggestions(by_part, parts, covered, missing_party, roles)
 
 
-def summary_lines(suggestions: AccountSuggestions, *, chart_size: int) -> list[str]:
+def summary_lines(suggestions: AccountSuggestions, *, chart_size: int, used: int = 0) -> list[str]:
     lines = [
         "",
         "## Contas sugeridas — a confirmar com a contadora (D-420)",
         "",
         f"- Plano de contas lido: {chart_size} contas analíticas ativas.",
+        *(
+            [f"- Contas com movimento nos 13 meses, para desempatar nomes iguais (D-442): {used}."]
+            if used
+            else []
+        ),
         f"- Partes com conta sugerida: {suggestions.covered} de {suggestions.parts}.",
         "- Baixas sem conta do cliente/fornecedor com o mesmo nome no plano: "
         f"{suggestions.missing_party}.",

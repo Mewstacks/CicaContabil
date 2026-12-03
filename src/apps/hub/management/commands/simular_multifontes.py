@@ -29,15 +29,20 @@ def _read(path: Path | None, limit: int = MAX_SOURCE_BYTES) -> bytes | None:
 def _chart(options: dict[str, Any]) -> Any:
     """Plano de contas para as contas sugeridas (D-420); exige o código da empresa do plano."""
     path, company = options.get("plano_contas"), options.get("plano_empresa")
+    if options.get("padroes") is not None and path is None:
+        raise CommandError("--padroes exige --plano-contas e --plano-empresa.")
     if path is None and company is None:
         return None
     if path is None or company is None:
         raise CommandError("Informe --plano-contas e --plano-empresa juntos.")
-    from apps.hub.multisource.suggested_accounts import read_chart_jsonl
+    from apps.hub.multisource.suggested_accounts import read_chart_jsonl, read_usage_json
 
     content = _read(path, limit=200 * 1024 * 1024)
+    usage = _read(options.get("padroes"), limit=50 * 1024 * 1024)
     try:
-        return read_chart_jsonl(content or b"", company)
+        chart = read_chart_jsonl(content or b"", company)
+        # D-442: contas com movimento nos 13 meses desempatam nomes iguais.
+        return chart.with_usage(read_usage_json(usage, company)) if usage is not None else chart
     except MultisourceError as exc:
         raise CommandError(str(exc)) from exc
 
@@ -73,6 +78,12 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             "--plano-empresa", type=int, help="Código da empresa do plano no Domínio (ex.: 212)."
+        )
+        parser.add_argument(
+            "--padroes",
+            type=Path,
+            help="Padrões de 13 meses do Domínio (padroes.json, D-438); desempata contas de mesmo "
+            "nome pelas que tiveram movimento (D-442).",
         )
         parser.add_argument(
             "--emprestimo",

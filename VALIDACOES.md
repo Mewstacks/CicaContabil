@@ -14256,22 +14256,58 @@ e scripts em `.tmp/contad-outubro-plano-completo-2026-12-03/` (fora do git, com 
     nome fantasia, filial com outro nome) ou quando há várias contas de mesmo nome (de 2 a 13 por fornecedor).
     Em 3 deles a contadora baixou pelo CAIXA. **Um recebimento de 22.731,00 não é baixa no Razão:** a contadora
     lançou em 71 ADIANTAMENTO DE CLIENTES.
-- **Lado do banco (contrapartida sugerida × contrapartida da conta 8 no Razão), 166 movimentos:** 151 iguais; 5 em
-  parte (4 PIX a um sócio sugeridos 385+386 meio a meio, a contadora usou só a 385; parcela do Pronampe sugerida
-  117+118+231, a contadora usou só a 117 — Q-55); 3 diferentes; 7 sem sugestão (4 PIX da instituição de pagamento
-  do marketplace, Q-51, a contadora usou 9; 3 boletos sem natureza no caixa, a contadora usou 4). Os 3 diferentes:
+- **Lado do banco (contrapartida sugerida × contrapartida da conta 8 no Razão), 166 movimentos:** 155 iguais; 1 em
+  parte (parcela do Pronampe sugerida 117+118+231, a contadora usou só a 117 — Q-55); 3 diferentes; 7 sem sugestão
+  (4 PIX da instituição de pagamento do marketplace, Q-51, a contadora usou 9; 3 boletos sem natureza no caixa, a
+  contadora usou 4). *Corrigido na V-507: a primeira contagem (151/5) lia só a primeira contrapartida de um lote e
+  misturava a sugestão da baixa com a do banco.* Os 3 diferentes:
   - 2 **saques em dinheiro** (30.000,00 em 16/10 e 25.000,00 em 20/10) que o caixa chama de “DISTRIBUIÇÃO DE
     LUCROS”: sugeridos 385/386, a contadora lançou em **1 CAIXA** (o padrão de 13 meses da V-505 também é saque →
     CAIXA). O saque de 29/10, que o caixa chama de transferência, já ia para 1;
-  - 1 PIX à Receita Federal (2.187,83, “PAGTO RECEITA FEDERAL” no caixa): sugerido 4, a contadora lançou em
-    **74 INSS A RECOLHER**.
+  - 1 PIX à Receita Federal (2.187,83, “PAGTO RECEITA FEDERAL” no caixa): sugerido 4, a contadora lançou o lote da
+    guia da folha (**74/82/85**).
 
 Conclusão: com o plano completo, onde a simulação sugere conta para a baixa ela acerta a conta da contadora em
 129 de 135 casos com partida de mesmo valor (os outros 5, da transportadora, têm a conta certa entre as candidatas; 1 é
 lançamento direto em despesa). O que falta é achar a conta dos títulos do mês pelo nome do caixa (abreviações e
 nomes repetidos; o código do fornecedor ou o CNPJ resolveria) e três ajustes de regra do lado do banco: saque em
-dinheiro → CAIXA mesmo com natureza “distribuição de lucros” no caixa, PIX “Receita Federal” da folha → 74, e o
+dinheiro → CAIXA mesmo com natureza “distribuição de lucros” no caixa, PIX “Receita Federal” → guia da folha, e o
 recebimento de 22.731,00 tratado como adiantamento. Nenhum ajuste foi feito; cada um exige decisão própria.
 
 Não verificado: o plano usado é de 17/11 (contas criadas depois não aparecem); a tela do Fechamento do mês com o
 plano da descoberta em produção; a captura real de outubro pelo agente (bruto da D-440).
+
+## V-507 — D-442: contas sugeridas corrigidas e outubro conferido de novo com o Razão (03/12/2026)
+
+Executor Claude Code, pedido do responsável (“Sim, corrija”) depois da V-506. Decisão D-442 registrada antes do
+código. Só simulação; sem deploy, mensagem ou escrita no Domínio.
+
+- **Código:** `common.py` — `abbreviation_match` (termos na ordem, um início do outro, ao menos um igual que não seja
+  sufixo/preposição). `suggested_accounts.py` — `Chart.with_usage` e `read_usage_json` (contas com movimento no
+  `padroes.json`, conferido pela empresa do plano e por `completed`); nomes repetidos ficam só com as usadas (uma =
+  sugestão; várias = “escolher”; nenhuma = regra anterior); nome abreviado depois do truncado; título da posição sem
+  código nem nome igual usa a mesma busca; saque do extrato → CAIXA; “RECEITA FED”/“DARF” na regra da guia da folha;
+  recebimento do mês sem cliente no plano → ADIANTAMENTO DE CLIENTES, com nota. `simular_multifontes --padroes`;
+  linha no resumo com o número de contas usadas. Movimento, status e posição não mudam.
+- **Testes:** `tests/test_multisource_account_lookup.py` (16, dados fictícios: nomes abreviados e casos que não
+  podem casar, desempate pelas contas usadas, “escolher” na prévia, posição sem código, saque, Receita Federal,
+  adiantamento com e sem a conta no plano, cliente conhecido mantido, leitura e recusas do `padroes.json`, linha do
+  resumo). 143 testes do multifontes + `test_dominio_sources` aprovados; `ruff check`/`format` limpos; `mypy` sem
+  erro nos arquivos tocados.
+- **Outubro real, mesmas fontes da V-506, com `--padroes` (1.802 contas usadas):** 184 movimentos, 69,6%
+  automático, 96,2% identificados (iguais). Partes com conta 234 → **251 de 260**. Prévia: prontas 26 → **36**
+  (107.779,63), já registradas 118, sem conta 22 → **6** (6.656,22), escolher 0 → 6 (15.380,19).
+- **Contra o Razão (scripts locais da V-506, contagem do banco corrigida):**
+  - **Lado do título:** mesma conta da contadora 129 → **140**; “escolher” com a conta da contadora entre as
+    candidatas 5 → **11**; outra conta 1 (o recibo lançado direto em despesa, igual); sem partida de mesmo valor 8
+    (os casos conhecidos); sem conta 23 → **6**. Nenhuma sugestão nova caiu em conta diferente da contadora.
+    O recebimento de 22.731,00 pago por terceiro caiu em 71, como no Razão.
+  - **Lado do banco:** iguais 155 → **158 de 166**; diferentes 3 → **0** (os 2 saques em 1 CAIXA e o PIX da Receita
+    no lote 74/82/85). Restam 1 em parte (Pronampe, Q-55) e 7 sem sugestão (marketplace, Q-51, e 3 boletos sem
+    natureza no caixa).
+- **Os 6 sem conta:** nome do caixa sem relação com o cadastro (nome fantasia, filial com outro nome, erro de
+  digitação, entidade lançada direto em despesa). Só o código ou o CNPJ do fornecedor resolveria.
+
+Não verificado: a tela do Fechamento do mês (lá não há `padroes.json`; valem só a abreviação, o saque, a guia e o
+adiantamento); produção (sem deploy).
+
