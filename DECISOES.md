@@ -7169,3 +7169,42 @@ valores comerciais e ações em contas do responsável que exigem o login dele.
    telas; as skills ui-ux-pro-max e Watermelon não estão disponíveis aqui, e isso fica registrado).
 
 Sem custo novo, IA, mensagem externa nem lançamento na empresa real.
+
+## D-446 — PC-33: ampliar a carteira já, só com o que está no Domínio, sem pedir nada à CONTAD (03/12/2026)
+
+Origem: responsável, 03/12/2026, “amplie para novas empresas já. não vamos solicitar mais coisas à CONTAD”.
+Executor Claude Code. Muda a D-443, a D-445 e a mensagem da CONTAD.
+
+1. **Nada é pedido à CONTAD:**
+   - a mensagem revista (`docs/pt-BR/contad-mensagem-multifontes-2026-11-24.md`) não será enviada;
+   - Q-60, Q-62 e Q-65 ficam sem resposta e não bloqueiam o que segue.
+2. **Fontes:** só o que o CICA lê sozinho no Domínio. Pelo agente 1.0.14: extrato importado, posição de títulos e
+   Razão (D-432). Pelo SSH: inventários de contagem e o histórico de 13 meses (`inspect-contad-*`, D-441 item 5).
+   Francesinha, caixa do cliente, aplicação, empréstimo, cartão e escaneados deixam de existir para as empresas
+   novas. Por isso, os recebimentos por cobrança só se identificam pelo extrato e pelo título de mesmo valor: na
+   SURIA, só com o Domínio, outubro teve 15,7% automático (V-492).
+3. **Vínculo da conta bancária pelo próprio Domínio** (substitui o OFX da D-385 para estas empresas): a conta
+   contábil (`CODI_CTA`) do extrato importado no Domínio é a conta do banco no Razão. Quando a empresa tem **uma
+   só** conta com extrato importado no período, o CICA cria o vínculo da conta bancária com esse código, com a
+   evidência “extrato importado no Domínio (D-446)”. Cada extrato do Domínio já declara a sua conta contábil;
+   por isso, empresa com mais de uma conta com extrato ganha um vínculo por conta, também sem palpite, e o fechamento
+   do mês escolhe a conta pelo código (a conversão do extrato passa a filtrar pela conta pedida).
+4. **Ordem:**
+   1. inventário por SSH: empresas e contas com extrato importado por mês em 2026, só contagens e códigos;
+   2. vínculo das contas;
+   3. pedidos de coleta ao agente (extrato e posições de outubro e novembro) para as empresas com extrato. O agente
+      leva cerca de um minuto por coleta, dentro do expediente;
+   4. histórico de 13 meses por SSH e simulação de cada empresa pelo comando (`--fontes-dominio`), com o plano da
+      descoberta D-373;
+   5. o resultado de cada empresa fica disponível na tela do Fechamento do mês.
+5. **Validação sem a CONTAD:** o Razão que ela já lança, lido pelo agente, é o gabarito, como na V-500. Cada
+   empresa é medida pela comparação automática com o Razão; o aceite humano (Q-60) deixa de ser condição.
+6. **Fases B e C:**
+   - a **fase B** (empresa de teste) depende de a CONTAD importar o arquivo, por isso fica parada; o arquivo
+     continua disponível;
+   - a **fase C** continua desligada: lançar na empresa real exige que a contadora pare de lançar à mão as mesmas
+     contas, e isso é combinação com ela. Ligar a data de corte é decisão do responsável e dele com a CONTAD.
+7. **Escrita em produção autorizada por esta instrução:** criar vínculos de conta bancária (item 3) e pedidos de
+   coleta ao agente (item 4.3). Nada é escrito no Domínio; nenhum lançamento é gerado.
+
+Sem custo novo, IA nem mensagem externa.

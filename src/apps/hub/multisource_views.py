@@ -203,7 +203,9 @@ DOMINIO_POSITIONS = {
 }
 
 
-def _dominio_inputs(company: ClientCompany, month: Any) -> dict[str, Any]:
+def _dominio_inputs(
+    company: ClientCompany, month: Any, account: int | None = None
+) -> dict[str, Any]:
     """D-432: converte as fontes recebidas do agente; falta de qualquer uma é erro legível."""
     from apps.hub.multisource.dominio_sources import (
         bank_lines_from_statement,
@@ -223,7 +225,7 @@ def _dominio_inputs(company: ClientCompany, month: Any) -> dict[str, Any]:
             snapshots[label] = load_snapshot(job)
         except SourceRequestError as exc:
             raise MultisourceError(f"{DOMINIO_LABELS[label]}: {exc}") from exc
-    period, lines = bank_lines_from_statement(snapshots["statement"])
+    period, lines = bank_lines_from_statement(snapshots["statement"], account=account)
     positions = {}
     for label, (receivable_name, payable_name) in DOMINIO_POSITIONS.items():
         job = jobs[label]
@@ -402,7 +404,15 @@ def _sources(form: MultisourceCloseForm) -> SimulationSources:
     ledger = data.get("ledger")
     ledger_bytes = _read(ledger)
     is_csv = bool(ledger) and str(ledger.name).lower().endswith(".csv")
-    dominio = _dominio_inputs(data["company"], data["month"]) if data.get("use_dominio") else {}
+    dominio = (
+        _dominio_inputs(
+            data["company"],
+            data["month"],
+            data.get("bank_account") or _bank_account(data["company"]),
+        )
+        if data.get("use_dominio")
+        else {}
+    )
     statement = b"" if dominio else _read(data["statement"])
     assert statement is not None
     return SimulationSources(

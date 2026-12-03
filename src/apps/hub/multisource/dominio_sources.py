@@ -49,21 +49,31 @@ def _day(value: str | None) -> date | None:
     return date.fromisoformat(value) if value else None
 
 
-def bank_lines_from_statement(snapshot: dict[str, Any]) -> tuple[date, list[BankLine]]:
+def bank_lines_from_statement(
+    snapshot: dict[str, Any], *, account: int | None = None
+) -> tuple[date, list[BankLine]]:
+    """Itens do extrato importado no Domínio. Com mais de uma conta no mês, `account` (código
+    contábil do banco) escolhe a conta (D-446); sem ele, a leitura é recusada."""
     queries = snapshot["queries"]
     headers = queries["statement_headers"]
+    if account is not None:
+        headers = [row for row in headers if int(row["account_code"]) == int(account)]
     if not headers:
-        raise MultisourceError("O Domínio não tem extrato importado desta empresa no mês.")
+        raise MultisourceError(
+            "O Domínio não tem extrato importado desta empresa no mês"
+            + (f" na conta {account}." if account is not None else ".")
+        )
     accounts = {row["account_code"] for row in headers}
     if len(accounts) != 1:
         raise MultisourceError(
             "O Domínio tem extrato de mais de uma conta neste mês; "
-            "envie o extrato da conta pelo arquivo."
+            "informe a conta contábil do banco do extrato."
         )
+    statements = {row["statement_id"] for row in headers}
     period = min(date.fromisoformat(row["competence"]) for row in headers)
     period = date(period.year, period.month, 1)
     items = sorted(
-        queries["statement_items"],
+        (row for row in queries["statement_items"] if row["statement_id"] in statements),
         key=lambda row: (row["date"], row["statement_id"], row["item_id"]),
     )
     lines = []

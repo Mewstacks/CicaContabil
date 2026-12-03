@@ -14548,3 +14548,36 @@ Executor Claude Code, delegação do responsável (D-445). Nada foi lançado na 
 Não verificado: um mês real lançado na empresa real (depende da data de corte combinada, D-445 item 3); a importação
 do lote 19 no Domínio (Q-62, V-428); o desempenho com a carteira inteira.
 
+## V-515 — D-446: inventário dos extratos no Domínio e vínculo das contas sem OFX (03/12/2026)
+
+Executor Claude Code, instrução do responsável (“amplie para novas empresas já. não vamos solicitar mais coisas à
+CONTAD”). Decisão D-446 registrada antes do código.
+
+- **Inventário por SSH** (`agent-windows/inspect-contad-statement-inventory.ps1`, SHA-256 `3ed695e4…61c3`, igual no
+  SVAPL02):
+  - só códigos e contagens por empresa, conta e mês de 2026; nenhum valor, histórico ou nome; credencial guardada
+    (D-441); 0,6 s;
+  - **13 empresas** têm extrato importado no Domínio em 2026;
+  - **10 têm outubro**: a SURIA e mais 9, das quais 5 com uma conta só (281, 293, 329, 437 e 10000) e 3 com duas
+    (345, 410 e 431);
+  - **4 só até setembro** (451, 478, 479 e uma conta da 293);
+  - **nenhuma tem novembro**;
+  - uma empresa (62) não tem cadastro no CICA.
+  O JSON está em `.tmp/contad-carteira-2026-12-03/` (fora do git).
+- **Situação no CICA (leitura em produção):** as 12 empresas com cadastro têm plano da descoberta D-373 e nenhuma
+  conta bancária vinculada. A SURIA tem só o Razão de setembro lido.
+- **Código:**
+  - `dominio_statement_link.py` — `link_from_dominio_statement` cria a conta bancária e o vínculo ao Razão pelo
+    caminho da conferência da descoberta (`confirm_discovered_account`), mês a mês. A identificação é
+    `dominio-extrato:<empresa>:<conta>`, com a evidência D-446. Conta já vinculada, inclusive pelo OFX, mantém a sua
+    identificação e o seu escopo;
+  - `bank_lines_from_statement(..., account=)` escolhe a conta quando o extrato do mês tem mais de uma; a tela
+    (campo da conta do banco ou conta vinculada) e o comando (`--conta-banco`) passam a conta;
+  - `manage.py ampliar_carteira_dominio` vincula as contas e pede ao agente as fontes e o Razão do mês.
+- **Testes:**
+  - `tests/test_dominio_statement_link.py` (3: vínculo sem OFX com o mês liberado para o Razão e sem duplicar, conta
+    fora do plano recusada, comando);
+  - `test_statement_with_two_accounts_is_read_by_the_chosen_account`;
+  - 82 testes (vínculo pelo OFX, fontes do Domínio, conferência da descoberta, tela) aprovados; `ruff` e `mypy`
+    limpos nos arquivos tocados.
+

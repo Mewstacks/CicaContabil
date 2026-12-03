@@ -631,3 +631,19 @@ def test_month_close_screen_refreshes_sources_and_guards_the_test_company(source
     no_chart = client.post(url, {**base, "test_company": "9037", "bank_account": "8"})
     assert no_chart.status_code == 400
     assert "exige o plano de contas" in no_chart.content.decode()
+
+
+def test_statement_with_two_accounts_is_read_by_the_chosen_account():
+    """D-446: com mais de uma conta no mês, a conta contábil escolhe o extrato."""
+    scope = build_scope(
+        capture_id=str(uuid4()), company_code=37, kind="statement", month=date(2026, 10, 1)
+    )
+    two = validate_snapshot(encode(statement_snapshot(scope, accounts=(8, 9))), scope)
+    with pytest.raises(MultisourceError, match="informe a conta contábil"):
+        bank_lines_from_statement(two)
+    _period, lines = bank_lines_from_statement(two, account=8)
+    assert [line.amount_cents for line in lines] == [-500, 10_000]  # itens do extrato da conta 8
+    _period, other = bank_lines_from_statement(two, account=9)
+    assert other == []
+    with pytest.raises(MultisourceError, match="na conta 7"):
+        bank_lines_from_statement(two, account=7)

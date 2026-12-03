@@ -47,7 +47,7 @@ def _chart(options: dict[str, Any]) -> Any:
         raise CommandError(str(exc)) from exc
 
 
-def _dominio_sources(folder: Path, cnpj: str) -> dict[str, Any]:
+def _dominio_sources(folder: Path, cnpj: str, account: int | None = None) -> dict[str, Any]:
     """Coletas do agente exportadas da produção (D-432): extrato do mês e posições de abertura e
     fechamento, já validadas pelo hash e pelo contrato na exportação; aqui só convertidas."""
     import json
@@ -68,7 +68,7 @@ def _dominio_sources(folder: Path, cnpj: str) -> dict[str, Any]:
         except json.JSONDecodeError as exc:
             raise CommandError(f"Coleta do Domínio inválida: {path.name}.") from exc
     try:
-        period, lines = bank_lines_from_statement(loaded["statement"]["snapshot"])
+        period, lines = bank_lines_from_statement(loaded["statement"]["snapshot"], account=account)
         positions = {}
         names = {
             "opening_position": ("receivables", "payables"),
@@ -206,7 +206,11 @@ class Command(BaseCommand):
             content = _read(path, MAX_SCAN_BYTES)
             assert content is not None
             documents.append((path.name, content))
-        from_dominio = _dominio_sources(dominio, options["cnpj"] or "") if dominio else {}
+        from_dominio = (
+            _dominio_sources(dominio, options["cnpj"] or "", options["conta_banco"])
+            if dominio
+            else {}
+        )
         sources = SimulationSources(
             statement=statement,
             collection=_read(options["francesinha"]),
