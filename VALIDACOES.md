@@ -14372,3 +14372,38 @@ coletas do agente em produção. Essa leitura depende de autorização do respon
   Não verificado: exportação do uso direto em produção depois da troca do núcleo do lote 19 (mesmo resultado só
   provado pelos testes).
 
+## V-509 — Coletas do agente em produção lidas e usadas no comando; outubro igual pelos dois caminhos (03/12/2026)
+
+Executor Claude Code. O responsável autorizou no chat (“autorizo ler as coletas do agente em produção”). Só leitura:
+nenhuma coleta foi pedida ao agente, nada foi gravado em produção e nada foi enviado.
+
+- **Leitura:** dois scripts de shell Django, enviados por `fly ssh console` (em base64, apagados ao fim):
+  - o primeiro listou só os metadados das coletas da SURIA. Existem **apenas as de outubro**: o extrato de 10/2026
+    (`7c7aa8e0…`) e as posições de 01/10 (`dd2e72f4…`) e 01/11 (`fb18d95b…`), todas recebidas em 30/11. **Novembro
+    ainda não foi pedido** (falta o extrato de 11/2026 e a posição de 01/12);
+  - o segundo exportou as três de outubro pelo `load_snapshot`, que confere de novo o hash e o contrato, para
+    `.tmp/contad-fontes-dominio-producao-2026-12-03/` (pasta 0700, arquivos 0600, fora do git, com dados da cliente).
+- **Código:**
+  - `simular_multifontes --fontes-dominio PASTA` usa as coletas exportadas no lugar do PDF do extrato e dos quatro
+    `.xls`, com as mesmas conversões da tela (D-432); recusa `--extrato` e `--fontes-dominio` juntos e `.xls` junto
+    com as coletas;
+  - correção da D-442 item 2: a forma societária no fim do nome (“EIRELI” no extrato do Domínio, “LTDA” no plano)
+    deixa de impedir o nome abreviado. Achada nesta prova: o extrato do Domínio traz o nome inteiro do pagador, que o
+    PDF trunca.
+- **Testes:** `test_command_reads_exported_dominio_sources` (coletas sintéticas, conversão, recusas e arquivo
+  inválido) e um caso novo de nome abreviado com forma societária diferente. 194 testes (multifontes,
+  `test_dominio_sources`, lote 19 e uso direto) aprovados; `ruff` e `mypy` limpos nos arquivos tocados.
+- **Outubro pelos dois caminhos** (mesmas fontes da cliente, plano, padrões e empresa de teste fictícia):
+  - situação dos 184 movimentos idêntica; prévia e arquivo da empresa de teste idênticos;
+  - a única diferença é a **retenção da D-440**, que só aparece pelas coletas, porque o `.xls` não traz o bruto.
+- **Retenção, primeira prova real da D-440:**
+  - a NF do caso da V-500 tem, no próprio Domínio, bruto 808,97 e líquido 759,22, ou seja, 49,75 retidos;
+  - a contadora creditou na baixa só 37,62 (4,65% do bruto) em CONTRIBUIÇÕES FEDERAIS A RECOLHER e debitou o
+    fornecedor por 796,84;
+  - os outros 12,13 (1,5%) não estão nessa baixa; onde ela os lançou não foi achado;
+  - a prévia mostra os 49,75 com a conta “a definir”, sem divisão; separar por alíquota exige decisão própria.
+
+Não verificado: novembro. Para ele, o agente precisa receber o pedido do extrato de 11/2026 e das posições, pelo
+botão “Buscar do Domínio” ou por pedido do executor com autorização própria. O extrato de novembro só existe no
+Domínio depois que a CONTAD o importa: em 30/11 havia 0 itens.
+

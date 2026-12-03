@@ -90,10 +90,17 @@ def names_match(a: str, b: str) -> bool:
 _LINK_TERMS = {"LTDA", "ME", "EPP", "EIRELI", "SA", "S", "A", "DE", "DA", "DO", "E", "COM", "IND"}
 
 
+_LEGAL_SUFFIXES = {"LTDA", "ME", "EPP", "EIRELI", "SA", "S", "A"}
+
+
 def _raw_terms(value: str) -> list[str]:
     text = unicodedata.normalize("NFKD", value or "").encode("ascii", "ignore").decode()
     text = re.sub(r"\s*-\s*\d+\s*$", "", text)  # " - código" do Domínio no fim do nome
-    return re.sub(r"[^A-Z0-9 ]+", " ", text.upper()).split()
+    terms = re.sub(r"[^A-Z0-9 ]+", " ", text.upper()).split()
+    # V-509: forma societária no fim ("EIRELI" no extrato, "LTDA" no plano) não decide o nome.
+    while len(terms) > 1 and terms[-1] in _LEGAL_SUFFIXES:
+        terms.pop()
+    return terms
 
 
 def abbreviation_match(short: str, long_: str) -> bool:

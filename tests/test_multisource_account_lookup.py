@@ -40,7 +40,8 @@ def chart(*, advance: bool = True) -> Chart:
     [
         ("JOAO SILVEIRA", "J. SILVEIRA - ME", True),
         ("INDUSTRIA DE PECAS", "IND DE PECAS P CALC ALFA - 12", True),
-        ("MP C DE A DE MO", "MP COMERCIO DE ACESSORIOS DE MODA LTDA", True),
+        ("LZ C DE A DE MO", "LZ COMERCIO DE ARTIGOS DE MODA LTDA", True),
+        ("LZ C DE A DE MODA EIRELI", "LZ COMERCIO DE ARTIGOS DE MODA LTDA", True),  # V-509
         ("SOL ACESSORI", "SOL TUBOS E FIOS LTDA", False),  # termo diferente
         ("DE A", "DE ARTES LTDA", False),  # só preposição igual
         ("SILVEIRA", "J. SILVEIRA - ME", False),  # um termo: fica com o nome truncado (D-439)

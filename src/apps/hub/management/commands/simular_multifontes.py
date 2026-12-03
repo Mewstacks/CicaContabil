@@ -47,13 +47,57 @@ def _chart(options: dict[str, Any]) -> Any:
         raise CommandError(str(exc)) from exc
 
 
+def _dominio_sources(folder: Path, cnpj: str) -> dict[str, Any]:
+    """Coletas do agente exportadas da produção (D-432): extrato do mês e posições de abertura e
+    fechamento, já validadas pelo hash e pelo contrato na exportação; aqui só convertidas."""
+    import json
+    from datetime import date
+
+    from apps.hub.multisource.dominio_sources import (
+        bank_lines_from_statement,
+        position_from_snapshot,
+    )
+    from apps.hub.multisource.title_position import PAYABLE, RECEIVABLE
+
+    loaded: dict[str, dict[str, Any]] = {}
+    for label in ("statement", "opening_position", "closing_position"):
+        path = folder / f"{label}.json"
+        content = _read(path, limit=50 * 1024 * 1024)
+        try:
+            loaded[label] = json.loads(content or b"")
+        except json.JSONDecodeError as exc:
+            raise CommandError(f"Coleta do Domínio inválida: {path.name}.") from exc
+    try:
+        period, lines = bank_lines_from_statement(loaded["statement"]["snapshot"])
+        positions = {}
+        names = {
+            "opening_position": ("receivables", "payables"),
+            "closing_position": ("reference_receivables", "reference_payables"),
+        }
+        for label, (receivable_name, payable_name) in names.items():
+            cut = date.fromisoformat(loaded[label]["meta"]["reference_month"])
+            for name, kind in ((receivable_name, RECEIVABLE), (payable_name, PAYABLE)):
+                positions[name] = position_from_snapshot(
+                    loaded[label]["snapshot"], kind, company_name="", company_cnpj=cnpj, cut=cut
+                )
+    except (KeyError, ValueError, MultisourceError) as exc:
+        raise CommandError(f"Coleta do Domínio fora do formato esperado: {exc}") from exc
+    return {"bank_lines": lines, "period_start": period, "positions": positions}
+
+
 class Command(BaseCommand):
     help = "Simular a conciliação multifontes (extrato, francesinha, posição, caixa) sem gravar."
     requires_system_checks: list[str] = []
     requires_migrations_checks = False
 
     def add_arguments(self, parser: CommandParser) -> None:
-        parser.add_argument("--extrato", type=Path, required=True, help="Extrato Sicredi em PDF.")
+        parser.add_argument("--extrato", type=Path, help="Extrato Sicredi em PDF.")
+        parser.add_argument(
+            "--fontes-dominio",
+            type=Path,
+            help="Pasta com as coletas do agente exportadas (statement, opening_position e "
+            "closing_position .json), no lugar do extrato PDF e das posições .xls (D-432).",
+        )
         parser.add_argument("--francesinha", type=Path, help="Francesinha Sicredi em PDF.")
         parser.add_argument(
             "--receber", type=Path, help="Posição a receber do mês anterior (.xls)."
@@ -137,8 +181,13 @@ class Command(BaseCommand):
         from apps.hub.multisource.scanned_documents import MAX_SCAN_BYTES
         from apps.hub.multisource.service import SimulationSources, run_simulation
 
-        statement = _read(options["extrato"])
-        assert statement is not None
+        dominio = options["fontes_dominio"]
+        if (options["extrato"] is None) == (dominio is None):
+            raise CommandError("Informe --extrato ou --fontes-dominio (um dos dois).")
+        position_files = ("receber", "pagar", "receber_referencia", "pagar_referencia")
+        if dominio is not None and any(options[name] for name in position_files):
+            raise CommandError("Com --fontes-dominio, as posições vêm do Domínio; tire os .xls.")
+        statement = _read(options["extrato"]) or b""
         if options["razao_pdf"] and options["razao_csv"]:
             raise CommandError("Informe o Razão em PDF ou em CSV, não os dois.")
         if options["aba_sem_extrato"] and not options["caixa"]:
@@ -157,6 +206,7 @@ class Command(BaseCommand):
             content = _read(path, MAX_SCAN_BYTES)
             assert content is not None
             documents.append((path.name, content))
+        from_dominio = _dominio_sources(dominio, options["cnpj"] or "") if dominio else {}
         sources = SimulationSources(
             statement=statement,
             collection=_read(options["francesinha"]),
@@ -175,6 +225,7 @@ class Command(BaseCommand):
             loans=[_read(path) or b"" for path in options["emprestimo"]],
             chart=_chart(options),
             cards=[_read(path) or b"" for path in options["fatura_cartao"]],
+            **from_dominio,
             test_company=options["empresa_teste"],
             plan_company=options["plano_empresa"],
             bank_account=options["conta_banco"],

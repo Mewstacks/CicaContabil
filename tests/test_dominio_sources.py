@@ -527,3 +527,49 @@ def test_month_close_screen_uses_dominio_sources(source_office, client):
         no_statement.status_code == 400
         and "Envie o extrato ou use o extrato" in no_statement.content.decode()
     )
+
+
+def test_command_reads_exported_dominio_sources(tmp_path):
+    """V-509: o comando usa as coletas exportadas no lugar do PDF e dos .xls (D-432)."""
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+
+    from apps.hub.management.commands.simular_multifontes import _dominio_sources
+
+    exported = {}
+    for label, kind, month in (
+        ("statement", "statement", date(2026, 10, 1)),
+        ("opening_position", "title_position", date(2026, 10, 1)),
+        ("closing_position", "title_position", date(2026, 11, 1)),
+    ):
+        scope = build_scope(capture_id=str(uuid4()), company_code=37, kind=kind, month=month)
+        data = statement_snapshot(scope) if kind == "statement" else position_snapshot(scope)
+        snapshot = validate_snapshot(encode(data), scope)
+        exported[label] = {"meta": {"reference_month": str(month)}, "snapshot": snapshot}
+        (tmp_path / f"{label}.json").write_text(json.dumps(exported[label], default=str))
+    sources = _dominio_sources(tmp_path, "11222333000181")
+    assert sources["period_start"] == date(2026, 10, 1)
+    assert [line.amount_cents for line in sources["bank_lines"]] == [-500, 10_000]
+    assert set(sources["positions"]) == {
+        "receivables",
+        "payables",
+        "reference_receivables",
+        "reference_payables",
+    }
+    assert sources["positions"]["reference_payables"].emitted_on == date(2026, 10, 31)
+    out = tmp_path / "saida"
+    with pytest.raises(CommandError, match="um dos dois"):
+        call_command("simular_multifontes", "--saida", str(out))
+    with pytest.raises(CommandError, match="tire os"):
+        call_command(
+            "simular_multifontes",
+            "--fontes-dominio",
+            str(tmp_path),
+            "--receber",
+            str(tmp_path / "x.xls"),
+            "--saida",
+            str(out),
+        )
+    (tmp_path / "statement.json").write_text("{")
+    with pytest.raises(CommandError, match="inválida"):
+        _dominio_sources(tmp_path, "")
