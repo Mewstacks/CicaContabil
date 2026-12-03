@@ -17,7 +17,8 @@
       <p class="field-help">O agente do escritório busca no Domínio o extrato importado do mês e a posição de títulos no início e no fim do mês. Assim não é preciso enviar o extrato nem os relatórios de contas a receber e a pagar.</p>
       {% if dominio_message %}<p class="titles-notice" role="status">{{ dominio_message }}</p>{% endif %}
       {% if dominio_status %}<ul class="multisource-list" aria-label="Situação das fontes do Domínio">{% for row in dominio_status %}<li><strong>{{ row.label }}:</strong> <span class="status-badge {{ row.tone }}">{{ row.state }}</span>{% if row.detail %} <small>{{ row.detail }}</small>{% endif %}</li>{% endfor %}</ul>{% endif %}
-      <div class="titles-actions"><button class="button button-quiet" type="submit" name="action" value="request_dominio" formnovalidate data-busy-label="Pedindo ao agente…">Buscar do Domínio</button></div>
+      <div class="titles-actions"><button class="button button-quiet" type="submit" name="action" value="request_dominio" formnovalidate data-busy-label="Pedindo ao agente…">Buscar do Domínio</button><button class="button button-quiet" type="submit" name="action" value="refresh_dominio" formnovalidate data-busy-label="Pedindo de novo…" aria-describedby="multisource-refresh-help">Buscar de novo</button></div>
+      <small class="field-help" id="multisource-refresh-help">Use “Buscar de novo” depois de importar o extrato ou fazer baixas no Domínio: o agente lê outra vez o que já tinha trazido.</small>
       <div class="field field-checkbox">{{ multisource_form.use_dominio }} {{ multisource_form.use_dominio.label_tag }}{{ multisource_form.use_dominio.errors }}</div>
     </fieldset>
     <fieldset class="multisource-group"><legend>Banco</legend>
@@ -51,6 +52,12 @@
       <input type="hidden" name="scanned_ocr" value="" data-scans-output>
       <div class="multisource-scans-status" data-scans-status-box hidden><progress max="1" value="0" data-scans-progress aria-label="Progresso da leitura dos escaneados"></progress><p role="status" aria-live="polite" data-scans-status></p></div>
     </fieldset>
+    <fieldset class="multisource-group"><legend>Arquivo para a empresa de teste (opcional)</legend>
+      <div class="titles-fields">
+        <div class="field">{{ multisource_form.test_company.label_tag }}{{ multisource_form.test_company }}{{ multisource_form.test_company.errors }}<small class="field-help">{{ multisource_form.test_company.help_text }}</small></div>
+        <div class="field">{{ multisource_form.bank_account.label_tag }}{{ multisource_form.bank_account }}{{ multisource_form.bank_account.errors }}<small class="field-help">{{ multisource_form.bank_account.help_text }}</small></div>
+      </div>
+    </fieldset>
     <div class="titles-actions"><button class="button" type="submit" name="action" value="simulate" data-busy-label="Simulando…">Simular o mês</button><button class="button button-quiet" type="submit" name="action" value="zip" data-busy-label="Gerando relatórios…">Simular e baixar relatórios (.zip)</button></div>
   </form>
   {% else %}<div class="empty-block"><strong>Acesso de consulta</strong><span>Seu perfil não permite enviar arquivos da conciliação.</span></div>{% endif %}
@@ -73,6 +80,7 @@
     {% if multisource.documents %}<div><dt>Documentos escaneados</dt><dd>{{ multisource.documents.read }} lido{{ multisource.documents.read|pluralize }}; {{ multisource.documents.with_amount }} de {{ multisource.documents.payments }} pagamento{{ multisource.documents.payments|pluralize }} com valor, {{ multisource.documents.matched }} ligado{{ multisource.documents.matched|pluralize }} ao banco ou ao caixa</dd></div>{% endif %}
     <div><dt>Natureza pelo caixa</dt><dd>{{ multisource.parts.nature }}</dd></div>
   </dl>
+  {% if multisource_test_company %}<p class="titles-notice" role="status">O .zip traz os lançamentos do mês para a empresa de teste {{ multisource_test_company }} (<code>lancamentos-empresa-teste.txt</code>) e a lista do que ficou de fora, com o motivo. Importe só na empresa de teste.</p>{% endif %}
 </section>
 <section class="workspace-panel titles-panel" aria-labelledby="multisource-flags-heading">
   <header class="workspace-panel-head"><div><h2 id="multisource-flags-heading">Para você decidir ({{ multisource.flagged|length }})</h2></div></header>

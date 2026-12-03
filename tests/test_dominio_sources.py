@@ -596,3 +596,38 @@ def test_empty_statement_is_asked_again_and_refresh_renews_received_sources(sour
     assert renewed[1].pk != opening.pk and renewed[2].pk != closing.pk
     assert {job.state for job in renewed} == {"queued"}
     assert DominioSourceCollection.objects.filter(company=company).count() == 6
+
+
+def test_month_close_screen_refreshes_sources_and_guards_the_test_company(source_office, client):
+    """D-444/D-445: “Buscar de novo” pela tela; arquivo de teste nunca na empresa real."""
+    agent, company, user = source_office
+    client.force_login(user)
+    url = reverse("hub:reconciliation-multisource")
+    client.post(url, {"company": company.pk, "month": "2026-10", "action": "request_dominio"})
+    for job in DominioSourceCollection.objects.order_by("created_at"):
+        data = (
+            statement_snapshot(job.scope)
+            if job.kind == "statement"
+            else position_snapshot(job.scope)
+        )
+        assert complete(agent, job, data).status_code == 200
+    page = client.get(url).content.decode()
+    assert "Buscar de novo" in page and "Arquivo para a empresa de teste" in page
+    again = client.post(
+        url, {"company": company.pk, "month": "2026-10", "action": "refresh_dominio"}
+    )
+    assert "3 fontes na fila" in again.content.decode()
+    assert DominioSourceCollection.objects.filter(company=company).count() == 6
+    base = {"company": company.pk, "month": "2026-10", "use_dominio": "on", "action": "zip"}
+    real = client.post(url, {**base, "test_company": "37"})
+    assert real.status_code == 400 and "Esta é a empresa real" in real.content.decode()
+    for job in DominioSourceCollection.objects.filter(state="queued").order_by("created_at"):
+        data = (
+            statement_snapshot(job.scope)
+            if job.kind == "statement"
+            else position_snapshot(job.scope)
+        )
+        assert complete(agent, job, data).status_code == 200
+    no_chart = client.post(url, {**base, "test_company": "9037", "bank_account": "8"})
+    assert no_chart.status_code == 400
+    assert "exige o plano de contas" in no_chart.content.decode()

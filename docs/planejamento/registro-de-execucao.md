@@ -6,7 +6,7 @@
 - [x] Retenção da D-440 vista com dado real: 49,75 retidos na nota; a contadora creditou 37,62 (4,65%) na baixa.
 - [x] Fontes de novembro pedidas ao agente (V-510): posição de 01/12 recebida; extrato de 11/2026 vazio, porque a CONTAD ainda não o importou no Domínio.
 - [x] D-444: extrato vazio não é reaproveitado; `refresh` busca de novo o que já chegou (V-511). Falta publicar.
-- [ ] Botão “Buscar de novo” na tela (protocolo de interface).
+- [x] Botão “Buscar de novo” e arquivo da empresa de teste na tela do Fechamento do mês (V-513).
 - [ ] Pedir de novo o extrato de novembro depois que a CONTAD importar.
 - [ ] Decidir se a retenção da prévia se divide por alíquota (decisão própria).
 

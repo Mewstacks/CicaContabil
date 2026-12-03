@@ -14471,3 +14471,29 @@ Executor Claude Code, delegação do responsável (D-445). Sem deploy.
   - a parcela do Pronampe (8.654,61) vai inteira para a 117, igual ao Razão, e entra no arquivo da empresa de teste;
   - pares do banco iguais ao Razão: 158 → **159**. Movimentos e percentuais iguais.
 
+## V-513 — D-445 item 8: tela do Fechamento do mês com o arquivo da empresa de teste e “Buscar de novo” (03/12/2026)
+
+Executor Claude Code, delegação do responsável (D-445). Sem deploy.
+
+- **Código:**
+  - `multisource_views.py` — campos opcionais “Código da empresa de teste no Domínio” e “Conta contábil do banco do
+    extrato”. A conta, em branco, vem da conta bancária vinculada da empresa, quando há uma só. A empresa real é
+    recusada no formulário. O `.zip` passa a trazer `lancamentos-empresa-teste.txt` e `.csv` (D-443), e o resultado
+    avisa quando o arquivo foi gerado;
+  - a ação “Buscar de novo” chama `request_month_sources(refresh=True)` (D-444).
+  - Template: grupo novo “Arquivo para a empresa de teste (opcional)” e o botão ao lado de “Buscar do Domínio”, com
+    texto de ajuda ligado por `aria-describedby`.
+- **Testes:** `test_month_close_screen_refreshes_sources_and_guards_the_test_company` (pela tela: botões presentes,
+  nova busca com 3 fontes na fila, recusa da empresa real, aviso de plano de contas ausente). 19 testes de
+  `test_dominio_sources` + `test_multisource_screen` aprovados; `ruff` e `mypy` limpos no arquivo tocado.
+- **Conferência no navegador embutido** (servidor de QA local com dados sintéticos, `.tmp/qa-fontes`):
+  - com a empresa fictícia em 10/2026, “Buscar de novo” mostrou “Pedido enviado ao agente: 3 fontes na fila”;
+  - o grupo novo aparece em 1024 px e em 375 px, sem rolagem horizontal (`scrollWidth` 375 = largura);
+  - sem erro no console.
+  A configuração temporária do servidor no `launch.json` do checkout principal foi desfeita.
+- **Limite do protocolo de interface:** as skills ui-ux-pro-max, Watermelon e web-design-guidelines não estão
+  disponíveis nesta sessão (D-445 item 8). A conferência foi visual e funcional, no navegador embutido.
+
+Não verificado: o `.zip` com o arquivo pela tela com um plano de contas real (o teste cobre a recusa; a geração em
+si está coberta pela V-508); produção.
+

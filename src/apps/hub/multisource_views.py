@@ -28,7 +28,7 @@ from apps.hub.dominio_source_requests import (
     month_sources,
     request_month_sources,
 )
-from apps.hub.models import ClientCompany, ProductModule
+from apps.hub.models import ClientCompany, FinancialAccount, ProductModule
 from apps.hub.module_catalog import definition
 from apps.hub.multisource.browser_ocr import parse_first_pass, parse_scans
 from apps.hub.multisource.common import MAX_SOURCE_BYTES, MultisourceError, money
@@ -93,6 +93,22 @@ class MultisourceCloseForm(forms.Form):
         required=False,
     )
     ledger = forms.FileField(label=FILE_FIELDS["ledger"][1], required=False)
+    # D-443/D-445: arquivo lote 19 do mês para uma empresa de TESTE do Domínio (nunca a real).
+    test_company = forms.IntegerField(
+        label="Código da empresa de teste no Domínio",
+        required=False,
+        min_value=1,
+        max_value=2_147_483_647,
+        help_text="Opcional. O .zip traz os lançamentos do mês para importar só numa empresa de "
+        "teste com o mesmo plano de contas. Nunca informe a empresa real.",
+    )
+    bank_account = forms.IntegerField(
+        label="Conta contábil do banco do extrato",
+        required=False,
+        min_value=1,
+        max_value=9_999_999,
+        help_text="Em branco, usa a conta vinculada à conta bancária da empresa.",
+    )
     # D-434: leitura dos escaneados feita no navegador (TSV por página); o PDF não é enviado.
     scanned_ocr = forms.CharField(required=False, strip=False, widget=forms.HiddenInput)
 
@@ -120,6 +136,13 @@ class MultisourceCloseForm(forms.Form):
                 self.add_error("month", "Informe a competência para usar as fontes do Domínio.")
         elif not cleaned.get("statement"):
             self.add_error("statement", "Envie o extrato ou use o extrato trazido do Domínio.")
+        company, test_company = cleaned.get("company"), cleaned.get("test_company")
+        if (
+            test_company
+            and company
+            and str(company.dominio_code or "").strip() == str(test_company)
+        ):
+            self.add_error("test_company", "Esta é a empresa real. Informe a empresa de teste.")
         if cleaned.get("cash_sheets") and not cleaned.get("cashbook"):
             self.add_error("cash_sheets", "Envie o caixa do cliente para usar as abas sem extrato.")
         try:
@@ -246,6 +269,31 @@ def _dominio_status(company: ClientCompany | None, month: Any) -> list[dict[str,
     return rows
 
 
+def _bank_account(company: ClientCompany) -> int | None:
+    """Conta contábil do banco pela conta bancária vinculada da empresa, se houver uma só."""
+    codes = {
+        code.strip()
+        for code in FinancialAccount.objects.filter(
+            organization=company.organization, company=company
+        ).values_list("ledger_code", flat=True)
+        if code and code.strip().isdigit()
+    }
+    return int(codes.pop()) if len(codes) == 1 else None
+
+
+def _month_file_inputs(data: dict[str, Any]) -> dict[str, Any]:
+    test_company = data.get("test_company")
+    if not test_company:
+        return {}
+    company = data["company"]
+    code = str(company.dominio_code or "").strip()
+    return {
+        "test_company": test_company,
+        "plan_company": int(code) if code.isdigit() else 0,
+        "bank_account": data.get("bank_account") or _bank_account(company),
+    }
+
+
 def _sources(form: MultisourceCloseForm) -> SimulationSources:
     data = form.cleaned_data
     ledger = data.get("ledger")
@@ -273,6 +321,7 @@ def _sources(form: MultisourceCloseForm) -> SimulationSources:
         tax_id=_tax_id(data["company"]),
         chart=chart_for_company(data["company"]),  # D-420: contas sugeridas, a confirmar
         scanned_pages=data.get("scans", []),
+        **_month_file_inputs(data),
     )
 
 
@@ -482,8 +531,12 @@ def multisource_close(request: HttpRequest) -> HttpResponse:
     )
     context["multisource_form"] = form
     status = 200
-    if request.method == "POST" and request.POST.get("action") == "request_dominio":
-        return _request_dominio(request, context, form)
+    if request.method == "POST" and request.POST.get("action") in (
+        "request_dominio",
+        "refresh_dominio",
+    ):
+        refresh = request.POST.get("action") == "refresh_dominio"
+        return _request_dominio(request, context, form, refresh=refresh)
     if request.method == "POST":
         if form.is_valid():
             try:
@@ -495,6 +548,11 @@ def multisource_close(request: HttpRequest) -> HttpResponse:
                 if request.POST.get("action") == "zip":
                     return _zip(output)
                 context["multisource"] = _view_model(output)
+                context["multisource_test_company"] = (
+                    form.cleaned_data.get("test_company")
+                    if "lancamentos-empresa-teste.txt" in output.reports
+                    else None
+                )
                 context["multisource_company"] = form.cleaned_data["company"]
         else:
             status = 400
@@ -521,9 +579,16 @@ def multisource_scan_reread(request: HttpRequest) -> HttpResponse:
 
 
 def _request_dominio(
-    request: HttpRequest, context: dict[str, Any], form: MultisourceCloseForm
+    request: HttpRequest,
+    context: dict[str, Any],
+    form: MultisourceCloseForm,
+    *,
+    refresh: bool = False,
 ) -> HttpResponse:
-    """D-432: pede ao agente o extrato do mês e as posições de abertura e de fim do mês."""
+    """D-432: pede ao agente o extrato do mês e as posições de abertura e de fim do mês.
+
+    D-444/D-445: “Buscar de novo” (`refresh`) pede de novo o que já chegou, por exemplo depois
+    que a contadora importou o extrato ou fez as baixas do mês."""
     form.is_valid()  # só empresa e competência importam aqui; os arquivos são ignorados
     company = form.cleaned_data.get("company")
     month = form.cleaned_data.get("month")
@@ -539,7 +604,11 @@ def _request_dominio(
         form.errors.clear()
         try:
             jobs = request_month_sources(
-                company=company, actor=cast(User, request.user), month=month, request=request
+                company=company,
+                actor=cast(User, request.user),
+                month=month,
+                request=request,
+                refresh=refresh,
             )
         except (SourceRequestError, PermissionDenied) as exc:
             form.add_error(None, str(exc))
