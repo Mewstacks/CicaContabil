@@ -14620,3 +14620,51 @@ o extrato por OFX.
 
 Não verificado: a tela do Fechamento do mês com uma empresa nova em produção (sessão do responsável).
 
+
+## V-517 — D-447: extrato do Domínio no uso direto em 11 contas de 8 empresas novas (03/12/2026)
+
+Executor Claude Code, autorização do responsável no chat (“Sim, ligue”; “Sim, pode” para reiniciar o worker e usar
+uma máquina temporária).
+
+- **Publicação:** v163 (`d0163e47`), CI aprovada; CI de v161 (`10ae0592`) e v162 (`5bf2d83e`) também aprovadas.
+- **Incidente de memória:** a primeira rodada de `ampliar_carteira_dominio --importar-extrato` foi feita na máquina
+  do worker (512 MB, sem swap). Somada ao Celery (worker, pool e beat), ela esgotou a memória da máquina, que ficou
+  praticamente parada das 18:35 às 20:24 UTC. Nesse período, a fila de tarefas atrasou horas e nenhum extrato foi
+  importado (parou na 281/3, depois do vínculo). O worker foi reiniciado e voltou a processar a fila.
+- **Conversão conferida antes da segunda rodada:** a conversão das coletas reais de outubro (cópias em `.tmp/`) para
+  OFX foi testada localmente nas 11 contas: 1.393 linhas, 690 já ligadas a lançamento no Domínio, em milissegundos e
+  com menos de 85 MB.
+- **Segunda rodada** em máquina temporária de 2 GB, com a mesma imagem da v163 (`--rm`, destruída ao terminar, código
+  de saída 0), em cerca de 10 minutos:
+
+  | Empresa/conta | Linhas | Conferidas com o Razão | Em aberto | Regras ativadas |
+  |---|---:|---:|---:|---:|
+  | 281/3 | 79 | 78 | 1 | 6 |
+  | 293/3 | 226 | 168 | 58 | 7 |
+  | 329/5 | 68 | 68 | 0 | 4 |
+  | 345/4 | 90 | 90 | 0 | 4 |
+  | 345/5 | 138 | 137 | 1 | 7 |
+  | 410/3 | 150 | 134 | 16 | 2 |
+  | 410/5 | 3 | 3 | 0 | 0 |
+  | 431/6 | 139 | 62 | 77 | 8 |
+  | 431/7 | 275 | 264 | 11 | 29 |
+  | 437/5 | 141 | 135 | 6 | 15 |
+  | 10000/7 | 84 | 84 | 0 | 0 |
+  | **Total** | **1.393** | **1.223 (88%)** | **170** | **82** |
+
+  - Nenhuma falha. A segunda opinião da IA respondeu 11 consultas, dentro do teto da D-395, e criou 5 rascunhos na
+    293.
+  - **4 lançamentos gerados e aprovados** pelo uso direto, para movimentos ausentes do Razão com regra ativa: 410/3
+    (2), 431/6 (1) e 431/7 (1). Foram criados pela rotina automática do worker logo após a ativação das regras; por
+    isso o comando mostra `posted=0`. Eles entram no lote 19 para o Domínio; nada foi escrito no Domínio.
+  - Os 166 restantes em aberto não estão no Razão, não têm regra e nenhum está ligado a lançamento no Domínio. Ficam
+    para revisão humana; a maior parte está na 431/6 (76) e na 293/3 (58).
+- **Trava D-447 item 3:** nenhum dos itens em aberto tem `:lancado`. Os 690 itens já lançados no Domínio foram todos
+  conferidos com o Razão ou descartados como semelhantes, e nenhum gerou lançamento.
+
+Conclusão: as 8 empresas novas passam a ter o uso direto funcionando só com o Domínio. O extrato é conferido com o
+Razão (88% sozinho), as regras DE-PARA são aprendidas do histórico e o que falta no Razão é lançado com as travas. Para
+comandos pesados em produção, a regra passa a ser usar uma máquina temporária, nunca o worker de 512 MB.
+
+Não verificado: a tela de revisão do uso direto dessas contas na sessão do responsável e a exportação do lote 19 com os
+4 lançamentos. A importação automática a cada coleta nova continua pendente (D-447 item 4).

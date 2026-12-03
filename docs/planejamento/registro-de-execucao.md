@@ -1,3 +1,12 @@
+<!-- D447-2026-12-03 -->
+## 03/12/2026 — D-447: extrato do Domínio no uso direto (PC-33)
+
+- [x] D-447 registrada e publicada na v163; CI de v161 a v163 aprovadas.
+- [x] 11 contas de 8 empresas importadas: 1.393 linhas, 1.223 conferidas com o Razão, 82 regras ativadas, 4 lançamentos aprovados (V-517).
+- [x] Incidente: a primeira rodada esgotou a memória do worker de 512 MB por cerca de 1h50; worker reiniciado e importação refeita em máquina temporária de 2 GB, já destruída (V-517).
+- [ ] Revisão humana dos 166 itens em aberto (sobretudo 431/6 e 293/3).
+- [ ] Importar sozinho a cada coleta nova de extrato (D-447 item 4).
+
 <!-- D446-2026-12-03 -->
 ## 03/12/2026 — D-446: carteira ampliada só com o Domínio (PC-33)
 
@@ -5,7 +14,7 @@
 - [x] Inventário: 13 empresas com extrato importado em 2026; 9 com outubro (V-515).
 - [x] 12 contas vinculadas em 9 empresas, coletas e Razão de outubro recebidos, padrões de 13 meses lidos (V-516).
 - [x] Outubro simulado: automático perto de zero sem caixa e francesinha; banco × Razão quase todo igual (V-516).
-- [ ] Ligar o extrato do Domínio ao uso direto (extrato × Razão, DE-PARA, baixas × banco) — decisão própria.
+- [x] Ligar o extrato do Domínio ao uso direto (D-447, v163).
 
 <!-- D445-2026-12-03 -->
 ## 03/12/2026 — D-445: decisões delegadas e fase C pronta, desligada (PC-33)
