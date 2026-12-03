@@ -3765,3 +3765,59 @@ class LegacyImportRecord(OrganizationScopedModel):
 
     def __str__(self) -> str:
         return f"{self.source_system}:{self.source_table}:{self.source_pk}"
+
+
+def _month_close_source_path(instance: Any, filename: str) -> str:
+    """Private, unguessable layout of the month-close sources (D-445 item 4)."""
+    suffix = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
+    return f"private/month-close/{instance.organization_id}/{instance.pk}.{suffix}"
+
+
+class MonthCloseRun(OrganizationScopedModel):
+    """D-445 fase C: o fechamento do mês lançado na empresa real a partir da data de corte.
+
+    Guarda os lançamentos gerados e a posição de títulos do CICA no fim do mês, que é a abertura
+    do mês seguinte (carteira própria, R-07)."""
+
+    class State(models.TextChoices):
+        POSTED = "posted", "Lançado"
+        UNDONE = "undone", "Desfeito"
+
+    company = models.ForeignKey(
+        "ClientCompany", on_delete=models.PROTECT, related_name="month_close_runs"
+    )
+    month = models.DateField()
+    state = models.CharField(max_length=12, choices=State.choices, default=State.POSTED)
+    created_by = models.ForeignKey(
+        "accounts.User", null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    entry_ids = models.JSONField(default=list)
+    closing_position = models.JSONField(default=list)
+    summary = models.JSONField(default=dict)
+    undone_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("company", "month"),
+                condition=models.Q(state="posted"),
+                name="hub_one_posted_month_close",
+            )
+        ]
+        indexes = [models.Index(fields=("organization", "company", "month"))]
+
+
+class MonthCloseSource(OrganizationScopedModel):
+    """Arquivo recebido para o fechamento, guardado até `retain_until` (D-445 item 4)."""
+
+    run = models.ForeignKey(MonthCloseRun, on_delete=models.CASCADE, related_name="sources")
+    kind = models.CharField(max_length=32)
+    name = models.CharField(max_length=255)
+    content = models.FileField(upload_to=_month_close_source_path, blank=True)
+    sha256 = models.CharField(max_length=64)
+    size_bytes = models.PositiveIntegerField(default=0)
+    retain_until = models.DateField()
+
+    class Meta:
+        indexes = [models.Index(fields=("organization", "retain_until"))]
+

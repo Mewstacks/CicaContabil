@@ -109,6 +109,10 @@ class MultisourceCloseForm(forms.Form):
         max_value=9_999_999,
         help_text="Em branco, usa a conta vinculada à conta bancária da empresa.",
     )
+    confirm_post = forms.BooleanField(
+        label="Confirmo que a contadora não lançou nem baixou à mão as contas deste mês",
+        required=False,
+    )
     # D-434: leitura dos escaneados feita no navegador (TSV por página); o PDF não é enviado.
     scanned_ocr = forms.CharField(required=False, strip=False, widget=forms.HiddenInput)
 
@@ -294,6 +298,105 @@ def _month_file_inputs(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _carried(data: dict[str, Any]) -> Any:
+    """D-445 fase C: a abertura vem do fechamento do CICA no mês anterior (carteira própria)."""
+    from apps.hub.month_close import active, carried_position
+
+    company, month = data.get("company"), data.get("month")
+    if company is None or month is None or not active(company, month):
+        return None
+    return carried_position(company, month)
+
+
+SOURCE_KINDS = {
+    "statement": "extrato",
+    "collection": "francesinha",
+    "investment": "aplicacao",
+    "loan": "emprestimo",
+    "card": "cartao",
+    "receivables": "posicao-receber",
+    "payables": "posicao-pagar",
+    "reference_receivables": "posicao-receber-mes",
+    "reference_payables": "posicao-pagar-mes",
+    "cashbook": "caixa",
+    "ledger": "razao",
+}
+
+
+def _kept_sources(form: MultisourceCloseForm) -> list[tuple[str, str, bytes]]:
+    """D-445 item 4: arquivos do mês guardados com o lançamento; dos escaneados, só a leitura."""
+    kept = []
+    for field, kind in SOURCE_KINDS.items():
+        upload = form.cleaned_data.get(field)
+        content = _read(upload)
+        if upload is not None and content:
+            kept.append((kind, str(upload.name), content))
+    scans = form.cleaned_data.get("scanned_ocr") or ""
+    if scans:
+        kept.append(("escaneados-leitura", "escaneados-leitura.txt", scans.encode("utf-8")))
+    return kept
+
+
+def _post_month(
+    request: HttpRequest, context: dict[str, Any], form: MultisourceCloseForm, output: Any
+) -> None:
+    """D-445 fase C: lança o mês simulado na empresa real (só com data de corte)."""
+    from apps.hub.month_close import MonthCloseError, post_month_close, summary_text
+    from apps.hub.multisource.month_file import build_month_file
+
+    data = form.cleaned_data
+    if not data.get("confirm_post"):
+        form.add_error("confirm_post", "Confirme antes de lançar na empresa real.")
+        return
+    company, month = data["company"], data["month"]
+    bank_account = data.get("bank_account") or _bank_account(company)
+    if output.suggestions is None or bank_account is None or month is None:
+        form.add_error(
+            None, "Para lançar o mês, a empresa precisa do plano de contas e da conta do banco."
+        )
+        return
+    from apps.hub.multisource.suggested_accounts import chart_for_company
+
+    month_file = build_month_file(
+        output.result,
+        output.suggestions,
+        chart_for_company(company),
+        output.planned or [],
+        bank_account=bank_account,
+        include_already=False,
+    )
+    try:
+        run = post_month_close(
+            company=company,
+            month=month,
+            output=output,
+            month_file=month_file,
+            bank_account=bank_account,
+            actor=request.user,
+            sources=_kept_sources(form),
+            request=request,
+        )
+    except MonthCloseError as exc:
+        form.add_error(None, str(exc))
+        return
+    context["month_close_message"] = f"Mês lançado na empresa real: {summary_text(run)}."
+
+
+def _month_close_context(company: Any, month: Any) -> dict[str, Any]:
+    from apps.hub.month_close import active, cutover, posted_run, summary_text
+
+    if company is None or month is None or not active(company, month):
+        return {}
+    run = posted_run(company, month)
+    return {
+        "month_close": {
+            "cutover": cutover(company),
+            "run": run,
+            "summary": summary_text(run) if run else "",
+        }
+    }
+
+
 def _sources(form: MultisourceCloseForm) -> SimulationSources:
     data = form.cleaned_data
     ledger = data.get("ledger")
@@ -321,6 +424,7 @@ def _sources(form: MultisourceCloseForm) -> SimulationSources:
         tax_id=_tax_id(data["company"]),
         chart=chart_for_company(data["company"]),  # D-420: contas sugeridas, a confirmar
         scanned_pages=data.get("scans", []),
+        carried=_carried(data),
         **_month_file_inputs(data),
     )
 
@@ -530,6 +634,9 @@ def multisource_close(request: HttpRequest) -> HttpResponse:
         request.POST or None, request.FILES or None, companies=context["companies"]
     )
     context["multisource_form"] = form
+    from apps.hub.month_close import cutover
+
+    context["month_close_available"] = any(cutover(c) for c in context["companies"])
     status = 200
     if request.method == "POST" and request.POST.get("action") in (
         "request_dominio",
@@ -537,6 +644,16 @@ def multisource_close(request: HttpRequest) -> HttpResponse:
     ):
         refresh = request.POST.get("action") == "refresh_dominio"
         return _request_dominio(request, context, form, refresh=refresh)
+    if request.method == "POST" and request.POST.get("action") == "undo_month":
+        form.is_valid()  # só empresa e competência importam; os arquivos são ignorados
+        form.errors.clear()
+        status = 200 if _undo_month(request, context, form) else 400
+        context.update(
+            _month_close_context(form.cleaned_data.get("company"), form.cleaned_data.get("month"))
+        )
+        return private_response(
+            render(request, "hub/reconciliation_multisource.html", context, status=status)
+        )
     if request.method == "POST":
         if form.is_valid():
             try:
@@ -547,6 +664,10 @@ def multisource_close(request: HttpRequest) -> HttpResponse:
             else:
                 if request.POST.get("action") == "zip":
                     return _zip(output)
+                if request.POST.get("action") == "post_month":
+                    _post_month(request, context, form, output)
+                    if form.errors:
+                        status = 400
                 context["multisource"] = _view_model(output)
                 context["multisource_test_company"] = (
                     form.cleaned_data.get("test_company")
@@ -556,6 +677,10 @@ def multisource_close(request: HttpRequest) -> HttpResponse:
                 context["multisource_company"] = form.cleaned_data["company"]
         else:
             status = 400
+    if form.is_bound and hasattr(form, "cleaned_data"):
+        context.update(
+            _month_close_context(form.cleaned_data.get("company"), form.cleaned_data.get("month"))
+        )
     if form.is_bound:
         context["dominio_status"] = _dominio_status(
             form.cleaned_data.get("company") if hasattr(form, "cleaned_data") else None,
@@ -564,6 +689,24 @@ def multisource_close(request: HttpRequest) -> HttpResponse:
     return private_response(
         render(request, "hub/reconciliation_multisource.html", context, status=status)
     )
+
+
+def _undo_month(request: HttpRequest, context: dict[str, Any], form: MultisourceCloseForm) -> bool:
+    from apps.hub.month_close import MonthCloseError, posted_run, undo_month_close
+
+    data = getattr(form, "cleaned_data", {}) or {}
+    company, month = data.get("company"), data.get("month")
+    run = posted_run(company, month) if company is not None and month is not None else None
+    if run is None:
+        form.add_error(None, "Não há lançamento do mês para desfazer.")
+        return False
+    try:
+        undo_month_close(run=run, actor=request.user, request=request)
+    except MonthCloseError as exc:
+        form.add_error(None, str(exc))
+        return False
+    context["month_close_message"] = "Lançamento do mês desfeito; os lançamentos ficaram inválidos."
+    return True
 
 
 @office_required

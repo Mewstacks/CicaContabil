@@ -1,3 +1,16 @@
+<!-- D445-2026-12-03 -->
+## 03/12/2026 — D-445: decisões delegadas e fase C pronta, desligada (PC-33)
+
+- [x] D-445 registrada: mensagem final (envio do responsável), estimativa em horas, data de corte proposta (dezembro/2026, depois de novembro aprovado), guarda das fontes por 5 anos, retenção por alíquota, Pronampe pelo histórico, troca do token do túnel (login do responsável).
+- [x] Retenção 4,65% na baixa e IRRF na entrada; parcela do empréstimo inteira na conta do contrato (V-512).
+- [x] Estimativa em horas (`estimativa-contad-2026-12-03.md`) e mensagem final à CONTAD com data de corte e guarda.
+- [x] Tela: arquivo para a empresa de teste e “Buscar de novo” (V-513).
+- [x] Fase C: guarda das fontes, carteira própria, lançamento real com as travas, desfazer e limpeza; desligada até a data de corte (V-514).
+- [ ] Enviar a mensagem à CONTAD (responsável).
+- [ ] Trocar o token do túnel no painel Cloudflare (responsável) e reinstalar no SVAPL02 (executor, pelo SSH).
+- [ ] Novembro em paralelo na empresa de teste; aceite (Q-60).
+- [ ] Data de corte combinada com a CONTAD → secret `CICA_MONTH_CLOSE_CUTOVER`.
+
 <!-- V509-2026-12-03 -->
 ## 03/12/2026 — V-509: coletas do agente lidas em produção e usadas no comando (PC-33)
 

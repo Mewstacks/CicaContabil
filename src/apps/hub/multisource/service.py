@@ -46,6 +46,9 @@ class SimulationSources:
     test_company: int | None = None
     plan_company: int | None = None
     bank_account: int | None = None
+    # D-445 fase C: posição de fechamento do CICA no mês anterior (carteira própria, R-07),
+    # chave da parcela -> saldo em centavos. Substitui o saldo de abertura vindo do Domínio.
+    carried: dict[tuple[str, str, str, int], int] | None = None
 
 
 @dataclass
@@ -55,6 +58,7 @@ class SimulationOutput:
     comparison: LedgerComparison | None
     reports: dict[str, str | bytes] = field(default_factory=dict)
     suggestions: Any = None  # D-420
+    planned: Any = None  # D-421: prévia das baixas (usada pela fase C, D-445)
 
     @property
     def period_label(self) -> str:
@@ -67,6 +71,33 @@ POSITION_LABELS = {
     "reference_receivables": "posição a receber do mês",
     "reference_payables": "posição a pagar do mês",
 }
+
+
+def carry_position(position: Any, carried: dict[tuple[str, str, str, int], int]) -> Any:
+    """D-445 (R-07): o saldo de abertura de cada parcela que o CICA já acompanhava é o do
+    fechamento do CICA. Parcela nova no Domínio entra como veio. Saldo menor no Domínio indica baixa
+    feita à mão depois do corte: fica o saldo do CICA e um aviso."""
+    from dataclasses import replace
+
+    items = []
+    manual = []
+    for item in position.installments:
+        balance = carried.get(item.key)
+        if balance is None:
+            items.append(item)
+            continue
+        if item.balance_cents < balance:
+            manual.append(item.label)
+        items.append(replace(item, balance_cents=balance))
+    warnings = list(position.warnings)
+    if manual:
+        warnings.append(
+            f"{len(manual)} parcela(s) com baixa no Domínio depois do corte, que o CICA não fez: "
+            + "; ".join(manual[:5])
+            + ("…" if len(manual) > 5 else "")
+            + ". Vale o saldo do CICA; confira com a contadora."
+        )
+    return replace(position, installments=tuple(items), warnings=tuple(warnings))
 
 
 def run_simulation(sources: SimulationSources) -> SimulationOutput:
@@ -132,6 +163,10 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
                 f"O CNPJ da {POSITION_LABELS[name]} é diferente do CNPJ da empresa escolhida."
             )
         positions[name] = position
+    if sources.carried is not None:
+        for name in ("receivables", "payables"):
+            if positions.get(name) is not None:
+                positions[name] = carry_position(positions[name], sources.carried)
     cashbook = None
     cash_accounts = []
     if sources.cashbook:
@@ -213,6 +248,7 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
             "payables": positions.get("reference_payables"),
         },
     )
+    output.planned = planned
     if planned:  # D-421: prévia das baixas, sem arquivo .txt
         output.reports["lancamentos-previstos.csv"] = render_planned_csv(planned)
         output.reports["resumo.md"] += "\n".join(planned_summary(planned)) + "\n"

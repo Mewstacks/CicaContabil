@@ -95,7 +95,10 @@ def build_month_file(
     planned: list[PlannedEntry],
     *,
     bank_account: int,
+    include_already: bool = True,
 ) -> MonthFile:
+    """`include_already`: na empresa de teste (fase B) entram também as baixas que a contadora já
+    fez à mão na real; no lançamento real (fase C) elas ficam fora, para não baixar duas vezes."""
     rows: list[FileRow] = []
     left: list[LeftOut] = []
     launched: set[tuple[str, int]] = set()  # movimentos com lançamento do banco no arquivo
@@ -170,7 +173,11 @@ def build_month_file(
         reason = entry.situation
         if entry.line_key not in launched:
             reason = "lançamento do banco deste movimento ficou fora do arquivo"
-        elif entry.situation in (READY, ALREADY) and debit is not None and credit is not None:
+        elif (
+            entry.situation in ((READY, ALREADY) if include_already else (READY,))
+            and debit is not None
+            and credit is not None
+        ):
             rows.append(
                 FileRow(
                     entry.occurred_on,

@@ -691,3 +691,26 @@ uv run python manage.py simular_multifontes --extrato extrato.pdf --francesinha 
 | 8 | ~~Escolher a opção dos escaneados na tela (§25) e implementar~~ — opção D implementada com PDFium (D-434 a D-436, V-495 a V-497): 46 de 47 documentos e os mesmos 184 movimentos; publicado na v152 | Responsável → desenvolvimento | — |
 | 9 | Novembro da SURIA inteiro no sistema no início de dezembro; aceite pelo critério combinado | CONTAD + desenvolvimento | 5, 7 |
 | 10 | OFX de outras empresas para vincular contas e ampliar além da SURIA | CONTAD | 9 |
+
+## 28. Estado em 03/12/2026 (D-442 a D-445)
+
+- **Contas sugeridas (D-442):** com o plano completo e os 13 meses, em outubro 140 baixas caem na mesma conta da
+  contadora e o banco bate em 159 de 166.
+- **Lançamento real (D-443):** B agora, C depois.
+  - **Fase B:** arquivo do mês para uma empresa de teste, pelo comando ou pela tela.
+  - **Fase C:** pronta e desligada até a data de corte (V-514).
+- **Fontes do Domínio (D-444):** extrato vazio não é reaproveitado, e “Buscar de novo” existe na tela. Novembro foi
+  pedido; o extrato ainda está vazio no Domínio (V-510).
+- **Decisões delegadas (D-445):**
+  - data de corte proposta: dezembro/2026, se novembro passar;
+  - guarda dos arquivos por 5 anos;
+  - retenção por alíquota e Pronampe pelo histórico;
+  - estimativa em horas; o preço é do responsável.
+- **Próximos passos:**
+  1. o responsável envia a mensagem;
+  2. a CONTAD importa o extrato de novembro, cria a empresa de teste e manda os arquivos;
+  3. o executor busca de novo, gera novembro e compara os dois Razões;
+  4. aceite (Q-60);
+  5. data de corte no secret `CICA_MONTH_CLOSE_CUTOVER`;
+  6. dezembro lançado pelo CICA.
+

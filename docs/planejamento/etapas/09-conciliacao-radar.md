@@ -62,6 +62,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-442: contas sugeridas corrigidas; outubro com 140 baixas na mesma conta da contadora, 6 sem conta e banco 158 de 166 (V-507).
 - [x] D-443 fase B: arquivo lote 19 do mês para empresa de teste; outubro conferido com o Razão (V-508).
 - [x] Comando lê as coletas do agente exportadas da produção (`--fontes-dominio`); outubro igual ao caminho PDF/xls (V-509).
+- [x] D-444/D-445: buscar de novo; retenção por alíquota; Pronampe; tela da empresa de teste; fase C pronta e desligada (V-511 a V-514).
+- [ ] Data de corte combinada e primeiro mês lançado pelo CICA (fase C).
 - [ ] Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.
 - [ ] Enviar a mensagem curta (responsável).

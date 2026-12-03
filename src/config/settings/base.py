@@ -61,6 +61,9 @@ RECONCILIATION_DOMINIO_PREVIEW_ORGANIZATION_IDS = env_list(
 )
 # D-393: offices (UUIDs) that use the data directly, without human review steps.
 CICA_DIRECT_USE_ORGANIZATION_IDS = env_list("CICA_DIRECT_USE_ORGANIZATION_IDS")
+# D-445 item 3: data de corte da fase C por empresa ("<uuid da empresa>=AAAA-MM", separados por
+# vírgula). Vazia por padrão: sem data, o fechamento nunca lança na empresa real.
+CICA_MONTH_CLOSE_CUTOVER = env_list("CICA_MONTH_CLOSE_CUTOVER")
 RECONCILIATION_TESSERACT_PATH = os.environ.get("RECONCILIATION_TESSERACT_PATH", "")
 RECONCILIATION_TESSDATA_PATH = os.environ.get("RECONCILIATION_TESSDATA_PATH", "")
 DEMO_ENTRY_ENABLED = env_bool("DEMO_ENTRY_ENABLED", False)
@@ -659,6 +662,10 @@ def aligned_periodic_minutes(minutes: int) -> crontab | timedelta:
 
 
 CELERY_BEAT_SCHEDULE = {
+    "purge-expired-month-close-sources": {  # D-445 item 4, dentro do expediente
+        "task": "hub.purge_expired_month_close_sources",
+        "schedule": crontab(hour=10, minute=20),
+    },
     "generate-recurring-activities": {
         "task": "hub.generate_recurring_activities",
         "schedule": timedelta(hours=1),

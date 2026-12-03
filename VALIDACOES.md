@@ -14497,3 +14497,54 @@ Executor Claude Code, delegação do responsável (D-445). Sem deploy.
 Não verificado: o `.zip` com o arquivo pela tela com um plano de contas real (o teste cobre a recusa; a geração em
 si está coberta pela V-508); produção.
 
+## V-514 — D-445: fase C pronta e desligada (guarda das fontes, carteira própria, lançamento real) (03/12/2026)
+
+Executor Claude Code, delegação do responsável (D-445). Nada foi lançado na empresa real: a data de corte
+(`CICA_MONTH_CLOSE_CUTOVER`) continua vazia, então a fase C não aparece nem roda em produção.
+
+- **Configuração:** `CICA_MONTH_CLOSE_CUTOVER` (`<uuid da empresa>=AAAA-MM`, por empresa), vazia por padrão.
+- **Modelos (migração `hub.0099_month_close`):**
+  - `MonthCloseRun`: um fechamento lançado por empresa e mês, com os lançamentos, o resumo e a posição de títulos do
+    CICA no fim do mês;
+  - `MonthCloseSource`: arquivos do mês no armazenamento privado, com `retain_until` no fim do 5º ano depois do
+    exercício.
+- **`hub/month_close.py`:**
+  - `post_month_close`, tudo ou nada: exige data de corte, um fechamento por mês, o mês anterior lançado (a carteira
+    continua), a conta bancária vinculada ao Razão e o Razão do mês lido ao menos uma vez;
+  - **trava 1:** movimento parecido com um lançamento do Razão, pela mesma janela do uso direto, fica fora;
+  - **trava 2:** movimento conferido com o Razão ou já lançado pelo uso direto fica fora; o que não foi lançado
+    ganha o lançamento ligado ao movimento;
+  - os lançamentos (`purpose="month_close"`) passam pela aprovação normal (contas do plano, período bloqueado) e
+    saem na exportação normal do lote 19;
+  - `undo_month_close`: só antes de exportar e do último mês para trás;
+  - `covers_movement`: o uso direto (`post_unbooked`) não lança movimento que o fechamento já lançou, mesmo sem
+    ligação;
+  - `purge_expired_sources`, na tarefa diária `hub.purge_expired_month_close_sources` (10:20, dentro do expediente).
+- **Carteira própria (R-07):** `carry_position` troca o saldo de abertura vindo do Domínio pelo saldo de fechamento do
+  CICA no mês anterior. Parcela nova entra como veio. Saldo menor no Domínio, ou seja, baixa feita à mão depois do
+  corte, vira aviso.
+- **Arquivo do mês:** com `include_already=False`, o lançamento real deixa fora as baixas que a contadora já fez à mão.
+- **Tela:**
+  - o grupo “Lançar na empresa real” só aparece quando alguma empresa do escritório tem data de corte;
+  - para lançar, é obrigatório confirmar que a contadora não lançou nem baixou à mão as contas do mês;
+  - “Desfazer o lançamento do mês” aparece quando há um fechamento lançado;
+  - os arquivos enviados são guardados com o lançamento; dos escaneados, só a leitura;
+  - o texto de abertura passa a citar a exceção.
+- **Testes:** `tests/test_month_close.py` (8, dados fictícios e Razão carregado pelo caminho real):
+  - data de corte vazia e por empresa;
+  - lançamento com o movimento ligado, a tarifa do Razão fora, a posição e a fonte guardadas, e a auditoria;
+  - um fechamento por mês, desfazer, refazer e recusa depois de exportado;
+  - continuidade e Razão do mês exigidos;
+  - carteira própria com aviso de baixa feita à mão;
+  - limpeza das fontes vencidas;
+  - uso direto que não lança de novo;
+  - tela com a fase C só quando há data de corte.
+  Bateria ampla: **603 testes** aprovados (multifontes, fontes do Domínio, lote 19, uso direto e telas, isolamento
+  entre escritórios, configuração de deploy, ciclo do cruzamento). `makemigrations --check` sem pendência; `ruff` e
+  `mypy` limpos nos arquivos tocados.
+- **Navegador embutido** (QA local, data de corte só no servidor de teste): o grupo aparece em 1024 px e em 375 px,
+  sem rolagem horizontal e sem erro no console. A configuração temporária do `launch.json` foi desfeita.
+
+Não verificado: um mês real lançado na empresa real (depende da data de corte combinada, D-445 item 3); a importação
+do lote 19 no Domínio (Q-62, V-428); o desempenho com a carteira inteira.
+

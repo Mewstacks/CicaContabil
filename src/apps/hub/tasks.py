@@ -99,6 +99,14 @@ def purge_read_notifications_task() -> int:
     return purge_read_notifications()
 
 
+@shared_task(name="hub.purge_expired_month_close_sources")  # type: ignore[untyped-decorator]
+def purge_expired_month_close_sources_task() -> int:
+    """D-445 item 4: apaga o conteúdo das fontes do fechamento depois do prazo de guarda."""
+    from apps.hub.month_close import purge_expired_sources
+
+    return purge_expired_sources()
+
+
 @shared_task(name="hub.refresh_demo_operations")  # type: ignore[untyped-decorator]
 def refresh_demo_operations() -> dict[str, int]:
     """Roll the synthetic demonstration window so its dates stay coherent every day."""

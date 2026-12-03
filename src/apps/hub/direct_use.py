@@ -157,6 +157,7 @@ def post_unbooked(account: FinancialAccount) -> dict[str, int]:
     if not months:
         return {"posted": 0, "skipped_similar": 0, "failed": 0}
     from apps.hub.double_booking import is_similar, ledger_index, statement_complement
+    from apps.hub.month_close import covers_movement
 
     index = ledger_index(account)  # D-397: free Razão records within a date window
     posted = similar = failed = 0
@@ -180,6 +181,9 @@ def post_unbooked(account: FinancialAccount) -> dict[str, int]:
         if occurred is None or (occurred.year, occurred.month) not in months:
             continue
         if movement.journal_entries.exclude(state=JournalEntry.State.INVALID).exists():
+            continue
+        if covers_movement(movement):  # D-445: o fechamento do mês já lançou este movimento
+            similar += 1
             continue
         if is_similar(index, movement):
             similar += 1
