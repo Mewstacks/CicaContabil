@@ -1,3 +1,9 @@
+<!-- LANCAMENTO-REAL-ANALISE-2026-12-03 -->
+## 03/12/2026 — Lançamento real: opções para decisão (PC-33, passo 6)
+
+- [x] Análise com opções A (só prévia), B (paralelo com `.txt` em empresa de teste) e C (sistema primeiro, com data de corte), medidas com outubro: 153 de 166 lançamentos do banco e 154 de 166 baixas sairiam sozinhos (`analise-lancamento-real-2026-12-03.md`).
+- [ ] Escolha do responsável (passo 6); se C, data de corte e guarda das fontes do mês.
+
 <!-- V506-2026-12-03 -->
 ## 03/12/2026 — V-506: outubro da SURIA com o plano de contas completo (PC-33)
 
