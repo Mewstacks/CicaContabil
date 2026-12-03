@@ -573,3 +573,26 @@ def test_command_reads_exported_dominio_sources(tmp_path):
     (tmp_path / "statement.json").write_text("{")
     with pytest.raises(CommandError, match="inválida"):
         _dominio_sources(tmp_path, "")
+
+
+def test_empty_statement_is_asked_again_and_refresh_renews_received_sources(source_office):
+    """D-444: extrato vazio não é reaproveitado; `refresh` busca de novo o que já chegou."""
+    agent, company, user = source_office
+    jobs = request_month_sources(company=company, actor=user, month=date(2026, 10, 1))
+    statement, opening, closing = jobs
+    empty = statement_snapshot(statement.scope, items=[], accounts=())
+    assert complete(agent, statement, empty).status_code == 200
+    for job in (opening, closing):
+        assert complete(agent, job, position_snapshot(job.scope)).status_code == 200
+    again = request_month_sources(company=company, actor=user, month=date(2026, 10, 1))
+    assert again[0].pk != statement.pk and again[0].state == "queued"  # extrato vazio
+    assert [job.pk for job in again[1:]] == [opening.pk, closing.pk]  # posições reaproveitadas
+    assert month_sources(company, date(2026, 10, 1))["statement"].pk == again[0].pk
+    # O pedido ainda na fila é reaproveitado, com ou sem `refresh`.
+    renewed = request_month_sources(
+        company=company, actor=user, month=date(2026, 10, 1), refresh=True
+    )
+    assert renewed[0].pk == again[0].pk
+    assert renewed[1].pk != opening.pk and renewed[2].pk != closing.pk
+    assert {job.state for job in renewed} == {"queued"}
+    assert DominioSourceCollection.objects.filter(company=company).count() == 6

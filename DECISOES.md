@@ -7098,3 +7098,22 @@ D-393 × D-421 em duas fases. Nada é lançado na empresa real nesta decisão.
 
 Sem custo, IA, deploy ou mensagem externa. A mensagem à CONTAD passa a pedir a empresa de teste (Q-62); o envio é do
 responsável.
+
+## D-444 — PC-33: buscar de novo as fontes do Domínio (extrato vazio e posição desatualizada) (03/12/2026)
+
+Origem: V-510 (o extrato de 11/2026 veio vazio porque a CONTAD ainda não o importou no Domínio, e o pedido reaproveita
+qualquer coleta já recebida) e pedido do responsável (“Sim, corrija”). Executor Claude Code. Ajusta a D-432 (“pedir
+de novo reaproveita o que já chegou”).
+
+1. **Extrato vazio não é reaproveitado:** coleta de extrato recebida sem nenhum extrato no Domínio (resumo com 0
+   extratos) não serve ao fechamento. Um novo pedido do mês, pelo botão ou pelo executor, cria outra coleta. Posição
+   de títulos vazia continua valendo: empresa sem título é um estado possível.
+2. **Buscar de novo:** `request_month_sources(..., refresh=True)` cria coletas novas para as fontes já recebidas do
+   mês e reaproveita só as que ainda aguardam o agente. Serve à posição de fechamento depois que a CONTAD faz as
+   baixas do mês, e ao extrato reimportado. Nesta decisão, só o executor usa, com autorização do responsável a cada
+   vez. O botão na tela fica para uma mudança de interface com o protocolo próprio.
+3. **Sem mudança na escolha da coleta:** o fechamento usa a coleta mais recente de cada fonte. Enquanto a nova aguarda
+   o agente, a tela mostra “aguardando agente”, como no primeiro pedido. Fora do expediente (`OFFHOURS_GATE_ENABLED`),
+   a espera vai até o agente voltar.
+
+Sem custo, IA, deploy ou mensagem externa. As coletas antigas continuam guardadas, como histórico.

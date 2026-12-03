@@ -14432,3 +14432,22 @@ pediu outubro pela tela, com o evento de auditoria `hub.reconciliation.dominio_s
 
 Não verificado: novembro simulado, porque falta o extrato no Domínio e os arquivos da cliente.
 
+## V-511 — D-444: extrato vazio não é reaproveitado e as fontes podem ser buscadas de novo (03/12/2026)
+
+Executor Claude Code, pedido do responsável (“Sim, corrija”) depois da V-510. Decisão D-444 registrada antes do
+código. Sem deploy, pedido ao agente ou mensagem.
+
+- **Código:** `dominio_source_requests.py`:
+  - `_reusable` decide o reaproveitamento: coleta na fila sempre; recebida só sem `refresh`; extrato recebido sem
+    nenhum extrato no Domínio nunca;
+  - `request_month_sources(..., refresh=False)` ganhou o parâmetro, e o evento de auditoria registra `refresh`;
+  - a escolha da coleta usada no fechamento não mudou (a mais recente).
+- **Testes:** `test_empty_statement_is_asked_again_and_refresh_renews_received_sources` (dados sintéticos):
+  - o extrato vazio gera novo pedido e as posições recebidas são reaproveitadas;
+  - a tela passa a olhar o pedido novo;
+  - com `refresh`, as posições ganham coletas novas e o pedido ainda na fila não se duplica.
+  Resultados: 10 de `test_dominio_sources` e 342 de `test_multisource_screen` + `test_tenant_isolation_matrix`
+  aprovados; `ruff` e `mypy` limpos no arquivo tocado.
+
+Não verificado: em produção (sem deploy). O botão “Buscar de novo” na tela não existe (D-444 item 2).
+

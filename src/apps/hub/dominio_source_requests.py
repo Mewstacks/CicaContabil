@@ -86,11 +86,27 @@ def _official_agent(organization: Any) -> EdgeAgent:
     return agent
 
 
+def _reusable(job: DominioSourceCollection, *, refresh: bool) -> bool:
+    """D-444: waiting jobs are always reused; a received one only without `refresh`, and never a
+    statement capture in which the Domínio had no statement at all."""
+    if job.state == State.QUEUED:
+        return True
+    if refresh:
+        return False
+    return not (job.kind == Kind.STATEMENT and not (job.result or {}).get("statements"))
+
+
 @transaction.atomic
 def request_month_sources(
-    *, company: ClientCompany, actor: User, month: date, request: Any = None
+    *,
+    company: ClientCompany,
+    actor: User,
+    month: date,
+    request: Any = None,
+    refresh: bool = False,
 ) -> list[DominioSourceCollection]:
-    """Queue what is missing for the month; a source already received or waiting is reused."""
+    """Queue what is missing for the month; a source already received or waiting is reused
+    (D-432), except an empty statement or, with `refresh`, anything already received (D-444)."""
     authorize_title_company(company, actor)
     if type(month) is not date or month < date(2026, 1, 1):
         raise SourceRequestError("Escolha uma competência a partir de janeiro de 2026.")
@@ -113,7 +129,7 @@ def request_month_sources(
             .order_by("-created_at")
             .first()
         )
-        if current is not None:
+        if current is not None and _reusable(current, refresh=refresh):
             jobs.append(current)
             continue
         identifier = uuid4()
@@ -145,6 +161,7 @@ def request_month_sources(
                 "company_id": str(company.pk),
                 "month": month.isoformat(),
                 "jobs": [str(job.pk) for job in created],
+                "refresh": refresh,
             },
         )
     return jobs
