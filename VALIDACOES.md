@@ -14683,8 +14683,9 @@ Executor Claude Code, autorização do responsável no chat (“Sim, comece”: 
   sem duplicar; falha isolada por conta; escritório sem uso direto fora do ciclo; nova coleta só traz os itens novos).
   Regressão de conciliação, uso direto, Domínio e fechamento: 933 aprovados, 11 pulados por exigirem PostgreSQL. Os
   contratos de agenda e implantação passam (26). Ruff limpo.
-- **Publicação:** v164 (deploy a partir de `main`), concluída. A CI de `5d0e67f5` ainda estava em execução quando
-  isto foi registrado.
+- **Publicação:** v164 (deploy a partir de `main`), concluída. A CI de `5d0e67f5` foi aprovada na segunda execução. A
+  primeira falhou num único teste da Triagem (`test_the_approved_item_can_be_archived_like_any_other`, 1 de 6.371),
+  fora desta mudança, que passou 3 vezes seguidas localmente: é intermitente e fica como pendência própria.
 - **Primeira passagem em produção** (às 18:33, disparada pela fila do worker, sem processo extra): 11 de 11 contas
   sem erro.
   - **Novembro:** vínculo do mês confirmado nas 11 contas pelo extrato (D-446). Extrato pedido em 8 empresas (3
