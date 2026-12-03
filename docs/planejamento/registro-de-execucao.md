@@ -5,6 +5,7 @@
 - [x] Escolha do responsável: B agora, C depois (D-443).
 - [x] Fase B: `simular_multifontes --empresa-teste --conta-banco` gera o lote 19 do mês para uma empresa de teste; outubro: banco 158 de 165 pares iguais ao Razão, baixas 129 de 138 na mesma conta (V-508).
 - [x] Mensagem à CONTAD revista: novembro em paralelo e pedido da empresa de teste (Q-62).
+- [x] Publicado: `eba2b7ef` na `main`, v158, CI aprovada (V-508).
 - [ ] Enviar a mensagem (responsável); CONTAD cria a empresa de teste e importa; comparar os dois Razões.
 - [ ] Fase C (sistema primeiro, com data de corte): decisão própria quando for a hora.
 

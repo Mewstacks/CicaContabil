@@ -14364,3 +14364,11 @@ Não verificado:
 Para novembro pelo comando, o extrato e as posições precisam vir como arquivo (PDF e `.xls`) ou ser lidos das
 coletas do agente em produção. Essa leitura depende de autorização do responsável.
 
+- **Publicação (03/12/2026, “Sim, publique”):** `eba2b7ef` (com a análise `b8f4ea66`) na `main` por avanço direto (a
+  `main` estava em `db2bd7ec`, ancestral); `fly deploy -a cica-contabil --remote-only` com o `fly.toml` do
+  repositório: release **v158**; web `891e63ef665e58` e worker `1857691da097e8` na versão 158 (worker reserva
+  `18535e1c707538` parado, também na 158); `/api/v1/health/live/` 200; três secrets da CONTAD presentes;
+  `month_file.py` presente na máquina web. CI da `main` (47126213232): aprovada (`verify`, `agent`, `agent-package`).
+  Não verificado: exportação do uso direto em produção depois da troca do núcleo do lote 19 (mesmo resultado só
+  provado pelos testes).
+
