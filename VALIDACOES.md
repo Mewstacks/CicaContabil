@@ -14407,3 +14407,28 @@ Não verificado: novembro. Para ele, o agente precisa receber o pedido do extrat
 botão “Buscar do Domínio” ou por pedido do executor com autorização própria. O extrato de novembro só existe no
 Domínio depois que a CONTAD o importa: em 30/11 havia 0 itens.
 
+## V-510 — Fontes de novembro pedidas ao agente: extrato ainda vazio no Domínio (03/12/2026)
+
+Executor Claude Code, autorização do responsável no chat (“Sim, peça”). Escrita em produção limitada ao pedido normal
+de coleta (`request_month_sources`, o mesmo do botão “Buscar do Domínio”). O pedido foi feito com o usuário que
+pediu outubro pela tela, com o evento de auditoria `hub.reconciliation.dominio_sources_requested` habitual.
+
+- **Pedido (03/12, 12:30 BRT):**
+  - criados o extrato de 11/2026 (`bd2c49b8…`) e a posição de 01/12 (`80d6891e…`);
+  - a posição de 01/11 (`7ce1eb02…`, de 30/11) foi reaproveitada;
+  - o agente 1.0.14 entregou os dois em poucos minutos, sem erro.
+- **O que veio:**
+  - **extrato de 11/2026: recebido, mas vazio** (0 extratos, 0 itens; hash `32f7ff4e…`). A CONTAD ainda não importou o
+    extrato de novembro no Domínio;
+  - **posição de 01/12** (`c7b711eb…`): 1.200 parcelas a receber e 320 a pagar. Os pagamentos registrados são os mesmos
+    de 01/11 a pagar (351) e quase os mesmos a receber (1.239 contra 1.233), ou seja, a CONTAD ainda não fez as
+    baixas de novembro. Em novembro entraram 286 notas a receber e 17 a pagar.
+- **Exportação local:** as coletas de novembro foram para `.tmp/contad-fontes-dominio-producao-2026-12-03/novembro/`
+  (0600, fora do git), revalidadas pelo hash e pelo contrato.
+- **Risco achado no código:** o pedido reaproveita qualquer coleta já recebida (`state__in=[QUEUED, CAPTURED]`).
+  Depois que a CONTAD importar o extrato, um novo “Buscar do Domínio” devolveria este extrato vazio. A posição de
+  01/12 também ficaria no estado de hoje, antes das baixas dela. Corrigir exige decisão: não reaproveitar extrato
+  vazio e permitir buscar de novo.
+
+Não verificado: novembro simulado, porque falta o extrato no Domínio e os arquivos da cliente.
+

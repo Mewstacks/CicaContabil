@@ -4,7 +4,9 @@
 - [x] Coletas da SURIA listadas e exportadas (só outubro existe), com hash e contrato conferidos (V-509).
 - [x] `simular_multifontes --fontes-dominio`: outubro igual ao caminho PDF/xls; nome abreviado aceita forma societária diferente.
 - [x] Retenção da D-440 vista com dado real: 49,75 retidos na nota; a contadora creditou 37,62 (4,65%) na baixa.
-- [ ] Pedir ao agente o extrato de 11/2026 e as posições (botão “Buscar do Domínio” ou autorização para o executor pedir), depois de a CONTAD importar o extrato de novembro no Domínio.
+- [x] Fontes de novembro pedidas ao agente (V-510): posição de 01/12 recebida; extrato de 11/2026 vazio, porque a CONTAD ainda não o importou no Domínio.
+- [ ] Permitir buscar de novo (extrato vazio e posição desatualizada são reaproveitados hoje) — decisão própria.
+- [ ] Pedir de novo o extrato de novembro depois que a CONTAD importar.
 - [ ] Decidir se a retenção da prévia se divide por alíquota (decisão própria).
 
 <!-- LANCAMENTO-REAL-ANALISE-2026-12-03 -->
