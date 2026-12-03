@@ -14311,3 +14311,9 @@ código. Só simulação; sem deploy, mensagem ou escrita no Domínio.
 Não verificado: a tela do Fechamento do mês (lá não há `padroes.json`; valem só a abreviação, o saque, a guia e o
 adiantamento); produção (sem deploy).
 
+- **Publicação (03/12/2026, “Sim, publique”):** `77e39ff7` na `main` por avanço direto (a `main` estava em
+  `87178c4a`, ancestral); `fly deploy -a cica-contabil --remote-only` com o `fly.toml` do repositório: release
+  **v157**; web `891e63ef665e58` e worker `1857691da097e8` na versão 157 (worker reserva `18535e1c707538` parado,
+  também na 157); `/api/v1/health/live/` 200; três secrets da CONTAD presentes; o `suggested_accounts.py` da máquina
+  web contém a D-442. CI da `main` (47110774198): aprovada (`verify`, `agent`, `agent-package`).
+  Não verificado: a tela do Fechamento do mês autenticada em produção.

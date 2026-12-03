@@ -6,7 +6,7 @@
 - [x] D-442: contas usadas nos 13 meses desempatam nomes iguais, nome abreviado, saque → CAIXA, Receita Federal → guia da folha, recebimento sem cliente → adiantamento (V-507).
 - [x] Outubro de novo: 140 baixas na mesma conta da contadora (eram 129), 6 sem conta (eram 23), banco 158 de 166 (eram 155), nenhuma conta errada nova (V-507).
 - [ ] Os 6 sem conta: só o código ou o CNPJ do fornecedor resolveria.
-- [ ] Publicar a D-442 (push, `main`, deploy) — depende do responsável.
+- [x] D-442 publicada: `77e39ff7` na `main`, v157, CI aprovada (V-507).
 
 <!-- D441-V504-2026-12-02 -->
 ## 02/12/2026 — D-441/V-504: acesso SSH do CICA ao SVAPL02 (PC-33)
