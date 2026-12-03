@@ -65,3 +65,31 @@ def test_withholding_follows_the_already_settled_mark():
     closing = position(PAYABLE)  # parcela ausente na posição do mês: o Domínio já baixou
     planned = plan_settlements(result, suggest_accounts(result, chart()), {"payables": closing})
     assert [e.situation for e in planned] == [ALREADY, ALREADY]
+
+
+def _withholding_of(gross: int, net: int = NET):
+    title = replace(
+        inst(PAYABLE, "701", "BIJUTERIAS OMEGA LTDA", "4348", D1, net), gross_cents=gross
+    )
+    result = paid(title, net)
+    return plan_settlements(result, suggest_accounts(result, chart()))
+
+
+def test_irrf_stays_with_the_invoice_and_federal_contributions_go_with_the_payment():
+    """D-445 item 5: retido 6,15% do bruto = IRRF 1,5% (entrada da nota) + 4,65% (baixa)."""
+    planned = _withholding_of(80897)  # 808,97 - 759,22 = 49,75 = 12,13 + 37,62
+    assert [(e.debit, e.credit, e.amount_cents, e.situation) for e in planned] == [
+        ("701 BIJUTERIAS OMEGA LTDA", "4 PAGAMENTO DE FORNECEDORES", NET, READY),
+        ("701 BIJUTERIAS OMEGA LTDA", "82 CONTRIBUIÇÕES FEDERAIS A RECOLHER", 3762, READY),
+    ]
+    assert planned[1].history.endswith("líquido 759,22; IRRF 12,13 na entrada da nota)")
+
+
+def test_only_federal_contributions_or_only_irrf():
+    pcc = _withholding_of(79625)  # 4,65% de 796,25 = 37,03 = 796,25 - 759,22
+    assert [(e.credit, e.amount_cents) for e in pcc][1] == (
+        "82 CONTRIBUIÇÕES FEDERAIS A RECOLHER",
+        3703,
+    )
+    irrf_only = _withholding_of(77078)  # 1,5% de 770,78 = 11,56: já entrou com a nota
+    assert [e.situation for e in irrf_only] == [READY]

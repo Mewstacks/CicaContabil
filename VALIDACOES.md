@@ -14451,3 +14451,23 @@ código. Sem deploy, pedido ao agente ou mensagem.
 
 Não verificado: em produção (sem deploy). O botão “Buscar de novo” na tela não existe (D-444 item 2).
 
+## V-512 — D-445 itens 5 e 6: retenção por alíquota na baixa e parcela do empréstimo pelo histórico (03/12/2026)
+
+Executor Claude Code, delegação do responsável (D-445). Sem deploy.
+
+- **Código:**
+  - `planned_entries.py` — `_withheld` devolve a parte da retenção que vai na baixa e a nota da composição: 6,15% do
+    bruto (IRRF 1,5% + 4,65%) leva só os 4,65%; 4,65% leva tudo; 1,5% não leva nada; outra composição continua “a
+    definir”. A conta do tributo vem da sugestão nova `retencao` (CONTRIBUIÇÕES FEDERAIS A RECOLHER) e a linha fica
+    pronta quando há uma conta só;
+  - `suggested_accounts.py` — a parcela do empréstimo sugere só a conta do contrato de menor classificação (passivo
+    circulante), sem JUROS PASSIVOS.
+- **Testes:** 2 de retenção (6,15%; só 4,65% e só 1,5%) e 1 de empréstimo, com dados fictícios; os de retenção da D-440
+  continuam valendo (composição fora da regra fica “a definir”). 156 testes do multifontes + `test_dominio_sources`
+  aprovados; `ruff` limpo.
+- **Outubro pelas coletas do agente:**
+  - a retenção da NF do caso da V-500 vira 37,62 contra CONTRIBUIÇÕES FEDERAIS A RECOLHER, com a nota “IRRF 12,13 na
+    entrada da nota”, igual ao Razão;
+  - a parcela do Pronampe (8.654,61) vai inteira para a 117, igual ao Razão, e entra no arquivo da empresa de teste;
+  - pares do banco iguais ao Razão: 158 → **159**. Movimentos e percentuais iguais.
+

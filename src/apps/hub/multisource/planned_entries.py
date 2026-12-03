@@ -12,6 +12,7 @@ import csv
 import io
 from dataclasses import dataclass
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 
 from apps.hub.multisource.common import money
 from apps.hub.multisource.matching import AUTOMATIC, SimulationResult
@@ -121,34 +122,60 @@ def plan_settlements(
                     (bank.account, bank.index),
                 )
             )
-            withheld = _withheld(part, item)
+            withheld, note = _withheld(part, item)
             if withheld:
-                # D-440: o fornecedor fica com o bruto; a retenção vai para a conta do tributo.
+                # D-440/D-445: o fornecedor fica com o bruto menos o IRRF da entrada da nota; o
+                # PIS/COFINS/CSLL retido vai para a conta do tributo na baixa.
                 assert item is not None
+                tax = _accounts(suggestions, part, "retencao") if note else []
+                tax_situation = READY if len(tax) == 1 and len(debit) == 1 else WITHHELD
                 entries.append(
                     PlannedEntry(
                         bank.occurred_on,
                         f"Retenção na NF {item.document} parc. {item.ordinal}/{item.count} — "
                         f"{item.party_name} (bruto {money(item.gross_cents)}, líquido "
-                        f"{money(item.amount_cents)})",
+                        f"{money(item.amount_cents)}{note})",
                         " | ".join(debit),
-                        "",
+                        " | ".join(tax),
                         withheld,
                         origin,
-                        ALREADY if situation == ALREADY else WITHHELD,
+                        ALREADY if situation == ALREADY else tax_situation,
                         (bank.account, bank.index),
                     )
                 )
     return entries
 
 
-def _withheld(part: object, item: object) -> int:
-    """Retenção da parcela a pagar quitada inteira nesta baixa (D-440); 0 nos outros casos."""
+IRRF_RATE = Decimal("0.015")  # IRRF na entrada da nota (13 meses, D-445 item 5)
+PCC_RATE = Decimal("0.0465")  # PIS/COFINS/CSLL na baixa
+
+
+def _share(gross: int, rate: Decimal) -> int:
+    return int((Decimal(gross) * rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def _withheld(part: object, item: object) -> tuple[int, str]:
+    """Retenção lançada nesta baixa e a nota da composição (D-440/D-445); (0, "") fora da regra.
+
+    Só na parcela a pagar quitada inteira. Retido = IRRF 1,5% + PIS/COFINS/CSLL 4,65% do bruto:
+    a baixa leva só os 4,65%; só 4,65%: leva tudo; só 1,5%: nada (já entrou com a nota). Outra
+    composição: o valor retido inteiro, com a conta do tributo a definir."""
     if item is None or getattr(part, "kind", "") != PAYABLE:
-        return 0
+        return 0, ""
     if item.paid_cents or part.amount_cents != item.balance_cents:  # type: ignore[attr-defined]
-        return 0  # parcial ou com pagamento anterior: fora da regra
-    return int(item.withheld_cents)  # type: ignore[attr-defined]
+        return 0, ""  # parcial ou com pagamento anterior: fora da regra
+    withheld = int(item.withheld_cents)  # type: ignore[attr-defined]
+    if not withheld:
+        return 0, ""
+    gross = int(item.gross_cents)  # type: ignore[attr-defined]
+    irrf, pcc = _share(gross, IRRF_RATE), _share(gross, PCC_RATE)
+    if abs(withheld - irrf - pcc) <= 1:
+        return withheld - irrf, f"; IRRF {money(irrf)} na entrada da nota"
+    if abs(withheld - pcc) <= 1:
+        return withheld, "; PIS/COFINS/CSLL"
+    if abs(withheld - irrf) <= 1:
+        return 0, ""
+    return withheld, ""
 
 
 def render_planned_csv(entries: list[PlannedEntry]) -> str:

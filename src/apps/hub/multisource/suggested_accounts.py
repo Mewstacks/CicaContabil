@@ -42,6 +42,7 @@ INVESTMENT_INCOME = "RECEITA DE APLICACOES FINANCEIRAS"
 INVESTMENT_TAX = "IRRF S APLICACAO FINANCEIRA"
 LOAN_INTEREST = "JUROS PASSIVOS"
 CASH = "CAIXA"
+WITHHOLDING_PAYABLE = "CONTRIBUICOES FEDERAIS A RECOLHER"
 CUSTOMER_ADVANCE = "ADIANTAMENTO DE CLIENTES"
 ADVANCE_NOTE = (
     "pagador sem conta de cliente no plano: pagamento antes da nota ou por terceiro; a contadora "
@@ -306,10 +307,14 @@ def suggest_part(
                         Suggestion("banco", chart.named(bank)),
                         Suggestion("baixa", advance, ADVANCE_NOTE),
                     ]
-        return [
+        found = [
             Suggestion("banco", chart.named(bank)),
             Suggestion("baixa", party, "" if party else "conta do cliente/fornecedor não achada"),
         ]
+        if part.kind == "payable":
+            # D-445 item 5: PIS/COFINS/CSLL retidos vão na baixa; o IRRF já entrou com a nota.
+            found.append(Suggestion("retencao", chart.named(WITHHOLDING_PAYABLE)))
+        return found
     if part.kind == "interest":
         return [
             Suggestion("banco", chart.named(RECEIPT_BANK)),
@@ -326,11 +331,14 @@ def suggest_part(
         contract = re.search(r"Empréstimo (\S+)", part.label)
         digits = re.sub(r"\D", "", contract[1]) if contract else ""
         principal = chart.containing_digits(digits)
+        # D-445 item 6 (Q-55 pelo histórico): a parcela vai inteira para a conta do contrato no
+        # passivo circulante, a de menor classificação; a contadora não separa os juros.
+        current = sorted(principal, key=lambda a: a.classification)[:1]
         return [
             Suggestion(
                 "banco",
-                principal + chart.named(LOAN_INTEREST),
-                "principal + juros; divisão a definir (Q-55)",
+                tuple(current),
+                "parcela inteira na conta do contrato (prática de 13 meses, D-445)",
             )
         ]
     if part.kind == "card":

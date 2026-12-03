@@ -7117,3 +7117,55 @@ de novo reaproveita o que já chegou”).
    a espera vai até o agente voltar.
 
 Sem custo, IA, deploy ou mensagem externa. As coletas antigas continuam guardadas, como histórico.
+
+## D-445 — PC-33: decisões do responsável delegadas ao executor para concluir a CONTAD (03/12/2026)
+
+Origem: responsável, 03/12/2026, “o que depende de mim, tu deve decidir e desenvolver tudo”, depois da lista do que
+faltava. Executor Claude Code, que decide cada item abaixo por delegação expressa, no mesmo padrão da D-393. Ficam
+fora da delegação o que o AGENTS.md e as regras globais não permitem por inferência: enviar mensagem a terceiros,
+valores comerciais e ações em contas do responsável que exigem o login dele.
+
+1. **Mensagem à CONTAD:** o texto final é do executor (inclui a data de corte e a guarda, itens 3 e 4). O **envio
+   continua com o responsável**: o executor não tem canal com a CONTAD, e o AGENTS.md proíbe envio por inferência.
+2. **Estimativa para a cliente (R-25):** o executor estima o esforço em horas por frente, em
+   `docs/planejamento/estimativa-contad-2026-12-03.md`. O preço (valor da hora, condições) é valor comercial e fica com
+   o responsável.
+3. **Data de corte da fase C (D-443):**
+   - a fase C começa na **primeira competência ainda não lançada pela CONTAD depois de um mês B aprovado** pelo
+     critério da Q-60. Proposta: **dezembro/2026** (lançado em janeiro/2027), se novembro passar;
+   - o corte vale para a empresa inteira (conta Sicredi, caixa em dinheiro e CEF), porque o fechamento cobre as três;
+   - a data é uma configuração por empresa, **vazia até a CONTAD concordar**. Sem data, nada é lançado na empresa
+     real; a fase C fica pronta e desligada.
+4. **Guarda das fontes do mês (Q-65, LGPD):**
+   - **o que se guarda:** os arquivos que o CICA recebe para o fechamento (francesinha, caixa, aplicação, empréstimo,
+     cartão, extrato CEF) e o resultado da leitura dos escaneados (valores e textos lidos). O **PDF escaneado não é
+     guardado**: continua lido no navegador (D-434);
+   - **onde:** no armazenamento privado já usado em produção (o mesmo bucket das coletas do agente). Não há serviço
+     nem custo novo;
+   - **prazo:** até o fim do 5º ano depois do exercício da competência (prazo de decadência e prescrição tributária,
+     CTN arts. 173 e 174). Depois, apagados por rotina;
+   - **acesso:** só quem tem acesso à empresa no escritório; download e exclusão ficam na auditoria;
+   - a CONTAD pode pedir um prazo menor; a mensagem pergunta.
+5. **Retenção na nota (refina a D-440) — prática do Razão de outubro e de 13 meses:**
+   - o IRRF (1,5% do bruto) é lançado na **entrada da nota** (lote `VLR REF IRRF`, 13 meses);
+   - PIS/COFINS/CSLL (4,65%) são lançados na **baixa**, contra CONTRIBUIÇÕES FEDERAIS A RECOLHER (`VLR REF CRF`).
+     Na NF de outubro: bruto 808,97, líquido 759,22, IRRF 12,13 na entrada e 37,62 na baixa;
+   - regra: na quitação inteira com bruto maior que o líquido, se o retido for 6,15% do bruto (até 1 centavo), a baixa
+     leva só os 4,65% para CONTRIBUIÇÕES FEDERAIS A RECOLHER. Se for 4,65%, leva tudo. Se for 1,5%, não leva nada
+     (já está na entrada). Outra composição continua “a definir”.
+6. **Empréstimo (Q-55, pelo histórico, D-437):** a parcela paga vai inteira para a conta do contrato no **passivo
+   circulante** (a de menor classificação entre as contas do contrato), sem separar juros. Em 13 meses e em outubro foi
+   assim (8 → 117).
+7. **Token do túnel SSH:** decidido **trocar**. A troca exige o painel Cloudflare com o login do responsável (código
+   por e-mail), por isso a execução fica com ele. O executor prepara os passos e, depois, faz a parte do SVAPL02 pelo
+   SSH.
+8. **Ordem de desenvolvimento:**
+   1. retenção e empréstimo;
+   2. estimativa e mensagem;
+   3. na tela do Fechamento do mês, o arquivo para a empresa de teste e “Buscar de novo”;
+   4. fase C (guarda das fontes, carteira própria, lançamento real com precedência e trava), desligada até a data de
+      corte.
+   Mudanças de interface seguem o protocolo do AGENTS.md no que esta sessão permite (navegador embutido para conferir
+   telas; as skills ui-ux-pro-max e Watermelon não estão disponíveis aqui, e isso fica registrado).
+
+Sem custo novo, IA, mensagem externa nem lançamento na empresa real.

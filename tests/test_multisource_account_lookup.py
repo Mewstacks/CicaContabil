@@ -172,3 +172,28 @@ def test_summary_tells_how_many_accounts_had_movement():
     text = "\n".join(summary_lines(suggestions, chart_size=10, used=1802))
     assert "Contas com movimento nos 13 meses, para desempatar nomes iguais (D-442): 1802." in text
     assert "D-442" not in "\n".join(summary_lines(suggestions, chart_size=10))
+
+
+def test_loan_installment_goes_whole_to_the_current_liability_of_the_contract():
+    """D-445 item 6 (Q-55 pelo histórico): conta do contrato no circulante, sem separar juros."""
+    from apps.hub.multisource.matching import LineResult, Part
+    from apps.hub.multisource.suggested_accounts import suggest_part
+
+    plan = Chart(
+        [
+            r
+            for r in [
+                *ROWS,
+                row(117, "2107001010", "BANCO FICTICIO CONTRATO C123456-7"),
+                row(118, "2108001002", "BANCO FICTICIO CONTRATO C123456-7"),
+                row(231, "4201023004", "JUROS PASSIVOS"),
+            ]
+            if r["chart_company_code"] == 900
+        ]
+    )
+    line = LineResult(BankLine(1, D1, -865461, "LIQUIDACAO DE PARCELA"))
+    part = Part("loan", 865461, "Empréstimo C123456-7 · parcela 003/035")
+    result = simulate([], payables=PAYABLES)
+    [suggestion] = suggest_part(line, part, plan, result)
+    assert [a.code for a in suggestion.accounts] == [117]
+    assert "parcela inteira" in suggestion.note
