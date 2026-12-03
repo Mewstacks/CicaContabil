@@ -22,6 +22,8 @@ if (-not [Environment]::Is64BitProcess) { throw 'Use o Windows PowerShell de 64 
 Add-Type -AssemblyName System.Data
 
 $expectedCompanyCodeSha256 = 'fa2b7af0a811b9acde602aacb78e3638e8506dfead5fe6c3425b10b526f94bdd'
+# D-446: empresas com extrato importado no Domínio em 2026 (só o SHA-256 do código, como acima).
+$additionalCompanyCodeSha256 = @('71a1c003a2b855d85582c8f6c7648c49d3fe836408a7e1b5d9b222448acb3c1b','7cb676d57114874e00c536916e6dcad2a5d3cb8c9a5abc06335df359cd9a6ef9','0791963ca2667a23cf3268ad25d7bb6ca0ed287b192869703cdbcf0e87934c33','da70dfa4d9f95ac979f921e8e623358236313f334afcd06cddf8a5621cf6a1e9','612111a352a571cbed3927ec6f74948849bcc9fe8489bf4f0d6235afdc0a4ad7','0a1f1256f9bac68e806442aa76455bb761af5414855efa23c1b3fd54477c0ba1','0ef962215cc055786d516355238a80dacc204ecf9b160d0a252190bf5c0cc370','caa1aedb2a6ce96b39b9fde1a49e1ebcb431b6da4586da0aef56df9b78221d60','200dd69b70a88134b3a939de5f0b10c44a1675344329b9d9a5ad6b7342f978b2','9869a8a3a11a33284dc2bcc3d2e6ffd52cad30e2009c11dfe604e74dc21a887e','39e5b4830d4d9c14db7368a95b65d5463ea3d09520373723430c03a5a453b5df')
 $windowStart = [DateTime]::new(2025, 10, 1)
 $windowEnd = [DateTime]::new(2026, 11, 1)
 $rowLimit = 200000
@@ -106,7 +108,7 @@ try {
     if ($typed -notmatch '^[0-9]{1,9}$') { throw 'Código de empresa inválido.' }
     $hasher = [Security.Cryptography.SHA256]::Create()
     try { $typedSha = -join ($hasher.ComputeHash([Text.Encoding]::UTF8.GetBytes($typed)) | ForEach-Object { $_.ToString('x2') }) } finally { $hasher.Dispose() }
-    if ($typedSha -cne $expectedCompanyCodeSha256) { throw 'Empresa fora do escopo autorizado (D-438).' }
+    if ($typedSha -cne $expectedCompanyCodeSha256 -and $additionalCompanyCodeSha256 -notcontains $typedSha) { throw 'Empresa fora do escopo autorizado (D-438/D-446).' }
     $companyCode = [int]$typed
 
     if ($ModuloCredencial) {
