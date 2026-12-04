@@ -714,3 +714,25 @@ uv run python manage.py simular_multifontes --extrato extrato.pdf --francesinha 
   5. data de corte no secret `CICA_MONTH_CLOSE_CUTOVER`;
   6. dezembro lançado pelo CICA.
 
+
+## 29. Caminho sem a CONTAD (D-452, 04/12/2026)
+
+O responsável decidiu seguir sem pedir nada à CONTAD. Muda a lista da §28: a mensagem não é enviada, não há empresa de
+teste nem data de corte, e o aceite é a comparação automática com o Razão que a contadora já lança.
+
+Feito em 04/12:
+
+- worker com 1 GB (D-449, V-519);
+- SURIA no ciclo do extrato do Domínio desde outubro (D-450, V-520);
+- conferência por grupo do mesmo dia e releitura do Razão com item em aberto (D-451, V-521). Outubro, 12 contas:
+  1.559 linhas, 92 em aberto (58 da 293, à espera das saídas no Razão).
+
+Próximos passos:
+
+| # | Passo | Dono | Depende de |
+|---|---|---|---|
+| 1 | Medir novembro por conta contra o Razão, quando a CONTAD importar o extrato no Domínio (o ciclo traz sozinho) | Executor | Domínio |
+| 2 | Baixa tipo 5 na interpretação automática do uso direto, pelo efeito provado na D-433 (decisão própria) | Executor | — |
+| 3 | Empresas que passarem a importar extrato no Domínio entrarem no ciclo (inventário mensal) | Executor | — |
+| 4 | Estimativa de horas atualizada | Executor | — |
+| 5 | Troca do token do túnel; telas na sessão do responsável; preço | Responsável | — |

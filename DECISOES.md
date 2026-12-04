@@ -7331,3 +7331,25 @@ Origem: investigação dos 170 movimentos em aberto de outubro nas 12 contas do 
    lançado as saídas de uma das empresas, e a janela do dia 15 deixaria esses itens abertos para sempre.
 
 Nada é escrito no Domínio, nenhum lançamento novo, sem custo nem mensagem externa.
+
+## D-452 — PC-33: concluir sem a CONTAD — sem data de corte, aceite pela comparação com o Razão (04/12/2026)
+
+Origem: responsável, 04/12/2026, “Seguir sem a CONTAD”, em resposta à pergunta se o executor preparava a conversa
+sobre a data de corte. Executor Claude Code. Confirma a D-446 e fecha o que ela deixou em aberto nas fases B e C.
+
+1. **Nenhum pedido nem conversa com a CONTAD** (mensagem, OFX, empresa de teste, data de corte, respostas Q-60,
+   Q-62 e Q-65).
+2. **Fases B e C (D-443/D-445) ficam desligadas sem prazo:** sem data de corte em `CICA_MONTH_CLOSE_CUTOVER`, nada é
+   lançado na empresa real pelo Fechamento do mês. O código fica como está.
+3. **O que o CICA entrega:** o uso direto (D-393) nas contas do ciclo (D-448/D-450): extrato do Domínio conferido
+   com o Razão, regras DE-PARA do histórico, conferência por grupo (D-451), sinalização do que não fecha e
+   lançamentos aprovados do que falta no Razão, prontos no arquivo do Domínio (lote 19). **Esse arquivo só chega ao
+   Domínio se alguém do escritório o importar**; o CICA não escreve no Domínio.
+4. **Aceite sem a CONTAD (D-446 item 5):** o Razão que a contadora já lança, lido pelo agente, é o gabarito. Cada
+   mês é medido por conta: linhas conferidas sozinhas, itens em aberto e lançamentos do CICA que o Razão depois
+   cobriu (retirados pela D-397) ou não. A primeira medição completa é novembro, quando o extrato estiver no
+   Domínio.
+5. **Carteira:** limitada às empresas com extrato importado no Domínio (13 em 2026, 10 com outubro, V-515). As
+   demais dependem de OFX e ficam fora.
+
+Sem custo, mensagem externa ou escrita no Domínio.

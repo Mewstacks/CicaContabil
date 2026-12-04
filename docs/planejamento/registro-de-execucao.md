@@ -1,3 +1,10 @@
+<!-- D452-2026-12-04 -->
+## 04/12/2026 — D-452: concluir sem a CONTAD (PC-33)
+
+- [x] D-452 registrada: sem pedidos à CONTAD, fases B e C desligadas sem prazo, aceite pela comparação com o Razão.
+- [x] Plano da reunião com a §29 (caminho sem a CONTAD e próximos passos).
+- [ ] Novembro medido por conta quando o extrato estiver no Domínio.
+
 <!-- D451-2026-12-04 -->
 ## 04/12/2026 — D-451: conferência por grupo do mesmo dia (PC-33)
 

@@ -68,8 +68,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-449: worker com 1 GB antes da importação real de novembro (V-519).
 - [x] D-450: SURIA no ciclo do extrato do Domínio desde outubro; outubro com 166 de 166 conferidos com o Razão (V-520).
 - [x] D-451: conferência por grupo do mesmo dia e releitura do Razão com item em aberto; outubro de 170 para 92 em aberto (V-521).
-- [ ] Data de corte combinada e primeiro mês lançado pelo CICA (fase C).
-- [ ] Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.
+- [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
+- [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.
 - [ ] Enviar a mensagem curta (responsável).
 - [x] Prova D-432 item 6: extrato 10/2026 = PDF Sicredi (166/166); posições 30/09 e 31/10 = `.xls` 09 e 10 após D-433 (V-492, v149).
