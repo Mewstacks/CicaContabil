@@ -4,7 +4,8 @@ A coleta do extrato (D-432) vira um OFX gerado pelo CICA, com a identidade da co
 D-446 (`dominio-extrato:<empresa>:<conta>`), e segue o processamento de qualquer extrato no uso
 direto (D-393): conferência com o Razão, regras DE-PARA, títulos e lançamento do que falta. Item
 que o Domínio já liga a um lançamento leva `:lancado` no FITID e nunca é lançado de novo. A cada
-nova coleta do mesmo mês, só entram os itens ainda não importados (D-448).
+nova coleta do mesmo mês, só entram os itens ainda não importados (D-448). Conta vinculada pelo OFX
+entra a partir da competência ligada pela D-450, com a identificação do OFX dela.
 """
 
 from __future__ import annotations
@@ -48,6 +49,27 @@ def imported_items(account: FinancialAccount) -> set[str]:
     return keys
 
 
+def ofx_identity(account: FinancialAccount) -> tuple[str, str, str]:
+    """BANKID, BRANCHID e ACCTID cujo OFX o importador aceita nesta conta.
+
+    Conta da D-446: `dominio-extrato:<empresa>:<conta>`. Conta vinculada pelo OFX e ligada pela
+    D-450: a própria identificação do OFX, que o leitor monta juntando os campos não vazios.
+    """
+    reference = account.account_reference.strip()
+    parts = reference.split(":")
+    if reference.startswith("dominio-extrato:"):
+        if len(parts) != 3 or parts[2] != str(account.ledger_code):
+            raise MultisourceError("A conta não foi vinculada pelo extrato do Domínio.")
+        return parts[0], parts[1], parts[2]
+    if account.dominio_statement_from is None or not reference or not account.ledger_code:
+        raise MultisourceError("A conta não foi vinculada pelo extrato do Domínio.")
+    if len(parts) == 1:
+        return "", "", parts[0]
+    if len(parts) == 2:
+        return parts[0], "", parts[1]
+    return parts[0], parts[1], ":".join(parts[2:])
+
+
 def statement_ofx(
     snapshot: dict[str, Any],
     account: FinancialAccount,
@@ -56,12 +78,8 @@ def statement_ofx(
 ) -> tuple[date, bytes | None]:
     """OFX da conta `account` a partir da coleta do extrato do mês, sem os itens em `skip`;
     `None` quando todos já foram importados."""
-    try:
-        bank, branch, number = account.account_reference.split(":", 2)
-    except ValueError:
-        raise MultisourceError("A conta não foi vinculada pelo extrato do Domínio.") from None
-    if bank != "dominio-extrato" or number != str(account.ledger_code):
-        raise MultisourceError("A conta não foi vinculada pelo extrato do Domínio.")
+    bank, branch, account_id = ofx_identity(account)
+    number = str(account.ledger_code)
     queries = snapshot["queries"]
     headers = [r for r in queries["statement_headers"] if str(r["account_code"]) == number]
     if not headers:
@@ -69,6 +87,11 @@ def statement_ofx(
     statements = {r["statement_id"] for r in headers}
     first = min(date.fromisoformat(r["competence"]) for r in headers)
     month = date(first.year, first.month, 1)
+    start = account.dominio_statement_from
+    if start is not None and month < date(start.year, start.month, 1):
+        raise MultisourceError(
+            f"A conta recebe o extrato pelo Domínio só desde {start:%m/%Y} (D-450)."
+        )
     rows = sorted(
         (r for r in queries["statement_items"] if r["statement_id"] in statements),
         key=lambda r: (r["date"], r["statement_id"], r["item_id"]),
@@ -102,7 +125,10 @@ def statement_ofx(
         return month, None
     content = (
         "OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\nCHARSET:UTF-8\n\n<OFX><BANKMSGSRSV1><STMTTRNRS>"
-        f"<STMTRS><CURDEF>BRL<BANKACCTFROM><BANKID>{bank}<BRANCHID>{branch}<ACCTID>{number}"
+        "<STMTRS><CURDEF>BRL<BANKACCTFROM>"
+        + (f"<BANKID>{bank}" if bank else "")
+        + (f"<BRANCHID>{branch}" if branch else "")
+        + f"<ACCTID>{account_id}"
         "</BANKACCTFROM><BANKTRANLIST>" + "".join(transactions) + "</BANKTRANLIST></STMTRS>"
         "</STMTTRNRS></BANKMSGSRSV1></OFX>\n"
     )
@@ -144,3 +170,79 @@ def import_dominio_statement(*, job: Any, account: FinancialAccount, actor: Any)
         "month": month.isoformat(),
         **result,
     }
+
+
+ENABLED_ACTION = "hub.reconciliation.dominio_statement_enabled"
+
+
+def use_dominio_statement(*, account: FinancialAccount, start: date, actor: Any) -> bool:
+    """D-450: a conta vinculada pelo OFX passa a receber o extrato do Domínio desde `start`.
+
+    Devolve False quando já estava ligada na mesma competência. Recusa o que poderia duplicar
+    movimentos: conta sem vínculo ao Razão, escritório sem uso direto, competência diferente da
+    já ligada e movimento de OFX do banco na competência inicial ou depois.
+    """
+    from django.db import transaction
+    from django.utils import timezone
+
+    from apps.audit.services import record_event
+    from apps.hub.direct_use import direct_use_enabled
+    from apps.hub.models import BankTransaction, ReconciliationLedgerMapping
+
+    start = date(start.year, start.month, 1)
+    with transaction.atomic():
+        account = FinancialAccount.objects.select_for_update().get(pk=account.pk)
+        if account.account_reference.startswith("dominio-extrato:"):
+            raise MultisourceError("A conta já foi vinculada pelo extrato do Domínio (D-446).")
+        if not account.active or not account.account_reference or not account.ledger_code:
+            raise MultisourceError("A conta precisa estar ativa, com OFX e conta contábil.")
+        if not ReconciliationLedgerMapping.objects.filter(financial_account=account).exists():
+            raise MultisourceError("Vincule a conta ao Razão antes de ligar o extrato do Domínio.")
+        if not direct_use_enabled(account.organization):
+            raise MultisourceError("O escritório não está no uso direto (D-393).")
+        if account.dominio_statement_from is not None:
+            if account.dominio_statement_from == start:
+                return False
+            since = account.dominio_statement_from
+            raise MultisourceError(f"A conta já recebe o extrato do Domínio desde {since:%m/%Y}.")
+        bank_after = [
+            reference
+            for reference in NormalizedMovement.objects.filter(
+                financial_account=account,
+                source_file__origin=ReconciliationSourceFile.Origin.BANK_STATEMENT,
+                occurred_on__gte=start,
+            ).values_list("source_reference", flat=True)
+            if not str((reference or {}).get("fitid", "")).startswith("dominio:")
+        ]
+        legacy_after = BankTransaction.objects.filter(
+            organization=account.organization,
+            statement__company=account.company,
+            statement__account_reference=account.account_reference,
+            occurred_on__gte=start,
+        ).exclude(external_id__startswith="dominio:")
+        bank_after += [str(pk) for pk in legacy_after.values_list("pk", flat=True)]
+        if bank_after:
+            raise MultisourceError(
+                f"A conta tem {len(bank_after)} movimento(s) de OFX do banco em {start:%m/%Y} ou "
+                "depois. Escolha a competência seguinte ao último OFX."
+            )
+        account.dominio_statement_from = start
+        account.review_history = [
+            *account.review_history,
+            {
+                "at": timezone.now().isoformat(),
+                "by": str(getattr(actor, "pk", "")),
+                "change": "dominio_statement_from",
+                "value": start.isoformat(),
+                "decision": "D-450",
+            },
+        ]
+        account.save(update_fields=["dominio_statement_from", "review_history", "updated_at"])
+        record_event(
+            action=ENABLED_ACTION,
+            actor=actor,
+            organization=account.organization,
+            target=account,
+            metadata={"from": start.isoformat(), "ledger_code": account.ledger_code},
+        )
+    return True

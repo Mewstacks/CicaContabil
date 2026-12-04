@@ -1,5 +1,8 @@
 """D-448: ciclo mensal automático do extrato do Domínio nas contas vinculadas pela D-446.
 
+Também entram as contas vinculadas pelo OFX que a D-450 ligou ao extrato do Domínio, só nas
+competências a partir da inicial.
+
 A cada passagem, para cada competência da janela, faz só o que falta: confirmar o vínculo do mês,
 pedir o extrato (no máximo a cada 20 horas), pedir o Razão (no máximo uma vez por dia) e importar
 no uso direto os itens novos do extrato (D-447). Nada é escrito no Domínio.
@@ -14,6 +17,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.hub.models import ClientCompany, FinancialAccount, ReconciliationLedgerMapping
@@ -35,14 +39,19 @@ def window_months(today: date) -> list[date]:
     return [month for month in months if month >= FIRST_MONTH]
 
 
+def _in_cycle() -> Q:
+    """Contas da D-446 e contas por OFX ligadas ao extrato do Domínio (D-450)."""
+    return Q(account_reference__startswith=REFERENCE_PREFIX) | Q(
+        dominio_statement_from__isnull=False
+    )
+
+
 def cycle_accounts() -> list[FinancialAccount]:
     from apps.hub.direct_use import direct_use_enabled
 
     return [
         account
-        for account in FinancialAccount.objects.filter(
-            active=True, account_reference__startswith=REFERENCE_PREFIX
-        )
+        for account in FinancialAccount.objects.filter(_in_cycle(), active=True)
         .select_related("company", "organization")
         .order_by("company__dominio_code", "ledger_code")
         if direct_use_enabled(account.organization)
@@ -162,8 +171,11 @@ def run_account_cycle(account: FinancialAccount, *, now: datetime | None = None)
     if actor is None:
         return {"conta": "sem responsável pelo vínculo"}
     report: dict[str, Any] = {}
+    start = account.dominio_statement_from
     for month in window_months(today):
         label = month.strftime("%Y-%m")
+        if start is not None and month < date(start.year, start.month, 1):
+            continue  # D-450: antes da competência inicial, a conta segue com o OFX
         steps: dict[str, Any] = {}
         with transaction.atomic():
             linked = _link_month(account, actor, label)
@@ -185,7 +197,7 @@ def run_account_cycle_safely(account_id: Any) -> dict[str, Any]:
     """Nunca levanta: a falha de uma conta fica no log e não para as outras (D-448 item 5)."""
     try:
         account = FinancialAccount.objects.select_related("company", "organization").get(
-            pk=account_id, active=True, account_reference__startswith=REFERENCE_PREFIX
+            _in_cycle(), pk=account_id, active=True
         )
         report = run_account_cycle(account)
     except Exception:

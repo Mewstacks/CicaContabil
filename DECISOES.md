@@ -7280,3 +7280,27 @@ V-517.
    item 1) exige decisão própria.
 
 Sem IA, mensagem externa nem lançamento.
+
+## D-450 — PC-33: conta vinculada pelo OFX passa a receber o extrato do Domínio a partir de uma competência (04/12/2026)
+
+Origem: V-519 (a conta da SURIA, vinculada pelo OFX, ficou fora do ciclo da D-448 e o uso direto dela parou em
+setembro) e pedido do responsável (“Sim, coloque”). Executor Claude Code, dentro da delegação da D-445. Muda a D-448
+item 1 só para as contas ligadas por esta decisão.
+
+1. **Ligação por conta, com competência inicial:** a conta guarda “extrato pelo Domínio desde AAAA-MM”. Vazio por
+   padrão: nenhuma conta por OFX muda sozinha. Liga-se por comando (`usar_extrato_dominio`), em nome de quem
+   autoriza, com registro no histórico da conta e na auditoria. A identificação da conta (a do OFX) não muda.
+2. **Daí em diante, o extrato do Domínio é a única fonte do banco nessa conta:**
+   - o ciclo da D-448 passa a incluir a conta, só nas competências a partir da inicial;
+   - o OFX gerado pelo CICA usa a identificação do OFX da conta e os itens do extrato do Domínio da conta contábil
+     dela, com as mesmas regras da D-447 (FITID `dominio:<extrato>:<item>`, `:lancado`) e da D-448 (só itens novos);
+   - **trava contra duplicidade:** OFX do banco (FITID que não é do Domínio) com movimento na competência inicial ou
+     depois é recusado nessa conta, com a explicação. Os códigos dos dois arquivos são diferentes, então a trava de
+     sobreposição por FITID não pegaria a duplicidade;
+   - o comando recusa ligar se a conta já tem movimento de OFX do banco na competência inicial ou depois.
+3. **SURIA:** conta 8 da empresa 212, desde **2026-10**. Setembro continua com o OFX já importado; outubro (166
+   itens no Domínio, todos já no Razão pela V-500) e novembro entram pelo ciclo.
+4. **Limites conhecidos:** a interpretação de títulos do uso direto continua sem a baixa tipo 5 (D-394, Q-67); o
+   lançamento automático segue só para o que falta no Razão, com as travas da D-397. O Fechamento do mês não muda.
+
+Sem custo novo além do teto da D-395, sem mensagem externa e nada escrito no Domínio.

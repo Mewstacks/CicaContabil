@@ -113,3 +113,15 @@ def test_cycle_task_fans_out_and_one_failure_does_not_stop_the_others(cycled, mo
 def test_cycle_skips_offices_without_direct_use(cycled, settings):
     settings.CICA_DIRECT_USE_ORGANIZATION_IDS = []
     assert cycle.cycle_accounts() == []
+
+
+def test_ofx_account_switched_by_d450_enters_the_cycle_only_from_its_start(cycled):
+    _agent, account, _calls, _months = cycled
+    ofx = FinancialAccount.objects.get(account_reference="748:0101:123")
+    FinancialAccount.objects.filter(pk=ofx.pk).update(dominio_statement_from=date(2026, 11, 1))
+    assert {a.pk for a in cycle.cycle_accounts()} == {account.pk, ofx.pk}
+    ofx.refresh_from_db()
+    report = cycle.run_account_cycle(ofx, now=datetime(2026, 12, 3, 10, 10, tzinfo=BRT))
+    # Outubro fica com o OFX; só novembro segue o extrato do Domínio.
+    assert list(report) == ["2026-11"]
+    assert cycle.run_account_cycle_safely(ofx.pk) != {"erro": True}

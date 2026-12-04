@@ -242,12 +242,46 @@ def validate_ofx_account(
         )
 
 
+def refuse_bank_ofx_after_dominio_start(
+    *, organization: Organization, company: ClientCompany, statement: ParsedStatement
+) -> None:
+    """D-450: depois da competência inicial, o banco dessa conta vem só do extrato do Domínio.
+
+    O FITID do banco e o do Domínio são diferentes, então a trava de sobreposição por FITID não
+    veria o mesmo movimento chegando pelas duas fontes.
+    """
+    start = (
+        FinancialAccount.objects.filter(
+            organization=organization,
+            company=company,
+            account_reference=statement.account_reference,
+            dominio_statement_from__isnull=False,
+        )
+        .values_list("dominio_statement_from", flat=True)
+        .first()
+    )
+    if start is None:
+        return
+    first = date(start.year, start.month, 1)
+    if any(
+        not item.external_id.startswith("dominio:") and item.occurred_on >= first
+        for item in statement.transactions
+    ):
+        raise OfxParseError(
+            f"Esta conta recebe o extrato pelo Domínio desde {first:%m/%Y}. Envie OFX só de "
+            "meses anteriores; nenhuma linha foi importada."
+        )
+
+
 @transaction.atomic
 def claim_ofx_transactions(
     *, organization: Organization, company: ClientCompany, statement: ParsedStatement, digest: str
 ) -> None:
     """Serialize both intake paths; reject overlapping files atomically, including old rows."""
     ClientCompany.objects.select_for_update().get(pk=company.pk, organization=organization)
+    refuse_bank_ofx_after_dominio_start(
+        organization=organization, company=company, statement=statement
+    )
     identifiers = [item.external_id for item in statement.transactions]
     legacy_overlap = BankTransaction.objects.filter(
         organization=organization,

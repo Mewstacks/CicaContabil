@@ -108,3 +108,164 @@ def test_a_new_collection_imports_only_the_new_items(captured):
     assert ReconciliationSourceFile.objects.filter(financial_account=account).count() == 2
     nothing = import_dominio_statement(job=later, account=account, actor=user)
     assert nothing == {"created": False, "new": 0, "month": "2026-10-01"}
+
+
+# D-450: conta vinculada pelo OFX ligada ao extrato do Domínio desde uma competência.
+
+
+def _bank_ofx(reference_parts, day):
+    bank, branch, number = reference_parts
+    return (
+        "OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\nCHARSET:UTF-8\n\n<OFX><BANKMSGSRSV1>"
+        "<STMTTRNRS><STMTRS><CURDEF>BRL<BANKACCTFROM>"
+        f"<BANKID>{bank}<BRANCHID>{branch}<ACCTID>{number}</BANKACCTFROM><BANKTRANLIST>"
+        f"<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>{day:%Y%m%d}<TRNAMT>-5.00<FITID>BANCO{day:%Y%m%d}"
+        "<MEMO>TARIFA</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>\n"
+    ).encode()
+
+
+@pytest.fixture
+def ofx_account(captured, settings):
+    from django.utils import timezone
+
+    from apps.hub.models import ReconciliationLedgerMapping
+
+    job, _dominio_account, user = captured
+    company = job.company
+    settings.CICA_DIRECT_USE_ORGANIZATION_IDS = [str(company.organization_id)]
+    account = FinancialAccount.objects.create(
+        organization=company.organization,
+        company=company,
+        name="Banco por OFX",
+        bank_code="748",
+        account_reference="748:0101:123",
+        ledger_code="8",
+    )
+    ReconciliationLedgerMapping.objects.create(
+        organization=company.organization,
+        financial_account=account,
+        scope={},
+        account_identity={},
+        revision="r",
+        evidence_reference="sintético",
+        reviewed_by=user,
+        reviewed_at=timezone.now(),
+    )
+    return job, account, user
+
+
+def test_ofx_account_uses_its_own_identity_only_after_it_is_switched(ofx_account):
+    from apps.hub.dominio_statement_import import use_dominio_statement
+
+    job, account, user = ofx_account
+    with pytest.raises(MultisourceError, match="não foi vinculada pelo extrato"):
+        statement_ofx(load_snapshot(job), account)
+    assert use_dominio_statement(account=account, start=date(2026, 10, 15), actor=user) is True
+    assert use_dominio_statement(account=account, start=date(2026, 10, 1), actor=user) is False
+    account.refresh_from_db()
+    assert account.dominio_statement_from == date(2026, 10, 1)
+    assert account.review_history[-1]["decision"] == "D-450"
+    month, content = statement_ofx(load_snapshot(job), account)
+    parsed = parse_ofx(content)
+    assert month == date(2026, 10, 1)
+    # O importador exige a identificação do OFX da conta; ela não muda.
+    assert parsed.account_reference == "748:0101:123"
+    assert [t.external_id for t in parsed.transactions] == ["dominio:1:2", "dominio:1:1:lancado"]
+    result = import_dominio_statement(job=job, account=account, actor=user)
+    assert result["created"] is True and result["new"] == 2
+    with pytest.raises(MultisourceError, match="já recebe o extrato do Domínio desde 10/2026"):
+        use_dominio_statement(account=account, start=date(2026, 11, 1), actor=user)
+
+
+def test_two_part_ofx_identity_is_rebuilt_the_way_the_reader_joins_it(ofx_account):
+    job, account, _user = ofx_account
+    FinancialAccount.objects.filter(pk=account.pk).update(
+        account_reference="748:1010000000000001", dominio_statement_from=date(2026, 10, 1)
+    )
+    account.refresh_from_db()
+    _month, content = statement_ofx(load_snapshot(job), account)
+    assert parse_ofx(content).account_reference == "748:1010000000000001"
+
+
+def test_month_before_the_start_is_refused(ofx_account):
+    job, account, _user = ofx_account
+    FinancialAccount.objects.filter(pk=account.pk).update(dominio_statement_from=date(2026, 11, 1))
+    account.refresh_from_db()
+    with pytest.raises(MultisourceError, match="só desde 11/2026"):
+        statement_ofx(load_snapshot(job), account)
+
+
+def test_switch_is_refused_over_bank_ofx_of_the_same_months(ofx_account):
+    from apps.hub.dominio_statement_import import use_dominio_statement
+    from apps.hub.reconciliation import import_ofx
+
+    _job, account, user = ofx_account
+    import_ofx(
+        organization=account.organization,
+        company=account.company,
+        filename="banco.ofx",
+        content=_bank_ofx(("748", "0101", "123"), date(2026, 10, 3)),
+        financial_account=account,
+        actor=user,
+    )
+    with pytest.raises(MultisourceError, match="movimento\\(s\\) de OFX do banco em 10/2026"):
+        use_dominio_statement(account=account, start=date(2026, 10, 1), actor=user)
+    assert use_dominio_statement(account=account, start=date(2026, 11, 1), actor=user) is True
+
+
+def test_bank_ofx_after_the_start_is_refused_and_before_is_accepted(ofx_account):
+    from apps.hub.dominio_statement_import import use_dominio_statement
+    from apps.hub.reconciliation import OfxParseError, import_ofx
+
+    _job, account, user = ofx_account
+    use_dominio_statement(account=account, start=date(2026, 10, 1), actor=user)
+    with pytest.raises(OfxParseError, match="extrato pelo Domínio desde 10/2026"):
+        import_ofx(
+            organization=account.organization,
+            company=account.company,
+            filename="banco-outubro.ofx",
+            content=_bank_ofx(("748", "0101", "123"), date(2026, 10, 3)),
+            financial_account=account,
+            actor=user,
+        )
+    import_ofx(
+        organization=account.organization,
+        company=account.company,
+        filename="banco-setembro.ofx",
+        content=_bank_ofx(("748", "0101", "123"), date(2026, 9, 30)),
+        financial_account=account,
+        actor=user,
+    )
+
+
+def test_switch_needs_direct_use_and_a_ledger_link(ofx_account, settings):
+    from apps.hub.dominio_statement_import import use_dominio_statement
+    from apps.hub.models import ReconciliationLedgerMapping
+
+    _job, account, user = ofx_account
+    settings.CICA_DIRECT_USE_ORGANIZATION_IDS = []
+    with pytest.raises(MultisourceError, match="uso direto"):
+        use_dominio_statement(account=account, start=date(2026, 10, 1), actor=user)
+    ReconciliationLedgerMapping.objects.filter(financial_account=account).delete()
+    with pytest.raises(MultisourceError, match="Vincule a conta ao Razão"):
+        use_dominio_statement(account=account, start=date(2026, 10, 1), actor=user)
+
+
+def test_command_switches_the_ofx_account_by_company_and_ledger_codes(ofx_account, membership):
+    from io import StringIO
+
+    from django.core.management import call_command
+
+    _job, account, user = ofx_account
+    out = StringIO()
+    call_command(
+        "usar_extrato_dominio",
+        ator=str(user.pk),
+        empresa="37",
+        conta="8",
+        desde="2026-10",
+        stdout=out,
+    )
+    assert "ligada ao extrato do Domínio desde 2026-10" in out.getvalue()
+    account.refresh_from_db()
+    assert account.dominio_statement_from == date(2026, 10, 1)

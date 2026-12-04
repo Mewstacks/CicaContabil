@@ -1714,6 +1714,8 @@ class FinancialAccount(OrganizationScopedModel):
         on_delete=models.PROTECT,
         related_name="+",
     )
+    # D-450: OFX-linked account fed by the Domínio's imported statement from this month on.
+    dominio_statement_from = models.DateField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -3820,4 +3822,3 @@ class MonthCloseSource(OrganizationScopedModel):
 
     class Meta:
         indexes = [models.Index(fields=("organization", "retain_until"))]
-
