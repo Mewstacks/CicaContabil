@@ -125,6 +125,14 @@ def dominio_statement_cycle_account_task(account_id: str) -> dict[str, Any]:
     return run_account_cycle_safely(account_id)
 
 
+@shared_task(name="hub.dominio_statement_discovery")  # type: ignore[untyped-decorator]
+def dominio_statement_discovery_task() -> list[dict[str, Any]]:
+    """D-453: empresas novas com extrato importado no Domínio entram no ciclo."""
+    from apps.hub.dominio_statement_discovery import run_all
+
+    return run_all()
+
+
 @shared_task(name="hub.refresh_demo_operations")  # type: ignore[untyped-decorator]
 def refresh_demo_operations() -> dict[str, int]:
     """Roll the synthetic demonstration window so its dates stay coherent every day."""

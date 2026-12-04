@@ -7353,3 +7353,28 @@ sobre a data de corte. Executor Claude Code. Confirma a D-446 e fecha o que ela 
    demais dependem de OFX e ficam fora.
 
 Sem custo, mensagem externa ou escrita no Domínio.
+
+## D-453 — PC-33: empresas novas entram sozinhas no ciclo quando o Domínio tiver extrato importado (04/12/2026)
+
+Origem: passo 3 da §29 do plano da reunião (D-452) e pedido do responsável (“Sim, siga”). Executor Claude Code,
+dentro da delegação da D-445. Complementa a D-446 (vínculo pelo extrato do Domínio), que dependia de um inventário
+por SSH rodado pelo executor, e a D-448 (ciclo).
+
+1. **Candidatas:** empresas ativas do escritório em uso direto (D-393), com código no Domínio, sem conta no ciclo
+   (D-446/D-450) e sem conta vinculada ao Razão. A conta vinculada pelo OFX continua dependendo da D-450. Em
+   04/12: 137 de 146, todas com plano da descoberta (D-373).
+2. **Pedido ao agente:** só o extrato da competência anterior, **uma vez por empresa e competência**, a partir do
+   **dia 16** (quando o Domínio já recebeu as importações do mês anterior, como na D-448 item 2). No máximo **20
+   empresas por passagem**, a cada 2 horas das 8h às 18h, de segunda a sábado, para não atrasar o ciclo das contas
+   já vinculadas (o agente leva cerca de um minuto por coleta). Coleta vazia não é pedida de novo; a competência
+   seguinte é pedida no mês seguinte.
+3. **Vínculo:** coleta recebida da competência com itens → cada conta contábil com ao menos um item é vinculada pelo
+   caminho da D-446 (`dominio-extrato:<empresa>:<conta>`, evidência “extrato importado no Domínio”), naquela
+   competência. Conta fora do plano ou que precise de revisão fica de fora, registrada no log; nada é vinculado por
+   palpite.
+4. **Depois:** o ciclo da D-448 assume a conta na passagem seguinte (Razão, importação, conferência, regras).
+5. **Autoria:** quem revisou por último um vínculo de conta do ciclo no escritório (hoje, o responsável). Escritório
+   sem nenhum vínculo revisado fica fora.
+6. **Comando** `descobrir_extratos_dominio --competencia AAAA-MM [--limite N]` para rodar uma passagem fora da agenda.
+
+Nada é escrito no Domínio, nada é pedido à CONTAD (D-452), sem custo nem mensagem externa.

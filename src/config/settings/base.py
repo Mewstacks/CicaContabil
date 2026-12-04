@@ -670,6 +670,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "hub.dominio_statement_cycle",
         "schedule": crontab(minute=10, hour="8-18/2", day_of_week="mon-sat"),
     },
+    "dominio-statement-discovery": {  # D-453: depois do ciclo, no mesmo expediente
+        "task": "hub.dominio_statement_discovery",
+        "schedule": crontab(minute=40, hour="8-18/2", day_of_week="mon-sat"),
+    },
     "generate-recurring-activities": {
         "task": "hub.generate_recurring_activities",
         "schedule": timedelta(hours=1),
