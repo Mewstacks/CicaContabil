@@ -1,56 +1,125 @@
-# CICA × CONTAD — uso direto (D-393)
+# CICA × CONTAD — como usar a conciliação bancária
 
-A CONTAD usa a CICA sem etapas de conferência. O que a CICA calcula aparece e vale como está;
-nada fica esperando revisão de ninguém. Este guia substitui o treinamento.
+*Atualizado em 04/12/2026. Substitui a versão de 23/11 e o treinamento.*
 
-## O dia a dia em 4 passos
+A CICA concilia sozinha o extrato do banco com o Razão do Domínio. Ela busca as duas coisas no próprio Domínio,
+confere, aprende as regras de conta com o histórico do escritório e prepara os lançamentos que faltam. O escritório
+só olha o que ficou em aberto e importa o arquivo no Domínio quando quiser. Nada fica esperando a aprovação de
+ninguém.
 
-1. **Conciliação bancária → Importar extrato.** Escolha a empresa, a conta e anexe o **OFX** do mês.
-   (No início, “Abrir conciliação” leva direto para lá; na *Conciliação por empresa*, cada empresa sem
-   extrato tem o botão “Importar extrato”.)
-   - Se a conta ainda não existe, escolha a conta do Domínio marcada “vincula pelo OFX”.
-   - Se a empresa não tem conta de banco no plano do Domínio (ou não tem plano), escolha
-     **“Conta do extrato, lida do OFX (sem Razão)”**. O extrato entra e pode ser consultado,
-     mas não há Razão para comparar nem lançamento para enviar.
-2. **Espere o Razão chegar.** A CICA pede o Razão do mês sozinha e, quando ele chega:
-   - confirma tudo o que bate exatamente (data, valor, direção e conta), inclusive valores repetidos
-     no mesmo dia quando o extrato e o Razão têm a mesma quantidade deles;
-   - aprende com o Razão as regras DE-PARA e já as deixa **ativas**;
-   - para os movimentos que **não estão no Razão** e que uma regra reconhece, gera e aprova o
-     lançamento sozinha.
-3. **Ver resultado** do extrato: cada quadro mostra quantos movimentos tiveram cada destino (clique
-   para filtrar a lista) e cada movimento diz o que aconteceu — *Conferido com o Razão*,
-   *Lançado pela CICA*, *Enviado ao Domínio*, *No Razão · valor repetido*, *Parecido com o Razão · não
-   lançado* (há registro do mesmo valor até 5 dias de diferença) ou *Sem regra · não lançado*.
-   O relatório mostra saldos e diferenças do mês.
-4. **Conciliação bancária → Exportações → Validar e gerar arquivo.** O painel mostra quantos lançamentos estão
-   prontos e quais aguardam o **Razão atualizado** daquele mês: antes de ir no arquivo, cada lançamento
-   da CICA espera um Razão lido depois dele, para não duplicar o que o escritório já lançou à mão
-   (clique em *Atualizar Razão*). Baixe o .txt e importe no Domínio: *Utilitários → Importação →
-   Importador*, Tipo TXT, “Lançamentos Contábeis em Lote (Leiaute Domínio Sistemas)”. O histórico de
-   cada lançamento traz o texto do extrato (por exemplo, o número do boleto).
+## Antes de começar
+
+- **Acesso:** cada pessoa recebe um convite por e-mail com um link de ativação e cria a própria senha por ele.
+- **Agente:** o agente da CICA no servidor do escritório lê o Domínio **só para leitura** e precisa estar ligado
+  no expediente. Ele nunca grava nada no Domínio.
+- **Extrato no Domínio:** continue importando o extrato do banco no Domínio como já faz. É dali que a CICA o lê.
+  Não é preciso mandar OFX.
+
+## O que a CICA faz sozinha
+
+A cada 2 horas, das 8h às 18h, de segunda a sábado:
+
+1. **Busca no Domínio**, para cada conta bancária acompanhada, o extrato importado e o Razão do **mês anterior**.
+   Até o dia 15, busca também o mês **retrasado**, porque o Domínio ainda recebe lançamentos dele. Só entram os
+   movimentos novos; nenhum movimento entra duas vezes.
+2. **Confere com o Razão:**
+   - **par exato:** mesma conta, data, direção e valor, com um único registro no Razão;
+   - **valores repetidos:** vários movimentos iguais no mesmo dia, com a mesma quantidade no extrato e no Razão;
+   - **grupo do mesmo dia:** um movimento do banco contra vários lançamentos do Razão no mesmo dia, ou o contrário,
+     com a mesma soma ao centavo. Exemplos:
+     - cobranças creditadas uma a uma e lançadas como um recebimento por dia;
+     - folha paga num débito e lançada por funcionário;
+     - boleto pago lançado como principal e juros.
+3. **Aprende as regras de conta (DE-PARA) com o Razão** e as deixa ativas. Para movimentos que nunca apareceram
+   no Razão, a IA sugere uma conta entre as que a empresa já usa. A sugestão só vira regra se acertar 90% ou mais
+   num teste às cegas contra o Razão.
+4. **Lança o que falta no Razão** quando uma regra reconhece o movimento. O lançamento fica pronto para o arquivo
+   do Domínio.
+5. **Continua relendo o Razão** de um mês que ainda tem movimento em aberto, até o fim do segundo mês seguinte.
+   Por exemplo, outubro é relido até 31/12. Se o escritório lançar depois, a CICA confere sozinha.
+
+Além disso, **a partir do dia 16** de cada mês, a CICA consulta no Domínio as empresas que ainda não acompanha.
+Quem tiver extrato importado no mês anterior passa a ser acompanhada sozinha, sem cadastro.
+
+## O que o escritório faz
+
+### 1. Ver o resultado
+
+**Conciliação bancária → Conciliação por empresa →** escolha a empresa **→ Ver resultado.** Cada quadro mostra
+quantos movimentos tiveram cada destino; clique nele para filtrar a lista. Cada movimento mostra o que aconteceu:
+
+| Situação | O que significa |
+|---|---|
+| *Conferido com o Razão* | Está no Razão: em par, em valores repetidos ou em grupo do mesmo dia |
+| *Lançado pela CICA* | Não estava no Razão; a CICA preparou o lançamento por uma regra |
+| *Enviado ao Domínio* | O lançamento da CICA já foi para um arquivo do Domínio |
+| *No Razão · valor repetido* | O Razão tem o mesmo valor e data em mais de um lançamento; a CICA não escolhe qual |
+| *Parecido com o Razão · não lançado* | Há no Razão o mesmo valor e direção até 5 dias de diferença; nada é lançado para não duplicar |
+| *Sem regra · não lançado* | Não está no Razão e nenhuma regra reconhece o movimento |
+
+Ao abrir um movimento, você vê cada lançamento do Razão ligado a ele, com o valor e o motivo da conferência.
+
+### 2. Tratar o que ficou em aberto
+
+- **O lançamento ainda vai entrar no Razão:** não faça nada. A CICA relê o Razão e confere sozinha.
+- **Está no Razão do mesmo dia de outro jeito**, por exemplo vários contra vários: abra o movimento, escolha o
+  lançamento do Razão, informe a evidência (documento, número do título) e confirme. Dá para ligar mais de um
+  lançamento até completar o valor.
+- **Está no Razão com outra data** (por exemplo, Razão no sábado e banco na segunda): a CICA não liga movimento
+  e lançamento de datas diferentes. Corrija a data no Domínio, se for o caso, ou use *Outras ações → Ignorar movimento*, informando o
+  motivo (por exemplo, “no Razão em 03/10”).
+- **Não deve ser conciliado:** use *Outras ações → Ignorar movimento*, com o motivo. *Restaurar para revisão*
+  desfaz isso.
+- **Uma conferência automática está errada:** use *Desfazer* no movimento. A CICA nunca refaz sozinha o que uma
+  pessoa desfez.
+
+### 3. Enviar ao Domínio (quando quiser)
+
+**Conciliação bancária → Exportações → Validar e gerar arquivo.** O painel mostra quantos lançamentos estão
+prontos e quais aguardam o Razão atualizado daquele mês.
+
+- Cada lançamento da CICA só vai para o arquivo depois de um Razão lido depois dele. Isso evita duplicar o que o
+  escritório lançou à mão. Use *Atualizar Razão* se quiser adiantar.
+- Baixe o `.txt` e importe no Domínio: **Utilitários → Importação → Importador**, Tipo TXT, “Lançamentos Contábeis
+  em Lote (Leiaute Domínio Sistemas)”.
+- O histórico de cada lançamento traz o texto do extrato (por exemplo, o número do boleto) para facilitar a
+  conferência no Domínio.
 
 ## O que a CICA nunca faz sozinha
 
-- Não escreve direto no Domínio: só gera o arquivo; quem importa é a CONTAD.
-- Não lança o que já está no Razão, nem movimento parecido com um registro do Razão (mesmo valor e
-  direção, até 5 dias de diferença) — esses ficam de fora para não duplicar. Se o Razão novo mostrar
-  que o escritório já lançou, o lançamento da CICA ainda não enviado é retirado sozinho.
-- Não aceita OFX de uma conta que já pertence a outra empresa do escritório.
+- Não escreve no Domínio: só gera o arquivo, e quem importa é o escritório.
+- Não lança o que já está no Razão, nem o que é parecido com um registro do Razão.
+- Se um Razão novo mostrar que o escritório já lançou, retira sozinha o lançamento da CICA que ainda não foi
+  enviado.
 - Não exporta o mesmo lançamento duas vezes.
-- Não inventa conta no plano do Domínio.
+- Não inventa conta: usa só contas do plano do Domínio da empresa.
+- Não aceita OFX de uma conta que já pertence a outra empresa do escritório.
+- Não aceita OFX do banco de um mês que a conta já recebe pelo extrato do Domínio, para não contar o mesmo
+  movimento duas vezes.
 
-## Ainda manual (opcional)
+## Outros recursos
 
-- Movimento sem regra (por exemplo, um tipo de pagamento que nunca apareceu no Razão) fica sem
-  lançamento até existir histórico suficiente; nada impede consultar ou classificar à mão.
-- “Registrar revisão (opcional)” na conferência continua disponível, sem obrigação.
-- Títulos e baixas: cada busca no Domínio é interpretada sozinha (juros, multa, desconto e retenções
-  pelos tipos oficiais) e aparece em *Títulos e baixas* com o número da nota. Só aparece quando a
-  empresa tem conta bancária (importe o OFX dela); a lista de buscas avisa quando falta a conta.
-  Serviços e casos fora do padrão (estorno, valor negativo, tipo desconhecido) ficam só como fonte
-  recebida.
-- IA (Claude Haiku 5.5): para movimentos que nunca apareceram no Razão, sugere a conta entre as que a
-  empresa já usa; só vira regra ativa se acertar 90% ou mais num teste às cegas contra o Razão.
-  Se uma medição nova ficar abaixo de 90%, as regras da IA voltam a rascunho e os lançamentos delas
-  ainda não enviados são retirados. Teto de US$ 1/dia e US$ 5/mês.
+- **Conta que não importa extrato no Domínio:** ainda dá para usar *Conciliação bancária → Importar extrato* com
+  o OFX do banco.
+- **Fechamento do mês (simulação):** cruza o extrato com a posição de títulos e outros arquivos do mês (por
+  exemplo, francesinha e caixa). Use *Buscar do Domínio* para trazer o extrato e as posições. É só simulação:
+  nada é lançado por ali.
+
+## Situação em 04/12/2026
+
+| | |
+|---|---|
+| Empresas acompanhadas | 9 (12 contas bancárias) |
+| Outubro | 1.559 movimentos; 1.467 conferidos sozinhos (94%); 92 em aberto |
+| Em aberto | 58 são saídas de uma empresa que ainda não estão no Razão de outubro; os demais pedem uma olhada |
+| Novembro | Entra sozinho quando o extrato de novembro for importado no Domínio |
+
+## Dúvidas comuns
+
+- **Por que um movimento ficou em aberto?** Ou ele ainda não está no Razão, ou está de um jeito que a CICA não
+  liga com segurança (data diferente, vários contra vários). O quadro do resultado separa os dois casos.
+- **Lancei à mão algo que a CICA também lançou.**
+  - Antes do arquivo: o Razão novo faz a CICA retirar o lançamento dela.
+  - Depois de importado no Domínio: o arquivo não é enviado de novo; estorne no Domínio.
+- **Uma empresa nova começou a importar extrato no Domínio.** Ela entra sozinha a partir do dia 16 do mês
+  seguinte.

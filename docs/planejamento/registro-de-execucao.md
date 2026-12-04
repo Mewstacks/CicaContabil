@@ -1,3 +1,11 @@
+<!-- GUIA-2026-12-04 -->
+## 04/12/2026 — Guia de uso da CONTAD atualizado (PC-33)
+
+- [x] Leitura em produção: o escritório da CONTAD tem um único usuário (o responsável); nenhum acesso da CONTAD nos últimos 30 dias; contrato e módulo de conciliação ativos.
+- [x] `docs/pt-BR/contad-uso-direto.md` reescrito para o funcionamento de 04/12: extrato e Razão buscados no Domínio (D-447/D-448), conferência por grupo (D-451), releitura do Razão, empresas novas (D-453), recusa de OFX de mês coberto pelo Domínio (D-450). Rótulos de tela conferidos no código; ligação manual só na mesma data (`compatible_record`).
+- [ ] Responsável: convidar as pessoas da CONTAD pela tela Equipe e enviar o guia (D-452 não proíbe dar acesso; envio é do responsável).
+- [ ] Conferir as telas com os dados reais na sessão do responsável.
+
 <!-- D453-2026-12-04 -->
 ## 04/12/2026 — D-453: empresas novas entram sozinhas no ciclo (PC-33)
 
