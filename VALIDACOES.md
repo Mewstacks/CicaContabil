@@ -14794,3 +14794,29 @@ nome de pessoa ou empresa foi registrado.
 
 Não verificado: a tela do uso direto com as conferências por grupo (sessão do responsável) e a releitura do Razão da
 293 depois de a contadora lançar as saídas de outubro.
+
+## V-522 — Tipo 5 no uso direto: sem efeito hoje, porque o uso direto não tem nenhuma fotografia de títulos (04/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“Sim, comece”, passo 2 da §29 do plano da reunião). Só leitura
+em produção (`manage.py shell` na máquina web, v166). Nenhum código mudou.
+
+- **Regra atual (D-394 item 4, `title_auto._decision`):** parcela com baixa de tipo fora da lista, inclusive o 5,
+  fica **fora** da interpretação (não aparece como aberta; continua só como fonte recebida). A afirmação de que as 404
+  e 104 parcelas antigas da SURIA “apareciam abertas” vale só para a posição do Fechamento do mês, já corrigida pela
+  D-433; no uso direto, elas simplesmente não entram.
+- **Contrato dos títulos (`title_contract`):** toda baixa exige caixa (`cash_cents > 0`) e
+  `principal + juros + multa + tarifas − desconto = caixa`. Uma baixa só de tipo 5 (sem caixa) não cabe; tipo 5 junto
+  de caixa caberia como desconto. Estender a D-433 ao uso direto exigiria mexer no contrato ou no principal da
+  parcela.
+- **Produção:**
+  - `ReconciliationTitleSnapshot`: **0** em todos os escritórios; `ReconciliationTitleAllocation`: **0**;
+  - coletas no formato da D-394 (`CompanyTitleCollection`): 4, todas da CONTAD, de 3 empresas fora do ciclo
+    (22, 25 e 30), nenhuma transformada em fotografia; `NativeTitleCollection`: 0;
+  - as 9 empresas do ciclo só têm posições de títulos da D-432 (`DominioSourceCollection`, 2 ou 3 cada), que
+    alimentam o Fechamento do mês, não o uso direto.
+- **Conclusão:** a interpretação automática de títulos (D-394) nunca produziu dados em produção; o uso direto da
+  CONTAD concilia o extrato com o Razão sem títulos. Mudar o tipo 5 hoje não muda nenhum número. O passo 2 da §29
+  fica suspenso; ligar títulos ao uso direto (pedir as coletas da D-394 ou ler as posições da D-432) seria decisão
+  própria.
+- **Observação:** a chave `CICA_CLAUDE_API_KEY` do DE-PARA com IA vale até **13/12/2026** (D-395 item 1, V-390).
+  Sem troca, a segunda opinião da IA para nessa data; o restante do uso direto continua.

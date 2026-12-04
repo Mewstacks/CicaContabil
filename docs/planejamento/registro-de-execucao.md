@@ -1,3 +1,10 @@
+<!-- V522-2026-12-04 -->
+## 04/12/2026 — Tipo 5 no uso direto: sem efeito (PC-33)
+
+- [x] Medido em produção: nenhuma fotografia de títulos nem alocação no uso direto; tipo 5 não muda nenhum número (V-522).
+- [x] Passo 2 da §29 suspenso; nenhum código alterado.
+- [ ] Responsável: nova chave da API do Claude antes de 13/12/2026 (DE-PARA com IA).
+
 <!-- D452-2026-12-04 -->
 ## 04/12/2026 — D-452: concluir sem a CONTAD (PC-33)
 

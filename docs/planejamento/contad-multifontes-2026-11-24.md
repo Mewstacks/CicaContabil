@@ -732,7 +732,7 @@ Próximos passos:
 | # | Passo | Dono | Depende de |
 |---|---|---|---|
 | 1 | Medir novembro por conta contra o Razão, quando a CONTAD importar o extrato no Domínio (o ciclo traz sozinho) | Executor | Domínio |
-| 2 | Baixa tipo 5 na interpretação automática do uso direto, pelo efeito provado na D-433 (decisão própria) | Executor | — |
+| 2 | ~~Baixa tipo 5 no uso direto~~ — suspenso (V-522): o uso direto não tem nenhuma fotografia de títulos em produção, então não muda nenhum número. Ligar títulos ao uso direto seria decisão própria | — | — |
 | 3 | Empresas que passarem a importar extrato no Domínio entrarem no ciclo (inventário mensal) | Executor | — |
 | 4 | Estimativa de horas atualizada | Executor | — |
-| 5 | Troca do token do túnel; telas na sessão do responsável; preço | Responsável | — |
+| 5 | Troca do token do túnel; telas na sessão do responsável; preço; **nova chave da API do Claude antes de 13/12** (a do DE-PARA com IA vence nessa data, V-522) | Responsável | — |
