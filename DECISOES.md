@@ -7257,3 +7257,26 @@ importação automática e novembro). Executor Claude Code, dentro da delegaçã
    Nenhum processo extra roda no worker de 512 MB (V-517).
 6. **Escopo:** nada é escrito no Domínio, nada é pedido à CONTAD (D-446), sem custo novo além do teto da D-395 e
    sem mensagem externa.
+
+## D-449 — PC-33: worker com 1 GB antes da primeira importação real de novembro (04/12/2026)
+
+Origem: leitura em produção de 04/12/2026, autorizada pelo responsável no chat (“Sim, pode ler”), e escolha do
+responsável (“Worker com 1 GB”) depois do custo apresentado. Executor Claude Code. Complementa a D-448 item 5 e a
+V-517.
+
+1. **Motivo (medido na v164, worker parado):** a máquina do worker tem 472 MB úteis, sem swap, e só 56 MB livres. Os
+   três processos do Celery (principal, beat e o processo da tarefa, `--concurrency=1`) ocupam de 150 a 185 MB cada.
+   Na V-517, só a conversão do extrato de uma conta chegou perto de 85 MB, e o comando em lote parou a máquina por
+   cerca de 1h50. O ciclo da D-448 ainda não fez nenhuma importação com itens novos: a primeira será a de novembro,
+   em até 11 contas no mesmo dia, e com 56 MB livres a tarefa tende a ser encerrada por falta de memória e repetida
+   a cada 2 horas sem avançar.
+2. **Mudança:** o processo `worker` passa de 512 MB para **1 GB** (`shared-cpu-1x`), no `fly.toml` do repositório
+   (para que nenhum deploy volte a 512 MB) e na máquina em produção. A máquina web continua com 512 MB. A concorrência
+   continua 1.
+3. **Custo:** cerca de **US$ 3 por mês** a mais (a Fly cobra cerca de US$ 6 por GB adicional por mês, pela página de
+   preços de 2026; o valor da região de São Paulo pode variar um pouco). A máquina reserva parada não cobra memória.
+   Autorizado pelo responsável na escolha acima.
+4. **Fora desta decisão:** colocar a SURIA no ciclo (a conta dela foi vinculada pelo OFX e fica fora pela D-448
+   item 1) exige decisão própria.
+
+Sem IA, mensagem externa nem lançamento.

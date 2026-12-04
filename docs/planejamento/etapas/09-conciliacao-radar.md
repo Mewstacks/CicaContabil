@@ -65,6 +65,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-444/D-445: buscar de novo; retenção por alíquota; Pronampe; tela da empresa de teste; fase C pronta e desligada (V-511 a V-514).
 - [x] D-446/D-447: carteira ampliada só com o Domínio; extrato do Domínio no uso direto em 11 contas, 88% conferido com o Razão (V-515 a V-517).
 - [x] D-448: ciclo mensal automático do extrato do Domínio nas contas vinculadas (V-518); novembro aguarda o extrato no Domínio.
+- [x] D-449: worker com 1 GB antes da importação real de novembro (V-519).
+- [ ] SURIA no ciclo do extrato do Domínio: a conta dela, vinculada pelo OFX, está fora (V-519); exige decisão própria.
 - [ ] Data de corte combinada e primeiro mês lançado pelo CICA (fase C).
 - [ ] Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

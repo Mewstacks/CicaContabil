@@ -14703,3 +14703,25 @@ a CONTAD importar os extratos no Domínio, sem comando e sem pedido à CONTAD.
 
 Não verificado: uma passagem com itens novos de novembro, que depende do Domínio, e o consumo de memória do worker
 numa passagem com importação de verdade. A de outubro, numa máquina de 2 GB, levou cerca de 1,5 minuto por conta.
+
+## V-519 — D-449: leitura da produção (SURIA fora do ciclo, memória do worker) e worker com 1 GB (04/12/2026)
+
+Executor Claude Code, autorização do responsável no chat (“Sim, pode ler”; “Worker com 1 GB”). Leitura só por
+`manage.py shell` na máquina web e `/proc` no worker; nada gravado no banco.
+
+- **Contas vinculadas (v164):** 12 contas; o ciclo da D-448 pega 11. A conta 8 da empresa 212 (SURIA) foi vinculada
+  pelo OFX em 24/11 e guarda a referência do banco, não `dominio-extrato:212:8`. Por isso fica fora do ciclo
+  (`cycle_accounts`) e a importação a recusaria (`statement_ofx`). Comportamento previsto pela D-448 item 1.
+  - **Efeito:** o uso direto da SURIA tem 163 movimentos, todos de setembro (OFX). O extrato de outubro do Domínio
+    (166 itens) foi recebido e nunca entrou no uso direto; o de novembro chegou vazio. O Fechamento do mês da SURIA
+    lê as coletas diretamente e não é afetado.
+  - Incluir a SURIA no ciclo exige decisão própria (risco de duplicar com um OFX futuro do mesmo mês).
+- **Memória do worker antes (512 MB, parado, 14,7 h no ar):** 472 MB úteis, sem swap, 56 MB disponíveis; três
+  processos do Celery com 186, 161 e 150 MB de RSS; `--concurrency=1`, sem limite de memória por tarefa.
+- **Mudança:** `fly.toml` com o `worker` em `1024mb` (teste de configuração de implantação: 8 aprovados) e
+  `fly scale memory 1024 --process-group worker` às 12:19 UTC, que atualizou a máquina ativa e a reserva. Sem novo
+  deploy: a imagem segue a da v164.
+- **Depois:** worker com 988 MB úteis e cerca de 585 MB disponíveis em funcionamento; Celery e beat iniciados e a
+  primeira tarefa da fila concluída. A máquina web continua com 512 MB.
+
+Não verificado: o pico de memória numa passagem do ciclo com itens novos (novembro ainda vazio no Domínio).

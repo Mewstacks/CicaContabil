@@ -1,10 +1,18 @@
+<!-- D449-2026-12-04 -->
+## 04/12/2026 — D-449: worker com 1 GB e SURIA fora do ciclo (PC-33)
+
+- [x] Leitura da produção: SURIA vinculada pelo OFX, fora do ciclo; uso direto dela só com setembro (V-519).
+- [x] D-449 registrada; worker de 512 MB para 1 GB no `fly.toml` e na produção; 56 MB → cerca de 585 MB disponíveis (V-519).
+- [ ] Decidir se a SURIA entra no ciclo do extrato do Domínio (decisão própria).
+- [ ] Medir o pico de memória na primeira passagem com itens de novembro.
+
 <!-- D448-2026-12-03 -->
 ## 03/12/2026 — D-448: ciclo mensal automático do extrato do Domínio (PC-33)
 
 - [x] D-448 registrada; ciclo a cada 2 h no expediente; só itens novos; publicado na v164 (V-518).
 - [x] Primeira passagem: novembro vinculado nas 11 contas, extrato e Razão pedidos, outubro sem novidade (V-518).
 - [ ] Novembro com itens: depende de a CONTAD importar o extrato no Domínio; o ciclo importa sozinho quando houver.
-- [ ] Conferir a memória do worker na primeira passagem com importação real.
+- [ ] Conferir a memória do worker na primeira passagem com importação real (worker já com 1 GB pela D-449).
 
 <!-- D447-2026-12-03 -->
 ## 03/12/2026 — D-447: extrato do Domínio no uso direto (PC-33)

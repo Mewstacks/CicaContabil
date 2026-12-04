@@ -72,4 +72,5 @@ kill_timeout = "30s"
 [[vm]]
   processes = ["worker"]
   size = "shared-cpu-1x"
-  memory = "512mb"
+  # D-449: 512 MB left ~56 MB free with Celery idle; importing a month's statement needs more.
+  memory = "1024mb"
