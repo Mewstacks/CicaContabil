@@ -7378,3 +7378,25 @@ por SSH rodado pelo executor, e a D-448 (ciclo).
 6. **Comando** `descobrir_extratos_dominio --competencia AAAA-MM [--limite N]` para rodar uma passagem fora da agenda.
 
 Nada é escrito no Domínio, nada é pedido à CONTAD (D-452), sem custo nem mensagem externa.
+
+## D-454 — PC-33: não lançar o que o Razão do mesmo dia já cobre por uma soma de lançamentos (04/12/2026)
+
+Origem: conferência das telas em produção na sessão do responsável (V-524) e pedido do responsável (“Sim,
+corrija”). Executor Claude Code. Corrige uma brecha da proteção contra lançamento em dobro (D-397 item 1), que só
+via um registro do Razão de mesmo valor.
+
+1. **Fato:** os 2 lançamentos da CICA prontos para o Domínio estavam no Razão de forma desdobrada — um débito de
+   folha (R$ 59.744,00) lançado por funcionário e um boleto (R$ 1.650,24) lançado como principal e juros, no mesmo
+   dia. A conferência por grupo (D-451) não os pegou porque havia vários contra vários naquele dia; a variação do
+   mês do banco e do Razão era igual nas duas contas.
+2. **Regra:** um movimento do extrato é tratado como **já coberto pelo Razão** (como o “parecido” da D-397) quando
+   alguns registros do Razão da mesma conta, **mesmo dia e mesma direção**, ainda livres (sem conferência),
+   **somam exatamente** o valor dele. Coberto: não é lançado; se já foi lançado pela CICA e não enviado, é
+   retirado (D-397 item 2); não vai para a IA (D-395).
+3. **Limite de custo:** acima de R$ 1.000.000,00 por movimento, a busca exata dá lugar a uma regra mais
+   conservadora (registros livres do dia que somam pelo menos o valor), que também bloqueia o lançamento.
+4. **Na tela:** o movimento aparece como “No Razão em vários lançamentos · não lançado”.
+5. **Efeito esperado:** a CICA lança menos sozinha nas contas em que o escritório desdobra lançamentos; nenhum
+   lançamento novo, nenhuma conferência criada por esta regra (só deixa de lançar).
+
+Nada é escrito no Domínio, sem custo nem mensagem externa.

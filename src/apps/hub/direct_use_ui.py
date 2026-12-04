@@ -22,6 +22,7 @@ OUTCOMES: dict[str, tuple[str, str]] = {
     "posted": ("Lançado pela CICA", "is-active"),
     "repeated": ("No Razão · valor repetido", "is-active"),
     "repeated_missing": ("Valor repetido · um pode faltar no Razão", "is-warning"),
+    "split": ("No Razão em vários lançamentos · não lançado", "is-muted"),
     "similar": ("Parecido com o Razão · não lançado", "is-muted"),
     "no_rule": ("Sem regra · não lançado", "is-muted"),
     "no_razao": ("Aguardando o Razão do mês", "is-muted"),
@@ -41,6 +42,10 @@ HELP = {
         "Há mais movimentos iguais (mesmo valor e data) no extrato do que no Razão; a CICA "
         "não sabe qual falta e não lança nada."
     ),
+    "split": (
+        "No Razão do mesmo dia há lançamentos que somam exatamente este valor (por exemplo, "
+        "folha por funcionário ou principal e juros); a CICA não lança para não duplicar."
+    ),
     "similar": "Há um registro parecido no Razão (mesmo valor, data próxima); não foi lançado.",
     "no_rule": "Nenhuma regra reconhece este histórico ainda; nada foi lançado.",
     "no_razao": "O Razão deste mês ainda não chegou; a CICA lança depois que ele chegar.",
@@ -55,7 +60,7 @@ HELP = {
 
 def movement_outcomes(movements: Iterable[NormalizedMovement]) -> dict[str, dict[str, str]]:
     from apps.hub.direct_use import _ledger_months
-    from apps.hub.double_booking import is_similar, ledger_index
+    from apps.hub.double_booking import covered_by_same_day_sum, is_similar, ledger_index
 
     movements = [m for m in movements if m is not None]
     if not movements:
@@ -103,6 +108,8 @@ def movement_outcomes(movements: Iterable[NormalizedMovement]) -> dict[str, dict
                     if _same_day_free(index, movement) >= _same_day_bank(movement)
                     else "repeated_missing"
                 )
+            elif covered_by_same_day_sum(index, movement):
+                key = "split"
             elif is_similar(index, movement):
                 key = "similar"
             else:

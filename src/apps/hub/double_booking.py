@@ -3,6 +3,8 @@
 * A bank movement is "similar" to the Razão when a record of the same bank account, direction and
   amount exists within ``SIMILAR_DAYS`` calendar days and that record is not already confirmed with
   another movement. Similar movements are never posted automatically.
+* D-454: it is also "similar" when free Razão records of the same day and direction add up
+  exactly to its amount (the office booked it split, e.g. payroll per employee).
 * An automatic entry only goes into the Domínio file once a Razão of its account and month arrived
   *after* the entry was approved; at file generation, an automatic entry that became similar (or
   was confirmed against the Razão) is withdrawn instead of exported.
@@ -31,7 +33,17 @@ SIMILAR_DAYS = 5
 POSTED_ACTION = "hub.reconciliation.direct_use_posted"
 WITHDRAWN_ACTION = "hub.reconciliation.direct_use_withdrawn"
 
-LedgerIndex = dict[tuple[str, int], list[tuple[date, frozenset[Any]]]]
+SUM_EXACT_LIMIT_CENTS = 100_000_000  # D-454 item 3: above R$ 1.000.000,00, a conservative check
+
+
+class LedgerIndex(dict[tuple[str, int], list[tuple[date, frozenset[Any]]]]):
+    """Razão records by (direction, amount); ``free_by_day`` keeps, per (direction, day), the
+    amounts of records not confirmed with any movement (D-454)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.free_by_day: dict[tuple[str, date], list[int]] = defaultdict(list)
+        self._covered: dict[tuple[str, date, int], bool] = {}
 
 
 def ledger_index(account: FinancialAccount) -> LedgerIndex:
@@ -43,7 +55,7 @@ def ledger_index(account: FinancialAccount) -> LedgerIndex:
         entry__independent_source__financial_account=account,
     ).values_list("entry_id", "movement_id"):
         confirmed[entry_id].add(movement_id)
-    index: LedgerIndex = defaultdict(list)
+    index = LedgerIndex()
     for entry_id, occurred, direction, amount in IndependentLedgerRecord.objects.filter(
         organization_id=account.organization_id, financial_account=account
     ).values_list(
@@ -53,10 +65,41 @@ def ledger_index(account: FinancialAccount) -> LedgerIndex:
         "accounting_entry__amount_cents",
     ):
         if occurred:
-            index[(str(direction), abs(int(amount or 0)))].append(
+            cents = abs(int(amount or 0))
+            index.setdefault((str(direction), cents), []).append(
                 (occurred, frozenset(confirmed.get(entry_id, ())))
             )
+            if entry_id not in confirmed and cents > 0:
+                index.free_by_day[(str(direction), occurred)].append(cents)
     return index
+
+
+def covered_by_same_day_sum(index: LedgerIndex, movement: NormalizedMovement) -> bool:
+    """D-454: free Razão records of the same day and direction add up exactly to the movement."""
+    if movement.occurred_on is None or not isinstance(index, LedgerIndex):
+        return False
+    target = abs(movement.amount_cents)
+    key = (movement.direction, movement.occurred_on, target)
+    if target <= 0:
+        return False
+    if key not in index._covered:
+        amounts = [
+            cents
+            for cents in index.free_by_day.get((movement.direction, movement.occurred_on), ())
+            if cents <= target
+        ]
+        if len(amounts) < 2:
+            covered = False
+        elif target > SUM_EXACT_LIMIT_CENTS:
+            covered = sum(amounts) >= target
+        else:
+            mask = (1 << (target + 1)) - 1
+            reach = 1
+            for cents in amounts:
+                reach |= (reach << cents) & mask
+            covered = bool((reach >> target) & 1)
+        index._covered[key] = covered
+    return index._covered[key]
 
 
 def is_similar(index: LedgerIndex, movement: NormalizedMovement) -> bool:
@@ -68,7 +111,7 @@ def is_similar(index: LedgerIndex, movement: NormalizedMovement) -> bool:
             used_by - {movement.pk}
         ):
             return True
-    return False
+    return covered_by_same_day_sum(index, movement)  # D-454
 
 
 def razao_read_after(account: FinancialAccount, month: date, moment: datetime | None) -> bool:

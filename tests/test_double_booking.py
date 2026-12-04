@@ -195,9 +195,7 @@ def test_similar_window_free_records_and_every_company(office, django_capture_on
     assert JournalEntry.objects.exclude(state=JournalEntry.State.INVALID).count() == before
 
 
-def test_export_withdraws_what_a_newer_razao_covers(
-    office, django_capture_on_commit_callbacks
-):
+def test_export_withdraws_what_a_newer_razao_covers(office, django_capture_on_commit_callbacks):
     _history(office, django_capture_on_commit_callbacks)
     with django_capture_on_commit_callbacks(execute=True):
         _month(
@@ -380,3 +378,86 @@ def test_export_does_not_wait_for_a_newer_razao(office, django_capture_on_commit
         end=date(2026, 10, 31),
     )
     assert export.state == AccountingExport.State.READY and len(export.entry_ids) == 1
+
+
+def test_split_booking_in_the_razao_is_not_posted_again(office, django_capture_on_commit_callbacks):
+    """D-454: payroll per employee or principal plus interest add up to one bank movement."""
+    from apps.hub.direct_use_ui import movement_outcomes
+
+    _history(office, django_capture_on_commit_callbacks)
+    with django_capture_on_commit_callbacks(execute=True):
+        _month(
+            office,
+            "alfa",
+            [
+                ("LIQUIDACAO BOLETO 801", -16_500, 10),  # Razão: 160,00 + 5,00 -> covered
+                ("LIQUIDACAO BOLETO 802", -3_000, 10),  # no subset adds up to 30,00 -> posted
+                ("LIQUIDACAO BOLETO 803", -2_000, 12),  # nothing that day -> posted
+            ],
+            [
+                ("BOLETO PRINCIPAL", -16_000, "4", 10),
+                ("JUROS", -500, "4", 10),
+                ("BOLETO", -2_900, "4", 10),  # two against three: no same-day group (D-451)
+            ],
+            month=10,
+            tag="a10",
+        )
+    assert _entry("LIQUIDACAO BOLETO 801") is None
+    assert _entry("LIQUIDACAO BOLETO 802").state == JournalEntry.State.APPROVED
+    assert _entry("LIQUIDACAO BOLETO 803").state == JournalEntry.State.APPROVED
+    covered = NormalizedMovement.objects.get(description="LIQUIDACAO BOLETO 801")
+    assert movement_outcomes([covered])[str(covered.pk)]["key"] == "split"
+
+
+def test_entry_posted_before_the_split_razao_arrived_is_withdrawn(
+    office, django_capture_on_commit_callbacks
+):
+    _history(office, django_capture_on_commit_callbacks)
+    with django_capture_on_commit_callbacks(execute=True):
+        _month(
+            office,
+            "alfa",
+            [("LIQUIDACAO BOLETO 811", -59_744, 5)],
+            [("OUTRA DATA", -1_000, "4", 20)],
+            month=10,
+            tag="a10",
+        )
+    entry = _entry("LIQUIDACAO BOLETO 811")
+    assert entry.state == JournalEntry.State.APPROVED
+    with django_capture_on_commit_callbacks(execute=True):  # the office booked it per employee
+        _month(
+            office,
+            "alfa",
+            [],
+            [(f"FOLHA {i}", -cents, "4", 5) for i, cents in enumerate((20_000, 19_744, 20_000))],
+            month=10,
+            tag="a10b",
+        )
+    run_for_account(office["alfa"]["account"])
+    entry.refresh_from_db()
+    assert entry.state == JournalEntry.State.INVALID
+    assert AuditEvent.objects.filter(action=WITHDRAWN_ACTION, target_id=str(entry.pk)).exists()
+
+
+def test_same_day_sum_check_is_exact_and_conservative_above_the_limit(monkeypatch):
+    from types import SimpleNamespace
+
+    from apps.hub import double_booking
+
+    index = double_booking.LedgerIndex()
+    day = date(2026, 10, 5)
+    index.free_by_day[("outflow", day)] = [6_000, 4_000, 2_500]
+
+    def movement(cents, direction="outflow", occurred=day):
+        return SimpleNamespace(occurred_on=occurred, amount_cents=-cents, direction=direction)
+
+    assert double_booking.covered_by_same_day_sum(index, movement(10_000))
+    assert double_booking.covered_by_same_day_sum(index, movement(12_500))
+    assert not double_booking.covered_by_same_day_sum(index, movement(9_000))
+    assert not double_booking.covered_by_same_day_sum(index, movement(6_000, "inflow"))
+    assert not double_booking.covered_by_same_day_sum(index, movement(10_000, occurred=None))
+    monkeypatch.setattr(double_booking, "SUM_EXACT_LIMIT_CENTS", 5_000)
+    index = double_booking.LedgerIndex()  # results are cached per index
+    index.free_by_day[("outflow", day)] = [6_000, 4_000, 2_500]
+    assert double_booking.covered_by_same_day_sum(index, movement(9_000))  # sum is enough
+    assert not double_booking.covered_by_same_day_sum(index, movement(13_000))
