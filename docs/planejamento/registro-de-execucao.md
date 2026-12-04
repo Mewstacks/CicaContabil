@@ -1,3 +1,10 @@
+<!-- D454-2026-12-04 -->
+## 04/12/2026 — Telas conferidas; D-454: lançamentos em dobro retirados (PC-33)
+
+- [x] Telas da conciliação lidas na sessão do responsável, sem gravar nada (V-524).
+- [x] D-454 registrada; cobertura por soma do mesmo dia; publicado na v168; 2 lançamentos em dobro retirados (V-524).
+- [ ] Textos das telas: passo 1 (“OFX do banco”), descrição do grupo do mesmo dia, “(D-451)” no detalhe, nomes técnicos do extrato, autoria das conferências automáticas, sobreposição no cabeçalho estreito.
+
 <!-- GUIA-2026-12-04 -->
 ## 04/12/2026 — Guia de uso da CONTAD atualizado (PC-33)
 

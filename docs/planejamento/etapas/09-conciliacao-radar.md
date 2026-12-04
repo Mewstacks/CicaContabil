@@ -69,6 +69,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-450: SURIA no ciclo do extrato do Domínio desde outubro; outubro com 166 de 166 conferidos com o Razão (V-520).
 - [x] D-451: conferência por grupo do mesmo dia e releitura do Razão com item em aberto; outubro de 170 para 92 em aberto (V-521).
 - [x] D-453: empresas novas entram sozinhas no ciclo quando o Domínio tiver extrato importado (V-523).
+- [x] D-454: o que o Razão do mesmo dia cobre por uma soma não é lançado; 2 lançamentos em dobro retirados (V-524).
+- [ ] Textos das telas apontados na V-524.
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

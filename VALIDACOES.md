@@ -14848,3 +14848,34 @@ Executor Claude Code, pedido do responsável no chat (“Sim, siga”). D-453 re
 
 A primeira passagem agendada roda em 16/12/2026, para novembro. Não verificado: um vínculo real por esse caminho
 (depende de uma empresa nova importar extrato no Domínio).
+
+## V-524 — Telas em produção conferidas; D-454: lançamentos em dobro retirados (04/12/2026)
+
+Executor Claude Code. Telas lidas no navegador do app com a sessão aberta pelo responsável (“Entrei”), sem gravar
+nada; correção pedida pelo responsável (“Sim, corrija”). D-454 registrada antes do código.
+
+- **Conferência das telas (v167):** início da Conciliação bancária, resultado das contas 431/6 e 431/7, detalhe de
+  um movimento conferido por grupo e a aba Exportações.
+  - **Grave:** os 2 “Lançados pela CICA” prontos para o Domínio (ambos da empresa 431) estavam no Razão
+    desdobrados: débito de folha de R$ 59.744,00 em 05/10 (Razão por funcionário) e boleto de R$ 1.650,24 em 19/10
+    (Razão: principal R$ 1.649,99 + juros R$ 0,25). Nas duas contas, a variação do mês do banco e do Razão era
+    igual. A D-451 não os pegou (vários contra vários no dia) e a D-397 só via registro de mesmo valor.
+  - **Textos:** o passo 1 do início ainda diz “OFX do banco”; a lista de movimentos descreve o grupo do mesmo dia
+    como “mesma data, valor e direção”; a nota do detalhe mostra “(D-451)”; nomes técnicos
+    (`dominio-extrato-431-6-2026-10.ofx`, `OFX dominio:64:134`); a conferência automática aparece no histórico em
+    nome do usuário que pediu o Razão; no painel estreito, o ícone de busca sobrepõe o nome do escritório.
+  - O escritório tem um único usuário (dono).
+- **Código** (`9ac3cbd5`): `covered_by_same_day_sum` e `LedgerIndex.free_by_day` (`double_booking.py`):
+  registros livres do mesmo dia e direção que somam exatamente o valor do movimento o tornam “parecido” (não lança,
+  retira o lançamento automático ainda não enviado, fora da IA); acima de R$ 1.000.000,00, basta a soma dos livres
+  alcançar o valor. Tela: “No Razão em vários lançamentos · não lançado” (`direct_use_ui.py`).
+- **Testes:** 3 novos (desdobrado não é lançado e o vizinho sem soma é; lançamento anterior retirado quando chega o
+  Razão desdobrado; busca exata e regra conservadora acima do limite). Regressão (86 arquivos): 1.518 aprovados,
+  26 pulados por exigirem PostgreSQL. `ruff` e `mypy` limpos nos arquivos tocados.
+- **Publicação:** v168.
+- **Produção:** retirada da D-397 (`withdraw_covered`, sem lançar nada) nas 12 contas: **2 retirados** (431/6 e
+  431/7), nenhum lançamento automático aprovado restante. Movimentos agora cobertos por soma: 410/3 5, 431/6 3,
+  431/7 3. Na tela: “Lançados pela CICA 0 · 0 para enviar”; a folha aparece como “No Razão em vários lançamentos ·
+  não lançado”.
+
+Não corrigido ainda: os textos e a autoria apontados acima.
