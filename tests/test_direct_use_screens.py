@@ -21,7 +21,11 @@ def _html(client, name, *args, query=""):
 def test_overview_and_import_show_only_the_main_journey(enabled):  # noqa: F811
     html = _html(enabled["client"], "hub:reconciliation")
     assert "Conciliação bancária" in html
-    assert "1. Importar extrato" in html and "3. Enviar ao Domínio" in html
+    assert (
+        "1. Extrato" in html
+        and "Chega sozinho do Domínio" in html
+        and "3. Enviar ao Domínio" in html
+    )
     assert "Mais opções" in html and "Regras DE-PARA" in html
     assert 'name="purpose" value="general"' in html
     assert 'name="origin" value="bank_statement"' in html
@@ -33,7 +37,7 @@ def test_overview_and_import_show_only_the_main_journey(enabled):  # noqa: F811
 def test_other_offices_keep_the_current_screens(setup):  # noqa: F811
     html = _html(setup["client"], "hub:reconciliation")
     assert "Nova importação" in html and "Resumo da carteira" in html
-    assert "Lote físico" in html and "1. Importar extrato" not in html
+    assert "Lote físico" in html and "Chega sozinho do Domínio" not in html
 
 
 def test_result_page_separates_repeated_values_from_similar_ones(
@@ -102,7 +106,7 @@ def test_confirmed_rows_do_not_say_they_were_not_confirmed(
         enabled["client"], "hub:reconciliation-source-review", source.pk, query="?state=confirmed"
     )
     assert "Conferido com o Razão" in confirmed
-    assert "Conferido: mesma data, valor e direção no Razão." in confirmed
+    assert "Conferido com lançamento(s) do Razão do mesmo dia." in confirmed
     assert "não foi conferido sozinho" not in confirmed
     pending = _html(enabled["client"], "hub:reconciliation-source-review", source.pk)
     assert "fora do Razão" not in pending and "Fora do Razão" not in pending
@@ -296,9 +300,11 @@ def test_export_return_address_only_accepts_a_result_page(
 
     _plain_render(monkeypatch)
     source = _october_source(enabled, django_capture_on_commit_callbacks)
-    form = enabled["client"].get(
-        reverse("hub:reconciliation-source-review", args=[source.pk])
-    ).context["direct_use_summary"]["export_form"]
+    form = (
+        enabled["client"]
+        .get(reverse("hub:reconciliation-source-review", args=[source.pk]))
+        .context["direct_use_summary"]["export_form"]
+    )
     response = enabled["client"].post(
         reverse("hub:reconciliation-export-create"),
         {

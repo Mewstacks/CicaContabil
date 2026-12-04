@@ -7400,3 +7400,27 @@ via um registro do Razão de mesmo valor.
    lançamento novo, nenhuma conferência criada por esta regra (só deixa de lançar).
 
 Nada é escrito no Domínio, sem custo nem mensagem externa.
+
+## D-455 — PC-33: textos da conciliação no uso direto na linguagem da cliente (04/12/2026)
+
+Origem: conferência das telas em produção (V-524) e pedido do responsável (“Sim, corrija”). Executor Claude Code.
+Complementa a D-397 item 8 e a D-398 (telas sem jargão nem IDs de decisão). Só apresentação; nenhuma regra contábil
+muda.
+
+1. **Passo 1 do início (uso direto):** “Extrato — chega sozinho do Domínio; OFX só para conta fora dele”, no lugar
+   de “OFX do banco, por empresa e conta”.
+2. **Lista de movimentos:** conferido em uso direto passa a dizer “Conferido com lançamento(s) do Razão do mesmo
+   dia”, que vale para par, valor repetido e grupo (D-451); deixa de afirmar “mesmo valor”.
+3. **Notas das conferências automáticas:** exibidas sem o código da decisão (“(D-388)”, “(D-400)”, “(D-451)”). O
+   texto guardado na evidência não muda.
+4. **Nomes do extrato do Domínio:** `dominio-extrato-<empresa>-<conta>-AAAA-MM[-n].ofx` aparece como “Extrato do
+   Domínio · outubro/2026” (com “parte n” quando houver); a localização `dominio:<extrato>:<item>` aparece como
+   “Extrato do Domínio · item N”. O arquivo guardado e o download não mudam.
+5. **Autoria:** decisão com evidência automática aparece como “CICA (automático)” no histórico, em vez do nome de
+   quem pediu o Razão. O registro guardado não muda.
+6. **Cabeçalho estreito:** conferido em 320 e 375 px (celulares): o nome do escritório não fica sob o ícone de
+   busca e não há rolagem lateral. A sobreposição só ocorre em 268 px (largura do painel do app, menor que qualquer
+   celular); o CSS não muda.
+
+As skills ui-ux-pro-max, Watermelon e web-design-guidelines e o Playwright não estão disponíveis nesta sessão; a
+conferência é feita no navegador do app com a sessão do responsável.
