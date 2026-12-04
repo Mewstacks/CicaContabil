@@ -733,6 +733,6 @@ Próximos passos:
 |---|---|---|---|
 | 1 | Medir novembro por conta contra o Razão, quando a CONTAD importar o extrato no Domínio (o ciclo traz sozinho) | Executor | Domínio |
 | 2 | ~~Baixa tipo 5 no uso direto~~ — suspenso (V-522): o uso direto não tem nenhuma fotografia de títulos em produção, então não muda nenhum número. Ligar títulos ao uso direto seria decisão própria | — | — |
-| 3 | Empresas que passarem a importar extrato no Domínio entrarem no ciclo (inventário mensal) | Executor | — |
+| 3 | ~~Empresas novas no ciclo~~ — feito (D-453, V-523): a partir do dia 16, o servidor pede o extrato do mês anterior das 137 candidatas (20 por passagem) e vincula as que tiverem extrato; primeira passagem agendada em 16/12 | — | — |
 | 4 | Estimativa de horas atualizada | Executor | — |
 | 5 | Troca do token do túnel; telas na sessão do responsável; preço; **nova chave da API do Claude antes de 13/12** (a do DE-PARA com IA vence nessa data, V-522) | Responsável | — |

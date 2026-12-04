@@ -14820,3 +14820,31 @@ em produção (`manage.py shell` na máquina web, v166). Nenhum código mudou.
   própria.
 - **Observação:** a chave `CICA_CLAUDE_API_KEY` do DE-PARA com IA vale até **13/12/2026** (D-395 item 1, V-390).
   Sem troca, a segunda opinião da IA para nessa data; o restante do uso direto continua.
+
+## V-523 — D-453: descoberta mensal de empresas com extrato importado no Domínio publicada (04/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“Sim, siga”). D-453 registrada antes do código.
+
+- **Medição antes (produção, v166):** 146 empresas no escritório; 9 com conta no ciclo; **137 candidatas**, todas
+  ativas, com código e com plano da descoberta (D-373); agente oficial ativo (`dominio-portfolio-v2`). Pelo
+  inventário da V-515, nenhuma candidata tem extrato de outubro; 3 tinham até setembro.
+- **Código** (`464ff110`):
+  - `dominio_statement_discovery.py`: candidatas, competência (anterior, a partir do dia 16), autoria (último
+    revisor de vínculo do ciclo), passagem com pedido só do extrato, uma vez por empresa e competência, até 20 por
+    passagem, e vínculo pela D-446 de cada conta contábil com itens (conta fora do plano fica registrada, sem
+    vínculo);
+  - tarefa `hub.dominio_statement_discovery` às :40, das 8h às 18h a cada 2 h, de segunda a sábado (30 minutos
+    depois do ciclo);
+  - comando `descobrir_extratos_dominio --escritorio --competencia [--limite]`.
+- **Testes:** 5 novos (competência a partir do dia 16; candidatas sem conta do ciclo, inativas e sem código;
+  pedido único dentro do limite, vínculo só da conta com itens, extrato vazio não pedido de novo; passagem agendada
+  exige dia 16, uso direto e revisor; comando). Regressão (89 arquivos: conciliação, uso direto, Domínio, OFX,
+  Razão, fechamento, agenda e implantação): 1.856 aprovados, 23 pulados por exigirem PostgreSQL. `ruff` limpo; o
+  único erro do `mypy` nos arquivos tocados é anterior (`resume_reconciliation_after_worker_start`).
+- **Publicação:** v167; agenda `dominio-statement-discovery` carregada (`40 8-18/2 * * mon-sat`).
+- **Passagem manual em produção** (outubro, limite 3, na máquina web): 3 pedidos; o agente entregou os três em
+  menos de 5 minutos, **todos sem extrato**; a nova passagem não pediu de novo e não vinculou nada (`sem_extrato:
+  3`), como o inventário previa.
+
+A primeira passagem agendada roda em 16/12/2026, para novembro. Não verificado: um vínculo real por esse caminho
+(depende de uma empresa nova importar extrato no Domínio).

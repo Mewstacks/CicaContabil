@@ -1,3 +1,10 @@
+<!-- D453-2026-12-04 -->
+## 04/12/2026 — D-453: empresas novas entram sozinhas no ciclo (PC-33)
+
+- [x] D-453 registrada; descoberta mensal (a partir do dia 16, 20 por passagem) publicada na v167 (V-523).
+- [x] Passagem manual de outubro com 3 empresas: 3 coletas recebidas, sem extrato, nada vinculado (V-523).
+- [ ] Primeira passagem agendada em 16/12/2026 (novembro): conferir pedidos e vínculos.
+
 <!-- V522-2026-12-04 -->
 ## 04/12/2026 — Tipo 5 no uso direto: sem efeito (PC-33)
 
