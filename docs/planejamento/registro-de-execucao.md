@@ -1,3 +1,12 @@
+<!-- D451-2026-12-04 -->
+## 04/12/2026 — D-451: conferência por grupo do mesmo dia (PC-33)
+
+- [x] Investigação dos 170 em aberto de outubro: nenhum vínculo errado; 293/3 sem as saídas de outubro no Razão; 431 e outras com desdobramento diferente (V-521).
+- [x] D-451 registrada; conferência por grupo e releitura do Razão enquanto houver aberto; publicado na v166 (V-521).
+- [x] Outubro reconferido em máquina temporária: 78 por grupo; em aberto de 170 para 92 (V-521).
+- [ ] 293/3: conferir quando a contadora lançar as saídas de outubro (o ciclo relê até 31/12).
+- [ ] Revisão humana dos 34 restantes (sobretudo 431/6 e 410/3).
+
 <!-- D450-2026-12-04 -->
 ## 04/12/2026 — D-450: SURIA no ciclo do extrato do Domínio (PC-33)
 
@@ -28,7 +37,7 @@
 - [x] D-447 registrada e publicada na v163; CI de v161 a v163 aprovadas.
 - [x] 11 contas de 8 empresas importadas: 1.393 linhas, 1.223 conferidas com o Razão, 82 regras ativadas, 4 lançamentos aprovados (V-517).
 - [x] Incidente: a primeira rodada esgotou a memória do worker de 512 MB por cerca de 1h50; worker reiniciado e importação refeita em máquina temporária de 2 GB, já destruída (V-517).
-- [ ] Revisão humana dos 166 itens em aberto (sobretudo 431/6 e 293/3).
+- [ ] Revisão humana dos itens em aberto: 92 depois da D-451 (V-521).
 - [x] Importar sozinho a cada coleta nova de extrato (D-448, v164).
 
 <!-- D446-2026-12-03 -->

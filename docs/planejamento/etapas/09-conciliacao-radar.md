@@ -67,6 +67,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-448: ciclo mensal automático do extrato do Domínio nas contas vinculadas (V-518); novembro aguarda o extrato no Domínio.
 - [x] D-449: worker com 1 GB antes da importação real de novembro (V-519).
 - [x] D-450: SURIA no ciclo do extrato do Domínio desde outubro; outubro com 166 de 166 conferidos com o Razão (V-520).
+- [x] D-451: conferência por grupo do mesmo dia e releitura do Razão com item em aberto; outubro de 170 para 92 em aberto (V-521).
 - [ ] Data de corte combinada e primeiro mês lançado pelo CICA (fase C).
 - [ ] Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

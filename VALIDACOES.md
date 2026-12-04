@@ -14760,3 +14760,37 @@ antes do código.
 
 Não verificado: a tela do uso direto da SURIA na sessão do responsável e uma passagem com itens de novembro (o
 Domínio ainda não tem o extrato). A CI de `d992d4c2` e `f600f8bc` estava em andamento no registro.
+
+## V-521 — D-451: em aberto de outubro investigados; conferência por grupo do mesmo dia e releitura do Razão (04/12/2026)
+
+Executor Claude Code, pedidos do responsável no chat (“Sim, investigue”; “Sim, implemente”). Leitura em produção só
+por `manage.py shell` na máquina web e pelos arquivos locais de padrões de 13 meses (`.tmp/`, fora do git). Nenhum
+nome de pessoa ou empresa foi registrado.
+
+- **Investigação (v165, outubro, 12 contas, 1.559 linhas, 170 em aberto):** nenhum vínculo errado.
+  - **293/3 (58):** do Razão da conta, só 1 registro ficou sem par; faltam no Razão as saídas de outubro. Pelo
+    histórico de 13 meses, as saídas lançadas em outubro são 10 na conta do banco (45 a 76 por mês antes), 17 no
+    caixa (~300) e 2 no outro banco (~300); as entradas de outubro (158) já estão. Outubro ainda não foi fechado
+    pela contadora nessa empresa. Nenhuma regra estava ativa para esses itens; nada foi lançado pelo CICA.
+  - **431/6, 431/7 e outras:** a contadora lança com outro desdobramento: recebimentos de cobrança somados num
+    lançamento por dia; folha paga num débito e lançada por funcionário (24 registros num dia); boleto pago lançado
+    como principal e juros. Mesmo dia, mesma direção, mesma soma.
+  - Medição da regra estrita (mesmo dia e direção, soma exata, um lado com um item só): **78 resolvidos**.
+- **Código** (`b5078bae`):
+  - `same_day_groups` (`reconciliation_workbench.py`) e `_confirm_same_day_groups` (`auto_confirm.py`): depois do
+    par exato (D-388) e do valor repetido (D-400), só em uso direto; grupo inteiro ou nada; dia com conferência
+    parcial ou item desfeito por pessoa fica de fora;
+  - `open_item_months` (`dominio_statement_cycle.py`): o Razão do mês com item em aberto continua sendo pedido até o
+    último dia do segundo mês seguinte.
+- **Testes:** 7 novos (banco N × Razão 1, banco 1 × Razão N, somas diferentes e vários × vários ficam, par exato
+  primeiro, outro escritório fora, grupo desfeito não é refeito, releitura até 31/12 e não em janeiro). Regressão de
+  conciliação, uso direto, Domínio, OFX, Razão, regras, valor repetido e fechamento: 1.502 aprovados, 26 pulados
+  por exigirem PostgreSQL. `ruff` limpo; o único erro do `mypy` nos arquivos tocados é anterior
+  (`source_review_context`).
+- **Publicação:** v166 (deploy a partir da `main`).
+- **Reconferência de outubro:** `conferir_repetidos --apply` do escritório numa máquina temporária de 2 GB (`--rm`,
+  saída 0, destruída): **78 movimentos conferidos por grupo**. Em aberto, de 170 para **92**: 293/3 58 (à espera do
+  Razão), 431/6 19, 410/3 8, 431/7 5, 437/5 2. Nenhum lançamento aprovado do CICA ficou num item conferido.
+
+Não verificado: a tela do uso direto com as conferências por grupo (sessão do responsável) e a releitura do Razão da
+293 depois de a contadora lançar as saídas de outubro.
