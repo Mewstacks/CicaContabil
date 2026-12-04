@@ -125,3 +125,22 @@ def test_ofx_account_switched_by_d450_enters_the_cycle_only_from_its_start(cycle
     # Outubro fica com o OFX; só novembro segue o extrato do Domínio.
     assert list(report) == ["2026-11"]
     assert cycle.run_account_cycle_safely(ofx.pk) != {"erro": True}
+
+
+def test_razao_keeps_being_read_while_the_month_has_open_items(cycled):
+    """D-451 item 2: past day 15, October's Razão is still asked until 31/12 if items are open."""
+    agent, account, ledger_calls, razao_months = cycled
+    now = datetime(2026, 11, 20, 10, 10, tzinfo=BRT)
+    cycle.run_account_cycle(account, now=now)
+    job = _statements(account).get()
+    assert complete(agent, job, statement_snapshot(job.scope)).status_code == 200
+    razao_months.add((2026, 10))
+    imported = cycle.run_account_cycle(account, now=now + timedelta(hours=1))
+    assert imported["2026-10"]["importação"]["new"] == 2  # nothing in the Razão: both stay open
+    december = cycle.run_account_cycle(account, now=datetime(2026, 12, 20, 10, 10, tzinfo=BRT))
+    assert december["2026-10"] == {"Razão": "Razão pedido", "motivo": "itens em aberto"}
+    assert ledger_calls[-1][0] == date(2026, 10, 1)
+    january = cycle.run_account_cycle(account, now=datetime(2027, 1, 2, 10, 10, tzinfo=BRT))
+    assert "2026-10" not in january
+    assert cycle.open_item_months(account, date(2026, 12, 31)) == [date(2026, 10, 1)]
+    assert cycle.open_item_months(account, date(2027, 1, 1)) == []

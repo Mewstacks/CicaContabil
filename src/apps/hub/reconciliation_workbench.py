@@ -145,6 +145,120 @@ def _history_key(text: str) -> str:
     return " ".join(plain.upper().split())
 
 
+def _free_ledger_records(source: ReconciliationSourceFile, days: set[Any]) -> list[Any]:
+    """Razão records of the statement's account on `days`, under the exact-pair filters."""
+    return list(
+        IndependentLedgerRecord.objects.filter(
+            organization_id=source.organization_id,
+            financial_account_id=source.financial_account_id,
+            source_file__company_id=source.company_id,
+            source_file__organization_id=source.organization_id,
+            source_file__origin="accounting",
+            entry__organization_id=source.organization_id,
+            entry__company_id=source.company_id,
+            entry__movement__isnull=True,
+            entry__occurred_on__in=days,
+            accounting_entry__company_id=source.company_id,
+            accounting_entry__organization_id=source.organization_id,
+            accounting_entry__data_source__organization_id=source.organization_id,
+        ).select_related(
+            "entry",
+            "accounting_entry__data_source",
+            "source_file",
+            "financial_account",
+            "bank_line",
+        )
+    )
+
+
+def same_day_groups(
+    source: ReconciliationSourceFile, period: dict[str, Any]
+) -> list[tuple[list[Any], list[IndependentLedgerRecord]]]:
+    """D-451: one bank item against several Razão records of the same day, or the reverse.
+
+    Takes, per day and direction, every unreconciled movement of the account and every free
+    Razão record. A group is returned only when the sums are equal to the cent, one side has a
+    single item and the other two or more, every pair is compatible, nothing of that day and
+    direction is partly reconciled and nobody undid a reconciliation of its movements (D-396).
+    """
+    from apps.hub.models import MovementReconciliation, NormalizedMovement
+
+    if not source.financial_account_id:
+        return []
+    movements = list(
+        NormalizedMovement.objects.filter(
+            organization_id=source.organization_id,
+            company_id=source.company_id,
+            financial_account_id=source.financial_account_id,
+            source_file__origin=ReconciliationSourceFile.Origin.BANK_STATEMENT,
+            occurred_on__gte=period["start"],
+            occurred_on__lte=period["end"],
+        )
+        .exclude(amount_cents=0)
+        .exclude(review_state=NormalizedMovement.ReviewState.IGNORED)
+        .select_related("source_file", "financial_account")
+    )
+    if not movements:
+        return []
+    allocations = MovementReconciliation.objects.filter(
+        organization_id=source.organization_id, entry__company_id=source.company_id
+    )
+    movement_used: dict[Any, int] = defaultdict(int)
+    entry_used: dict[Any, int] = defaultdict(int)
+    for movement_id, entry_id, amount in allocations.filter(
+        state=MovementReconciliation.State.CONFIRMED
+    ).values_list("movement_id", "entry_id", "amount_cents"):
+        movement_used[movement_id] += amount
+        entry_used[entry_id] += amount
+    undone = set(
+        allocations.filter(state=MovementReconciliation.State.UNDONE).values_list(
+            "movement_id", flat=True
+        )
+    )
+    blocked: set[tuple[Any, str]] = set()
+    bank: dict[tuple[Any, str], list[Any]] = defaultdict(list)
+    for movement in movements:
+        key = (movement.occurred_on, movement.direction)
+        used = movement_used.get(movement.pk, 0)
+        if used == 0:
+            bank[key].append(movement)
+        elif used < abs(movement.amount_cents):
+            blocked.add(key)
+    if not bank:
+        return []
+    ledger: dict[tuple[Any, str], list[IndependentLedgerRecord]] = defaultdict(list)
+    for record in _free_ledger_records(source, {key[0] for key in bank}):
+        entry = record.accounting_entry
+        key = (entry.occurred_on, entry.direction)
+        used = entry_used.get(record.entry_id, 0)
+        if used == 0:
+            ledger[key].append(record)
+        elif used < abs(entry.amount_cents):
+            blocked.add(key)
+    groups = []
+    for key in sorted(bank, key=lambda item: (item[0], item[1])):
+        group, free = bank[key], ledger.get(key, [])
+        if key in blocked or not free or min(len(group), len(free)) != 1:
+            continue
+        if max(len(group), len(free)) < 2:
+            continue  # one against one is the exact pair's job (D-388)
+        if sum(abs(m.amount_cents) for m in group) != sum(
+            abs(r.accounting_entry.amount_cents) for r in free
+        ):
+            continue
+        if any(movement.pk in undone for movement in group):
+            continue
+        if not all(compatible_record(m, r) for m in group for r in free):
+            continue
+        groups.append(
+            (
+                sorted(group, key=lambda m: (m.source_key, str(m.pk))),
+                sorted(free, key=lambda r: str(r.entry_id)),
+            )
+        )
+    return groups
+
+
 def _repeated_group_pairs(
     group: list[Any], records: list[IndependentLedgerRecord], used: set[Any]
 ) -> list[tuple[Any, IndependentLedgerRecord]]:

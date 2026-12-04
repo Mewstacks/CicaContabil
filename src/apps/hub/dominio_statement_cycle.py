@@ -39,6 +39,45 @@ def window_months(today: date) -> list[date]:
     return [month for month in months if month >= FIRST_MONTH]
 
 
+def _months_after(month: date, count: int) -> date:
+    index = month.year * 12 + month.month - 1 + count
+    return date(index // 12, index % 12 + 1, 1)
+
+
+def open_item_months(account: FinancialAccount, today: date) -> list[date]:
+    """D-451 item 2: past the window, the Razão keeps being read while the month has movements
+    without reconciliation, until the last day of the second following month."""
+    from apps.hub.models import MovementReconciliation, NormalizedMovement
+
+    window = set(window_months(today))
+    oldest = _months_after(date(today.year, today.month, 1), -2)
+    start = account.dominio_statement_from
+    months = []
+    month = max(oldest, FIRST_MONTH)
+    current = date(today.year, today.month, 1)
+    while month < current:
+        if month not in window and (start is None or month >= _first(start)):
+            pending = (
+                NormalizedMovement.objects.filter(
+                    financial_account=account,
+                    source_file__origin="bank_statement",
+                    occurred_on__gte=month,
+                    occurred_on__lt=_months_after(month, 1),
+                )
+                .exclude(amount_cents=0)
+                .exclude(review_state=NormalizedMovement.ReviewState.IGNORED)
+                .exclude(reconciliations__state=MovementReconciliation.State.CONFIRMED)
+            )
+            if pending.exists():
+                months.append(month)
+        month = _months_after(month, 1)
+    return months
+
+
+def _first(day: date) -> date:
+    return date(day.year, day.month, 1)
+
+
 def _in_cycle() -> Q:
     """Contas da D-446 e contas por OFX ligadas ao extrato do Domínio (D-450)."""
     return Q(account_reference__startswith=REFERENCE_PREFIX) | Q(
@@ -190,6 +229,12 @@ def run_account_cycle(account: FinancialAccount, *, now: datetime | None = None)
             steps["Razão"] = _request_ledger(account, actor, month, today)
         steps["importação"] = _import(account, actor, month)
         report[label] = steps
+    for month in open_item_months(account, today):  # D-451: só o Razão, enquanto houver aberto
+        with transaction.atomic():
+            report[month.strftime("%Y-%m")] = {
+                "Razão": _request_ledger(account, actor, month, today),
+                "motivo": "itens em aberto",
+            }
     return report
 
 

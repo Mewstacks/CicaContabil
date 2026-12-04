@@ -7304,3 +7304,30 @@ item 1 só para as contas ligadas por esta decisão.
    lançamento automático segue só para o que falta no Razão, com as travas da D-397. O Fechamento do mês não muda.
 
 Sem custo novo além do teto da D-395, sem mensagem externa e nada escrito no Domínio.
+
+## D-451 — PC-33: conferência por grupo do mesmo dia e releitura do Razão enquanto houver item em aberto (04/12/2026)
+
+Origem: investigação dos 170 movimentos em aberto de outubro nas 12 contas do ciclo (V-521) e pedido do responsável
+(“Sim, implemente”). Executor Claude Code, dentro da delegação da D-445. Complementa a D-388 (par exato), a D-400
+(valor repetido) e a D-448 (janela do ciclo). Vale só para escritório em uso direto (D-393).
+
+1. **Conferência por grupo do mesmo dia**, depois do par exato e do valor repetido:
+   - para cada conta, dia e direção, juntam-se **todos** os movimentos do extrato ainda sem conferência e **todos**
+     os registros do Razão daquela conta ainda livres;
+   - confirma-se o grupo só quando: as somas são iguais ao centavo; um dos lados tem **um único** item e o outro
+     tem dois ou mais (banco 1 × Razão N, ou banco N × Razão 1); cada par é compatível pela regra de sempre (mesma
+     conta, data e direção); nenhum item do dia está conferido em parte; e ninguém desfez uma conferência de
+     qualquer item do grupo (D-396);
+   - cada movimento recebe a alocação do seu valor (ou de cada registro, no caso 1 × N), com a nota “grupo do mesmo
+     dia (D-451)”. O grupo é confirmado inteiro ou nada;
+   - vários contra vários no mesmo dia e datas diferentes (por exemplo, Razão no sábado e banco na segunda) ficam
+     para a pessoa;
+   - casos medidos em outubro: recebimentos de cobrança somados num lançamento por dia, folha paga num débito e
+     lançada por funcionário, boleto pago lançado como principal e juros.
+2. **Releitura do Razão enquanto houver item em aberto:** depois que a competência sai da janela da D-448, o ciclo
+   continua pedindo o Razão dela (no máximo uma vez por dia) enquanto a conta tiver movimento do mês sem conferência,
+   **até o último dia do segundo mês seguinte** (outubro: até 31/12). Nada mais é pedido ou importado nessa
+   extensão; o Razão recebido confere o que passou a estar lá. Motivo: em outubro, a contadora ainda não tinha
+   lançado as saídas de uma das empresas, e a janela do dia 15 deixaria esses itens abertos para sempre.
+
+Nada é escrito no Domínio, nenhum lançamento novo, sem custo nem mensagem externa.
