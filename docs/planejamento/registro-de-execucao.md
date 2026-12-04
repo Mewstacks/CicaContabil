@@ -1,10 +1,18 @@
+<!-- D450-2026-12-04 -->
+## 04/12/2026 — D-450: SURIA no ciclo do extrato do Domínio (PC-33)
+
+- [x] D-450 registrada; conta por OFX ligada ao extrato do Domínio desde uma competência, com trava contra OFX do banco depois dela; publicado na v165 (V-520).
+- [x] SURIA ligada desde 2026-10; outubro importado no uso direto: 166 itens, 166 conferidos com o Razão, nenhum lançamento (V-520).
+- [ ] Novembro da SURIA: depende de a CONTAD importar o extrato no Domínio; o ciclo importa sozinho.
+- [ ] Conferir a tela do uso direto da SURIA na sessão do responsável.
+
 <!-- D449-2026-12-04 -->
 ## 04/12/2026 — D-449: worker com 1 GB e SURIA fora do ciclo (PC-33)
 
 - [x] Leitura da produção: SURIA vinculada pelo OFX, fora do ciclo; uso direto dela só com setembro (V-519).
 - [x] D-449 registrada; worker de 512 MB para 1 GB no `fly.toml` e na produção; 56 MB → cerca de 585 MB disponíveis (V-519).
-- [ ] Decidir se a SURIA entra no ciclo do extrato do Domínio (decisão própria).
-- [ ] Medir o pico de memória na primeira passagem com itens de novembro.
+- [x] SURIA no ciclo pela D-450, desde outubro (V-520).
+- [x] Pico medido numa importação real (outubro da SURIA, 166 itens): 507 MB ainda disponíveis (V-520).
 
 <!-- D448-2026-12-03 -->
 ## 03/12/2026 — D-448: ciclo mensal automático do extrato do Domínio (PC-33)

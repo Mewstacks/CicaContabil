@@ -14725,3 +14725,38 @@ Executor Claude Code, autorização do responsável no chat (“Sim, pode ler”
   primeira tarefa da fila concluída. A máquina web continua com 512 MB.
 
 Não verificado: o pico de memória numa passagem do ciclo com itens novos (novembro ainda vazio no Domínio).
+
+## V-520 — D-450: SURIA no ciclo do extrato do Domínio desde outubro; importação real medida no worker de 1 GB (04/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“Sim, coloque”), dentro da delegação da D-445. D-450 registrada
+antes do código.
+
+- **Código** (`f600f8bc`):
+  - campo `FinancialAccount.dominio_statement_from` (migração `hub.0100`), vazio por padrão;
+  - `use_dominio_statement` e o comando `usar_extrato_dominio` ligam a conta, com histórico na conta e auditoria
+    (`hub.reconciliation.dominio_statement_enabled`); recusam conta sem vínculo ao Razão, escritório fora do uso
+    direto, outra competência já ligada e movimento de OFX do banco (uso direto ou caminho antigo) na competência
+    inicial ou depois;
+  - `ofx_identity`: o OFX gerado usa a identificação do OFX da conta, remontada como o leitor a junta; competência
+    anterior à inicial é recusada;
+  - o ciclo inclui a conta e pula as competências anteriores à inicial;
+  - `refuse_bank_ofx_after_dominio_start` em `claim_ofx_transactions` (os dois caminhos de entrada do OFX): OFX do
+    banco com movimento na competência inicial ou depois é recusado nessa conta.
+- **Testes:** 8 novos (identidade de 3 e de 2 partes, competência anterior recusada, ligação recusada sobre OFX do
+  banco, OFX do banco recusado depois e aceito antes, exigência de uso direto e de vínculo, comando, ciclo só a
+  partir da inicial). Regressão de conciliação, uso direto, Domínio, OFX, Razão e fechamento: 1.369 aprovados,
+  23 pulados por exigirem PostgreSQL. `ruff` limpo; `mypy` limpo nos arquivos tocados; sem migração pendente.
+- **Publicação:** v165 (deploy a partir da `main`), migração `hub.0100` aplicada; o worker manteve 1 GB (D-449).
+- **Produção:**
+  - `usar_extrato_dominio --empresa 212 --conta 8 --desde 2026-10`, em nome do responsável que revisou os 12
+    vínculos: conta ligada; a identificação do OFX não mudou; 12 contas no ciclo;
+  - passagem da conta disparada na fila do worker (sem processo extra), 61 s: **outubro com 166 itens importados e
+    166 conferidos com o Razão**, nenhum lançamento gerado (157 já ligados a lançamento no Domínio); novembro
+    vinculado, extrato e Razão pedidos;
+  - a SURIA agora tem no uso direto setembro (163, OFX) e outubro (166, Domínio).
+- **Memória do worker durante a passagem** (amostra a cada 5 s por 200 s): mínimo de **507 MB disponíveis** de
+  988 MB. A importação de uma conta com 166 itens usou cerca de 80 MB além do que o Celery ocupa; com 512 MB (56 MB
+  livres, V-519) ela não caberia.
+
+Não verificado: a tela do uso direto da SURIA na sessão do responsável e uma passagem com itens de novembro (o
+Domínio ainda não tem o extrato). A CI de `d992d4c2` e `f600f8bc` estava em andamento no registro.
