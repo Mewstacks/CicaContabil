@@ -1,9 +1,16 @@
+<!-- D455-2026-12-04 -->
+## 04/12/2026 — D-455: textos da conciliação para a cliente (PC-33)
+
+- [x] D-455 registrada; textos, nomes do extrato, notas sem código e autoria “CICA (automático)”; publicado na v169 (V-525).
+- [x] Conferido no navegador do app: início, resultado, movimento e histórico (V-525).
+- [x] Cabeçalho medido em 320 e 375 px sem sobreposição; sem mudança de CSS (V-525).
+
 <!-- D454-2026-12-04 -->
 ## 04/12/2026 — Telas conferidas; D-454: lançamentos em dobro retirados (PC-33)
 
 - [x] Telas da conciliação lidas na sessão do responsável, sem gravar nada (V-524).
 - [x] D-454 registrada; cobertura por soma do mesmo dia; publicado na v168; 2 lançamentos em dobro retirados (V-524).
-- [ ] Textos das telas: passo 1 (“OFX do banco”), descrição do grupo do mesmo dia, “(D-451)” no detalhe, nomes técnicos do extrato, autoria das conferências automáticas, sobreposição no cabeçalho estreito.
+- [x] Textos das telas corrigidos pela D-455 (V-525).
 
 <!-- GUIA-2026-12-04 -->
 ## 04/12/2026 — Guia de uso da CONTAD atualizado (PC-33)

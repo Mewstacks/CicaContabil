@@ -14879,3 +14879,27 @@ nada; correção pedida pelo responsável (“Sim, corrija”). D-454 registrada
   não lançado”.
 
 Não corrigido ainda: os textos e a autoria apontados acima.
+
+## V-525 — D-455: textos da conciliação na linguagem da cliente, conferidos em produção (04/12/2026)
+
+Executor Claude Code, pedido do responsável (“Sim, corrija”). D-455 registrada antes do código. As skills
+ui-ux-pro-max, Watermelon e web-design-guidelines e o Playwright não estão disponíveis nesta sessão; a conferência foi
+feita no navegador do app com a sessão do responsável.
+
+- **Código** (`770f1620`): filtros de exibição `nome_extrato`, `item_extrato`, `sem_codigo_decisao` e
+  `autor_decisao` (`templatetags/statement_labels.py`) aplicados no início da conciliação, no resultado do extrato, no
+  movimento e no histórico das decisões; passo 1 do uso direto e descrição do conferido na lista reescritos. Nada
+  guardado muda (nome do arquivo, download, evidência e autor ficam como estão).
+- **Testes:** 2 novos (nomes do extrato e do item, código de decisão e autoria) e 3 asserções de tela atualizadas.
+  Regressão de telas, conciliação, uso direto e Domínio (37 arquivos): 653 aprovados, 4 pulados; regra de textos
+  (`test_ui_copy_rule`) aprovada. `ruff` e `mypy` limpos nos arquivos tocados.
+- **Publicação:** v169.
+- **Conferido no navegador:**
+  - início: “1. Extrato — Chega sozinho do Domínio; OFX só para conta fora dele”; extratos listados como “Extrato do
+    Domínio · outubro/2026”;
+  - resultado da 431/6: cabeçalho com “Extrato do Domínio · outubro/2026”; conferido em grupo descrito como
+    “Conferido com lançamento(s) do Razão do mesmo dia.”;
+  - movimento: origem “Extrato do Domínio · outubro/2026”, localização “Extrato do Domínio · item 134”, nota sem
+    “(D-451)” e histórico “CICA (automático)”.
+- **Cabeçalho:** medido em 320 e 375 px: o nome do escritório não fica sob o ícone de busca e não há rolagem
+  lateral; a sobreposição só ocorre nos 268 px do painel do app. CSS sem mudança.
