@@ -172,3 +172,20 @@ def test_endpoint_answers_the_destination_and_keeps_nothing(screen, monkeypatch)
     membership.role = Membership.Role.AUDITOR
     membership.save(update_fields=["role"])
     assert client.post(reverse(CLASSIFY), body).status_code == 403
+
+
+@pytest.mark.django_db
+def test_per_file_fields_stay_folded_until_one_has_an_error(screen):  # noqa: F811
+    client = screen["client"]
+    page = client.get(reverse(URL)).content.decode()
+    folded = page.split('<details class="multisource-manual" data-manual', 1)[1]
+    assert folded.startswith(">") and "Anexar um por um" in folded
+    manual = folded.split("</details>", 1)[0]
+    for name in ("statement", "collection", "receivables", "cashbook", "ledger"):
+        assert f'name="{name}"' in manual
+    # as abas do caixa não são arquivo e ficam à vista
+    assert 'name="cashbook_sheet"' not in manual and 'name="cashbook_sheet"' in page
+    response = client.post(
+        reverse(URL), {"company": str(screen["company"].pk), "action": "simulate"}
+    )
+    assert '<details class="multisource-manual" data-manual open>' in response.content.decode()

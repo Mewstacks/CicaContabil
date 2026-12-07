@@ -7517,3 +7517,18 @@ respondeu “Sim, faz”. Executor Claude Code. Complementa a D-413 (tela do fec
    igual.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-459 — PC-33: recolher os campos de cada arquivo do fechamento do mês (07/12/2026)
+
+Origem: responsável, 07/12/2026, ao ver a tela da D-458: “por que aparece ainda individualmente para anexar os
+arquivos?”. Diante da proposta de recolher os campos numa seção fechada, respondeu “Sim, esconde”. Executor Claude
+Code. Muda o item 1 da D-458.
+
+1. Os campos de arquivo (banco, títulos do Domínio, caixa e Razão) ficam em “Anexar um por um”, fechada por padrão.
+   A seleção de uma vez continua a preenchê-los, e eles seguem com a simulação mesmo fechados.
+2. A seção abre sozinha quando algum campo de arquivo tem erro, ou quando o navegador não consegue distribuir os
+   arquivos.
+3. Ficam à vista: as abas do caixa (não são arquivo) e os documentos escaneados, que mostram o andamento da leitura
+   local.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

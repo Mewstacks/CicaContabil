@@ -32,3 +32,14 @@
 .multisource-bulk-list li.is-unplaced{border-color:var(--amber);background:var(--amber-soft)}
 .multisource-bulk-list li.is-unplaced small{color:var(--amber)}
 @media(max-width:760px){.multisource-bulk-list li{grid-template-columns:1fr;grid-template-areas:"name" "note" "select";row-gap:6px}}
+/* D-458: campos de cada arquivo recolhidos em "Anexar um por um". */
+.multisource-manual{margin:0 0 18px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface)}
+.multisource-manual>summary{display:grid;gap:2px;min-height:44px;padding:12px 16px;cursor:pointer;list-style:none}
+.multisource-manual>summary::-webkit-details-marker{display:none}
+.multisource-manual>summary span{font-weight:750}
+.multisource-manual>summary span::before{content:"";display:inline-block;width:0;height:0;margin:0 10px 1px 2px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent currentColor;transition:transform .15s ease}
+.multisource-manual[open]>summary span::before{transform:rotate(90deg)}
+.multisource-manual>summary small{color:var(--muted);line-height:1.4;padding-left:19px}
+@media(prefers-reduced-motion:reduce){.multisource-manual>summary span::before{transition:none}}
+.multisource-manual[open]>summary{border-bottom:1px solid var(--line)}
+.multisource-manual>.multisource-group{margin:16px}

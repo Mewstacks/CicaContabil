@@ -22,10 +22,12 @@
       <div class="field field-checkbox">{{ multisource_form.use_dominio }} {{ multisource_form.use_dominio.label_tag }}{{ multisource_form.use_dominio.errors }}</div>
     </fieldset>
     <fieldset class="multisource-group" data-bulk data-classify-url="{{ multisource_classify_url }}"><legend>Todos os arquivos do mês</legend>
-      <div class="field"><label for="multisource-bulk">Selecione os arquivos de uma vez (opcional)</label><input type="file" id="multisource-bulk" accept=".pdf,.xls,.xlsx,.csv" multiple data-bulk-input aria-describedby="multisource-bulk-help"><small class="field-help" id="multisource-bulk-help">O sistema reconhece cada arquivo pelo conteúdo, não pelo nome, e preenche os campos abaixo. Dos PDFs, só o texto das primeiras páginas vai para o reconhecimento; os escaneados não saem deste computador. Confira a lista antes de simular.</small></div>
+      <div class="field"><label for="multisource-bulk">Selecione os arquivos de uma vez (opcional)</label><input type="file" id="multisource-bulk" accept=".pdf,.xls,.xlsx,.csv" multiple data-bulk-input aria-describedby="multisource-bulk-help"><small class="field-help" id="multisource-bulk-help">O sistema reconhece cada arquivo pelo conteúdo, não pelo nome, e o coloca no campo certo. Dos PDFs, só o texto das primeiras páginas vai para o reconhecimento; os escaneados não saem deste computador. Confira a lista antes de simular.</small></div>
       <p class="multisource-bulk-status" role="status" aria-live="polite" data-bulk-status hidden></p>
       <ul class="multisource-bulk-list" aria-label="Arquivos reconhecidos" data-bulk-list hidden></ul>
     </fieldset>
+    <details class="multisource-manual" data-manual{% if multisource_form.file_errors %} open{% endif %}>
+      <summary><span>Anexar um por um</span><small>Os campos de cada arquivo. A seleção acima os preenche sozinha; abra só para enviar um arquivo avulso.</small></summary>
     <fieldset class="multisource-group"><legend>Banco</legend>
       <div class="titles-fields">
         <div class="field">{{ multisource_form.statement.label_tag }}{{ multisource_form.statement }}{{ multisource_form.statement.errors }}<small class="field-help">Obrigatório, a menos que use o extrato do Domínio. PDF de texto exportado do internet banking.</small></div>
@@ -47,9 +49,14 @@
     <fieldset class="multisource-group"><legend>Caixa do cliente e Razão</legend>
       <div class="titles-fields">
         <div class="field">{{ multisource_form.cashbook.label_tag }}{{ multisource_form.cashbook }}{{ multisource_form.cashbook.errors }}</div>
+        <div class="field">{{ multisource_form.ledger.label_tag }}{{ multisource_form.ledger }}{{ multisource_form.ledger.errors }}<small class="field-help">Compara com o que já foi lançado à mão.</small></div>
+      </div>
+    </fieldset>
+    </details>
+    <fieldset class="multisource-group"><legend>Abas do caixa do cliente</legend>
+      <div class="titles-fields">
         <div class="field">{{ multisource_form.cashbook_sheet.label_tag }}{{ multisource_form.cashbook_sheet }}{{ multisource_form.cashbook_sheet.errors }}</div>
         <div class="field">{{ multisource_form.cash_sheets.label_tag }}{{ multisource_form.cash_sheets }}{{ multisource_form.cash_sheets.errors }}<small class="field-help">{{ multisource_form.cash_sheets.help_text }}</small></div>
-        <div class="field">{{ multisource_form.ledger.label_tag }}{{ multisource_form.ledger }}{{ multisource_form.ledger.errors }}<small class="field-help">Compara com o que já foi lançado à mão.</small></div>
       </div>
     </fieldset>
     <fieldset class="multisource-group" data-scans data-reread-url="{{ multisource_reread_url }}" data-pdfium-worker-url="{% static 'hub/multisource-pdfium-worker.js' %}" data-pdfium-module-url="{% static 'hub/vendor/pdfium/index.browser.js' %}" data-pdfium-wasm-url="{% static 'hub/vendor/pdfium/pdfium.wasm' %}" data-ocr-worker-url="{% static 'hub/vendor/tesseract/worker.min.js' %}" data-ocr-core-url="{% get_static_prefix %}hub/vendor/tesseract/core" data-ocr-lang-url="{% get_static_prefix %}hub/vendor/tesseract/lang"><legend>Documentos escaneados</legend>

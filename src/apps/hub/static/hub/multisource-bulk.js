@@ -12,6 +12,8 @@
   const scans = form.querySelector("[data-scans]");
   const scansInput = form.querySelector("[data-scans-input]");
   const actions = form.querySelectorAll('button[type="submit"]');
+  const manual = form.querySelector("[data-manual]");
+  const openManual = () => { if (manual) manual.open = true; };
   const SCANS = "scans";
   const PAGES = 2;
   const LIMIT = 16 * 1024;
@@ -124,7 +126,7 @@
   const summary = () => {
     const placed = items.filter((item) => item.field).length;
     const left = items.length - placed;
-    const parts = [`${plural(placed, "arquivo vai", "arquivos vão")} para os campos abaixo`];
+    const parts = [`${plural(placed, "arquivo reconhecido", "arquivos reconhecidos")}`];
     if (left) parts.push(`${plural(left, "ficou", "ficaram")} de fora`);
     say(`${parts.join("; ")}. Confira a lista e troque o destino se precisar.`);
   };
@@ -180,7 +182,8 @@
     try {
       new DataTransfer();
     } catch (error) {
-      say("Este navegador não distribui os arquivos sozinho. Use os campos abaixo, um por um.");
+      openManual();
+      say("Este navegador não distribui os arquivos sozinho. Use “Anexar um por um”, logo abaixo.");
       return;
     }
     lock(true);
@@ -233,7 +236,8 @@
     } catch (error) {
       if (mine === run) {
         lock(false);
-        say(`Não deu para reconhecer os arquivos (${error.message}). Use os campos abaixo, um por um.`);
+        openManual();
+        say(`Não deu para reconhecer os arquivos (${error.message}). Use “Anexar um por um”, logo abaixo.`);
       }
     }
   };

@@ -127,6 +127,10 @@ class MultisourceCloseForm(forms.Form):
         for name, (accept, _label) in FILE_FIELDS.items():
             self.fields[name].widget.attrs["accept"] = accept
 
+    def file_errors(self) -> bool:
+        """D-458: abre “Anexar um por um” quando algum campo de arquivo tem erro."""
+        return any(name in self.errors for name in FILE_FIELDS)
+
     def clean(self) -> dict[str, Any]:
         cleaned = super().clean() or {}
         for name, (accept, label) in FILE_FIELDS.items():
