@@ -7553,3 +7553,16 @@ Code.
    conta.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-461 — PC-33: a tela de fechamento deixa de se chamar “simulação” (07/12/2026)
+
+Origem: responsável, 07/12/2026, “ta mas deixa normal”, sobre o nome “Fechamento do mês (simulação)”. Diante da
+pergunta se era só o nome ou lançar de verdade, escolheu “Só tirar ‘(simulação)’”. Executor Claude Code.
+
+1. O menu e o título passam a dizer **“Fechamento do mês”**. Os botões passam a **“Conferir o mês”**, **“Conferir e
+   baixar relatórios (.zip)”** e, com data de corte, **“Conferir e lançar na empresa real”**. O aviso do topo perde o
+   prefixo “Simulação:”, mas continua dizendo que nada é lançado nem guardado.
+2. **O comportamento não muda:** a D-452 segue valendo. Sem data de corte, nada é lançado na empresa real; os
+   arquivos são descartados ao terminar. Nomes internos (comando `simular_multifontes`, relatórios do .zip) ficam.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

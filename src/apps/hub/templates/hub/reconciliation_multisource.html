@@ -4,7 +4,7 @@
 {% block workspace_content %}
 <section class="workspace-panel titles-panel" aria-labelledby="multisource-heading">
   <header class="workspace-panel-head"><div><h2 id="multisource-heading">Fontes do mês</h2></div><a class="button button-quiet" href="{{ multisource_back_url }}">Conciliação bancária</a></header>
-  <p class="titles-notice">Simulação: o sistema cruza o extrato com as demais fontes e mostra o que conseguiria baixar, identificar ou precisaria de você. Nada é lançado nem guardado; os arquivos são descartados ao terminar.{% if month_close_available %} A exceção é “Simular e lançar na empresa real”, no fim do formulário, para a empresa com data de corte.{% endif %}</p>
+  <p class="titles-notice">O sistema cruza o extrato com as demais fontes e mostra o que conseguiria baixar, identificar ou precisaria de você. Nada é lançado nem guardado; os arquivos são descartados ao terminar.{% if month_close_available %} A exceção é “Conferir e lançar na empresa real”, no fim do formulário, para a empresa com data de corte.{% endif %}</p>
   {% if multisource_can_write %}
   <form method="post" action="{{ multisource_url }}#multisource-result" enctype="multipart/form-data" class="titles-form multisource-form">
     {% csrf_token %}
@@ -23,7 +23,7 @@
       <div class="field field-checkbox">{{ multisource_form.use_dominio }} {{ multisource_form.use_dominio.label_tag }}{{ multisource_form.use_dominio.errors }}</div>
     </fieldset>
     <fieldset class="multisource-group" data-bulk data-classify-url="{{ multisource_classify_url }}"><legend>Todos os arquivos do mês</legend>
-      <div class="field"><label for="multisource-bulk">Selecione os arquivos de uma vez (opcional)</label><input type="file" id="multisource-bulk" accept=".pdf,.xls,.xlsx,.csv" multiple data-bulk-input aria-describedby="multisource-bulk-help"><small class="field-help" id="multisource-bulk-help">O sistema reconhece cada arquivo pelo conteúdo, não pelo nome, e o coloca no campo certo. Dos PDFs, só o texto das primeiras páginas vai para o reconhecimento; os escaneados não saem deste computador. Confira a lista antes de simular.</small></div>
+      <div class="field"><label for="multisource-bulk">Selecione os arquivos de uma vez (opcional)</label><input type="file" id="multisource-bulk" accept=".pdf,.xls,.xlsx,.csv" multiple data-bulk-input aria-describedby="multisource-bulk-help"><small class="field-help" id="multisource-bulk-help">O sistema reconhece cada arquivo pelo conteúdo, não pelo nome, e o coloca no campo certo. Dos PDFs, só o texto das primeiras páginas vai para o reconhecimento; os escaneados não saem deste computador. Confira a lista antes de conferir o mês.</small></div>
       <p class="multisource-bulk-status" role="status" aria-live="polite" data-bulk-status hidden></p>
       <ul class="multisource-bulk-list" aria-label="Arquivos reconhecidos" data-bulk-list hidden></ul>
     </fieldset>
@@ -61,7 +61,7 @@
       </div>
     </fieldset>
     <fieldset class="multisource-group" data-scans data-reread-url="{{ multisource_reread_url }}" data-pdfium-worker-url="{% static 'hub/multisource-pdfium-worker.js' %}" data-pdfium-module-url="{% static 'hub/vendor/pdfium/index.browser.js' %}" data-pdfium-wasm-url="{% static 'hub/vendor/pdfium/pdfium.wasm' %}" data-ocr-worker-url="{% static 'hub/vendor/tesseract/worker.min.js' %}" data-ocr-core-url="{% get_static_prefix %}hub/vendor/tesseract/core" data-ocr-lang-url="{% get_static_prefix %}hub/vendor/tesseract/lang"><legend>Documentos escaneados</legend>
-      <div class="field"><label for="multisource-scans">Boletos, recibos e guias escaneados (PDF)</label><input type="file" id="multisource-scans" accept=".pdf,application/pdf" multiple data-scans-input aria-describedby="multisource-scans-help"><small class="field-help" id="multisource-scans-help">A leitura é feita neste computador: o PDF não é enviado, só o texto lido de cada página vai junto da simulação. Leva alguns segundos por página (cerca de 3 minutos para 57 páginas num computador recente); mantenha esta página aberta até terminar.</small></div>
+      <div class="field"><label for="multisource-scans">Boletos, recibos e guias escaneados (PDF)</label><input type="file" id="multisource-scans" accept=".pdf,application/pdf" multiple data-scans-input aria-describedby="multisource-scans-help"><small class="field-help" id="multisource-scans-help">A leitura é feita neste computador: o PDF não é enviado, só o texto lido de cada página vai junto com os demais arquivos. Leva alguns segundos por página (cerca de 3 minutos para 57 páginas num computador recente); mantenha esta página aberta até terminar.</small></div>
       <input type="hidden" name="scanned_ocr" value="" data-scans-output>
       <div class="multisource-scans-status" data-scans-status-box hidden><progress max="1" value="0" data-scans-progress aria-label="Progresso da leitura dos escaneados"></progress><p role="status" aria-live="polite" data-scans-status></p></div>
     </fieldset>
@@ -75,9 +75,9 @@
       {% if month_close_message %}<p class="titles-notice" role="status">{{ month_close_message }}</p>{% endif %}
       {% if month_close %}<p class="titles-notice" role="status">Data de corte: {{ month_close.cutover|date:'m/Y' }}. {% if month_close.run %}Este mês já foi lançado: {{ month_close.summary }}.{% else %}Este mês ainda não foi lançado.{% endif %}</p>{% endif %}
       <div class="field field-checkbox">{{ multisource_form.confirm_post }} {{ multisource_form.confirm_post.label_tag }}{{ multisource_form.confirm_post.errors }}</div>
-      <div class="titles-actions"><button class="button" type="submit" name="action" value="post_month" data-busy-label="Lançando…">Simular e lançar na empresa real</button>{% if month_close.run %}<button class="button button-quiet" type="submit" name="action" value="undo_month" formnovalidate data-busy-label="Desfazendo…">Desfazer o lançamento do mês</button>{% endif %}</div>
+      <div class="titles-actions"><button class="button" type="submit" name="action" value="post_month" data-busy-label="Lançando…">Conferir e lançar na empresa real</button>{% if month_close.run %}<button class="button button-quiet" type="submit" name="action" value="undo_month" formnovalidate data-busy-label="Desfazendo…">Desfazer o lançamento do mês</button>{% endif %}</div>
     </fieldset>{% endif %}
-    <div class="titles-actions"><button class="button" type="submit" name="action" value="simulate" data-busy-label="Simulando…">Simular o mês</button><button class="button button-quiet" type="submit" name="action" value="zip" data-busy-label="Gerando relatórios…">Simular e baixar relatórios (.zip)</button></div>
+    <div class="titles-actions"><button class="button" type="submit" name="action" value="simulate" data-busy-label="Conferindo…">Conferir o mês</button><button class="button button-quiet" type="submit" name="action" value="zip" data-busy-label="Gerando relatórios…">Conferir e baixar relatórios (.zip)</button></div>
   </form>
   {% else %}<div class="empty-block"><strong>Acesso de consulta</strong><span>Seu perfil não permite enviar arquivos da conciliação.</span></div>{% endif %}
 </section>

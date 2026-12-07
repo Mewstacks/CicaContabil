@@ -1,4 +1,4 @@
-"""Tela “Fechamento do mês (simulação)” — D-413, PC-33.
+"""Tela “Fechamento do mês” — D-413 (nome sem “simulação” pela D-461), PC-33.
 
 Recebe as fontes do mês, roda a simulação multifontes na própria requisição e mostra o resultado.
 Nada é gravado: os arquivos são lidos e descartados; não há lançamento, regra nem exportação.
@@ -176,7 +176,7 @@ def _workspace(request: HttpRequest, *, write: bool) -> dict[str, Any]:
     if write and not writable:
         raise PermissionDenied("Seu acesso atual não permite enviar arquivos da conciliação.")
     context.update(
-        page_title="Fechamento do mês (simulação)",
+        page_title="Fechamento do mês",
         multisource_can_write=writable,
         multisource_url=reverse("hub:reconciliation-multisource"),
         multisource_reread_url=reverse("hub:reconciliation-multisource-reread"),

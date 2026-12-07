@@ -70,7 +70,7 @@
   const fail = async (text) => {
     output.value = "";
     progress.value = 0;
-    say(`${text} A simulação pode seguir sem os escaneados.`);
+    say(`${text} A conferência do mês pode seguir sem os escaneados.`);
     await stop();
     lock(false);
   };
@@ -196,7 +196,7 @@
       if (!current()) return;
       output.value = JSON.stringify({ version: 1, files: files_ });
       const seconds = Math.round((performance.now() - started) / 1000);
-      say(`Leitura concluída: ${plural(total, "página", "páginas")} de ${plural(files_.length, "arquivo", "arquivos")} em ${seconds} s. O texto lido vai junto ao simular; o PDF não é enviado.`, 1);
+      say(`Leitura concluída: ${plural(total, "página", "páginas")} de ${plural(files_.length, "arquivo", "arquivos")} em ${seconds} s. O texto lido vai junto ao conferir o mês; o PDF não é enviado.`, 1);
       await stop();
       lock(false);
     } catch (error) {

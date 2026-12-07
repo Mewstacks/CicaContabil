@@ -1,4 +1,4 @@
-"""Tela “Fechamento do mês (simulação)” (D-413). Dados sintéticos; nada pode ser gravado."""
+"""Tela “Fechamento do mês” (D-413, D-461). Dados sintéticos; nada pode ser gravado."""
 
 from __future__ import annotations
 
@@ -73,7 +73,8 @@ def test_page_opens_from_reconciliation_and_shows_the_form(screen):
     response = client.get(reverse(URL))
     page = response.content.decode()
     assert response.status_code == 200
-    assert "Fechamento do mês (simulação)" in page and 'enctype="multipart/form-data"' in page
+    assert "Fechamento do mês" in page and "(simulação)" not in page
+    assert 'enctype="multipart/form-data"' in page
     assert "Extrato bancário Sicredi (PDF)" in page and "Nada é lançado nem guardado" in page
 
 

@@ -111,9 +111,9 @@ prontos e quais aguardam o Razão atualizado daquele mês.
     sábado (no máximo uma vez por dia por mês), enquanto o mês estiver recente ou tiver movimento em aberto. O que a
     contadora lançar depois é conferido sozinho;
   - o mesmo movimento enviado em dois arquivos (por exemplo, PDF e OFX) não entra duas vezes.
-- **Fechamento do mês (simulação):** em *Conciliação bancária → Mais opções → Fechamento do mês (simulação)*.
-  Cruza o extrato com a posição de títulos e outros arquivos do mês (por exemplo, francesinha e caixa). É só
-  simulação: nada é lançado por ali.
+- **Fechamento do mês:** em *Conciliação bancária → Mais opções → Fechamento do mês*.
+  Cruza o extrato com a posição de títulos e outros arquivos do mês (por exemplo, francesinha e caixa). Serve para
+  conferir o mês: nada é lançado por ali.
   1. Escolha a empresa e a competência e clique em *Buscar do Domínio* para trazer o extrato e as posições.
      Marque *Usar o extrato e a posição de títulos trazidos do Domínio*.
   2. Em *Todos os arquivos do mês*, selecione os arquivos de uma vez (francesinha, aplicação, empréstimo, cartão,
@@ -123,7 +123,7 @@ prontos e quais aguardam o Razão atualizado daquele mês.
      ficam em *Anexar um por um*, para quem quiser enviar um arquivo avulso.
   4. Se a empresa não tiver conta bancária vinculada, informe a *Conta contábil do banco do extrato*. O Razão pode
      ser o completo, com todas as contas, como sai do Domínio: a CICA usa só a conta do banco.
-  5. Clique em *Simular o mês*.
+  5. Clique em *Conferir o mês*.
 
   Dos PDFs, só o texto das primeiras páginas vai para o reconhecimento. Os escaneados são lidos no seu
   computador e não são enviados. Os campos de cada arquivo continuam lá para quem preferir.
