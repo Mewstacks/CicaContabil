@@ -75,6 +75,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-458: Fechamento do mês com todos os arquivos de uma vez, reconhecidos pelo conteúdo e conferidos antes de simular (V-528).
 - [x] D-459: campos de cada arquivo recolhidos em “Anexar um por um” (V-529).
 - [x] D-460: Razão completo aceito no Fechamento do mês; a CICA lê só a conta do banco (V-530).
+- [x] D-461: a tela passa a se chamar “Fechamento do mês”, botões “Conferir”; comportamento igual (V-531).
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

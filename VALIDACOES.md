@@ -15090,3 +15090,19 @@ Não verificado:
 A pasta de teste em Downloads foi atualizada:
 - o teste do uso direto da SURIA está suspenso (D-457);
 - o fechamento usa a seleção de uma vez e a conta 8.
+
+## V-531 — D-461: “Fechamento do mês” sem “simulação” no nome (07/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“ta mas deixa normal”, depois “Só tirar ‘(simulação)’”). D-461
+registrada antes do código.
+
+- **Código** (`47909c17`): título da página e itens do menu “Fechamento do mês”; botões “Conferir o mês”, “Conferir e
+  baixar relatórios (.zip)” e “Conferir e lançar na empresa real”; aviso do topo sem o prefixo “Simulação:”, mantendo
+  “Nada é lançado nem guardado”; textos da leitura dos escaneados e da ajuda do envio em lote; guia
+  `docs/pt-BR/contad-uso-direto.md`. Valores dos botões (`simulate`, `zip`, `post_month`) e nomes internos iguais.
+- **Testes:** `tests/test_multisource_screen.py` passa a exigir o título sem “(simulação)”; 58 testes do fechamento,
+  reconhecimento, Razão completo, fechamento real e fontes do Domínio aprovados. CI da `main` aprovada.
+- **Produção:** publicado na v174; na máquina web, o modelo da tela tem “Conferir o mês” e o menu não tem mais
+  “(simulação)”; a rota responde 302 para o login sem sessão.
+
+Não verificado: a tela aberta com sessão em produção.

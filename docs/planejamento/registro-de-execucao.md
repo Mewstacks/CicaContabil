@@ -1,3 +1,9 @@
+<!-- D461-2026-12-07 -->
+## 07/12/2026 — D-461: Fechamento do mês sem “simulação” no nome (PC-33)
+
+- [x] D-461 registrada; título, menu e botões renomeados (“Conferir o mês”); comportamento igual, nada lançado sem
+  data de corte (D-452). Publicado na v174 (V-531).
+
 <!-- D460-2026-12-07 -->
 ## 07/12/2026 — D-459 e D-460: campos recolhidos e Razão completo no fechamento do mês (PC-33)
 
