@@ -3,7 +3,7 @@
 
 - [x] D-462 registrada; linha do tempo com quatro passos; envio de todos os arquivos na própria página do resultado,
   com o extrato e a competência da página; resumo do último envio guardado (tabela nova); só mostrar (D-452).
-- [ ] Publicação e validação em produção (V-532).
+- [x] Publicado na v175 (V-532).
 - [ ] Primeiro uso real com a SURIA (dados apagados pela D-457; volta a partir de 16/12).
 
 <!-- D461-2026-12-07 -->

@@ -15106,3 +15106,29 @@ registrada antes do código.
   “(simulação)”; a rota responde 302 para o login sem sessão.
 
 Não verificado: a tela aberta com sessão em produção.
+
+## V-532 — D-462: outros arquivos do mês como passo 3 do resultado da empresa (07/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (linha do tempo contínua, “Só mostrar”, “Guardar só o resumo”).
+D-462 registrada antes do código.
+
+- **Código** (`90a63886`):
+  - linha do tempo do resultado com quatro passos; o passo 3 leva ao bloco “Outros arquivos do mês” na mesma página;
+    o resumo da Conciliação bancária também mostra quatro passos;
+  - `month_sources_step.py`: formulário sem empresa, competência, extrato nem Razão; o extrato é o dos movimentos
+    importados da página, no mês; a posição de títulos do Domínio entra quando já recebida (o `.xls` enviado vale
+    mais); botão para pedir só a posição ao agente;
+  - tabela nova `MonthSourcesSummary` (migração 0101), um resumo por extrato, apagado junto com ele; evento de
+    auditoria `hub.reconciliation.month_sources_summary`;
+  - o reconhecimento de todos os arquivos (D-458) deixa de fora, com o motivo, o extrato e o Razão nesta página;
+  - tabelas de sinalizados e movimentos viraram partes compartilhadas com a tela “Fechamento do mês”.
+- **Testes:** 6 novos em `tests/test_month_files_step.py` (passo com o formulário, resumo guardado sem lançamento
+  novo, reenvio substitui, nada enviado, formato errado, resumo some com o extrato). Suíte completa: 6.436
+  aprovados e 1 falha da regra D-277 (parágrafo sob título), corrigida antes do envio. CI da `main` aprovada.
+- **Navegador (servidor local, dados fictícios):** quatro passos; clique no passo 3 leva ao bloco; caixa fictício
+  reconhecido e lido; volta ao bloco com “2 de 5 explicados · 3 para decidir” e o passo marcado; sem erro no
+  console; celular 375 px com passos empilhados e sem rolagem lateral; pasta com extrato e Razão: os dois ficam “não
+  usado” com o motivo.
+- **Produção:** publicado na v175; migração 0101 aplicada; modelo e script novos na máquina web.
+
+Não verificado: uso com sessão em produção e com arquivos reais. A SURIA não tem resultado de mês até 16/12 (D-457).
