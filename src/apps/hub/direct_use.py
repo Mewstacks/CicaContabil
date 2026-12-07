@@ -108,6 +108,22 @@ def activate_ledger_rules(account: FinancialAccount) -> dict[str, int]:
     return {"activated": activated, "kept_draft": kept}
 
 
+VALIDATED_PDF_LAYOUTS = frozenset({"sicredi-text-v1"})
+
+
+def unvalidated_pdf(movement: NormalizedMovement) -> bool:
+    """D-456 item 3: statement PDF read line by line, outside a layout whose balances are checked.
+
+    The generic reading takes date and value from each text line, so it may invert the direction
+    (banks that mark outflows with "D") or bring balance lines: it is conferred, never posted."""
+    source = movement.source_file
+    return bool(
+        source is not None
+        and source.kind == "pdf"
+        and (movement.source_reference or {}).get("layout") not in VALIDATED_PDF_LAYOUTS
+    )
+
+
 def _ledger_months(account: FinancialAccount) -> set[tuple[int, int]]:
     """Months whose Razão already arrived for this bank account."""
     from apps.intelligence.models import NativeLedgerCollection
@@ -182,6 +198,8 @@ def post_unbooked(account: FinancialAccount) -> dict[str, int]:
         if occurred is None or (occurred.year, occurred.month) not in months:
             continue
         if movement.journal_entries.exclude(state=JournalEntry.State.INVALID).exists():
+            continue
+        if unvalidated_pdf(movement):  # D-456 item 3: conferred with the Razão, never posted
             continue
         if already_posted_in_dominio(movement):  # D-447: o Domínio já tem lançamento do item
             similar += 1

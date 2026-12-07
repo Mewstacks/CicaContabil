@@ -10719,6 +10719,7 @@ def reconciliation_upload(request: HttpRequest) -> HttpResponse:
     duplicates = 0
     failures: list[str] = []
     bank_statement: tuple[ReconciliationSourceFile, bytes] | None = None
+    manual_statement = False  # D-456 item 4: non-OFX statement whose Razão the cycle fetches
     for upload in files:
         filename = upload.name
         if not filename:
@@ -10756,6 +10757,15 @@ def reconciliation_upload(request: HttpRequest) -> HttpResponse:
                     )
                 if source.financial_account_id and bank_statement is None:
                     bank_statement = (source, content)
+            elif (
+                source.origin == ReconciliationSourceFile.Origin.BANK_STATEMENT
+                and source.financial_account is not None
+                and source.financial_account.ledger_code
+                and hasattr(source.financial_account, "ledger_mapping")
+            ):
+                from apps.hub.direct_use import direct_use_enabled
+
+                manual_statement = manual_statement or direct_use_enabled(office)
             if was_created:
                 from apps.hub.tasks import process_reconciliation_run
 
@@ -10773,6 +10783,13 @@ def reconciliation_upload(request: HttpRequest) -> HttpResponse:
         )
     for failure in failures:
         messages.error(request, failure)
+    if manual_statement:
+        messages.info(
+            request,
+            "O Razão do Domínio dos meses deste extrato vem sozinho na próxima busca automática "
+            "(a cada 2 horas, das 8h às 18h, de segunda a sábado). A conferência roda quando ele "
+            "chegar.",
+        )
     if bank_statement is not None:
         return redirect(_ledger_after_upload(request, *bank_statement, companies))
     if created or duplicates:

@@ -25,6 +25,7 @@ OUTCOMES: dict[str, tuple[str, str]] = {
     "split": ("No Razão em vários lançamentos · não lançado", "is-muted"),
     "similar": ("Parecido com o Razão · não lançado", "is-muted"),
     "no_rule": ("Sem regra · não lançado", "is-muted"),
+    "pdf_unvalidated": ("PDF sem leitura validada · não lançado", "is-muted"),
     "no_razao": ("Aguardando o Razão do mês", "is-muted"),
     "statement_only": ("Extrato sem Razão", "is-muted"),
     "repeated_file": ("Repetido de outro extrato · não lançado", "is-muted"),
@@ -48,6 +49,10 @@ HELP = {
     ),
     "similar": "Há um registro parecido no Razão (mesmo valor, data próxima); não foi lançado.",
     "no_rule": "Nenhuma regra reconhece este histórico ainda; nada foi lançado.",
+    "pdf_unvalidated": (
+        "Veio de um extrato em PDF cuja leitura a CICA não confere pelo saldo; ela compara com o "
+        "Razão, mas não lança. Para lançar, envie o OFX do banco."
+    ),
     "no_razao": "O Razão deste mês ainda não chegou; a CICA lança depois que ele chegar.",
     "statement_only": "Conta sem conta contábil no Domínio: só consulta do extrato.",
     "repeated_file": (
@@ -59,7 +64,7 @@ HELP = {
 
 
 def movement_outcomes(movements: Iterable[NormalizedMovement]) -> dict[str, dict[str, str]]:
-    from apps.hub.direct_use import _ledger_months
+    from apps.hub.direct_use import _ledger_months, unvalidated_pdf
     from apps.hub.double_booking import covered_by_same_day_sum, is_similar, ledger_index
 
     movements = [m for m in movements if m is not None]
@@ -112,6 +117,8 @@ def movement_outcomes(movements: Iterable[NormalizedMovement]) -> dict[str, dict
                 key = "split"
             elif is_similar(index, movement):
                 key = "similar"
+            elif unvalidated_pdf(movement):
+                key = "pdf_unvalidated"
             else:
                 key = "no_rule"
         label, css = OUTCOMES[key]

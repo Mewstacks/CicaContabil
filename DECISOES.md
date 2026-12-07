@@ -7424,3 +7424,41 @@ muda.
 
 As skills ui-ux-pro-max, Watermelon e web-design-guidelines e o Playwright não estão disponíveis nesta sessão; a
 conferência é feita no navegador do app com a sessão do responsável.
+
+## D-456 — PC-33: extrato enviado à mão (OFX ou PDF) com o Razão relido sozinho (06/12/2026)
+
+Origem: responsável, 06/12/2026, “Sim, melhore”, sobre a pergunta se a cliente pode anexar extrato e Razão quando não
+der para puxar do Domínio. Executor Claude Code, dentro da delegação da D-445. Complementa a D-386/D-396 (Razão pedido
+no envio do OFX), a D-448 (ciclo) e a D-451 (releitura com item em aberto). Não muda a D-452: nada é pedido à CONTAD;
+é a cliente que escolhe enviar o arquivo.
+
+1. **Fato (código da v169):**
+   - o Razão o agente já lê de qualquer empresa da carteira; o que falta fora das 9 empresas é o lado do banco;
+   - o OFX enviado pela tela já entra no uso direto e pede o Razão dos meses dele **uma vez**, no envio. Depois disso,
+     ninguém pede de novo: o item que a contadora lança mais tarde fica em aberto até alguém clicar “Atualizar Razão”;
+   - o PDF do extrato entra no uso direto, mas **nunca pede o Razão**;
+   - o PDF de banco fora do layout Sicredi validado (`sicredi-text-v1`) é lido linha a linha por data e valor, sem
+     conferência de saldo, e pode trocar a direção (bancos que marcam a saída com “D”) ou trazer linhas de saldo;
+   - a duplicidade entre arquivos da mesma conta já é barrada pela D-416 (mesma data e valor de outro arquivo fica
+     “Repetido de outro extrato”), inclusive contra o extrato do Domínio.
+2. **Razão relido sozinho nas contas com extrato enviado à mão:** conta ativa, de escritório em uso direto, com conta
+   contábil e vínculo ao Razão, fora do ciclo do Domínio (D-446/D-450). A cada passagem do ciclo (a cada 2 horas, das
+   8h às 18h, de segunda a sábado), pede o Razão, no máximo uma vez por dia por competência, dos meses em que a conta
+   tem movimento do extrato:
+   - competências da janela da D-448 (a anterior; até o dia 15, também a retrasada);
+   - competências com item em aberto, até o último dia do segundo mês seguinte (D-451);
+   - competência com movimento cujo Razão nunca foi pedido (por exemplo, extrato em PDF), uma vez.
+   Só pede meses liberados no vínculo da conta; o mês não liberado fica registrado como “vínculo do mês pendente”, sem
+   palpite. Nada de extrato é pedido nem importado por este caminho. O Razão que chega segue o processamento de
+   sempre (conferência, regras, IA no teto da D-395, retirada da D-397 e lançamento do que falta).
+3. **PDF sem leitura validada não lança sozinho:** movimento de extrato em PDF que não seja do layout validado é
+   conferido com o Razão como os demais (a conferência exige mesma direção e valor), mas não gera lançamento
+   automático nem vai para a IA. Na tela: “PDF sem leitura validada · não lançado”. OFX, extrato do Domínio e PDF do
+   Sicredi seguem como estão.
+4. **Aviso no envio do PDF:** em escritório de uso direto, ao enviar extrato que não seja OFX numa conta com vínculo
+   ao Razão, a tela informa que o Razão dos meses do extrato é buscado sozinho na próxima passagem do ciclo.
+5. **Fora desta decisão:** Razão enviado no formato do relatório do Domínio (PDF ou Excel) — o envio manual continua
+   só no CSV de 9 colunas, porque o agente já traz o Razão; confirmar sozinho o mês do vínculo a partir de um PDF;
+   leitura validada de PDF de outros bancos; Open Finance.
+
+Sem custo novo além do teto da D-395, sem mensagem externa e nada escrito no Domínio.

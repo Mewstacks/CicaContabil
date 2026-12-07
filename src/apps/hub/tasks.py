@@ -111,11 +111,15 @@ def purge_expired_month_close_sources_task() -> int:
 def dominio_statement_cycle_task() -> int:
     """D-448: uma mensagem por conta vinculada pelo extrato do Domínio."""
     from apps.hub.dominio_statement_cycle import cycle_accounts
+    from apps.hub.manual_statement_cycle import manual_accounts
 
     accounts = [str(account.pk) for account in cycle_accounts()]
     for account_id in accounts:
         dominio_statement_cycle_account_task.delay(account_id)
-    return len(accounts)
+    manual = [str(account.pk) for account in manual_accounts()]  # D-456: extrato enviado à mão
+    for account_id in manual:
+        manual_statement_ledger_account_task.delay(account_id)
+    return len(accounts) + len(manual)
 
 
 @shared_task(name="hub.dominio_statement_cycle_account")  # type: ignore[untyped-decorator]
@@ -123,6 +127,14 @@ def dominio_statement_cycle_account_task(account_id: str) -> dict[str, Any]:
     from apps.hub.dominio_statement_cycle import run_account_cycle_safely
 
     return run_account_cycle_safely(account_id)
+
+
+@shared_task(name="hub.manual_statement_ledger_account")  # type: ignore[untyped-decorator]
+def manual_statement_ledger_account_task(account_id: str) -> dict[str, Any]:
+    """D-456: Razão relido sozinho na conta com extrato enviado à mão (OFX ou PDF)."""
+    from apps.hub.manual_statement_cycle import run_manual_account_safely
+
+    return run_manual_account_safely(account_id)
 
 
 @shared_task(name="hub.dominio_statement_discovery")  # type: ignore[untyped-decorator]

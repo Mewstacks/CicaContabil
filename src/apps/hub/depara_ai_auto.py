@@ -519,7 +519,7 @@ def demote_after_failed_measurement(account: FinancialAccount, measured: dict[st
 
 def _targets(account: FinancialAccount) -> dict[tuple[str, str], NormalizedMovement]:
     """One sample movement per pattern still without rule, Razão match or entry."""
-    from apps.hub.direct_use import _ledger_months
+    from apps.hub.direct_use import _ledger_months, unvalidated_pdf
     from apps.hub.double_booking import is_similar, ledger_index
     from apps.hub.reconciliation_service import apply_rules
 
@@ -543,10 +543,13 @@ def _targets(account: FinancialAccount) -> dict[tuple[str, str], NormalizedMovem
         )
         .exclude(review_state=NormalizedMovement.ReviewState.IGNORED)
         .exclude(reconciliations__state="confirmed")
+        .select_related("source_file")
         .order_by("occurred_on", "id")
     ):
         occurred = movement.occurred_on
         if occurred is None or (occurred.year, occurred.month) not in months:
+            continue
+        if unvalidated_pdf(movement):  # D-456 item 3: never paid for, never posted
             continue
         if is_similar(index, movement):
             continue
