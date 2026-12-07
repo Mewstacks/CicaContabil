@@ -15029,3 +15029,26 @@ Não verificado:
 
 As habilidades ui-ux-pro-max e Watermelon não estão disponíveis nesta sessão. A conferência foi feita no navegador
 do app.
+
+## V-529 — D-459: campos de cada arquivo recolhidos no fechamento do mês (07/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“Sim, esconde”). D-459 registrada antes do commit.
+
+- **Código** (`09eec895`):
+  - os campos de arquivo ficam em `<details>` “Anexar um por um”, fechado;
+  - `file_errors()` do formulário abre a seção quando um campo de arquivo tem erro;
+  - `multisource-bulk.js` abre a seção quando não consegue distribuir os arquivos;
+  - as abas do caixa e os escaneados ficam à vista;
+  - aviso da seleção: “N arquivos reconhecidos”.
+- **Testes:** 1 novo (seção fechada, campos dentro, abas fora, aberta com erro do extrato); 51 aprovados nos módulos
+  do fechamento. CI da `main` aprovada.
+- **Navegador do app**, em servidor local descartável sem dados de produção:
+  - com a seção fechada, a seleção de uma vez preencheu os campos;
+  - a simulação recebeu os 10 arquivos de outubro da SURIA sem o Razão: 166 movimentos, 112 automáticos (67,5%);
+  - a seta da seção gira ao abrir.
+- **Achado fora desta mudança:** o `11-razao-suria-10.2026.pdf` da pasta de teste é o Razão completo (80 páginas, 474
+  contas). O leitor da tela aceita só o Razão de uma conta e recusa com “saldo anterior repetido ou fora da primeira
+  folha”. Comportamento anterior à D-458, não alterado.
+- **Produção:** publicado na v172; CSS e JS novos servidos.
+
+Não verificado: a tela com sessão em produção.
