@@ -736,3 +736,4 @@ Próximos passos:
 | 3 | ~~Empresas novas no ciclo~~ — feito (D-453, V-523): a partir do dia 16, o servidor pede o extrato do mês anterior das 137 candidatas (20 por passagem) e vincula as que tiverem extrato; primeira passagem agendada em 16/12 | — | — |
 | 4 | Estimativa de horas atualizada | Executor | — |
 | 5 | Troca do token do túnel; telas na sessão do responsável; preço; **nova chave da API do Claude antes de 13/12** (a do DE-PARA com IA vence nessa data, V-522) | Responsável | — |
+| 6 | ~~Extrato enviado à mão quando o Domínio não tem~~ — feito (D-456): conta com OFX ou PDF enviado pela tela tem o Razão relido sozinho; PDF fora do layout Sicredi confere, mas não lança | — | — |

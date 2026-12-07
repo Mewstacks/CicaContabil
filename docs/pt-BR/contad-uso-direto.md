@@ -1,6 +1,6 @@
 # CICA × CONTAD — como usar a conciliação bancária
 
-*Atualizado em 04/12/2026. Substitui a versão de 23/11 e o treinamento.*
+*Atualizado em 06/12/2026. Substitui a versão de 23/11 e o treinamento.*
 
 A CICA concilia sozinha o extrato do banco com o Razão do Domínio. Ela busca as duas coisas no próprio Domínio,
 confere, aprende as regras de conta com o histórico do escritório e prepara os lançamentos que faltam. O escritório
@@ -99,8 +99,18 @@ prontos e quais aguardam o Razão atualizado daquele mês.
 
 ## Outros recursos
 
-- **Conta que não importa extrato no Domínio:** ainda dá para usar *Conciliação bancária → Importar extrato* com
-  o OFX do banco.
+- **Empresa que não importa extrato no Domínio:** envie o extrato pela CICA, em *Conciliação bancária →
+  Importar extrato*, escolhendo a empresa e a conta. O Razão continua vindo sozinho do Domínio:
+  - **OFX do banco (recomendado, qualquer banco):** entra como o extrato do Domínio. A CICA confere, aplica as regras e
+    lança o que falta;
+  - **PDF do Sicredi:** também é conferido e lançado, porque a CICA confere a leitura pelo saldo de cada linha;
+  - **PDF de outro banco:** a CICA compara com o Razão, mas **não lança**, porque não consegue garantir se cada
+    linha é entrada ou saída. Na lista, aparece como “PDF sem leitura validada · não lançado”. Para lançar, envie o
+    OFX;
+  - **depois do envio:** a CICA volta a buscar o Razão desses meses a cada 2 horas, das 8h às 18h, de segunda a
+    sábado (no máximo uma vez por dia por mês), enquanto o mês estiver recente ou tiver movimento em aberto. O que a
+    contadora lançar depois é conferido sozinho;
+  - o mesmo movimento enviado em dois arquivos (por exemplo, PDF e OFX) não entra duas vezes.
 - **Fechamento do mês (simulação):** cruza o extrato com a posição de títulos e outros arquivos do mês (por
   exemplo, francesinha e caixa). Use *Buscar do Domínio* para trazer o extrato e as posições. É só simulação:
   nada é lançado por ali.

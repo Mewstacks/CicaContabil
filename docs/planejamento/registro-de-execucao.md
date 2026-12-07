@@ -1,3 +1,11 @@
+<!-- D456-2026-12-06 -->
+## 06/12/2026 — D-456: extrato enviado à mão com o Razão relido sozinho (PC-33)
+
+- [x] D-456 registrada; ciclo do Razão para contas com OFX ou PDF enviado pela tela; PDF sem leitura validada não lança; aviso no envio (V-526).
+- [x] 7 testes novos, regressão de 1.425 aprovados, CI da `main` aprovada; publicado na v170 (V-526).
+- [x] Guia da cliente (`docs/pt-BR/contad-uso-direto.md`) com o envio manual por OFX ou PDF.
+- [ ] Primeira passagem real: depende de a cliente enviar extrato de uma empresa fora do ciclo do Domínio.
+
 <!-- D455-2026-12-04 -->
 ## 04/12/2026 — D-455: textos da conciliação para a cliente (PC-33)
 

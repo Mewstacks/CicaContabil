@@ -14903,3 +14903,52 @@ feita no navegador do app com a sessão do responsável.
     “(D-451)” e histórico “CICA (automático)”.
 - **Cabeçalho:** medido em 320 e 375 px: o nome do escritório não fica sob o ícone de busca e não há rolagem
   lateral; a sobreposição só ocorre nos 268 px do painel do app. CSS sem mudança.
+
+## V-526 — D-456: extrato enviado à mão com o Razão relido sozinho; PDF sem leitura validada não lança (06/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“Sim, melhore”). D-456 registrada antes do código.
+
+- **Leitura do código antes (v169):**
+  - o envio do OFX pede o Razão dos meses dele uma vez (`_ledger_after_upload`) e confirma os meses do vínculo
+    (`confirm_ofx_months`). Ninguém pede de novo;
+  - o PDF não pede o Razão;
+  - todo extrato ligado a uma conta, de qualquer formato, entra no mesmo uso direto (`post_unbooked`, conferência
+    automática);
+  - a leitura genérica de PDF (`_records_from_pdf`, fora do layout `sicredi-text-v1`) toma data e valor de cada linha
+    com confiança 100;
+  - a duplicidade entre arquivos da mesma conta já é barrada pela D-416 (`_movements_from_other_files`). Por isso,
+    nenhuma trava nova de duplicidade foi feita.
+- **Código** (`f17dc6e1`):
+  - `manual_statement_cycle.py`: `manual_accounts` (ativa, com conta contábil e vínculo ao Razão, fora do ciclo do
+    Domínio, em uso direto, com movimento do extrato) e `run_manual_account` (janela da D-448, itens em aberto da
+    D-451, mês com Razão nunca pedido; mês não liberado no vínculo registrado como “vínculo do mês pendente”). Reusa
+    `_request_ledger`: no máximo um pedido por dia por competência;
+  - tarefa `hub.manual_statement_ledger_account`, disparada pela passagem do ciclo (`hub.dominio_statement_cycle`, às
+    :10 das 8h às 18h a cada 2 h, de segunda a sábado);
+  - `direct_use.unvalidated_pdf`: movimento de PDF fora do layout validado não é lançado (`post_unbooked`) nem vai à
+    IA (`depara_ai_auto._targets`). Na tela: “PDF sem leitura validada · não lançado”;
+  - aviso no envio de extrato que não é OFX numa conta com vínculo ao Razão, em uso direto.
+- **Testes:** 7 novos em `tests/test_manual_statement_cycle.py`:
+  - janela e item em aberto;
+  - Razão nunca pedido, pedido uma vez;
+  - mês fora do vínculo não pedido;
+  - só contas fora do ciclo, com vínculo e em uso direto;
+  - a tarefa distribui e uma falha não para as outras;
+  - PDF genérico não lançado e PDF Sicredi lançado;
+  - aviso no envio.
+
+  Contraprova: com a trava desligada, o teste do PDF falha porque o PDF genérico é lançado. Regressão de 82
+  arquivos (conciliação, uso direto, Domínio, OFX, Razão, regras, IA, fechamento, descoberta, telas, tarefas e
+  implantação): **1.425 aprovados**, 21 pulados por exigirem PostgreSQL. `ruff` limpo; nenhum erro novo do `mypy`
+  nos arquivos tocados. CI da `main` aprovada (verify, agent e agent-package).
+- **Publicação:** v170, a partir da `main`. Máquinas web e worker na 170, com a checagem da web passando e a página
+  inicial respondendo 200. O worker lista a tarefa `hub.manual_statement_ledger_account` ao iniciar. O worker
+  continua com 1 GB.
+
+Não verificado:
+- uma passagem real em produção: pelo levantamento da V-519/V-520, as 12 contas acompanhadas estão no ciclo do
+  Domínio, então hoje nenhuma conta deve entrar neste caminho. Ele só passa a valer quando a cliente enviar
+  extrato de uma empresa fora do ciclo. A contagem em produção não foi lida, porque essa leitura exige autorização;
+- a tela com um PDF real de outro banco;
+- o pedido do Razão de um mês ainda não liberado no vínculo de uma conta ligada pela descoberta, que continua
+  dependendo de confirmação.
