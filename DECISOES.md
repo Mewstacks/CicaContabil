@@ -7462,3 +7462,32 @@ no envio do OFX), a D-448 (ciclo) e a D-451 (releitura com item em aberto). Não
    leitura validada de PDF de outros bancos; Open Finance.
 
 Sem custo novo além do teto da D-395, sem mensagem externa e nada escrito no Domínio.
+
+## D-457 — PC-33: apagar de novo a SURIA em produção (07/12/2026)
+
+Origem: responsável, 07/12/2026, “apaga os dados da suria em producao”. Ao ser informado de que a exclusão é
+permanente e de que o ciclo do extrato do Domínio (D-448/D-450) traria outubro de volta, escolheu “Tudo da
+conciliação” e “Pode voltar sozinha”. Executor Claude Code. Repete o critério da D-387 e da D-402 sobre os dados
+atuais.
+
+1. **Apagar da empresa Domínio 212, escritório CONTAD:**
+   - os extratos e seus movimentos: setembro pelo OFX e outubro pelo extrato do Domínio (D-450);
+   - as conferências e decisões dos movimentos;
+   - os lançamentos da CICA;
+   - as regras DE-PARA da conta;
+   - os Razões coletados e os registros lidos;
+   - as coletas do Domínio (extrato e posições de títulos, D-432);
+   - a fila antiga OFX×Domínio;
+   - o vínculo e o mapeamento da conta Sicredi, e a própria conta financeira.
+2. **Preservar:** a empresa, o plano de contas e o catálogo da descoberta (D-373) e a trilha de auditoria. Nenhum
+   dado de outra empresa é tocado.
+3. **Antes de apagar:**
+   - ensaio numa transação revertida, com travas: nada de outra empresa, do plano, da descoberta ou da auditoria;
+   - cópia privada dos registros apagados em Downloads.
+4. **Depois:**
+   - sem conta, a SURIA sai do ciclo da D-448;
+   - a descoberta da D-453 pode vinculá-la de novo a partir de 16/12, quando o Domínio tiver o extrato de novembro.
+     Nenhum código muda;
+   - até lá, a SURIA fica vazia na conciliação, e o Fechamento do mês precisa de “Buscar do Domínio” de novo.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

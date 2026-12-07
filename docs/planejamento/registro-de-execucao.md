@@ -1,3 +1,11 @@
+<!-- D457-2026-12-07 -->
+## 07/12/2026 — D-457: SURIA apagada de novo em produção (PC-33)
+
+- [x] D-457 registrada; escopo confirmado pelo responsável (“Tudo da conciliação”, “Pode voltar sozinha”).
+- [x] Ensaio revertido, 3.541 registros apagados, recontagem 0 contas e 0 movimentos; cópia privada em Downloads (V-527).
+- [ ] Arquivos brutos no armazenamento de objetos: não conferidos.
+- [ ] Novo vínculo pela descoberta (D-453) a partir de 16/12: a conferir.
+
 <!-- D456-2026-12-06 -->
 ## 06/12/2026 — D-456: extrato enviado à mão com o Razão relido sozinho (PC-33)
 

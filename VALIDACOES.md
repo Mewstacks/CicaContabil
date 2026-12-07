@@ -14952,3 +14952,41 @@ Não verificado:
 - a tela com um PDF real de outro banco;
 - o pedido do Razão de um mês ainda não liberado no vínculo de uma conta ligada pela descoberta, que continua
   dependendo de confirmação.
+
+## V-527 — D-457: SURIA apagada de novo em produção (07/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“apaga os dados da suria em producao”), com escopo confirmado
+(“Tudo da conciliação”, “Pode voltar sozinha”). D-457 registrada antes da execução.
+
+- **Script:** exclusão em etapas, na ordem das dependências protegidas (decisões, conferências, alocações de títulos,
+  atividade operacional da conferência, registros do Razão, coletas, lotes de títulos, exportações, lançamentos,
+  movimentos, execuções e arquivos, extratos e identidades OFX, regras e layouts, coletas do Domínio, mapeamento e
+  conta). Cada etapa só apaga registros da empresa 212 do escritório CONTAD. Travas abortam a transação se algo for
+  de outra empresa, conta ou escritório. O plano de contas, a descoberta e a auditoria foram contados antes e depois.
+- **Ensaio:** a primeira tentativa parou em `ProtectedError` (`MovementReconciliation.movement` é PROTECT). Foi
+  corrigida com as raízes em etapas. A segunda tentativa parou ao serializar depois de apagar (campo adiado de modelo
+  já apagado). A transação inteira foi revertida: a recontagem mostrou os 495 movimentos ainda lá. A serialização
+  passou para antes de cada `delete`.
+- **Execução:** 3.541 registros apagados numa transação. Entre eles:
+  - 495 movimentos: 163 de setembro (OFX), 166 de outubro (extrato do Domínio) e 166 do PDF de outubro ignorados
+    pela D-416;
+  - 329 de cada: lançamentos da CICA, lançamentos contábeis, registros do Razão, identidades OFX, conferências e
+    decisões;
+  - 673 linhas de lançamento;
+  - 163 transações e 163 casamentos da fila antiga;
+  - 24 regras, 11 arquivos de origem e 3 execuções;
+  - 11 coletas do Domínio e 8 coletas do Razão;
+  - 3 atividades, 8 eventos e 2 evidências;
+  - 1 mapeamento e 1 conta financeira.
+- **Depois:**
+  - recontagem: 0 contas e 0 movimentos;
+  - empresa, plano de contas (1 conta), descoberta (1) e auditoria inalterados;
+  - arquivos temporários na máquina removidos.
+- **Cópia privada:** `~/Downloads/CICA-SURIA-backup-antes-de-apagar-2026-12-07.json`, 2.575.041 bytes, permissão
+  600, sha256 `e15eba6c111f62d515b1b8eea4d8a6cc03a8ea05e8c888259473ce3ec96b3696`, conferido depois do download.
+  Fora do repositório.
+
+Não verificado:
+- os arquivos brutos no armazenamento de objetos não foram apagados nem listados (mesmo limite da V-461);
+- o novo vínculo pela descoberta da D-453 a partir de 16/12;
+- a pasta de teste de 07/12 em Downloads ainda cita os dados da SURIA no teste do uso direto, que deixou de valer.
