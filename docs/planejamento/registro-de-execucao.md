@@ -1,3 +1,12 @@
+<!-- D458-2026-12-07 -->
+## 07/12/2026 — D-458: todos os arquivos do fechamento do mês de uma vez (PC-33)
+
+- [x] D-458 registrada; reconhecimento pelo conteúdo, lista para conferir e trocar; escaneados seguem só no navegador.
+- [x] 16 testes novos, suíte com 6.422 aprovados, CI aprovada; publicado na v171 (V-528).
+- [x] Os 13 arquivos de outubro da SURIA reconhecidos certo no navegador, em servidor local (V-528).
+- [x] Guia da cliente com o passo a passo do Fechamento do mês.
+- [ ] Primeiro uso real pela cliente.
+
 <!-- D457-2026-12-07 -->
 ## 07/12/2026 — D-457: SURIA apagada de novo em produção (PC-33)
 

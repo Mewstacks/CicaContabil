@@ -14990,3 +14990,42 @@ Não verificado:
 - os arquivos brutos no armazenamento de objetos não foram apagados nem listados (mesmo limite da V-461);
 - o novo vínculo pela descoberta da D-453 a partir de 16/12;
 - a pasta de teste de 07/12 em Downloads ainda cita os dados da SURIA no teste do uso direto, que deixou de valer.
+
+## V-528 — D-458: todos os arquivos do fechamento do mês de uma vez (07/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“Sim, faz”). D-458 registrada antes do código.
+
+- **Código** (`577418eb`):
+  - `multisource/classify.py`: reconhece o PDF pelo texto das primeiras páginas. O Razão e o extrato vêm primeiro,
+    porque os históricos deles citam fatura, aplicação e francesinha. PDF sem texto é escaneado. Reconhece o `.xls`
+    pela posição de títulos: emissão até o fim da competência é abertura; depois, referência. `.xlsx` é caixa e
+    `.csv` é Razão. Um segundo arquivo para a mesma fonte fica de fora, avisado;
+  - rota `hub:reconciliation-multisource-classify` (POST, só quem pode enviar arquivos, resposta `no-store`, nada
+    guardado);
+  - `multisource-bulk.js`: o PDFium do navegador lê o texto (novo pedido `text` no worker). Ao servidor vão só o
+    texto dos PDFs com texto e os `.xls`. Os arquivos são distribuídos nos campos de sempre (`DataTransfer`), e os
+    escaneados vão para a leitura local da D-434;
+  - lista para conferir, com destino trocável e “Não usar”.
+- **Testes:** 16 novos em `tests/test_multisource_classify.py` (marcas de cada PDF, prioridade do Razão e do
+  extrato, abertura e referência com e sem competência, duplicados, limites, página e rota com 400, 403 e 405).
+  Suíte completa local: 6.422 aprovados e 60 pulados. CI da `main` aprovada (verify, agent, agent-package).
+- **Arquivos reais de outubro da SURIA**, fora do repositório:
+  - leitura pelo pypdfium2 e no navegador: os 13 arquivos foram para o campo certo, com e sem competência;
+  - os 2 escaneados começaram a leitura local sozinhos.
+- **Navegador do app**, em servidor local descartável sem dados de produção:
+  - troca de destino limpa o campo antigo e tira, com aviso, o arquivo que ocupava o destino escolhido;
+  - em 375 px, sem rolagem lateral e com seletores de 44 px;
+  - console sem erro do código novo (só o registro do Tesseract).
+- **Produção:**
+  - publicado na v171, com web e worker na v171;
+  - `multisource-bulk.js` e o worker novo servidos;
+  - rota nova redireciona para o login sem sessão;
+  - módulo importado na máquina.
+
+Não verificado:
+- a tela com sessão em produção;
+- o envio real pela cliente;
+- navegador sem `DataTransfer` (a tela manda usar os campos um por um).
+
+As habilidades ui-ux-pro-max e Watermelon não estão disponíveis nesta sessão. A conferência foi feita no navegador
+do app.
