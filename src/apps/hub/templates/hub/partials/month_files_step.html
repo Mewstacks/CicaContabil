@@ -1,0 +1,64 @@
+{% load static %}
+<section class="workspace-panel titles-panel month-files" id="outros-arquivos" tabindex="-1" aria-labelledby="month-files-title">
+  <header class="workspace-panel-head"><div><p class="section-kicker">PASSO 3 · OPCIONAL</p><h2 id="month-files-title">Outros arquivos do mês</h2><p>Não altera o arquivo enviado.</p></div></header>
+  {% if month_files %}{% with multisource=month_files %}
+  <p class="month-files-meta">Último envio em {{ month_files_summary.updated_at|date:'d/m/Y H:i' }}{% if month_files_summary.created_by %} por {{ month_files_summary.created_by.get_full_name|default:month_files_summary.created_by.email }}{% endif %}{% if month_files_summary.files %}: {% for item in month_files_summary.files %}{{ item.name }}{% if not forloop.last %}; {% endif %}{% endfor %}{% endif %}.</p>
+  <div class="metric-strip multisource-metrics" aria-label="Situação dos movimentos com os outros arquivos">
+    {% for item in multisource.statuses %}<article><span>{{ item.label }}</span><strong>{{ item.count }}</strong><small><span class="status-badge {{ item.tone }}">{{ item.share }}%</span> R$ {{ item.amount }}</small></article>{% endfor %}
+  </div>
+  <dl class="titles-data">
+    <div><dt>Recebimentos baixados</dt><dd>{{ multisource.parts.receivable }}</dd></div>
+    <div><dt>Pagamentos baixados</dt><dd>{{ multisource.parts.payable }}</dd></div>
+    <div><dt>Juros/multa a classificar</dt><dd>{{ multisource.parts.interest }}</dd></div>
+    <div><dt>Aplicações e resgates</dt><dd>{{ multisource.parts.investment }}</dd></div>
+    <div><dt>Transferências entre contas</dt><dd>{{ multisource.parts.transfer }}</dd></div>
+    <div><dt>Empréstimo e cartão</dt><dd>{{ multisource.parts.credit }}</dd></div>
+    <div><dt>Natureza pelo caixa</dt><dd>{{ multisource.parts.nature }}</dd></div>
+    {% if multisource.documents %}<div><dt>Documentos escaneados</dt><dd>{{ multisource.documents.read }} lido{{ multisource.documents.read|pluralize }}; {{ multisource.documents.matched }} ligado{{ multisource.documents.matched|pluralize }} ao banco</dd></div>{% endif %}
+  </dl>
+  <h3 class="month-files-subtitle">Para você decidir ({{ multisource.flagged|length }})</h3>
+  {% include 'hub/partials/multisource_flagged.html' %}
+  {% if multisource.unmatched_cashbook %}<p class="titles-notice">{{ multisource.unmatched_cashbook }} linha{{ multisource.unmatched_cashbook|pluralize }} do caixa do cliente sem movimento no extrato.</p>{% endif %}
+  {% include 'hub/partials/multisource_movements.html' %}
+  {% if multisource.warnings %}<details class="titles-source-details"><summary>Avisos das fontes ({{ multisource.warnings|length }})</summary><ul class="multisource-list">{% for warning in multisource.warnings %}<li>{{ warning }}</li>{% endfor %}</ul></details>{% endif %}
+  {% endwith %}{% endif %}
+  {% if month_files_form %}
+  {% if month_files %}<details class="multisource-manual month-files-again"><summary><span>Enviar os arquivos de novo</span><small>O novo resultado substitui este.</small></summary>{% endif %}
+  <form method="post" action="{{ month_files_url }}" enctype="multipart/form-data" class="titles-form multisource-form month-files-form">
+    {% csrf_token %}
+    <input type="hidden" name="month" value="{{ month_files_month }}">
+    {% if request.GET.start %}<input type="hidden" name="start" value="{{ request.GET.start }}">{% endif %}{% if request.GET.end %}<input type="hidden" name="end" value="{{ request.GET.end }}">{% endif %}{% if conference_portfolio_return_url %}<input type="hidden" name="portfolio_return" value="{{ conference_portfolio_return_url }}">{% endif %}
+    {% if month_files_positions %}<div class="month-files-positions" data-state="{{ month_files_positions.state }}"><p>{{ month_files_positions.text }}</p>{% if month_files_positions.state == 'missing' %}<button class="button button-quiet button-small" type="submit" name="action" value="request_positions" formnovalidate data-busy-label="Pedindo ao agente…">Buscar posição de títulos do Domínio</button>{% endif %}</div>{% endif %}
+    <fieldset class="multisource-group" data-bulk data-classify-url="{{ multisource_classify_url }}"><legend>Todos os arquivos do mês</legend>
+      <div class="field"><label for="month-files-bulk">Selecione os arquivos de uma vez</label><input type="file" id="month-files-bulk" accept=".pdf,.xls,.xlsx,.csv" multiple data-bulk-input aria-describedby="month-files-bulk-help"><small class="field-help" id="month-files-bulk-help">O sistema reconhece cada arquivo pelo conteúdo e o coloca no lugar certo. Dos PDFs, só o texto das primeiras páginas vai para o reconhecimento; os escaneados não saem deste computador. O extrato e o Razão já estão nesta página.</small></div>
+      <p class="multisource-bulk-status" role="status" aria-live="polite" data-bulk-status hidden></p>
+      <ul class="multisource-bulk-list" aria-label="Arquivos reconhecidos" data-bulk-list hidden></ul>
+    </fieldset>
+    <details class="multisource-manual" data-manual>
+      <summary><span>Anexar um por um</span><small>Os campos de cada arquivo. A seleção acima os preenche sozinha.</small></summary>
+      <fieldset class="multisource-group"><legend>Banco</legend><div class="titles-fields">
+        <div class="field">{{ month_files_form.collection.label_tag }}{{ month_files_form.collection }}</div><div class="field">{{ month_files_form.investment.label_tag }}{{ month_files_form.investment }}</div><div class="field">{{ month_files_form.loan.label_tag }}{{ month_files_form.loan }}</div><div class="field">{{ month_files_form.card.label_tag }}{{ month_files_form.card }}</div>
+      </div></fieldset>
+      <fieldset class="multisource-group"><legend>Títulos do Domínio (.xls)</legend><div class="titles-fields">
+        <div class="field">{{ month_files_form.receivables.label_tag }}{{ month_files_form.receivables }}</div><div class="field">{{ month_files_form.payables.label_tag }}{{ month_files_form.payables }}</div><div class="field">{{ month_files_form.reference_receivables.label_tag }}{{ month_files_form.reference_receivables }}</div><div class="field">{{ month_files_form.reference_payables.label_tag }}{{ month_files_form.reference_payables }}</div>
+      </div><p class="field-help">Só se a posição de títulos do Domínio não estiver aqui; o arquivo enviado vale mais que ela.</p></fieldset>
+      <fieldset class="multisource-group"><legend>Caixa do cliente</legend><div class="titles-fields">
+        <div class="field">{{ month_files_form.cashbook.label_tag }}{{ month_files_form.cashbook }}</div>
+      </div></fieldset>
+    </details>
+    <fieldset class="multisource-group"><legend>Abas do caixa do cliente</legend>
+      <div class="titles-fields">
+        <div class="field">{{ month_files_form.cashbook_sheet.label_tag }}{{ month_files_form.cashbook_sheet }}</div>
+        <div class="field">{{ month_files_form.cash_sheets.label_tag }}{{ month_files_form.cash_sheets }}<small class="field-help">{{ month_files_form.cash_sheets.help_text }}</small></div>
+      </div>
+    </fieldset>
+    <fieldset class="multisource-group" data-scans data-reread-url="{{ multisource_reread_url }}" data-pdfium-worker-url="{% static 'hub/multisource-pdfium-worker.js' %}" data-pdfium-module-url="{% static 'hub/vendor/pdfium/index.browser.js' %}" data-pdfium-wasm-url="{% static 'hub/vendor/pdfium/pdfium.wasm' %}" data-ocr-worker-url="{% static 'hub/vendor/tesseract/worker.min.js' %}" data-ocr-core-url="{% get_static_prefix %}hub/vendor/tesseract/core" data-ocr-lang-url="{% get_static_prefix %}hub/vendor/tesseract/lang"><legend>Documentos escaneados</legend>
+      <div class="field"><label for="month-files-scans">Boletos, recibos e guias escaneados (PDF)</label><input type="file" id="month-files-scans" accept=".pdf,application/pdf" multiple data-scans-input aria-describedby="month-files-scans-help"><small class="field-help" id="month-files-scans-help">A leitura é feita neste computador: o PDF não é enviado, só o texto lido de cada página. Leva alguns segundos por página; mantenha esta página aberta até terminar.</small></div>
+      <input type="hidden" name="scanned_ocr" value="" data-scans-output>
+      <div class="multisource-scans-status" data-scans-status-box hidden><progress max="1" value="0" data-scans-progress aria-label="Progresso da leitura dos escaneados"></progress><p role="status" aria-live="polite" data-scans-status></p></div>
+    </fieldset>
+    <div class="titles-actions"><button class="button" type="submit" name="action" value="simulate" data-busy-label="Lendo os arquivos…">Ler os arquivos do mês</button></div>
+  </form>
+  {% if month_files %}</details>{% endif %}
+  {% elif not month_files %}<div class="empty-block"><strong>Nenhum arquivo enviado</strong><span>Seu perfil pode consultar, mas não enviar arquivos da conciliação.</span></div>{% endif %}
+</section>

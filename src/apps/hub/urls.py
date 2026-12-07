@@ -8,6 +8,7 @@ from apps.hub import (
     depara_ledger_views,
     depara_review_views,
     ledger_request_views,
+    month_sources_step,
     multisource_views,
     native_title_views,
     setup_views,
@@ -394,6 +395,11 @@ urlpatterns = [
         "app/conciliacao/arquivos/<uuid:source_id>/revisao/",
         views.reconciliation_source_review,
         name="reconciliation-source-review",
+    ),
+    path(
+        "app/conciliacao/arquivos/<uuid:source_id>/outros-arquivos/",
+        month_sources_step.reconciliation_source_month_files,
+        name="reconciliation-source-month-files",
     ),
     path(
         "app/conciliacao/arquivos/<uuid:source_id>/conferencia/",

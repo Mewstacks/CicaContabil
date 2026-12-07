@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Any, ClassVar, NoReturn, Protocol
 
 from django.core.exceptions import ValidationError
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
 from django.db.models.base import ModelBase
 from django.utils import timezone
@@ -3822,3 +3823,23 @@ class MonthCloseSource(OrganizationScopedModel):
 
     class Meta:
         indexes = [models.Index(fields=("organization", "retain_until"))]
+
+
+class MonthSourcesSummary(OrganizationScopedModel):
+    """D-462: resumo do passo “Outros arquivos do mês” de um extrato (só mostrar, D-452).
+
+    Os arquivos não são guardados; fica só o último resultado, para a linha do tempo."""
+
+    source_file = models.OneToOneField(
+        ReconciliationSourceFile, on_delete=models.CASCADE, related_name="month_sources_summary"
+    )
+    company = models.ForeignKey("ClientCompany", on_delete=models.CASCADE, related_name="+")
+    month = models.DateField()
+    created_by = models.ForeignKey(
+        "accounts.User", null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    files = models.JSONField(default=list)
+    summary = models.JSONField(default=dict, encoder=DjangoJSONEncoder)
+
+    class Meta:
+        indexes = [models.Index(fields=("organization", "company", "month"))]

@@ -15,6 +15,10 @@
   const manual = form.querySelector("[data-manual]");
   const openManual = () => { if (manual) manual.open = true; };
   const SCANS = "scans";
+  const ON_PAGE = {
+    statement: "O extrato já está nesta página",
+    ledger: "O Razão já foi conferido no passo 2",
+  };
   const PAGES = 2;
   const LIMIT = 16 * 1024;
   const targets = new Map();
@@ -32,6 +36,7 @@
   };
   const fits = (field, file) => {
     if (field === SCANS) return extension(file) === "pdf" && Boolean(scansInput);
+    if (!targets.has(field)) return false;
     const accept = (targets.get(field).getAttribute("accept") || "").split(",");
     return accept.includes(`.${extension(file)}`);
   };
@@ -226,7 +231,11 @@
       found.forEach((entry) => local.set(sent[entry.index], { field: entry.field, note: entry.note }));
       items = files.map((file, index) => ({ file, ...(local.get(index) || { field: "", note: "" }) }));
       items.forEach((item) => {
-        if (item.field && !fits(item.field, item.file)) item.field = "";
+        if (item.field && !fits(item.field, item.file)) {
+          // D-462: no resultado da empresa, o extrato e o Razão já estão na página.
+          if (ON_PAGE[item.field]) item.note = ON_PAGE[item.field];
+          item.field = "";
+        }
       });
       // Destrava antes de distribuir: a leitura dos escaneados trava os botões de novo enquanto lê.
       lock(false);

@@ -11252,6 +11252,16 @@ def reconciliation_source_review(request: HttpRequest, source_id: str) -> HttpRe
         context["page_title"] = "Resultado do extrato"  # D-398
         context["direct_use_summary"] = _direct_use_source_summary(source, outcomes, context)
         _direct_use_export_and_rules(request, source, context, can_review_conference)
+        from apps.hub.month_sources_step import step_context
+
+        context.update(
+            step_context(
+                source,
+                context,
+                can_write=can_review_conference
+                and not cast(Organization, context["office"]).is_demo,
+            )
+        )
     response = render(request, "hub/reconciliation_source_review.html", context)
     response["Cache-Control"] = "no-store, private"
     return response
@@ -11453,6 +11463,12 @@ def _direct_use_source_summary(
         if counts["no_razao"]
         else "Nada a enviar"
     )
+    from apps.hub.models import MonthSourcesSummary
+    from apps.hub.month_sources_step import step_detail
+
+    files_detail, files_done = step_detail(
+        MonthSourcesSummary.objects.filter(source_file=source).first()
+    )
     return {
         "state": state,
         "title": title,
@@ -11468,7 +11484,14 @@ def _direct_use_source_summary(
                 "detail": step2,
                 "done": not counts["no_razao"],
             },
-            {"title": "3. Envio ao Domínio", "detail": step3, "done": state in {"done", "consult"}},
+            # D-462: os outros arquivos do mês, na mesma página (só mostrar).
+            {
+                "title": "3. Outros arquivos do mês",
+                "detail": files_detail,
+                "done": files_done,
+                "anchor": "outros-arquivos",
+            },
+            {"title": "4. Envio ao Domínio", "detail": step3, "done": state in {"done", "consult"}},
         ],
     }
 

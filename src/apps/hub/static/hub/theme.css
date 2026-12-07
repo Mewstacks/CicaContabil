@@ -253,7 +253,7 @@ html[data-input-modality="pointer"] .workspace-shell input:focus-visible,html[da
 .export-pending-held a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
 .reconciliation-movement-table td[data-label="Data"],.reconciliation-movement-table td[data-label="Valor"]{white-space:nowrap}
 /* D-398: simpler direct-use journey */
-.direct-use-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px;padding:0;list-style:none;counter-reset:none}
+.direct-use-steps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin:0 0 16px;padding:0;list-style:none;counter-reset:none}
 .direct-use-steps li{display:grid;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-sm,8px);background:var(--surface)}
 .direct-use-steps strong{color:var(--ink)}
 .direct-use-steps span{color:var(--muted);line-height:1.4}
@@ -269,5 +269,5 @@ html[data-input-modality="pointer"] .workspace-shell input:focus-visible,html[da
 .conference-outcome:has(a:hover),.conference-outcome:has(a:focus-visible){border-color:var(--strong)}
 .conference-outcome--repeated{border-left:4px solid var(--green)}
 .conference-outcome--repeated_missing{border-left:4px solid var(--amber)}
-@media(max-width:760px){.direct-use-steps{grid-template-columns:1fr}.direct-use-more-menu{position:static;min-width:0}}
+@media(max-width:760px){.direct-use-steps{grid-auto-flow:row;grid-template-columns:1fr}.direct-use-more-menu{position:static;min-width:0}}
 .portfolio-account-table td small,.portfolio-table td small{white-space:nowrap}

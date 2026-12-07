@@ -1,0 +1,5 @@
+  {% if multisource.flagged %}
+  <div class="data-table-wrap titles-table-wrap"><table class="operational-table titles-table"><caption class="sr-only">Movimentos sinalizados e o motivo</caption><thead><tr><th scope="col" class="multisource-nowrap">Data</th><th scope="col" class="multisource-nowrap">Valor</th><th scope="col">Histórico</th><th scope="col">Motivo</th></tr></thead><tbody>
+    {% for row in multisource.flagged %}<tr><td data-label="Data" class="multisource-nowrap">{{ row.date_label }}{% if row.account != 'extrato' %}<small>{{ row.account }}</small>{% endif %}</td><td data-label="Valor" class="multisource-nowrap titles-money">R$ {{ row.amount }}</td><td data-label="Histórico">{{ row.description }}</td><td data-label="Motivo">{% for reason in row.reasons %}<span class="multisource-reason">{{ reason }}</span>{% endfor %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty-block"><strong>Nenhuma sinalização</strong><span>Todos os movimentos foram baixados ou identificados.</span></div>{% endif %}

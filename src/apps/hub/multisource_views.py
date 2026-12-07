@@ -490,6 +490,7 @@ def _movements(result: Any, suggestions: Any = None) -> list[dict[str, Any]]:
         rows.append(
             {
                 "date": line.bank.occurred_on,
+                "date_label": f"{line.bank.occurred_on:%d/%m/%Y}",
                 "account": line.bank.account,
                 "amount": money(line.bank.amount_cents),
                 "description": line.bank.description,
@@ -529,6 +530,7 @@ def _view_model(output: SimulationOutput) -> dict[str, Any]:
         {
             "account": r.bank.account,
             "date": r.bank.occurred_on,
+            "date_label": f"{r.bank.occurred_on:%d/%m/%Y}",
             "amount": money(r.bank.amount_cents),
             "description": r.bank.description,
             "reasons": r.reasons,

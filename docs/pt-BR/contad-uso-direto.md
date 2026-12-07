@@ -111,7 +111,15 @@ prontos e quais aguardam o Razão atualizado daquele mês.
     sábado (no máximo uma vez por dia por mês), enquanto o mês estiver recente ou tiver movimento em aberto. O que a
     contadora lançar depois é conferido sozinho;
   - o mesmo movimento enviado em dois arquivos (por exemplo, PDF e OFX) não entra duas vezes.
-- **Fechamento do mês:** em *Conciliação bancária → Mais opções → Fechamento do mês*.
+- **Outros arquivos do mês (passo 3 do resultado):** no resultado do mês de cada empresa, a linha do tempo tem
+  quatro passos: *1. Extrato importado · 2. Conferência com o Razão · 3. Outros arquivos do mês · 4. Envio ao
+  Domínio*. Clique no passo 3 (ou desça até *Outros arquivos do mês*) e selecione todos os arquivos de uma vez
+  (francesinha, aplicação, empréstimo, cartão, caixa, .xls de títulos e escaneados). Empresa, competência, extrato e
+  Razão já vêm da página. Clique em *Ler os arquivos do mês*: o resultado aparece ali mesmo e o passo 3 fica
+  marcado. Só mostra o que os arquivos explicam; não muda a conferência nem o arquivo do Domínio. Fica guardado só o
+  resumo do último envio; os arquivos não são guardados. Se a posição de títulos do Domínio ainda não chegou, use
+  *Buscar posição de títulos do Domínio* ou envie os .xls.
+- **Fechamento do mês:** para o mês sem extrato na CICA, em *Conciliação bancária → Mais opções → Fechamento do mês*.
   Cruza o extrato com a posição de títulos e outros arquivos do mês (por exemplo, francesinha e caixa). Serve para
   conferir o mês: nada é lançado por ali.
   1. Escolha a empresa e a competência e clique em *Buscar do Domínio* para trazer o extrato e as posições.

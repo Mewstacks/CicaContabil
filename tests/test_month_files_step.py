@@ -1,0 +1,129 @@
+"""D-462: outros arquivos do mês como passo 3 da página do resultado. Dados sintéticos."""
+
+from __future__ import annotations
+
+import io
+from datetime import date
+
+import pytest
+from django.contrib.messages import get_messages
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from openpyxl import Workbook
+from tests.test_depara_ledger import BASE, _load, setup  # noqa: F401
+from tests.test_direct_use import OCTOBER_BANK, OCTOBER_LEDGER, _october, enabled  # noqa: F401
+
+from apps.audit.models import AuditEvent
+from apps.hub.models import AccountingEntry, MonthSourcesSummary
+
+pytestmark = pytest.mark.django_db
+
+
+def _source(enabled, callbacks):  # noqa: F811
+    with callbacks(execute=True):
+        _load(enabled, BASE)
+        return _october(enabled, OCTOBER_BANK, OCTOBER_LEDGER)
+
+
+def _cashbook() -> bytes:
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "SICREDI"
+    sheet.append(["DATA", "HISTÓRICO", "ENTRADA", "SAÍDA", "SALDO"])
+    sheet.append([date(2026, 10, 15), "PAGAMENTO FORNECEDOR FICTICIO", None, 43.21])
+    sheet.append([date(2026, 10, 15), "DEPOSITO CLIENTE FICTICIO", 90, None])
+    stream = io.BytesIO()
+    book.save(stream)
+    return stream.getvalue()
+
+
+def _review(client, source):
+    response = client.get(reverse("hub:reconciliation-source-review", args=[source.pk]))
+    assert response.status_code == 200
+    return response.content.decode()
+
+
+def _post(client, source, **data):
+    payload = {"month": "2026-10", "action": "simulate", **data}
+    return client.post(
+        reverse("hub:reconciliation-source-month-files", args=[source.pk]), payload
+    )
+
+
+def test_result_page_has_the_step_with_the_form(enabled, django_capture_on_commit_callbacks):  # noqa: F811
+    source = _source(enabled, django_capture_on_commit_callbacks)
+    html = _review(enabled["client"], source)
+    assert "3. Outros arquivos do mês" in html and '<a href="#outros-arquivos">' in html
+    assert 'id="outros-arquivos"' in html and "PASSO 3 · OPCIONAL" in html
+    assert 'name="month" value="2026-10"' in html
+    assert reverse("hub:reconciliation-source-month-files", args=[source.pk]) in html
+    assert "data-bulk-input" in html and "data-scans-input" in html
+    assert 'name="statement"' not in html and 'name="ledger"' not in html
+    assert "Opcional: francesinha, caixa, boletos" in html
+
+
+def test_files_are_read_against_this_statement_and_only_the_summary_is_kept(
+    enabled,  # noqa: F811
+    django_capture_on_commit_callbacks,
+):
+    source = _source(enabled, django_capture_on_commit_callbacks)
+    client = enabled["client"]
+    entries = AccountingEntry.objects.count()
+    response = _post(
+        client,
+        source,
+        cashbook=SimpleUploadedFile("caixa-ficticio.xlsx", _cashbook()),
+        cashbook_sheet="SICREDI",
+    )
+    assert response.status_code == 302
+    assert response["Location"].endswith(
+        reverse("hub:reconciliation-source-review", args=[source.pk]) + "#outros-arquivos"
+    )
+    summary = MonthSourcesSummary.objects.get(source_file=source)
+    assert summary.month == date(2026, 10, 1) and summary.company_id == source.company_id
+    assert summary.summary["total"] == len(OCTOBER_BANK)
+    assert summary.files == [{"label": "Caixa do cliente (.xlsx)", "name": "caixa-ficticio.xlsx"}]
+    assert "suggestions" not in summary.summary
+    # Só mostrar (D-452): nenhum lançamento novo.
+    assert AccountingEntry.objects.count() == entries
+    assert AuditEvent.objects.filter(action="hub.reconciliation.month_sources_summary").exists()
+    html = _review(client, source)
+    assert "Último envio em" in html and "caixa-ficticio.xlsx" in html
+    assert f"de {len(OCTOBER_BANK)} explicados" in html
+    assert "Enviar os arquivos de novo" in html and "data-multisource-movements" in html
+
+
+def test_sending_again_replaces_the_summary(enabled, django_capture_on_commit_callbacks):  # noqa: F811
+    source = _source(enabled, django_capture_on_commit_callbacks)
+    client = enabled["client"]
+    for name in ("primeiro.xlsx", "segundo.xlsx"):
+        _post(client, source, cashbook=SimpleUploadedFile(name, _cashbook()))
+    summary = MonthSourcesSummary.objects.get(source_file=source)
+    assert summary.files[0]["name"] == "segundo.xlsx"
+
+
+def test_nothing_sent_is_refused_with_a_message(enabled, django_capture_on_commit_callbacks):  # noqa: F811
+    source = _source(enabled, django_capture_on_commit_callbacks)
+    response = _post(enabled["client"], source)
+    assert response.status_code == 302
+    texts = [str(m) for m in get_messages(response.wsgi_request)]
+    assert texts == ["Selecione ao menos um arquivo do mês."]
+    assert not MonthSourcesSummary.objects.exists()
+
+
+def test_wrong_format_is_refused(enabled, django_capture_on_commit_callbacks):  # noqa: F811
+    source = _source(enabled, django_capture_on_commit_callbacks)
+    response = _post(
+        enabled["client"], source, cashbook=SimpleUploadedFile("caixa.pdf", b"%PDF-1.4")
+    )
+    texts = [str(m) for m in get_messages(response.wsgi_request)]
+    assert texts and "formato .xlsx" in texts[0]
+    assert not MonthSourcesSummary.objects.exists()
+
+
+def test_summary_goes_away_with_the_statement(enabled, django_capture_on_commit_callbacks):  # noqa: F811
+    source = _source(enabled, django_capture_on_commit_callbacks)
+    _post(enabled["client"], source, cashbook=SimpleUploadedFile("c.xlsx", _cashbook()))
+    assert MonthSourcesSummary.objects.filter(source_file=source).exists()
+    field = MonthSourcesSummary._meta.get_field("source_file")
+    assert field.remote_field.on_delete.__name__ == "CASCADE"

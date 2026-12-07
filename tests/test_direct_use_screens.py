@@ -24,7 +24,7 @@ def test_overview_and_import_show_only_the_main_journey(enabled):  # noqa: F811
     assert (
         "1. Extrato" in html
         and "Chega sozinho do Domínio" in html
-        and "3. Enviar ao Domínio" in html
+        and "4. Enviar ao Domínio" in html
     )
     assert "Mais opções" in html and "Regras DE-PARA" in html
     assert 'name="purpose" value="general"' in html
@@ -170,7 +170,8 @@ def test_result_page_says_where_the_client_is_and_what_to_do(
     assert "1 lançamento da CICA pronto para enviar ao Domínio" in html
     # D-408: one click generates and downloads the file; no newer Razão is required.
     assert ">Baixar arquivo do Domínio</button>" in html
-    assert "1. Extrato importado" in html and "3. Envio ao Domínio" in html
+    assert "1. Extrato importado" in html and "4. Envio ao Domínio" in html
+    assert "3. Outros arquivos do mês" in html and 'id="outros-arquivos"' in html
     assert "1 pronto para enviar" in html
     assert "Relatório (imprimir ou PDF)" in html
 

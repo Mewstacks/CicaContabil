@@ -7566,3 +7566,28 @@ pergunta se era só o nome ou lançar de verdade, escolheu “Só tirar ‘(simu
    arquivos são descartados ao terminar. Nomes internos (comando `simular_multifontes`, relatórios do .zip) ficam.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-462 — PC-33: outros arquivos do mês como passo da linha do tempo da empresa (07/12/2026)
+
+Origem: responsável, 07/12/2026: “a importação dos outros arquivos precisa ser uma linha do tempo, como os outros, e
+não precisar abrir uma outra aba para fazer isso, precisa ser um processo contínuo”. Diante das perguntas, escolheu
+“Só mostrar” e “Guardar só o resumo”. Executor Claude Code.
+
+1. **Linha do tempo:** o resultado do mês de cada empresa (Conciliação → Por empresa → resultado) passa de três para
+   quatro passos: **1. Extrato importado · 2. Conferência com o Razão · 3. Outros arquivos do mês · 4. Envio ao
+   Domínio**. O resumo da Conciliação bancária mostra os mesmos quatro.
+2. **Passo 3 na mesma página:** um bloco “Outros arquivos do mês” logo abaixo da conferência, com o envio de todos os
+   arquivos de uma vez (D-458), “Anexar um por um”, abas do caixa e escaneados lidos no navegador (D-434). Empresa,
+   competência e conta já vêm da página: o extrato é o desta página (os movimentos importados), não um arquivo novo.
+   O Razão não é pedido aqui (é o passo 2). A posição de títulos do Domínio entra sozinha quando o agente já a trouxe;
+   um botão pede ao agente quando falta. Um `.xls` enviado vale mais que a posição do Domínio.
+3. **Só mostrar:** o resultado diz o que os arquivos explicam (baixas de títulos, caixa, aplicação, empréstimo,
+   cartão, escaneados) e o que fica para decidir. **Não muda o arquivo do Domínio** (passo 4) nem a conferência; a
+   D-452 continua valendo.
+4. **Guardar só o resumo:** fica guardado, por extrato, o último resultado (contagens, partes, movimentos com a
+   explicação, sinalizados, avisos e nomes dos arquivos), com quem enviou e quando. Os arquivos continuam descartados
+   ao terminar; os escaneados nunca saem do navegador. Enviar de novo substitui o resumo. O resumo some com o extrato.
+5. O passo 3 fica marcado como feito quando há resumo; continua opcional e não trava o passo 4.
+6. A tela separada “Fechamento do mês” continua em Mais opções, para o mês sem extrato na CICA.
+
+Migração de uma tabela nova. Sem custo, IA, mensagem externa nem escrita no Domínio.

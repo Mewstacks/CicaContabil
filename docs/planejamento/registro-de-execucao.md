@@ -1,3 +1,11 @@
+<!-- D462-2026-12-07 -->
+## 07/12/2026 — D-462: outros arquivos do mês como passo 3 do resultado da empresa (PC-33)
+
+- [x] D-462 registrada; linha do tempo com quatro passos; envio de todos os arquivos na própria página do resultado,
+  com o extrato e a competência da página; resumo do último envio guardado (tabela nova); só mostrar (D-452).
+- [ ] Publicação e validação em produção (V-532).
+- [ ] Primeiro uso real com a SURIA (dados apagados pela D-457; volta a partir de 16/12).
+
 <!-- D461-2026-12-07 -->
 ## 07/12/2026 — D-461: Fechamento do mês sem “simulação” no nome (PC-33)
 
