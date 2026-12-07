@@ -1,3 +1,11 @@
+<!-- D460-2026-12-07 -->
+## 07/12/2026 — D-459 e D-460: campos recolhidos e Razão completo no fechamento do mês (PC-33)
+
+- [x] D-459: campos de cada arquivo em “Anexar um por um”; publicado na v172 (V-529).
+- [x] D-460: Razão completo aceito, lida só a conta do banco; 166 de 166 movimentos achados no Razão real de outubro;
+  publicado na v173 (V-530).
+- [ ] Primeiro uso real do fechamento pela cliente.
+
 <!-- D458-2026-12-07 -->
 ## 07/12/2026 — D-458: todos os arquivos do fechamento do mês de uma vez (PC-33)
 

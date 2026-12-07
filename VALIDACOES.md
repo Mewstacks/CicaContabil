@@ -15052,3 +15052,41 @@ Executor Claude Code, pedido do responsável no chat (“Sim, esconde”). D-459
 - **Produção:** publicado na v172; CSS e JS novos servidos.
 
 Não verificado: a tela com sessão em produção.
+
+## V-530 — D-460: Razão completo aceito no fechamento do mês (07/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“Sim, faz”). D-460 registrada antes do código.
+
+- **Leitura do arquivo real antes:** o `11-razao-suria-10.2026.pdf` (outubro da SURIA, fora do repositório) tem
+  80 folhas e 474 contas em sequência. Cada conta começa numa linha “Conta: <código> <classificação> <nome>” no
+  corpo da folha, sem hífen. O cabeçalho da folha traz a conta em curso no topo. A conta 8 (BANCO SICREDI) começa
+  na folha 1 e termina na 5.
+- **Código** (`21bc166d`):
+  - `ledger_evidence.read_dominio_ledger_pdf(content, account_code)`: com linhas “Conta:” no corpo, lê só o trecho
+    da conta pedida (`_section`). Sem código, recusa; conta ausente ou em trechos separados também;
+  - o Razão de uma conta segue como antes e recusa outra conta;
+  - as linhas usam as mesmas travas do leitor anterior, separadas em `_read_parts`. Um trecho pode ter só o saldo
+    anterior ou só o total;
+  - a tela passa a conta do campo ou a vinculada (`ledger_account`);
+  - o campo “Conta contábil do banco do extrato” sobe para junto da empresa e da competência;
+  - rótulo “Razão do Domínio (PDF ou CSV)”.
+- **Arquivo real:**
+  - conta 8: 166 linhas, saldo anterior 0,00, débitos 320.587,76, em cerca de 6 s;
+  - contas 13 e 3 também lidas;
+  - sem código e conta 999999 recusados com a mensagem prevista;
+  - simulação com o extrato e o Razão completo: os 166 movimentos com “mesmo desdobramento”, nenhum só no Razão.
+- **Testes:** 7 novos em `tests/test_ledger_full_report.py` (Razão sintético com três contas cruzando folhas, conta
+  no topo da folha, sem código, conta ausente, trechos separados, Razão de uma conta, a tela passa a conta).
+  Suíte completa: 6.430 aprovados e 60 pulados. CI da `main` aprovada.
+- **Produção:**
+  - publicado na v173;
+  - o leitor novo com `account_code` foi confirmado na máquina.
+
+Não verificado:
+- a conta 1 (CAIXA) do mesmo arquivo é recusada (“data/número de lançamento ausente”), por históricos em várias
+  linhas. Não afeta o fechamento, que lê a conta do banco;
+- a tela com sessão em produção.
+
+A pasta de teste em Downloads foi atualizada:
+- o teste do uso direto da SURIA está suspenso (D-457);
+- o fechamento usa a seleção de uma vez e a conta 8.
