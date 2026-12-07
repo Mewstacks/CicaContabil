@@ -1,6 +1,6 @@
 # CICA × CONTAD — como usar a conciliação bancária
 
-*Atualizado em 06/12/2026. Substitui a versão de 23/11 e o treinamento.*
+*Atualizado em 07/12/2026. Substitui a versão de 23/11 e o treinamento.*
 
 A CICA concilia sozinha o extrato do banco com o Razão do Domínio. Ela busca as duas coisas no próprio Domínio,
 confere, aprende as regras de conta com o histórico do escritório e prepara os lançamentos que faltam. O escritório
@@ -111,9 +111,20 @@ prontos e quais aguardam o Razão atualizado daquele mês.
     sábado (no máximo uma vez por dia por mês), enquanto o mês estiver recente ou tiver movimento em aberto. O que a
     contadora lançar depois é conferido sozinho;
   - o mesmo movimento enviado em dois arquivos (por exemplo, PDF e OFX) não entra duas vezes.
-- **Fechamento do mês (simulação):** cruza o extrato com a posição de títulos e outros arquivos do mês (por
-  exemplo, francesinha e caixa). Use *Buscar do Domínio* para trazer o extrato e as posições. É só simulação:
-  nada é lançado por ali.
+- **Fechamento do mês (simulação):** em *Conciliação bancária → Mais opções → Fechamento do mês (simulação)*.
+  Cruza o extrato com a posição de títulos e outros arquivos do mês (por exemplo, francesinha e caixa). É só
+  simulação: nada é lançado por ali.
+  1. Escolha a empresa e a competência e clique em *Buscar do Domínio* para trazer o extrato e as posições.
+     Marque *Usar o extrato e a posição de títulos trazidos do Domínio*.
+  2. Em *Todos os arquivos do mês*, selecione os arquivos de uma vez (francesinha, aplicação, empréstimo, cartão,
+     caixa, Razão e escaneados). A CICA reconhece cada um pelo conteúdo, não pelo nome, e preenche os campos.
+  3. Confira a lista: cada arquivo mostra o que a CICA entendeu e para onde vai. Para trocar, escolha outro
+     destino ou *Não usar*. Arquivo não reconhecido fica destacado e não é usado.
+  4. Se a empresa não tiver conta bancária vinculada, informe a *Conta contábil do banco do extrato*.
+  5. Clique em *Simular o mês*.
+
+  Dos PDFs, só o texto das primeiras páginas vai para o reconhecimento. Os escaneados são lidos no seu
+  computador e não são enviados. Os campos de cada arquivo continuam lá para quem preferir.
 
 ## Situação em 04/12/2026
 

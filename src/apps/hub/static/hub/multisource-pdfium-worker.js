@@ -60,6 +60,35 @@ const render = (key, number, scale) => {
   }
 };
 
+// D-458: texto das primeiras páginas, só para reconhecer o tipo do arquivo (FPDFText, UTF-16).
+const text = (key, pages, limit) => {
+  const { document } = documents.get(key);
+  const total = Math.min(pages, pdfium.FPDF_GetPageCount(document));
+  const parts = [];
+  for (let index = 0; index < total; index += 1) {
+    const page = pdfium.FPDF_LoadPage(document, index);
+    if (!page) continue;
+    const textPage = pdfium.FPDFText_LoadPage(page);
+    try {
+      const count = textPage ? pdfium.FPDFText_CountChars(textPage) : 0;
+      if (count > 0) {
+        const size = (count + 1) * 2;
+        const pointer = pdfium.pdfium.wasmExports.malloc(size);
+        try {
+          pdfium.FPDFText_GetText(textPage, 0, count, pointer);
+          parts.push(pdfium.pdfium.UTF16ToString(pointer, size));
+        } finally {
+          pdfium.pdfium.wasmExports.free(pointer);
+        }
+      }
+    } finally {
+      if (textPage) pdfium.FPDFText_ClosePage(textPage);
+      pdfium.FPDF_ClosePage(page);
+    }
+  }
+  return parts.join("\n").slice(0, limit);
+};
+
 const close = () => {
   for (const { document, pointer } of documents.values()) {
     pdfium.FPDF_CloseDocument(document);
@@ -79,6 +108,8 @@ self.onmessage = async (event) => {
     } else if (type === "render") {
       const { width, height, pixels } = render(event.data.key, event.data.page, event.data.scale);
       self.postMessage({ id, width, height, pixels: pixels.buffer }, [pixels.buffer]);
+    } else if (type === "text") {
+      self.postMessage({ id, text: text(event.data.key, event.data.pages, event.data.limit) });
     } else if (type === "close") {
       if (pdfium) close();
       self.postMessage({ id });

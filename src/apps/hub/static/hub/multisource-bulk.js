@@ -1,0 +1,242 @@
+// Fechamento do mês (D-458): todos os arquivos do mês de uma vez.
+// O PDFium lê aqui o texto das primeiras páginas de cada PDF; ao servidor vão só esse texto e os .xls,
+// para dizer o que é cada arquivo. O PDF sem texto (escaneado) não sai deste computador: vai para a
+// leitura dos escaneados (D-434). A pessoa confere a lista e pode trocar o destino antes de simular.
+(() => {
+  const box = document.querySelector("[data-bulk]");
+  if (!box) return;
+  const form = box.closest("form");
+  const input = box.querySelector("[data-bulk-input]");
+  const status = box.querySelector("[data-bulk-status]");
+  const list = box.querySelector("[data-bulk-list]");
+  const scans = form.querySelector("[data-scans]");
+  const scansInput = form.querySelector("[data-scans-input]");
+  const actions = form.querySelectorAll('button[type="submit"]');
+  const SCANS = "scans";
+  const PAGES = 2;
+  const LIMIT = 16 * 1024;
+  const targets = new Map();
+  form.querySelectorAll('input[type="file"][name]').forEach((element) => targets.set(element.name, element));
+  let items = [];
+  let owned = new Set();
+  let lastScans = [];
+  let run = 0;
+
+  const extension = (file) => ((file.name.match(/\.([^.]+)$/) || ["", ""])[1] || "").toLowerCase();
+  const labelOf = (field) => {
+    if (field === SCANS) return "Documentos escaneados (lidos neste computador)";
+    const label = form.querySelector(`label[for="${targets.get(field).id}"]`);
+    return label ? label.textContent.trim() : field;
+  };
+  const fits = (field, file) => {
+    if (field === SCANS) return extension(file) === "pdf" && Boolean(scansInput);
+    const accept = (targets.get(field).getAttribute("accept") || "").split(",");
+    return accept.includes(`.${extension(file)}`);
+  };
+  const say = (text) => {
+    status.hidden = !text;
+    status.textContent = text;
+  };
+  const lock = (locked) => actions.forEach((button) => {
+    button.disabled = locked;
+    if (locked) button.setAttribute("aria-disabled", "true");
+    else button.removeAttribute("aria-disabled");
+  });
+  const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+  // PDFium no worker (o mesmo dos escaneados), com pedidos numerados.
+  const startPdfium = () => {
+    const thread = new Worker(scans.dataset.pdfiumWorkerUrl, { type: "module" });
+    const pending = new Map();
+    let next = 0;
+    thread.onmessage = (event) => {
+      const waiting = pending.get(event.data.id);
+      if (!waiting) return;
+      pending.delete(event.data.id);
+      if (event.data.error) waiting.reject(new Error(event.data.error));
+      else waiting.resolve(event.data);
+    };
+    thread.onerror = (event) => {
+      event.preventDefault();
+      pending.forEach(({ reject }) => reject(new Error("o PDFium não abriu neste navegador")));
+      pending.clear();
+    };
+    const call = (message, transfer = []) => new Promise((resolve, reject) => {
+      next += 1;
+      pending.set(next, { resolve, reject });
+      thread.postMessage({ id: next, ...message }, transfer);
+    });
+    return { call, terminate: () => thread.terminate() };
+  };
+
+  const pdfTexts = async (files) => {
+    const texts = new Map();
+    if (!files.length) return texts;
+    const pdfium = startPdfium();
+    try {
+      await pdfium.call({ type: "start", moduleUrl: scans.dataset.pdfiumModuleUrl, wasmUrl: scans.dataset.pdfiumWasmUrl });
+      for (const [index, file] of files) {
+        const key = `bulk-${index}`;
+        try {
+          const buffer = await file.arrayBuffer();
+          await pdfium.call({ type: "open", key, buffer }, [buffer]);
+          const { text } = await pdfium.call({ type: "text", key, pages: PAGES, limit: LIMIT });
+          texts.set(index, text || "");
+        } catch (error) {
+          texts.set(index, null);
+        }
+        await pdfium.call({ type: "close" });
+      }
+    } finally {
+      pdfium.terminate();
+    }
+    return texts;
+  };
+
+  const setFiles = (element, files) => {
+    const transfer = new DataTransfer();
+    files.forEach((file) => transfer.items.add(file));
+    element.files = transfer.files;
+  };
+
+  // Cada destino recebe os arquivos escolhidos; um campo que só a seleção preencheu é limpo.
+  const apply = () => {
+    const chosen = new Map();
+    items.forEach((item) => {
+      if (!item.field) return;
+      if (!chosen.has(item.field)) chosen.set(item.field, []);
+      chosen.get(item.field).push(item.file);
+    });
+    targets.forEach((element, field) => {
+      if (chosen.has(field)) setFiles(element, chosen.get(field));
+      else if (owned.has(field)) setFiles(element, []);
+    });
+    owned = new Set([...chosen.keys()].filter((field) => field !== SCANS));
+    const scanFiles = chosen.get(SCANS) || [];
+    const same = scanFiles.length === lastScans.length && scanFiles.every((file, i) => file === lastScans[i]);
+    if (scansInput && !same) {
+      lastScans = scanFiles;
+      setFiles(scansInput, scanFiles);
+      scansInput.dispatchEvent(new Event("change"));
+    }
+  };
+
+  const summary = () => {
+    const placed = items.filter((item) => item.field).length;
+    const left = items.length - placed;
+    const parts = [`${plural(placed, "arquivo vai", "arquivos vão")} para os campos abaixo`];
+    if (left) parts.push(`${plural(left, "ficou", "ficaram")} de fora`);
+    say(`${parts.join("; ")}. Confira a lista e troque o destino se precisar.`);
+  };
+
+  const choose = (item, field) => {
+    if (field && field !== SCANS) {
+      items.forEach((other) => {
+        if (other !== item && other.field === field) {
+          other.field = "";
+          other.note = `${other.note}; substituído por ${item.file.name}`;
+        }
+      });
+    }
+    item.field = field;
+    render();
+    apply();
+    summary();
+  };
+
+  const render = () => {
+    list.replaceChildren();
+    items.forEach((item, position) => {
+      const row = document.createElement("li");
+      const name = document.createElement("strong");
+      name.textContent = item.file.name;
+      const note = document.createElement("small");
+      note.textContent = item.field ? item.note : `${item.note || "Não reconhecido"} · não usado`;
+      const select = document.createElement("select");
+      select.id = `multisource-bulk-${position}`;
+      select.setAttribute("aria-label", `Destino de ${item.file.name}`);
+      const none = new Option("Não usar", "");
+      select.add(none);
+      [...targets.keys(), SCANS].forEach((field) => {
+        if (fits(field, item.file)) select.add(new Option(labelOf(field), field));
+      });
+      select.value = item.field;
+      select.addEventListener("change", () => choose(item, select.value));
+      row.className = item.field ? "" : "is-unplaced";
+      row.append(name, note, select);
+      list.append(row);
+    });
+    list.hidden = !items.length;
+  };
+
+  const classify = async (files) => {
+    const mine = ++run;
+    items = [];
+    render();
+    if (!files.length) {
+      say("");
+      return;
+    }
+    try {
+      new DataTransfer();
+    } catch (error) {
+      say("Este navegador não distribui os arquivos sozinho. Use os campos abaixo, um por um.");
+      return;
+    }
+    lock(true);
+    say(`Lendo ${plural(files.length, "arquivo", "arquivos")}…`);
+    try {
+      const pdfs = files.map((file, index) => [index, file]).filter(([, file]) => extension(file) === "pdf");
+      const texts = await pdfTexts(pdfs);
+      if (mine !== run) return;
+      const body = new FormData();
+      const month = form.querySelector('[name="month"]');
+      body.append("month", month ? month.value : "");
+      const sent = [];
+      const local = new Map();
+      files.forEach((file, index) => {
+        const ext = extension(file);
+        if (ext === "pdf" && texts.get(index) === null) {
+          local.set(index, { field: "", note: "PDF ilegível neste navegador" });
+          return;
+        }
+        const slot = sent.length;
+        sent.push(index);
+        body.append(`ext_${slot}`, ext);
+        if (ext === "pdf") body.append(`text_${slot}`, texts.get(index));
+        if (ext === "xls") body.append(`file_${slot}`, file, file.name);
+      });
+      let found = [];
+      if (sent.length) {
+        body.append("count", String(sent.length));
+        const response = await fetch(box.dataset.classifyUrl, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "X-CSRFToken": form.querySelector('[name="csrfmiddlewaretoken"]').value },
+          body,
+        });
+        const answer = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(answer.detail || "o reconhecimento não respondeu");
+        found = answer.files || [];
+      }
+      if (mine !== run) return;
+      found.forEach((entry) => local.set(sent[entry.index], { field: entry.field, note: entry.note }));
+      items = files.map((file, index) => ({ file, ...(local.get(index) || { field: "", note: "" }) }));
+      items.forEach((item) => {
+        if (item.field && !fits(item.field, item.file)) item.field = "";
+      });
+      // Destrava antes de distribuir: a leitura dos escaneados trava os botões de novo enquanto lê.
+      lock(false);
+      render();
+      apply();
+      summary();
+    } catch (error) {
+      if (mine === run) {
+        lock(false);
+        say(`Não deu para reconhecer os arquivos (${error.message}). Use os campos abaixo, um por um.`);
+      }
+    }
+  };
+
+  input.addEventListener("change", () => { classify(Array.from(input.files || [])); });
+})();

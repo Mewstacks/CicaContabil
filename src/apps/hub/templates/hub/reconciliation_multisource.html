@@ -1,6 +1,6 @@
 {% extends 'hub/workspace.html' %}
 {% load static %}
-{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-titles.css' %}"><link rel="stylesheet" href="{% static 'hub/multisource.css' %}"><script src="{% static 'hub/multisource.js' %}" defer></script>{% if multisource_can_write %}<script src="{% static 'hub/vendor/tesseract/tesseract.min.js' %}" defer></script><script src="{% static 'hub/multisource-scans.js' %}" defer></script>{% endif %}{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-titles.css' %}"><link rel="stylesheet" href="{% static 'hub/multisource.css' %}"><script src="{% static 'hub/multisource.js' %}" defer></script>{% if multisource_can_write %}<script src="{% static 'hub/vendor/tesseract/tesseract.min.js' %}" defer></script><script src="{% static 'hub/multisource-scans.js' %}" defer></script><script src="{% static 'hub/multisource-bulk.js' %}" defer></script>{% endif %}{% endblock %}
 {% block workspace_content %}
 <section class="workspace-panel titles-panel" aria-labelledby="multisource-heading">
   <header class="workspace-panel-head"><div><h2 id="multisource-heading">Fontes do mês</h2></div><a class="button button-quiet" href="{{ multisource_back_url }}">Conciliação bancária</a></header>
@@ -20,6 +20,11 @@
       <div class="titles-actions"><button class="button button-quiet" type="submit" name="action" value="request_dominio" formnovalidate data-busy-label="Pedindo ao agente…">Buscar do Domínio</button><button class="button button-quiet" type="submit" name="action" value="refresh_dominio" formnovalidate data-busy-label="Pedindo de novo…" aria-describedby="multisource-refresh-help">Buscar de novo</button></div>
       <small class="field-help" id="multisource-refresh-help">Use “Buscar de novo” depois de importar o extrato ou fazer baixas no Domínio: o agente lê outra vez o que já tinha trazido.</small>
       <div class="field field-checkbox">{{ multisource_form.use_dominio }} {{ multisource_form.use_dominio.label_tag }}{{ multisource_form.use_dominio.errors }}</div>
+    </fieldset>
+    <fieldset class="multisource-group" data-bulk data-classify-url="{{ multisource_classify_url }}"><legend>Todos os arquivos do mês</legend>
+      <div class="field"><label for="multisource-bulk">Selecione os arquivos de uma vez (opcional)</label><input type="file" id="multisource-bulk" accept=".pdf,.xls,.xlsx,.csv" multiple data-bulk-input aria-describedby="multisource-bulk-help"><small class="field-help" id="multisource-bulk-help">O sistema reconhece cada arquivo pelo conteúdo, não pelo nome, e preenche os campos abaixo. Dos PDFs, só o texto das primeiras páginas vai para o reconhecimento; os escaneados não saem deste computador. Confira a lista antes de simular.</small></div>
+      <p class="multisource-bulk-status" role="status" aria-live="polite" data-bulk-status hidden></p>
+      <ul class="multisource-bulk-list" aria-label="Arquivos reconhecidos" data-bulk-list hidden></ul>
     </fieldset>
     <fieldset class="multisource-group"><legend>Banco</legend>
       <div class="titles-fields">

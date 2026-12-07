@@ -22,3 +22,13 @@
 .multisource-form .multisource-list .status-badge{white-space:normal}
 /* D-434: leitura dos escaneados no navegador. */
 .multisource-scans-status{display:grid;gap:6px;margin-top:10px}.multisource-scans-status progress{width:100%;height:10px;accent-color:var(--blue)}.multisource-scans-status p{margin:0;line-height:1.5}
+/* D-458: todos os arquivos do mês de uma vez, com o destino de cada um para conferir. */
+.multisource-bulk-status{margin:10px 0 0;line-height:1.5}
+.multisource-bulk-list{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.multisource-bulk-list li{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,320px);grid-template-areas:"name select" "note select";column-gap:14px;row-gap:2px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface)}
+.multisource-bulk-list strong{grid-area:name;overflow-wrap:anywhere}
+.multisource-bulk-list small{grid-area:note;color:var(--muted);line-height:1.4}
+.multisource-bulk-list select{grid-area:select;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)}
+.multisource-bulk-list li.is-unplaced{border-color:var(--amber);background:var(--amber-soft)}
+.multisource-bulk-list li.is-unplaced small{color:var(--amber)}
+@media(max-width:760px){.multisource-bulk-list li{grid-template-columns:1fr;grid-template-areas:"name" "note" "select";row-gap:6px}}

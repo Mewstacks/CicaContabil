@@ -10,6 +10,7 @@ import io
 import re
 import zipfile
 from collections import Counter
+from datetime import date
 from typing import Any, cast
 
 from django import forms
@@ -31,6 +32,8 @@ from apps.hub.dominio_source_requests import (
 from apps.hub.models import ClientCompany, FinancialAccount, ProductModule
 from apps.hub.module_catalog import definition
 from apps.hub.multisource.browser_ocr import parse_first_pass, parse_scans
+from apps.hub.multisource.classify import MAX_FILES as MAX_BULK_FILES
+from apps.hub.multisource.classify import Entry, classify
 from apps.hub.multisource.common import MAX_SOURCE_BYTES, MultisourceError, money
 from apps.hub.multisource.matching import AUTOMATIC, FLAGGED, IDENTIFIED, STATUS_LABELS
 from apps.hub.multisource.scanned_documents import pages_to_reread
@@ -172,6 +175,7 @@ def _workspace(request: HttpRequest, *, write: bool) -> dict[str, Any]:
         multisource_can_write=writable,
         multisource_url=reverse("hub:reconciliation-multisource"),
         multisource_reread_url=reverse("hub:reconciliation-multisource-reread"),
+        multisource_classify_url=reverse("hub:reconciliation-multisource-classify"),
         multisource_back_url=reverse("hub:reconciliation"),
     )
     return context
@@ -729,6 +733,46 @@ def multisource_scan_reread(request: HttpRequest) -> HttpResponse:
     except MultisourceError as exc:
         return private_response(JsonResponse({"detail": str(exc)}, status=400))
     return private_response(JsonResponse({"pages": sorted(pages_to_reread(first))}))
+
+
+@office_required
+@require_http_methods(["POST"])
+def multisource_classify(request: HttpRequest) -> HttpResponse:
+    """D-458: diz a qual campo vai cada arquivo enviado de uma vez. Nada é guardado.
+
+    Do PDF chega só o texto das primeiras páginas, lido no navegador; o `.xls` chega inteiro.
+    """
+    _workspace(request, write=True)
+    try:
+        count = int(request.POST.get("count", ""))
+    except ValueError:
+        count = -1
+    if not 0 < count <= MAX_BULK_FILES:
+        return private_response(
+            JsonResponse({"detail": f"Envie de 1 a {MAX_BULK_FILES} arquivos."}, status=400)
+        )
+    month = None
+    raw_month = request.POST.get("month", "")
+    if re.fullmatch(r"\d{4}-\d{2}", raw_month):
+        year, number = (int(part) for part in raw_month.split("-"))
+        if 1 <= number <= 12:
+            month = date(year, number, 1)
+    entries = []
+    for index in range(count):
+        upload = request.FILES.get(f"file_{index}")
+        entries.append(
+            Entry(
+                index,
+                request.POST.get(f"ext_{index}", ""),
+                text=request.POST.get(f"text_{index}"),
+                content=_read(upload) if upload is not None else None,
+            )
+        )
+    try:
+        files = classify(entries, month)
+    except MultisourceError as exc:
+        return private_response(JsonResponse({"detail": str(exc)}, status=400))
+    return private_response(JsonResponse({"files": files}))
 
 
 def _request_dominio(

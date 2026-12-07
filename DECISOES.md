@@ -7491,3 +7491,29 @@ atuais.
    - até lá, a SURIA fica vazia na conciliação, e o Fechamento do mês precisa de “Buscar do Domínio” de novo.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-458 — PC-33: enviar todos os arquivos do fechamento do mês de uma vez (07/12/2026)
+
+Origem: responsável, 07/12/2026: “nao da para anexar todos de uma vez e o sistema entender o que é cada um?”.
+Diante da proposta (um campo único, reconhecimento pelo conteúdo, lista para conferir e corrigir antes de simular),
+respondeu “Sim, faz”. Executor Claude Code. Complementa a D-413 (tela do fechamento) e preserva a D-434.
+
+1. **Campo novo no topo do Fechamento do mês:** “Todos os arquivos do mês”, com vários arquivos de uma vez.
+   É opcional; os campos de cada fonte continuam e quem preferir usa só eles.
+2. **Reconhecimento pelo conteúdo, nunca pelo nome do arquivo:**
+   - PDF com texto: pelas mesmas marcas que os leitores já exigem (francesinha, extrato de aplicação, parcelas
+     do empréstimo, fatura do cartão), pelo cabeçalho do extrato Sicredi e pelo cabeçalho do Razão do Domínio;
+   - PDF sem texto nas primeiras páginas: escaneado, lido neste navegador como hoje;
+   - `.xls`: posição de contas a receber ou a pagar, pelo título do relatório. A emissão até o fim da competência
+     é a abertura (mês anterior); depois dela, a referência do próprio mês. Sem competência, entre dois relatórios
+     do mesmo tipo o mais antigo é a abertura;
+   - `.xlsx`: caixa do cliente; `.csv`: Razão.
+3. **Privacidade (D-434 mantida):** o texto dos PDFs é lido no navegador pelo PDFium já servido pela CICA. Ao
+   servidor vão só o texto das primeiras páginas dos PDFs com texto e os `.xls`, para reconhecer o tipo. Nada é
+   guardado nessa etapa, e o PDF escaneado nunca sai do computador.
+4. **Conferência antes de simular:** a tela lista cada arquivo com o que entendeu e permite trocar o destino ou
+   marcar “Não usar”. Arquivo não reconhecido fica marcado e não vai para campo nenhum. Dois arquivos para a mesma
+   fonte: o segundo fica como “Não usar”, avisado. Os arquivos vão para os campos de sempre, e a simulação segue
+   igual.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
