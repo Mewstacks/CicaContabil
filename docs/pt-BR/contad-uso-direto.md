@@ -119,8 +119,10 @@ prontos e quais aguardam o Razão atualizado daquele mês.
   2. Em *Todos os arquivos do mês*, selecione os arquivos de uma vez (francesinha, aplicação, empréstimo, cartão,
      caixa, Razão e escaneados). A CICA reconhece cada um pelo conteúdo, não pelo nome, e preenche os campos.
   3. Confira a lista: cada arquivo mostra o que a CICA entendeu e para onde vai. Para trocar, escolha outro
-     destino ou *Não usar*. Arquivo não reconhecido fica destacado e não é usado.
-  4. Se a empresa não tiver conta bancária vinculada, informe a *Conta contábil do banco do extrato*.
+     destino ou *Não usar*. Arquivo não reconhecido fica destacado e não é usado. Os campos de cada arquivo
+     ficam em *Anexar um por um*, para quem quiser enviar um arquivo avulso.
+  4. Se a empresa não tiver conta bancária vinculada, informe a *Conta contábil do banco do extrato*. O Razão pode
+     ser o completo, com todas as contas, como sai do Domínio: a CICA usa só a conta do banco.
   5. Clique em *Simular o mês*.
 
   Dos PDFs, só o texto das primeiras páginas vai para o reconhecimento. Os escaneados são lidos no seu

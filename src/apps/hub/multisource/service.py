@@ -46,6 +46,8 @@ class SimulationSources:
     test_company: int | None = None
     plan_company: int | None = None
     bank_account: int | None = None
+    # D-460: conta contábil do banco, para ler só ela num Razão com várias contas.
+    ledger_account: int | None = None
     # D-445 fase C: posição de fechamento do CICA no mês anterior (carteira própria, R-07),
     # chave da parcela -> saldo em centavos. Substitui o saldo de abertura vindo do Domínio.
     carried: dict[tuple[str, str, str, int], int] | None = None
@@ -196,7 +198,8 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
         from apps.hub.ledger_evidence import LedgerEvidenceError, read_dominio_ledger_pdf
 
         try:
-            ledger_movements = movements_from_pdf(read_dominio_ledger_pdf(sources.ledger_pdf))
+            code = str(sources.ledger_account) if sources.ledger_account else None
+            ledger_movements = movements_from_pdf(read_dominio_ledger_pdf(sources.ledger_pdf, code))
         except LedgerEvidenceError as exc:
             raise MultisourceError(str(exc)) from exc
     if sources.ledger_csv:

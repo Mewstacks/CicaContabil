@@ -7532,3 +7532,24 @@ Code. Muda o item 1 da D-458.
    local.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-460 — PC-33: aceitar o Razão completo no fechamento do mês e ler só a conta do banco (07/12/2026)
+
+Origem: responsável, 07/12/2026. Diante do achado da V-529 (a tela recusa o Razão com todas as contas, como sai do
+Domínio), respondeu “Sim, faz” à proposta de aceitar o Razão completo e usar só a conta do banco. Executor Claude
+Code.
+
+1. **Razão de uma conta:** lido como hoje. Se a conta contábil do banco do extrato estiver informada ou vinculada e
+   for outra, a tela recusa e diz de qual conta é o arquivo.
+2. **Razão com várias contas** (o PDF tem linhas “Conta:” no corpo das folhas):
+   - a CICA usa só o trecho da conta do banco, da linha “Conta:” dela até o “Total da conta:”;
+   - o código vem do campo “Conta contábil do banco do extrato”; em branco, da conta vinculada à empresa (como na
+     D-450);
+   - sem código, a tela pede para informar a conta;
+   - se a conta não estiver no arquivo, ou aparecer em dois trechos separados, a tela recusa e diz o motivo.
+3. **Mesmas travas do leitor atual:** empresa, CNPJ e período iguais em todas as folhas; saldo anterior uma vez, no
+   começo do trecho; total uma vez, no fim; saldos em sequência; totais iguais à soma das linhas.
+4. O arquivo enviado não é guardado; o comando `simular_multifontes` e o comparador continuam com o Razão de uma
+   conta.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

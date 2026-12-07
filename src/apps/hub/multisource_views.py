@@ -54,7 +54,7 @@ FILE_FIELDS = {
     "reference_receivables": (".xls", "Contas a receber do próprio mês (para comparar)"),
     "reference_payables": (".xls", "Contas a pagar do próprio mês (para comparar)"),
     "cashbook": (".xlsx", "Caixa do cliente (.xlsx)"),
-    "ledger": (".pdf,.csv", "Razão da conta bancária (PDF do Domínio ou CSV)"),
+    "ledger": (".pdf,.csv", "Razão do Domínio (PDF ou CSV)"),
 }
 
 
@@ -110,7 +110,8 @@ class MultisourceCloseForm(forms.Form):
         required=False,
         min_value=1,
         max_value=9_999_999,
-        help_text="Em branco, usa a conta vinculada à conta bancária da empresa.",
+        help_text="Em branco, usa a conta vinculada à conta bancária da empresa. Também escolhe a "
+        "conta do banco quando o Razão enviado tem todas as contas.",
     )
     confirm_post = forms.BooleanField(
         label="Confirmo que a contadora não lançou nem baixou à mão as contas deste mês",
@@ -438,6 +439,9 @@ def _sources(form: MultisourceCloseForm) -> SimulationSources:
         loans=[content for content in [_read(data.get("loan"))] if content],
         cards=[content for content in [_read(data.get("card"))] if content],
         ledger_pdf=None if is_csv else ledger_bytes,
+        ledger_account=(
+            data.get("bank_account") or _bank_account(data["company"]) if ledger_bytes else None
+        ),
         ledger_csv=ledger_bytes if is_csv else None,
         tax_id=_tax_id(data["company"]),
         chart=chart_for_company(data["company"]),  # D-420: contas sugeridas, a confirmar

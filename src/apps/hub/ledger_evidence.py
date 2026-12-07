@@ -164,35 +164,116 @@ def _near(words: list[dict[str, Any]], top: float) -> list[dict[str, Any]]:
     return sorted((w for w in words if abs(w["top"] - top) < 0.25), key=lambda w: w["x0"])
 
 
-def _read_report(pdf: Any) -> LedgerEvidence:
+_BODY_ACCOUNT = re.compile(r"^Conta:\s*(\d+)\s+(?:-\s+)?([\d.]+)\s+(.+)$")
+
+
+def _body_words(page: Any) -> list[dict[str, Any]]:
+    # The observed PDF repeats history text behind rows, 0.9 pt above the
+    # numeric baseline. A broad vertical tolerance interleaves those layers.
+    return [w for w in page.extract_words(x_tolerance=1, y_tolerance=0.15) if 82 < w["top"] < 810]
+
+
+def _account_lines(words: list[dict[str, Any]]) -> list[tuple[float, str, str, str]]:
+    """D-460: lines "Conta: <código> <classificação> <nome>" inside a full Razão."""
+    found = []
+    for word in words:
+        if word["text"] != "Conta:" or word["x0"] >= 5:
+            continue
+        text = " ".join(w["text"] for w in _near(words, word["top"]))
+        match = _BODY_ACCOUNT.match(text)
+        if match is None:
+            raise LedgerEvidenceError("Razão: linha de conta fora do layout suportado.")
+        found.append((float(word["top"]), match[1], match[2], match[3].strip()))
+    return sorted(found)
+
+
+def _section(
+    headers: list[tuple[str, ...]], pages: list[list[dict[str, Any]]], account_code: str
+) -> tuple[tuple[str, ...], list[tuple[int, list[dict[str, Any]]]]]:
+    """D-460: the words of one account inside a Razão with several accounts."""
+    parts: list[tuple[int, list[dict[str, Any]]]] = []
+    identity: tuple[str, ...] | None = None
+    finished = False
+    for number, (header, words) in enumerate(zip(headers, pages, strict=True), 1):
+        # The page header names the account running at the top of the page.
+        bounds: list[tuple[float, str, tuple[str, str, str]]] = [
+            (82.0, header[2], (header[2], header[3], header[4]))
+        ]
+        bounds += [(top, code, (code, cls, name)) for top, code, cls, name in _account_lines(words)]
+        for index, (top, code, account) in enumerate(bounds):
+            bottom = bounds[index + 1][0] - 1 if index + 1 < len(bounds) else 810.0
+            if code != account_code:
+                if parts:
+                    finished = True
+                continue
+            if finished:
+                raise LedgerEvidenceError(
+                    f"Razão: a conta {account_code} aparece em trechos separados do arquivo."
+                )
+            first_line = index > 0  # skip the "Conta:" line itself
+            segment = [
+                w
+                for w in words
+                if (w["top"] > top + 1 if first_line else True) and w["top"] < bottom
+            ]
+            if identity is None:
+                identity = (header[0], header[1], *account, header[5], header[6])
+            parts.append((number, segment))
+    if identity is None:
+        raise LedgerEvidenceError(f"Razão: a conta {account_code} não está no arquivo enviado.")
+    return identity, parts
+
+
+def _read_report(pdf: Any, account_code: str | None = None) -> LedgerEvidence:
     if not 1 <= len(pdf.pages) <= MAX_PAGES:
         raise LedgerEvidenceError("Razão: quantidade de páginas fora do limite suportado.")
-    identity: tuple[str, ...] | None = None
+    headers: list[tuple[str, ...]] = []
+    pages: list[list[dict[str, Any]]] = []
+    several = False
+    for number, page in enumerate(pdf.pages, 1):
+        # Do not deduplicate nearby glyphs: the report has overlapping text
+        # layers, and numeric zeroes can otherwise disappear from a balance.
+        current = _header(page, number)
+        if headers and (current[:2], current[5:]) != (headers[0][:2], headers[0][5:]):
+            raise LedgerEvidenceError("Razão: empresa ou período mudou entre páginas.")
+        headers.append(current)
+        words = _body_words(page)
+        several = several or bool(_account_lines(words))
+        pages.append(words)
+    if several:
+        if not account_code:
+            raise LedgerEvidenceError(
+                "Razão com várias contas: informe a conta contábil do banco do extrato."
+            )
+        identity, parts = _section(headers, pages, account_code)
+    else:
+        if any(header != headers[0] for header in headers):
+            raise LedgerEvidenceError("Razão: empresa, conta ou período mudou entre páginas.")
+        identity = headers[0]
+        if account_code and identity[2] != account_code:
+            raise LedgerEvidenceError(
+                f"Razão: o arquivo é da conta {identity[2]}, não da conta {account_code} do banco."
+            )
+        parts = list(enumerate(pages, 1))
+    return _read_parts(identity, parts)
+
+
+def _read_parts(
+    identity: tuple[str, ...], parts: list[tuple[int, list[dict[str, Any]]]]
+) -> LedgerEvidence:
+    """Rows of one account; `parts` are (page number, body words) in reading order."""
+    start, end = _day(identity[5]), _day(identity[6])
+    if start > end:
+        raise LedgerEvidenceError("Razão: período inválido.")
     opening: int | None = None
     totals: tuple[int, int] | None = None
     lines: list[LedgerEvidenceLine] = []
     entry_numbers: set[str] = set()
     previous: int | None = None
-    for number, original in enumerate(pdf.pages, 1):
-        # Do not deduplicate nearby glyphs: the report has overlapping text
-        # layers, and numeric zeroes can otherwise disappear from a balance.
-        page = original
-        current = _header(page, number)
-        if identity is None:
-            identity = current
-        elif current != identity:
-            raise LedgerEvidenceError("Razão: empresa, conta ou período mudou entre páginas.")
-        start, end = _day(current[5]), _day(current[6])
-        if start > end:
-            raise LedgerEvidenceError("Razão: período inválido.")
-        # The observed PDF repeats history text behind rows, 0.9 pt above the
-        # numeric baseline. A broad vertical tolerance interleaves those layers.
-        words = [
-            w for w in page.extract_words(x_tolerance=1, y_tolerance=0.15) if 82 < w["top"] < 810
-        ]
+    for position, (number, words) in enumerate(parts):
         openings = [w for w in words if w["text"] == "ANTERIOR"]
         if openings:
-            if number != 1 or len(openings) != 1:
+            if position != 0 or len(openings) != 1:
                 raise LedgerEvidenceError(
                     "Razão: saldo anterior repetido ou fora da primeira folha."
                 )
@@ -208,7 +289,7 @@ def _read_report(pdf: Any) -> LedgerEvidence:
         total_words = [w for w in words if w["text"] == "Total" and 240 < w["x0"] < 280]
         total_top = 810.0
         if total_words:
-            if len(total_words) != 1 or totals is not None or number != len(pdf.pages):
+            if len(total_words) != 1 or totals is not None or position != len(parts) - 1:
                 raise LedgerEvidenceError("Razão: total repetido ou fora da última folha.")
             total_top = float(total_words[0]["top"])
             row = _near(words, total_top)
@@ -220,7 +301,8 @@ def _read_report(pdf: Any) -> LedgerEvidence:
             totals = (_money(amounts[0]["text"]), _money(amounts[1]["text"]))
         starts = [w for w in words if w["x0"] < 40 and _DAY.fullmatch(w["text"])]
         entries = [w for w in words if 40 <= w["x0"] < w["x1"] <= 78 and w["text"].isdigit()]
-        if len(starts) != len(entries) or not starts:
+        # D-460: in a full Razão a piece of the account may hold only the opening or the total.
+        if len(starts) != len(entries) or not (starts or openings or total_words):
             raise LedgerEvidenceError("Razão: data/número de lançamento ausente.")
         if any(not any(abs(w["top"] - d["top"]) < 0.25 for d in starts) for w in entries):
             raise LedgerEvidenceError("Razão: lançamento sem data na mesma linha.")
@@ -269,27 +351,28 @@ def _read_report(pdf: Any) -> LedgerEvidence:
         sum(r.credit_cents for r in lines),
     ):
         raise LedgerEvidenceError("Razão: totais ausentes ou divergentes das linhas.")
-    assert identity is not None and opening is not None and previous is not None
+    assert opening is not None and previous is not None
     return LedgerEvidence(
         identity[0],
         identity[1],
         identity[2],
         identity[3],
         identity[4],
-        _day(identity[5]),
-        _day(identity[6]),
+        start,
+        end,
         opening,
         previous,
         tuple(lines),
     )
 
 
-def read_dominio_ledger_pdf(content: bytes) -> LedgerEvidence:
+def read_dominio_ledger_pdf(content: bytes, account_code: str | None = None) -> LedgerEvidence:
+    """Razão do Domínio em PDF; com `account_code`, aceita o Razão completo (D-460)."""
     if not content or len(content) > MAX_SOURCE_BYTES:
         raise LedgerEvidenceError("Razão: arquivo vazio ou maior que 25 MiB.")
     try:
         with pdfplumber.open(io.BytesIO(content)) as pdf:
-            return _read_report(pdf)
+            return _read_report(pdf, account_code)
     except (PDFException, PdfminerException, OSError) as exc:
         raise LedgerEvidenceError("Razão: PDF inválido ou indisponível para leitura.") from exc
 

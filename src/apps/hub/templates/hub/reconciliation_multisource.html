@@ -13,6 +13,7 @@
       <div class="titles-fields">
         <div class="field">{{ multisource_form.company.label_tag }}{{ multisource_form.company }}{{ multisource_form.company.errors }}</div>
         <div class="field">{{ multisource_form.month.label_tag }}{{ multisource_form.month }}{{ multisource_form.month.errors }}<small class="field-help">Mês do fechamento.</small></div>
+        <div class="field">{{ multisource_form.bank_account.label_tag }}{{ multisource_form.bank_account }}{{ multisource_form.bank_account.errors }}<small class="field-help">{{ multisource_form.bank_account.help_text }}</small></div>
       </div>
       <p class="field-help">O agente do escritório busca no Domínio o extrato importado do mês e a posição de títulos no início e no fim do mês. Assim não é preciso enviar o extrato nem os relatórios de contas a receber e a pagar.</p>
       {% if dominio_message %}<p class="titles-notice" role="status">{{ dominio_message }}</p>{% endif %}
@@ -49,7 +50,7 @@
     <fieldset class="multisource-group"><legend>Caixa do cliente e Razão</legend>
       <div class="titles-fields">
         <div class="field">{{ multisource_form.cashbook.label_tag }}{{ multisource_form.cashbook }}{{ multisource_form.cashbook.errors }}</div>
-        <div class="field">{{ multisource_form.ledger.label_tag }}{{ multisource_form.ledger }}{{ multisource_form.ledger.errors }}<small class="field-help">Compara com o que já foi lançado à mão.</small></div>
+        <div class="field">{{ multisource_form.ledger.label_tag }}{{ multisource_form.ledger }}{{ multisource_form.ledger.errors }}<small class="field-help">Compara com o que já foi lançado à mão. Pode ser o Razão completo: a CICA usa só a conta do banco.</small></div>
       </div>
     </fieldset>
     </details>
@@ -67,7 +68,6 @@
     <fieldset class="multisource-group"><legend>Arquivo para a empresa de teste (opcional)</legend>
       <div class="titles-fields">
         <div class="field">{{ multisource_form.test_company.label_tag }}{{ multisource_form.test_company }}{{ multisource_form.test_company.errors }}<small class="field-help">{{ multisource_form.test_company.help_text }}</small></div>
-        <div class="field">{{ multisource_form.bank_account.label_tag }}{{ multisource_form.bank_account }}{{ multisource_form.bank_account.errors }}<small class="field-help">{{ multisource_form.bank_account.help_text }}</small></div>
       </div>
     </fieldset>
     {% if month_close_available %}<fieldset class="multisource-group"><legend>Lançar na empresa real</legend>

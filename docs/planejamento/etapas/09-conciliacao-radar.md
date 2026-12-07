@@ -73,6 +73,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-455: textos das telas na linguagem da cliente (V-525).
 - [x] D-456: extrato enviado à mão (OFX ou PDF) com o Razão relido sozinho; PDF sem leitura validada não lança (V-526).
 - [x] D-458: Fechamento do mês com todos os arquivos de uma vez, reconhecidos pelo conteúdo e conferidos antes de simular (V-528).
+- [x] D-459: campos de cada arquivo recolhidos em “Anexar um por um” (V-529).
+- [x] D-460: Razão completo aceito no Fechamento do mês; a CICA lê só a conta do banco (V-530).
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.
