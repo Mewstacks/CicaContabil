@@ -111,10 +111,6 @@ def test_wrong_format_and_layout_errors_are_shown(screen):
     )
     response = screen["client"].post(reverse(URL), not_sicredi)
     assert response.status_code == 400 and "fora do leiaute Sicredi" in response.content.decode()
-    sheets_without_cashbook = payload(screen["company"], cash_sheets="CAIXA")
-    sheets_without_cashbook.pop("cashbook")
-    response = screen["client"].post(reverse(URL), sheets_without_cashbook)
-    assert response.status_code == 400
 
 
 def test_company_from_another_office_is_rejected(screen):

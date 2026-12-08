@@ -54,12 +54,6 @@
       </div>
     </fieldset>
     </details>
-    <fieldset class="multisource-group"><legend>Abas do caixa do cliente</legend>
-      <div class="titles-fields">
-        <div class="field">{{ multisource_form.cashbook_sheet.label_tag }}{{ multisource_form.cashbook_sheet }}{{ multisource_form.cashbook_sheet.errors }}</div>
-        <div class="field">{{ multisource_form.cash_sheets.label_tag }}{{ multisource_form.cash_sheets }}{{ multisource_form.cash_sheets.errors }}<small class="field-help">{{ multisource_form.cash_sheets.help_text }}</small></div>
-      </div>
-    </fieldset>
     <fieldset class="multisource-group" data-scans data-reread-url="{{ multisource_reread_url }}" data-pdfium-worker-url="{% static 'hub/multisource-pdfium-worker.js' %}" data-pdfium-module-url="{% static 'hub/vendor/pdfium/index.browser.js' %}" data-pdfium-wasm-url="{% static 'hub/vendor/pdfium/pdfium.wasm' %}" data-ocr-worker-url="{% static 'hub/vendor/tesseract/worker.min.js' %}" data-ocr-core-url="{% get_static_prefix %}hub/vendor/tesseract/core" data-ocr-lang-url="{% get_static_prefix %}hub/vendor/tesseract/lang"><legend>Documentos escaneados</legend>
       <div class="field"><label for="multisource-scans">Boletos, recibos e guias escaneados (PDF)</label><input type="file" id="multisource-scans" accept=".pdf,application/pdf" multiple data-scans-input aria-describedby="multisource-scans-help"><small class="field-help" id="multisource-scans-help">A leitura é feita neste computador: o PDF não é enviado, só o texto lido de cada página vai junto com os demais arquivos. Leva alguns segundos por página (cerca de 3 minutos para 57 páginas num computador recente); mantenha esta página aberta até terminar.</small></div>
       <input type="hidden" name="scanned_ocr" value="" data-scans-output>

@@ -53,7 +53,7 @@ FILE_FIELDS = {
     "payables": (".xls", "Contas a pagar do mês anterior (.xls do Domínio)"),
     "reference_receivables": (".xls", "Contas a receber do próprio mês (para comparar)"),
     "reference_payables": (".xls", "Contas a pagar do próprio mês (para comparar)"),
-    "cashbook": (".xlsx", "Caixa do cliente (.xlsx)"),
+    "cashbook": (".xlsx,.xls", "Caixa do cliente (planilha .xlsx ou .xls)"),  # D-467
     "ledger": (".pdf,.csv", "Razão do Domínio (PDF ou CSV)"),
 }
 
@@ -83,18 +83,6 @@ class MultisourceCloseForm(forms.Form):
     )
     reference_payables = forms.FileField(label=FILE_FIELDS["reference_payables"][1], required=False)
     cashbook = forms.FileField(label=FILE_FIELDS["cashbook"][1], required=False)
-    cashbook_sheet = forms.CharField(
-        label="Aba do caixa que corresponde ao extrato",
-        initial="SICREDI",
-        max_length=60,
-        required=False,
-    )
-    cash_sheets = forms.CharField(
-        label="Abas do caixa sem extrato (separe por vírgula)",
-        help_text="Ex.: CAIXA, CEF — dinheiro em espécie e contas sem extrato enviado.",
-        max_length=200,
-        required=False,
-    )
     ledger = forms.FileField(label=FILE_FIELDS["ledger"][1], required=False)
     # D-443/D-445: arquivo lote 19 do mês para uma empresa de TESTE do Domínio (nunca a real).
     test_company = forms.IntegerField(
@@ -155,8 +143,6 @@ class MultisourceCloseForm(forms.Form):
             and str(company.dominio_code or "").strip() == str(test_company)
         ):
             self.add_error("test_company", "Esta é a empresa real. Informe a empresa de teste.")
-        if cleaned.get("cash_sheets") and not cleaned.get("cashbook"):
-            self.add_error("cash_sheets", "Envie o caixa do cliente para usar as abas sem extrato.")
         try:
             cleaned["scans"] = parse_scans(cleaned.get("scanned_ocr") or "")
         except MultisourceError as exc:
@@ -192,8 +178,12 @@ def _read(upload: UploadedFile | None) -> bytes | None:
     return b"".join(upload.chunks())
 
 
-def _sheets(text: str) -> list[str]:
-    return [part.strip() for part in re.split(r"[,;]", text or "") if part.strip()]
+def cashbook_layout_reader(organization: Organization) -> Any:
+    """D-467: a IA reconhece o formato do caixa só com o DE-PARA com IA (D-395) ligado."""
+    from apps.hub.depara_ai_auto import ai_enabled
+    from apps.hub.multisource.cashbook_ai import layout_reader
+
+    return layout_reader(organization) if ai_enabled(organization) else None
 
 
 def _tax_id(company: ClientCompany) -> str:
@@ -431,8 +421,7 @@ def _sources(form: MultisourceCloseForm) -> SimulationSources:
         receivables=_read(data.get("receivables")),
         payables=_read(data.get("payables")),
         cashbook=_read(data.get("cashbook")),
-        cashbook_sheet=(data.get("cashbook_sheet") or "SICREDI").strip(),
-        cash_sheets=_sheets(data.get("cash_sheets", "")),
+        layout_reader=cashbook_layout_reader(data["company"].organization),
         reference_receivables=_read(data.get("reference_receivables")),
         reference_payables=_read(data.get("reference_payables")),
         investment=_read(data.get("investment")),

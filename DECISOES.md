@@ -7684,3 +7684,35 @@ atividades, empresas, NFS-e e integrações. Achados e correções:
    ajuda, o campo esticava (59 px em vez de 44) e desalinhava; agora o campo mantém a altura e fica alinhado ao topo.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+
+## D-467 — PC-33: caixa do cliente em qualquer formato, lido com a IA, e abas descobertas sozinhas (08/12/2026)
+
+Origem: responsável, 08/12/2026, sobre os campos “Aba do caixa que corresponde ao extrato” e “Abas do caixa sem
+extrato”: “a IA precisa ler a planilha independente do formato e daí tu pode tirar fora esse negócio das abas”.
+Executor Claude Code. Muda a leitura do caixa da D-409 (layout fixo) e os campos de abas da D-413 e da D-462.
+
+1. **Formato livre:** o caixa do cliente pode vir em `.xlsx` ou `.xls`, com qualquer nome de coluna. Cada aba tenta
+   primeiro a leitura fixa de sempre (DATA, HISTÓRICO, ENTRADA, SAÍDA), sem IA. A aba que não tiver esse cabeçalho vai
+   para a IA: o nome da aba e uma amostra (até 25 primeiras linhas preenchidas, 12 colunas, 40 caracteres por célula).
+   A IA responde **só o mapa das colunas**: se a aba é de movimentos, a linha do cabeçalho, as colunas de data e de
+   histórico (uma ou mais), entrada e saída **ou** valor único (com sinal, ou com uma coluna que diz se é entrada ou
+   saída) e saldo. A IA não lê valores nem cria movimentos: o sistema lê todas as linhas com o mapa.
+2. **Conferência do mapa:** a aba só entra se a maioria das linhas com conteúdo tiver data e valor válidos pelo mapa;
+   senão fica de fora e o resultado diz por quê. Linhas de total e saldo são puladas; “saldo anterior” vira abertura.
+3. **Uma vez por formato:** o mapa fica guardado por 90 dias para o escritório, pela assinatura do cabeçalho da aba;
+   o mesmo formato nos meses seguintes não chama a IA.
+4. **Quando:** só no escritório com o DE-PARA com IA ligado (D-395), com o mesmo modelo, chave, teto de gasto
+   (US$ 1/dia, US$ 5/mês, somado ao do DE-PARA e dos escaneados) e auditoria de saída. IA desligada, teto atingido ou
+   falha: a aba fora do formato fixo fica de fora, com o motivo no resultado.
+5. **Abas descobertas sozinhas:** a aba do banco é a que mais coincide com o extrato do mês (mesmo valor e sentido, até
+   3 dias de diferença, ou, no mesmo dia, a soma de várias linhas de um lado igual a um movimento do outro, como a
+   folha desdobrada no caixa; cada movimento usado uma vez), com pelo menos 3 coincidências (todas, quando um dos lados
+   tem menos de 3), pelo menos metade dos movimentos do menor dos dois lados e sem empate com outra aba. As demais abas com movimento entram como contas sem extrato (D-415). Sem
+   nenhuma aba que coincida, o caixa fica de fora e o resultado avisa; o nome “SICREDI” deixa de ser presumido.
+6. **Tela:** saem os campos de abas do passo 3 da página da empresa e da tela de fechamento. O comando
+   `simular_multifontes` mantém `--aba` e `--aba-sem-extrato` como escolha manual opcional.
+7. No envio de todos os arquivos de uma vez (D-458), a planilha `.xls` que não é posição de títulos do Domínio passa
+   a ir para o caixa do cliente.
+
+Sem migração. Custo limitado ao teto da D-395; a chave atual vence em 13/12/2026.

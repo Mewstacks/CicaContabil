@@ -50,12 +50,6 @@
         <div class="field">{{ month_files_form.cashbook.label_tag }}{{ month_files_form.cashbook }}</div>
       </div></fieldset>
     </div>
-    <fieldset class="multisource-group"><legend>Abas do caixa do cliente</legend>
-      <div class="titles-fields">
-        <div class="field">{{ month_files_form.cashbook_sheet.label_tag }}{{ month_files_form.cashbook_sheet }}</div>
-        <div class="field">{{ month_files_form.cash_sheets.label_tag }}{{ month_files_form.cash_sheets }}<small class="field-help">{{ month_files_form.cash_sheets.help_text }}</small></div>
-      </div>
-    </fieldset>
     <fieldset class="multisource-group" data-scans data-ai-pages="{% if month_files_ai %}1{% else %}0{% endif %}" data-reread-url="{{ multisource_reread_url }}" data-pdfium-worker-url="{% static 'hub/multisource-pdfium-worker.js' %}" data-pdfium-module-url="{% static 'hub/vendor/pdfium/index.browser.js' %}" data-pdfium-wasm-url="{% static 'hub/vendor/pdfium/pdfium.wasm' %}" data-ocr-worker-url="{% static 'hub/vendor/tesseract/worker.min.js' %}" data-ocr-core-url="{% get_static_prefix %}hub/vendor/tesseract/core" data-ocr-lang-url="{% get_static_prefix %}hub/vendor/tesseract/lang"><legend class="sr-only">Leitura dos escaneados</legend>
       <div class="field" hidden><label for="month-files-scans">Boletos, recibos e guias escaneados (PDF)</label><input type="file" id="month-files-scans" accept=".pdf,application/pdf" multiple data-scans-input aria-describedby="month-files-scans-help"><small class="field-help" id="month-files-scans-help">A leitura é feita neste computador: o PDF não é enviado, só o texto lido de cada página. Leva alguns segundos por página; mantenha esta página aberta até terminar.</small></div>
       <input type="hidden" name="scanned_ocr" value="" data-scans-output>

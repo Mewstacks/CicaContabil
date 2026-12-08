@@ -35,7 +35,7 @@ NOTES = {
     "card": "Fatura do cartão",
     "ledger": "Razão do Domínio",
     "statement": "Extrato Sicredi",
-    "cashbook": "Planilha .xlsx",
+    "cashbook": "Caixa do cliente (planilha)",
     SCANS: "PDF sem texto; lido neste computador",
 }
 OPENING = {"receivable": "receivables", "payable": "payables"}
@@ -124,8 +124,8 @@ def classify(entries: list[Entry], month: date | None) -> list[dict[str, str | i
                 found[entry.index] = ("", "Planilha maior que 25 MiB")
                 continue
             position = _position(entry)
-            if position is None:
-                found[entry.index] = ("", "Planilha .xls que não é posição de títulos do Domínio")
+            if position is None:  # D-467: .xls que não é posição vai para o caixa do cliente
+                found[entry.index] = ("cashbook", NOTES["cashbook"])
             else:
                 positions.append(position)
         elif extension == "xlsx":

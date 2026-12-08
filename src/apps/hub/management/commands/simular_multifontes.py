@@ -105,7 +105,9 @@ class Command(BaseCommand):
         parser.add_argument("--pagar", type=Path, help="Posição a pagar do mês anterior (.xls).")
         parser.add_argument("--caixa", type=Path, help="Caixa do cliente (.xlsx).")
         parser.add_argument(
-            "--aba", default="SICREDI", help="Aba do caixa que corresponde ao extrato."
+            "--aba",
+            default="",
+            help="Aba do caixa que corresponde ao extrato (sem ela, a que coincide com o extrato).",
         )
         parser.add_argument(
             "--documentos",

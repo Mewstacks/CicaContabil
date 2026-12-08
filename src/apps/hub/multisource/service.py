@@ -57,8 +57,12 @@ class SimulationSources:
     receivables: bytes | None = None
     payables: bytes | None = None
     cashbook: bytes | None = None
-    cashbook_sheet: str = "SICREDI"
+    # D-467: sem aba informada, a do banco é a que coincide com o extrato; o comando ainda pode
+    # informar as abas à mão.
+    cashbook_sheet: str = ""
     cash_sheets: Sequence[str] = ()
+    # D-467: reconhece com a IA o formato da aba fora do layout fixo (None: só o layout fixo).
+    layout_reader: Any = None
     reference_receivables: bytes | None = None
     reference_payables: bytes | None = None
     investment: bytes | None = None
@@ -140,7 +144,7 @@ def carry_position(position: Any, carried: dict[tuple[str, str, str, int], int])
 def run_simulation(sources: SimulationSources) -> SimulationOutput:
     """Lê as fontes e simula. Erros de leiaute viram `MultisourceError` legível para o usuário."""
     from apps.hub.bank_evidence import read_sicredi_pdf
-    from apps.hub.multisource.client_cashbook import read_client_cashbook_xlsx
+    from apps.hub.multisource.client_cashbook import read_client_cashbook, split_accounts
     from apps.hub.multisource.francesinha import read_francesinha_pdf
     from apps.hub.multisource.investment import read_investment_pdf
     from apps.hub.multisource.ledger_comparison import (
@@ -206,10 +210,16 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
                 positions[name] = carry_position(positions[name], sources.carried)
     cashbook = None
     cash_accounts = []
+    cash_notes: list[str] = []
     if sources.cashbook:
-        workbook = read_client_cashbook_xlsx(sources.cashbook)
-        cashbook = workbook.sheet(sources.cashbook_sheet)
-        cash_accounts = [workbook.sheet(name) for name in sources.cash_sheets]
+        workbook = read_client_cashbook(sources.cashbook, sources.layout_reader)
+        cash_notes.extend(workbook.notes)
+        if sources.cashbook_sheet:
+            cashbook = workbook.sheet(sources.cashbook_sheet)
+            cash_accounts = [workbook.sheet(name) for name in sources.cash_sheets]
+        else:
+            cashbook, cash_accounts, notes = split_accounts(workbook, bank_lines)
+            cash_notes.extend(notes)
     elif sources.cash_sheets:
         raise MultisourceError("Abas sem extrato exigem o caixa do cliente.")
     if sources.ledger_pdf and sources.ledger_csv:
@@ -259,7 +269,7 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
         loans=loans,
         cards=cards,
     )
-    result.warnings.extend(ai_notes)
+    result.warnings.extend(cash_notes + ai_notes)
     output = SimulationOutput(period_start, result, None)
     if sources.chart is not None:
         from apps.hub.multisource.suggested_accounts import suggest_accounts

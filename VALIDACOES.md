@@ -15212,3 +15212,27 @@ Executor Claude Code. D-466 registrada antes da mudança.
 
 Publicado na v179 (08/12/2026, autorizado pelo usuário): merge 14a35a2d na main, `fly deploy` concluído com as 3 máquinas em bom estado, `/api/v1/health/live/` respondeu 200 e os arquivos publicados `static/hub/reconciliation-conference.css` (regras D-466 e `.conference-step`) e `static/hub/reconciliation-titles.css` (`align-content:start`) já trazem as regras novas.
 Não verificado: a página da empresa renderizada após a v179, porque o navegador do app recusou abrir o site depois da publicação. O template com a classe `conference-step` está na mesma imagem.
+
+## V-537 — D-467: caixa do cliente em qualquer formato e abas descobertas sozinhas (08/12/2026)
+
+Executor Claude Code. D-467 registrada antes da mudança.
+
+- **Código:** `multisource/client_cashbook.py` (planilha `.xlsx` ou `.xls`, leitura pelo mapa de colunas com
+  conferência das linhas, descoberta da aba do banco pelo extrato, inclusive soma do mesmo dia),
+  `multisource/cashbook_ai.py` (amostra, mapa pela IA, cache de 90 dias pela linha do cabeçalho),
+  `multisource/scanned_ai.py` (chamada com teto e auditoria passa a ser compartilhada), `multisource/service.py`,
+  `multisource/classify.py` (.xls que não é posição vai para o caixa), formulários e telas do passo 3 e do
+  fechamento (campos de abas retirados) e comando `simular_multifontes` (`--aba` opcional).
+- **Testes novos (`test_multisource_cashbook_layout.py`, 13 aprovados, sem chamada real à IA):** valor único com
+  coluna D/C, valor com sinal e duas colunas; mapa que não se confirma nas linhas é recusado; sem leitor de formato a
+  aba fica de fora com o motivo; formato fixo não chama a IA; aba de resumo ignorada; teto atingido mantém as demais
+  abas; aba do banco escolhida pelo extrato (folha desdobrada e data 1 dia depois contam); sem coincidência ou com
+  empate o caixa fica de fora; simulação separa as abas sozinha; amostra limitada; teto, auditoria `depara_auto` e
+  cache (o mesmo formato no mês seguinte não chama a IA).
+- **Testes ajustados:** classificação (.xls fora de posição vai para o caixa), tela de fechamento e passo 3 sem os
+  campos de abas, rótulo do caixa.
+- **Recorte da conciliação, fontes múltiplas, uso direto, DE-PARA e regra de textos:** 691 aprovados, 7 pulados.
+  `xlrd==2.0.2` (já em `requirements.txt`) instalado no venv local, o que resolve a falha de ambiente da V-536.
+
+Não verificado: leitura com a IA real de uma planilha de cliente (depende do DE-PARA com IA ligado no escritório e da
+chave, que vence em 13/12/2026); tela publicada.

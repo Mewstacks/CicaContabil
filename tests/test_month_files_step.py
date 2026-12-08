@@ -45,9 +45,7 @@ def _review(client, source):
 
 def _post(client, source, **data):
     payload = {"month": "2026-10", "action": "simulate", **data}
-    return client.post(
-        reverse("hub:reconciliation-source-month-files", args=[source.pk]), payload
-    )
+    return client.post(reverse("hub:reconciliation-source-month-files", args=[source.pk]), payload)
 
 
 def test_result_page_has_the_step_with_the_form(enabled, django_capture_on_commit_callbacks):  # noqa: F811
@@ -82,7 +80,9 @@ def test_files_are_read_against_this_statement_and_only_the_summary_is_kept(
     summary = MonthSourcesSummary.objects.get(source_file=source)
     assert summary.month == date(2026, 10, 1) and summary.company_id == source.company_id
     assert summary.summary["total"] == len(OCTOBER_BANK)
-    assert summary.files == [{"label": "Caixa do cliente (.xlsx)", "name": "caixa-ficticio.xlsx"}]
+    assert summary.files == [
+        {"label": "Caixa do cliente (planilha .xlsx ou .xls)", "name": "caixa-ficticio.xlsx"}
+    ]
     assert "suggestions" not in summary.summary
     # Só mostrar (D-452): nenhum lançamento novo.
     assert AccountingEntry.objects.count() == entries

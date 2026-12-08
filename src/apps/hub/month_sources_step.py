@@ -54,9 +54,9 @@ from apps.hub.multisource_views import (
     DOMINIO_POSITIONS,
     FILE_FIELDS,
     _read,
-    _sheets,
     _tax_id,
     _view_model,
+    cashbook_layout_reader,
 )
 from apps.hub.views import (
     _can_manage_reconciliation,
@@ -85,18 +85,6 @@ class MonthStepForm(forms.Form):
     )
     reference_payables = forms.FileField(label=FILE_FIELDS["reference_payables"][1], required=False)
     cashbook = forms.FileField(label=FILE_FIELDS["cashbook"][1], required=False)
-    cashbook_sheet = forms.CharField(
-        label="Aba do caixa que corresponde ao extrato",
-        initial="SICREDI",
-        max_length=60,
-        required=False,
-    )
-    cash_sheets = forms.CharField(
-        label="Abas do caixa sem extrato (separe por vírgula)",
-        help_text="Ex.: CAIXA, CEF — dinheiro em espécie e contas sem extrato enviado.",
-        max_length=200,
-        required=False,
-    )
     scanned_ocr = forms.CharField(required=False, strip=False, widget=forms.HiddenInput)
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -117,8 +105,6 @@ class MonthStepForm(forms.Form):
                 self.add_error(name, f"Envie {label.lower()} no formato {accept}.")
             elif upload.size > MAX_SOURCE_BYTES:
                 self.add_error(name, f"{label}: arquivo maior que 25 MiB.")
-        if cleaned.get("cash_sheets") and not cleaned.get("cashbook"):
-            self.add_error("cash_sheets", "Envie o caixa do cliente para usar as abas sem extrato.")
         try:
             cleaned["scans"] = parse_scans(cleaned.get("scanned_ocr") or "")
         except MultisourceError as exc:
@@ -248,8 +234,7 @@ def _sources(
         reference_receivables=_read(data.get("reference_receivables")),
         reference_payables=_read(data.get("reference_payables")),
         cashbook=_read(data.get("cashbook")),
-        cashbook_sheet=(data.get("cashbook_sheet") or "SICREDI").strip(),
-        cash_sheets=_sheets(data.get("cash_sheets", "")),
+        layout_reader=cashbook_layout_reader(source.organization),
         investment=_read(data.get("investment")),
         loans=[content for content in [_read(data.get("loan"))] if content],
         cards=[content for content in [_read(data.get("card"))] if content],

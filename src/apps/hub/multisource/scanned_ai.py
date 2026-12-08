@@ -113,19 +113,12 @@ def _payload(image: bytes) -> dict[str, Any]:
     }
 
 
-def read_page(
-    image: bytes,
-    *,
-    organization: Organization,
-    source: str,
-    page: int,
-    own_tax_id: str = "",
-) -> ScannedDocument | None:
-    """Uma página; ``None`` quando a IA também não lê o valor. Teto estourado levanta erro."""
+def ask_anthropic(
+    payload: dict[str, Any], *, organization: Organization, digest: str, estimate: int
+) -> dict[str, Any]:
+    """Uma chamada no teto e na auditoria do D-395 (escaneados e caixa do cliente, D-467)."""
     from apps.intelligence.models import EgressAudit
 
-    payload = _payload(image)
-    estimate = _cents(IMAGE_TOKENS + 400, MAX_TOKENS)
     daily = int(getattr(settings, "CICA_DEPARA_AI_DAILY_CENTS", 100))
     monthly = int(getattr(settings, "CICA_DEPARA_AI_MONTHLY_CENTS", 500))
     with transaction.atomic():
@@ -139,7 +132,7 @@ def read_page(
             organization=organization,
             provider="anthropic",
             purpose=PURPOSE,
-            payload_hash=hashlib.sha256(image).hexdigest(),
+            payload_hash=digest,
             actor=None,
             role="sistema",
             allowed=True,
@@ -172,15 +165,37 @@ def read_page(
     if not succeeded:
         raise DeparaAiUnavailable(f"IA sem resposta válida (HTTP {status})")
     assert isinstance(result, dict)
+    return result
+
+
+def response_json(result: dict[str, Any]) -> Any:
     text = "".join(
         str(block.get("text", ""))
         for block in result.get("content", [])
         if isinstance(block, dict) and block.get("type") == "text"
     )
     try:
-        data = json.loads(text)
+        return json.loads(text)
     except json.JSONDecodeError:
         return None
+
+
+def read_page(
+    image: bytes,
+    *,
+    organization: Organization,
+    source: str,
+    page: int,
+    own_tax_id: str = "",
+) -> ScannedDocument | None:
+    """Uma página; ``None`` quando a IA também não lê o valor. Teto estourado levanta erro."""
+    result = ask_anthropic(
+        _payload(image),
+        organization=organization,
+        digest=hashlib.sha256(image).hexdigest(),
+        estimate=_cents(IMAGE_TOKENS + 400, MAX_TOKENS),
+    )
+    data = response_json(result)
     if not isinstance(data, dict) or data.get("tipo") not in KINDS:
         return None
     amount = _amount(data.get("valor"))

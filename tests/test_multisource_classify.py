@@ -117,8 +117,10 @@ def test_classify_places_each_file_once_and_flags_the_rest(monkeypatch):
     assert result[0][0] == "statement"
     assert result[1][0] == "" and "já há outro arquivo" in result[1][1]
     assert result[2][0] == "reference_receivables" and result[3][0] == "receivables"
-    assert result[4] == ("", "Planilha .xls que não é posição de títulos do Domínio")
-    assert result[5][0] == "cashbook" and result[6][0] == "ledger"
+    # D-467: a .xls que não é posição vai para o caixa do cliente; a .xlsx chega depois dela.
+    assert result[4] == ("cashbook", "Caixa do cliente (planilha)")
+    assert result[5][0] == "" and "já há outro arquivo" in result[5][1]
+    assert result[6][0] == "ledger"
     assert result[7][0] == SCANS and result[8][0] == SCANS  # vários escaneados juntos
     assert result[9] == ("", "Formato não aceito")
 
@@ -184,7 +186,7 @@ def test_per_file_fields_stay_folded_until_one_has_an_error(screen):  # noqa: F8
     for name in ("statement", "collection", "receivables", "cashbook", "ledger"):
         assert f'name="{name}"' in manual
     # as abas do caixa não são arquivo e ficam à vista
-    assert 'name="cashbook_sheet"' not in manual and 'name="cashbook_sheet"' in page
+    assert 'name="cashbook_sheet"' not in page and 'name="cash_sheets"' not in page  # D-467
     response = client.post(
         reverse(URL), {"company": str(screen["company"].pk), "action": "simulate"}
     )

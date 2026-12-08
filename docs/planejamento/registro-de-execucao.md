@@ -1,3 +1,10 @@
+<!-- D467-2026-12-08 -->
+## 08/12/2026 — D-467: caixa do cliente em qualquer formato e abas descobertas sozinhas (PC-33)
+
+- [x] D-467 registrada; caixa `.xlsx`/`.xls` com formato reconhecido pela IA (só o mapa das colunas), aba do banco
+  descoberta pelo extrato, campos de abas retirados do passo 3 e do fechamento (V-537).
+- [ ] Publicação.
+
 <!-- D466-2026-12-08 -->
 ## 08/12/2026 — D-466: margens e espaçamentos das telas em produção (PC-33)
 
