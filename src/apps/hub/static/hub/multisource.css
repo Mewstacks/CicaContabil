@@ -43,3 +43,7 @@
 @media(prefers-reduced-motion:reduce){.multisource-manual>summary span::before{transition:none}}
 .multisource-manual[open]>summary{border-bottom:1px solid var(--line)}
 .multisource-manual>.multisource-group{margin:16px}
+
+/* D-463 item 7: sugestões DE-PARA dos outros arquivos do mês */
+.month-files-depara-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+.month-files-depara td small { display: block; }

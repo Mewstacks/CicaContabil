@@ -737,8 +737,17 @@ def _undo_month(request: HttpRequest, context: dict[str, Any], form: Multisource
 @require_http_methods(["POST"])
 def multisource_scan_reread(request: HttpRequest) -> HttpResponse:
     """D-434: devolve só as páginas que pedem a segunda leitura (psm 6). Nada é guardado."""
-    _workspace(request, write=True)
+    context = _workspace(request, write=True)
     try:
+        if request.GET.get("stage") == "ai":
+            # D-463 item 8: páginas que nem a segunda leitura entendeu vão à IA, se ligada.
+            from apps.hub.depara_ai_auto import ai_enabled
+            from apps.hub.multisource.browser_ocr import MAX_AI_PAGES, parse_both_passes
+            from apps.hub.multisource.scanned_documents import pages_for_ai
+
+            first, second = parse_both_passes(request.body)
+            pages = pages_for_ai(first, second) if ai_enabled(context["office"]) else []
+            return private_response(JsonResponse({"pages": pages[:MAX_AI_PAGES]}))
         first = parse_first_pass(request.body)
     except MultisourceError as exc:
         return private_response(JsonResponse({"detail": str(exc)}, status=400))

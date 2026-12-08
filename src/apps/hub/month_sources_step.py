@@ -7,11 +7,14 @@ conferência nem o arquivo do Domínio (D-452).
 
 from __future__ import annotations
 
+import logging
 from datetime import date
 from typing import Any, cast
 
 from django import forms
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -35,6 +38,13 @@ from apps.hub.models import (
     ReconciliationSourceFile,
 )
 from apps.hub.module_catalog import definition
+from apps.hub.month_files_depara import (
+    RULE_PREFIX,
+    create_suggestions,
+    discard,
+    month_movements,
+)
+from apps.hub.month_files_depara import rows as depara_rows
 from apps.hub.multisource.browser_ocr import parse_scans
 from apps.hub.multisource.common import MAX_SOURCE_BYTES, MultisourceError
 from apps.hub.multisource.matching import BankLine
@@ -56,6 +66,7 @@ from apps.hub.views import (
 )
 from apps.organizations.models import Organization
 
+logger = logging.getLogger(__name__)
 SUMMARY_ACTION = "hub.reconciliation.month_sources_summary"
 STEP_FIELDS = tuple(name for name in FILE_FIELDS if name not in {"statement", "ledger"})
 ANCHOR = "#outros-arquivos"
@@ -112,8 +123,10 @@ class MonthStepForm(forms.Form):
             cleaned["scans"] = parse_scans(cleaned.get("scanned_ocr") or "")
         except MultisourceError as exc:
             self.add_error(None, str(exc))
-        if not self.errors and not cleaned["scans"] and not any(
-            cleaned.get(name) for name in STEP_FIELDS
+        if (
+            not self.errors
+            and not cleaned["scans"]
+            and not any(cleaned.get(name) for name in STEP_FIELDS)
         ):
             self.add_error(None, "Selecione ao menos um arquivo do mês.")
         return cleaned
@@ -243,7 +256,20 @@ def _sources(
         tax_id=_tax_id(company),
         chart=chart_for_company(company),
         scanned_pages=data.get("scans", []),
+        image_reader=_image_reader(source),
     )
+
+
+def _image_reader(source: ReconciliationSourceFile) -> Any:
+    """D-463 item 8: a IA só lê as páginas quando o DE-PARA com IA (D-395) está ligado."""
+    from functools import partial
+
+    from apps.hub.depara_ai_auto import ai_enabled
+    from apps.hub.multisource.scanned_ai import read_page
+
+    if not ai_enabled(source.organization):
+        return None
+    return partial(read_page, organization=source.organization, own_tax_id=_tax_id(source.company))
 
 
 def _files(form: MonthStepForm) -> list[dict[str, str]]:
@@ -252,7 +278,7 @@ def _files(form: MonthStepForm) -> list[dict[str, str]]:
         for name in STEP_FIELDS
         if form.cleaned_data.get(name)
     ]
-    pages = len(form.cleaned_data.get("scans") or [])
+    pages = sum(scan.pages for scan in form.cleaned_data.get("scans") or [])
     if pages:
         files.append(
             {
@@ -261,6 +287,12 @@ def _files(form: MonthStepForm) -> list[dict[str, str]]:
             }
         )
     return files
+
+
+def ai_enabled(organization: Any) -> bool:
+    from apps.hub.depara_ai_auto import ai_enabled as enabled
+
+    return enabled(organization)
 
 
 def step_context(
@@ -276,6 +308,13 @@ def step_context(
         "month_files_summary": summary,
         "month_files": summary.summary if summary else None,
         "month_files_form": form,
+        "month_files_ai": ai_enabled(source.organization),
+        "month_files_depara": depara_rows(
+            source, list((summary.summary or {}).get("depara_rule_ids") or [])
+        )
+        if summary
+        else [],
+        "month_files_can_write": can_write,
         "month_files_url": reverse("hub:reconciliation-source-month-files", args=[source.pk]),
         "month_files_positions": (
             position_status(source.company, month) if form is not None and month else None
@@ -333,6 +372,9 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
     ):
         return refuse(request, "Seu acesso atual não permite enviar arquivos da conciliação.")
     back = _back(request, source)
+    if request.POST.get("action") in {"activate_rule", "discard_rule"}:
+        _rule_action(request, source)
+        return redirect(back)
     form = MonthStepForm(request.POST, request.FILES)
     if request.POST.get("action") == "request_positions":
         try:
@@ -364,6 +406,17 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
         return redirect(back)
     view = _view_model(output)
     view.pop("suggestions", None)
+    try:  # D-463 item 7: o que os arquivos explicam vira sugestão DE-PARA a aprovar
+        view["depara_rule_ids"] = create_suggestions(
+            source=source,
+            movements=month_movements(source, month),
+            output=output,
+            actor=request.user,
+            request=request,
+        )
+    except Exception:
+        logger.exception("Sugestões DE-PARA dos outros arquivos não criadas (%s)", source.pk)
+        view["depara_rule_ids"] = []
     files = _files(form)
     summary, _created = MonthSourcesSummary.objects.update_or_create(
         source_file=source,
@@ -390,8 +443,67 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
         },
     )
     detail, _done = step_detail(summary)
+    suggested = len(view["depara_rule_ids"])
+    if suggested:
+        detail += f"; {suggested} sugest{'ões' if suggested != 1 else 'ão'} para o DE-PARA"
     messages.success(request, f"Outros arquivos de {view['period']} lidos: {detail}.")
     return redirect(back)
+
+
+def _rule_action(request: HttpRequest, source: ReconciliationSourceFile) -> None:
+    """D-463 item 7: ativar (aprovar) ou descartar uma sugestão DE-PARA deste extrato."""
+    from apps.hub.depara_rule_activation import set_reconciliation_rule_state
+    from apps.hub.models import ReconciliationRule
+
+    summary = MonthSourcesSummary.objects.filter(source_file=source).first()
+    allowed = set((summary.summary or {}).get("depara_rule_ids") or []) if summary else set()
+    rule_id = str(request.POST.get("rule_id", ""))
+    rule = (
+        ReconciliationRule.objects.filter(
+            pk=rule_id,
+            organization=source.organization,
+            company=source.company,
+            name__startswith=RULE_PREFIX,
+        ).first()
+        if rule_id in allowed
+        else None
+    )
+    if rule is None:
+        messages.error(request, "Sugestão não encontrada. Recarregue a página.")
+        return
+    try:
+        with transaction.atomic():
+            if request.POST["action"] == "discard_rule":
+                discard(rule=rule, actor=request.user, request=request)
+                messages.success(request, "Sugestão descartada.")
+                return
+            set_reconciliation_rule_state(
+                rule=rule,
+                actor=cast(User, request.user),
+                expected_state=ReconciliationRule.State.DRAFT,
+                request=request,
+            )
+    except (ValueError, PermissionDenied) as exc:
+        messages.error(request, str(exc))
+        return
+    posted = 0
+    if source.financial_account is not None:
+        from apps.hub.direct_use import post_unbooked
+
+        try:
+            posted = post_unbooked(source.financial_account)["posted"]
+        except Exception:
+            logger.exception("Lançamento após ativar a regra %s não gerado", rule.pk)
+    messages.success(
+        request,
+        "Regra ativada."
+        + (
+            f" {posted} lançamento{'s' if posted != 1 else ''} pronto"
+            f"{'s' if posted != 1 else ''} para o arquivo do Domínio."
+            if posted
+            else ""
+        ),
+    )
 
 
 def _message(exc: Exception) -> str:

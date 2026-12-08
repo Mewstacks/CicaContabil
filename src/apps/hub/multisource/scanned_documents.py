@@ -467,6 +467,38 @@ def pages_to_reread(first: PageTexts, *, own_tax_id: str = "") -> set[int]:
     return _retry_pages(_parse_pages(first, source="", own_tax_id=own_tax_id))
 
 
+def _unread(document: ScannedDocument) -> bool:
+    if document.amount_cents is None and document.kind in PAYMENT_KINDS:
+        return True
+    return document.kind == "outro" and document.confidence < LOW_CONFIDENCE
+
+
+def pages_for_ai(first: PageTexts, second: PageTexts, *, own_tax_id: str = "") -> list[int]:
+    """D-463 item 8: páginas que o OCR não entendeu, mesmo com a segunda leitura.
+
+    Página sem texto, documento de pagamento sem valor, ou “outro” de baixa confiança."""
+    parsed = _parse_pages(first, source="", own_tax_id=own_tax_id)
+    for page in sorted(_retry_pages(parsed) & set(second)):
+        text, confidence = second[page]
+        merged = extract_document(
+            f"{first[page][0]}\n{text}",
+            source="",
+            page=page,
+            confidence=min(first[page][1], confidence),
+            own_tax_id=own_tax_id,
+        )
+        if merged.amount_cents is not None:
+            parsed[page] = merged
+    pages = []
+    for page in sorted(first):
+        document = parsed.get(page)
+        if document is None:
+            pages.append(page)  # sem texto lido
+        elif _unread(document):
+            pages.append(page)
+    return pages
+
+
 def documents_from_pages(
     first: PageTexts, second: PageTexts, *, source: str, own_tax_id: str = ""
 ) -> list[ScannedDocument]:

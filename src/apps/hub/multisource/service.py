@@ -17,6 +17,39 @@ from apps.hub.multisource.matching import SimulationResult
 from apps.hub.multisource.position_workbook import render_position_xlsx
 
 
+def _read_with_ai(
+    read: list[Any], images: dict[int, bytes], name: str, sources: SimulationSources
+) -> tuple[list[Any], list[str]]:
+    """D-463 item 8: troca a leitura do OCR pela da IA só nas páginas sem valor lido."""
+    with_amount = {document.page for document in read if document.amount_cents is not None}
+    done = failed = 0
+    stopped = ""
+    for page in sorted(images):
+        if page in with_amount:
+            continue
+        if stopped:
+            failed += 1
+            continue
+        try:
+            document = sources.image_reader(images[page], source=name, page=page)
+        except Exception as exc:  # teto de gasto, provedor ou resposta fora do formato
+            stopped = str(exc) or "IA indisponível"
+            failed += 1
+            continue
+        if document is None:
+            failed += 1
+            continue
+        read = [item for item in read if item.page != page] + [document]
+        done += 1
+    notes = []
+    if done:
+        notes.append(f"{name}: {done} página(s) escaneada(s) lida(s) pela IA; confira o valor.")
+    if failed:
+        reason = f" ({stopped})" if stopped else ""
+        notes.append(f"{name}: {failed} página(s) sem leitura nem pela IA{reason}.")
+    return sorted(read, key=lambda item: item.page), notes
+
+
 @dataclass
 class SimulationSources:
     statement: bytes
@@ -34,6 +67,8 @@ class SimulationSources:
     documents: Sequence[tuple[str, bytes]] = ()  # (nome do arquivo, conteúdo)
     # D-434: escaneados lidos no navegador da tela (nome, primeira e segunda leitura por página).
     scanned_pages: Sequence[Any] = ()
+    # D-463 item 8: lê com a IA a imagem da página que o OCR não entendeu (None: não lê).
+    image_reader: Any = None
     tax_id: str = ""
     loans: Sequence[bytes] = ()  # D-418: consulta de parcelas do empréstimo
     chart: Any = None  # D-420: plano de contas da empresa (contas sugeridas, a confirmar)
@@ -187,12 +222,16 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
     documents = []
     for name, content in sources.documents:
         documents.extend(read_scanned_pdf(content, source=name, own_tax_id=sources.tax_id))
+    ai_notes: list[str] = []
     for scan in sources.scanned_pages:
-        documents.extend(
-            documents_from_pages(
-                scan.first, scan.second, source=scan.name, own_tax_id=sources.tax_id
-            )
+        read = documents_from_pages(
+            scan.first, scan.second, source=scan.name, own_tax_id=sources.tax_id
         )
+        images = getattr(scan, "images", None) or {}
+        if images and sources.image_reader is not None:
+            read, notes = _read_with_ai(read, images, scan.name, sources)
+            ai_notes.extend(notes)
+        documents.extend(read)
     ledger_movements = None
     if sources.ledger_pdf:
         from apps.hub.ledger_evidence import LedgerEvidenceError, read_dominio_ledger_pdf
@@ -220,6 +259,7 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
         loans=loans,
         cards=cards,
     )
+    result.warnings.extend(ai_notes)
     output = SimulationOutput(period_start, result, None)
     if sources.chart is not None:
         from apps.hub.multisource.suggested_accounts import suggest_accounts

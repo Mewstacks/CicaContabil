@@ -17,6 +17,7 @@
   const MAX_PAGES = 300;
   const MAX_PAGE_TSV = 256 * 1024;
   const MAX_TOTAL_TSV = 8 * 1024 * 1024;
+  const MAX_AI_PAGES = 6;
   const SCALE = 3;
   const TSV_HEADER = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext";
   // Módulo mínimo com uma instrução SIMD (mesmo teste do wasm-feature-detect).
@@ -101,8 +102,35 @@
     }
   };
 
-  const reread = async (pages) => {
-    const response = await fetch(box.dataset.rereadUrl, {
+  // D-463 item 8: imagem reduzida (JPEG) da página que o OCR não entendeu, para a IA ler.
+  const MAX_IMAGE_SIDE = 1600;
+  const MAX_IMAGE_CHARS = 780 * 1024;
+  const aiImage = async (key, number) => {
+    const source = await pageImage(key, number);
+    const ratio = Math.min(1, MAX_IMAGE_SIDE / Math.max(source.width, source.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(source.width * ratio);
+    canvas.height = Math.round(source.height * ratio);
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(source, 0, 0, canvas.width, canvas.height);
+    source.width = 0;
+    source.height = 0;
+    try {
+      for (const quality of [0.75, 0.55, 0.4]) {
+        const url = canvas.toDataURL("image/jpeg", quality);
+        if (url.length <= MAX_IMAGE_CHARS) return url;
+      }
+      return "";
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  };
+
+  const reread = async (pages, stage = "") => {
+    const response = await fetch(box.dataset.rereadUrl + (stage ? `?stage=${stage}` : ""), {
       method: "POST",
       credentials: "same-origin",
       headers: {
@@ -159,6 +187,7 @@
       });
       let done = 0;
       let size = 0;
+      let aiSent = 0;
       const files_ = [];
       for (const { file, key, pages: count } of documents) {
         await worker.setParameters({ tessedit_pageseg_mode: "4" });
@@ -191,12 +220,25 @@
             pages.find((item) => item.page === number).retry_tsv = tsv;
           }
         }
+        if (box.dataset.aiPages === "1" && aiSent < MAX_AI_PAGES) {
+          const forAi = (await reread(pages, "ai")).slice(0, MAX_AI_PAGES - aiSent);
+          for (const [index, number] of forAi.entries()) {
+            if (!current()) return;
+            say(`Preparando para a IA: ${index + 1} de ${plural(forAi.length, "página", "páginas")} que a leitura não entendeu.`, done / total);
+            const image = await aiImage(key, number);
+            if (image) {
+              pages.find((item) => item.page === number).image = image;
+              aiSent += 1;
+            }
+          }
+        }
         files_.push({ name: file.name, pages });
       }
       if (!current()) return;
       output.value = JSON.stringify({ version: 1, files: files_ });
       const seconds = Math.round((performance.now() - started) / 1000);
-      say(`Leitura concluída: ${plural(total, "página", "páginas")} de ${plural(files_.length, "arquivo", "arquivos")} em ${seconds} s. O texto lido vai junto ao conferir o mês; o PDF não é enviado.`, 1);
+      const aiText = aiSent ? ` ${plural(aiSent, "página que a leitura não entendeu vai", "páginas que a leitura não entendeu vão")} como imagem para a IA ler.` : "";
+      say(`Leitura concluída: ${plural(total, "página", "páginas")} de ${plural(files_.length, "arquivo", "arquivos")} em ${seconds} s. O texto lido vai junto ao enviar; o PDF não é enviado.${aiText}`, 1);
       await stop();
       lock(false);
     } catch (error) {

@@ -7,9 +7,11 @@ a de `documents_from_pages`. Nada é guardado.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from apps.hub.multisource.common import MultisourceError
@@ -19,6 +21,9 @@ MAX_FILES = 5
 MAX_PAGE_TSV = 256 * 1024
 MAX_TOTAL_TSV = 8 * 1024 * 1024
 MAX_NAME = 120
+MAX_AI_PAGES = 6  # D-463 item 8: páginas que vão à IA por envio
+MAX_IMAGE_BYTES = 600 * 1024
+IMAGE_PREFIX = "data:image/jpeg;base64,"
 TSV_HEADER = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num"
 
 
@@ -27,6 +32,7 @@ class BrowserScan:
     name: str
     first: PageTexts
     second: PageTexts
+    images: dict[int, bytes] = field(default_factory=dict)
 
     @property
     def pages(self) -> int:
@@ -54,6 +60,21 @@ def _tsv(value: Any, total: list[int]) -> tuple[str, int]:
     if value and not value.startswith(TSV_HEADER):
         raise MultisourceError("Documentos escaneados: leitura fora do formato do OCR.")
     return _tsv_text(value)
+
+
+def _image(value: Any, count: list[int]) -> bytes:
+    if not isinstance(value, str) or not value.startswith(IMAGE_PREFIX):
+        raise MultisourceError("Documentos escaneados: imagem de página inválida.")
+    count[0] += 1
+    if count[0] > MAX_AI_PAGES:
+        raise MultisourceError(f"Documentos escaneados: até {MAX_AI_PAGES} páginas para a IA.")
+    try:
+        data = base64.b64decode(value[len(IMAGE_PREFIX) :], validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise MultisourceError("Documentos escaneados: imagem de página inválida.") from exc
+    if len(data) > MAX_IMAGE_BYTES or not data.startswith(b"\xff\xd8"):
+        raise MultisourceError("Documentos escaneados: imagem de página inválida.")
+    return data
 
 
 def _pages(raw: Any, total: list[int], *, allow_second: bool) -> tuple[PageTexts, PageTexts]:
@@ -92,13 +113,35 @@ def parse_scans(payload: str) -> list[BrowserScan]:
     if not isinstance(files, list) or len(files) > MAX_FILES:
         raise MultisourceError("Documentos escaneados: até 5 arquivos por simulação.")
     total = [0]
+    count = [0]
     scans = []
     for item in files:
         if not isinstance(item, dict):
             raise MultisourceError("Documentos escaneados: leitura ilegível; leia de novo.")
         first, second = _pages(item.get("pages"), total, allow_second=True)
-        scans.append(BrowserScan(_name(item.get("name")), first, second))
+        images = {
+            page["page"]: _image(page["image"], count)
+            for page in item.get("pages")
+            if isinstance(page, dict) and "image" in page
+        }
+        scans.append(BrowserScan(_name(item.get("name")), first, second, images))
     return scans
+
+
+def parse_both_passes(payload: bytes) -> tuple[PageTexts, PageTexts]:
+    """Corpo do pedido das páginas para a IA: `{"stage": "ai", "pages": [{"page", "tsv",
+    "retry_tsv"?}]}` de um arquivo (D-463 item 8)."""
+    if len(payload) > MAX_TOTAL_TSV + 64 * 1024:
+        raise MultisourceError(
+            "Documentos escaneados: a leitura excede 8 MiB; envie menos páginas."
+        )
+    try:
+        data = json.loads(payload)
+    except ValueError as exc:
+        raise MultisourceError("Documentos escaneados: leitura ilegível.") from exc
+    if not isinstance(data, dict):
+        raise MultisourceError("Documentos escaneados: leitura ilegível.")
+    return _pages(data.get("pages"), [0], allow_second=True)
 
 
 def parse_first_pass(payload: bytes) -> PageTexts:
