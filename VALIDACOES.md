@@ -15237,5 +15237,12 @@ Executor Claude Code. D-467 registrada antes da mudança.
 Publicado na v180 (08/12/2026): commit 1d5cb491 na main, `fly deploy` concluído, `/api/v1/health/live/` respondeu
 200. Os segredos `CICA_CLAUDE_API_KEY` e `CICA_DEPARA_AI_ORGANIZATION_IDS` existem em produção (DE-PARA com IA
 configurado para o escritório).
-Não verificado: leitura com a IA real de uma planilha de cliente (a chave vence em 13/12/2026) e a tela publicada,
-porque o navegador do app recusou abrir o site.
+- **IA real em produção (v180, 08/12/2026, comando rodado pelo responsável na máquina 1857691da097e8):** planilha
+  fictícia, sem dado de cliente, com quatro abas fora do formato fixo. “Banco Principal” (título, cabeçalho na 3ª
+  linha, valor único com coluna D/C, saldo inicial e linha de total): 6 movimentos certos, abertura R$ 5.000,00, total
+  pulado. “Dinheiro” (Recebido/Pago): 3 movimentos certos. “Cartao” (valor negativo, data em texto): 2 movimentos
+  certos. “Resumo”: ignorada como aba sem movimentos. A aba do banco ficou “Banco Principal” com 5 coincidências (a
+  folha em duas linhas contou como um movimento do extrato); “Dinheiro” e “Cartao”, sem extrato. 4 chamadas ao
+  `claude-haiku-5-5`, todas `succeeded`, 4 centavos estimados (mínimo de 1 centavo por chamada na conta do teto).
+Não verificado: planilha real de cliente e a tela publicada (o navegador do app recusou abrir o site). A chave vence
+em 13/12/2026.

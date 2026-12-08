@@ -3,7 +3,8 @@
 
 - [x] D-467 registrada; caixa `.xlsx`/`.xls` com formato reconhecido pela IA (só o mapa das colunas), aba do banco
   descoberta pelo extrato, campos de abas retirados do passo 3 e do fechamento (V-537).
-- [x] Publicado na v180; saúde 200 (V-537). Tela publicada e leitura real com IA não conferidas.
+- [x] Publicado na v180; saúde 200; leitura com a IA real conferida em produção com planilha fictícia (V-537).
+- [ ] Tela publicada e planilha real de cliente não conferidas.
 
 <!-- D466-2026-12-08 -->
 ## 08/12/2026 — D-466: margens e espaçamentos das telas em produção (PC-33)
