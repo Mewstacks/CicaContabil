@@ -15184,5 +15184,8 @@ Executor Claude Code. D-465 registrada antes da publicação.
   ✓ nos feitos e “Agora” no passo 3; conteúdo de cada passo abaixo do título; caixa vazia dos escaneados escondida;
   375 px sem rolagem lateral.
 
-Não verificado: a tela com sessão em produção.
+- **Produção:** publicado na v178 (08/12/2026), a pedido do responsável (“Sim, publica”; a primeira tentativa foi
+  interrompida pelo fechamento do app sem trocar a versão); saúde `ok`; na máquina web, `month_timeline_head.html`
+  presente e a faixa `direct-use-steps` ausente do resultado.
 
+Não verificado: a tela com sessão em produção.

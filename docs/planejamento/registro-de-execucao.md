@@ -3,6 +3,7 @@
 
 - [x] D-465 registrada; faixa dos quatro passos retirada; página do resultado em linha do tempo vertical, cada passo
   com o seu conteúdo (V-535).
+- [x] Publicado na v178 (V-535).
 
 <!-- D463-2026-12-08 -->
 ## 08/12/2026 — D-463: tela da conciliação mais simples e passo 3 como parte do processo (PC-33)
