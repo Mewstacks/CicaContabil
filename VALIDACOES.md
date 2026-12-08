@@ -15132,3 +15132,16 @@ D-462 registrada antes do código.
 - **Produção:** publicado na v175; migração 0101 aplicada; modelo e script novos na máquina web.
 
 Não verificado: uso com sessão em produção e com arquivos reais. A SURIA não tem resultado de mês até 16/12 (D-457).
+
+## V-533 — D-463: tela da conciliação mais simples e passo 3 como parte do processo (08/12/2026)
+
+Executor Claude Code, retorno do responsável no chat. D-463 registrada antes da publicação.
+
+- **Código:** `reconciliation.html` (sem “Como funciona”; coluna “Outros arquivos do mês”), `views.py` (situação
+  `files` no resultado: “Falta anexar os outros arquivos do mês”, botão para o passo 3; passo 4 não travado),
+  `month_sources_step.py` (texto do passo 3) e `partials/month_files_step.html` (sem “OPCIONAL”, campo único, campos
+  avulsos e campo de escaneados ocultos, preenchidos pelo campo único).
+- **Testes:** `test_direct_use_screens.py` e `test_month_files_step.py` atualizados (26 aprovados); recorte de
+  conciliação/uso direto/multifontes/DE-PARA rodado antes do envio; ruff sem apontamentos.
+
+Não verificado: uso com arquivos reais da cliente; itens 7 e 8 da D-463 não implementados.

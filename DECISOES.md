@@ -7591,3 +7591,31 @@ não precisar abrir uma outra aba para fazer isso, precisa ser um processo cont�
 6. A tela separada “Fechamento do mês” continua em Mais opções, para o mês sem extrato na CICA.
 
 Migração de uma tabela nova. Sem custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-463 — PC-33: tela da conciliação mais simples e passo 3 como parte do processo (08/12/2026)
+
+Origem: responsável, 08/12/2026, retorno sobre a tela (“Como funciona não é necessário”, extratos parecendo
+concluídos sem os outros arquivos, “não precisa ter a opção de anexar um por um”). Nas perguntas: passo 3
+**opcional, mas claro** (“a cliente provavelmente sempre fará dessa forma”); outros arquivos **viram sugestões
+DE-PARA** a aprovar; nos escaneados, **IA entra quando o OCR não funcionar**. Executor Claude Code. Muda a D-459 e o
+item 5 da D-462 (só a apresentação); os itens 7 e 8 abaixo mudam a D-462 item 3 e a D-434 e ficam para a próxima
+entrega.
+
+1. **Visão geral:** sai o bloco “Como funciona” (título e os quatro passos). Os botões ficam, sob “Conciliação do
+   mês”.
+2. **Extratos importados:** nova coluna “Outros arquivos do mês”, com “Falta anexar” ou “Anexados”.
+3. **Resultado da empresa:** conferido com o Razão e sem nada a enviar, o mês **não** aparece como “conciliado”
+   enquanto os outros arquivos não forem anexados: “Falta anexar os outros arquivos do mês”, com o botão que leva ao
+   passo 3. Com lançamento pronto, o envio continua em primeiro; o envio ao Domínio nunca é travado pelo passo 3.
+4. **Passo 3:** deixa de dizer “OPCIONAL”; diz o que anexar. Um só campo recebe todos os arquivos, inclusive os
+   escaneados (que continuam lidos no navegador, D-434).
+5. **Sem “Anexar um por um”** e sem o campo separado dos escaneados: os campos ficam ocultos e só o campo único os
+   preenche; a lista de reconhecimento continua permitindo trocar o destino ou marcar “Não usar”.
+6. Extrato só para consulta (sem conta contábil) não pede o passo 3.
+7. **Próxima entrega — sugestões DE-PARA dos outros arquivos:** o que os arquivos explicarem num movimento ainda sem
+   lançamento vira regra DE-PARA em rascunho, com prefixo próprio (fora da ativação automática da D-393), ativada ou
+   descartada por uma pessoa no passo 3; ativa, o lançamento entra no arquivo do Domínio pelo caminho de sempre.
+8. **Próxima entrega — IA nos escaneados:** só na página que o OCR não ler, a imagem vai ao Claude Haiku no teto da
+   D-395 (US$ 1/dia, US$ 5/mês); muda a D-434 só nessas páginas. A chave atual vence em 13/12/2026.
+
+Itens 1 a 6 sem migração, custo, IA, mensagem externa nem escrita no Domínio.

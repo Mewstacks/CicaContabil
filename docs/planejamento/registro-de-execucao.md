@@ -1,3 +1,12 @@
+<!-- D463-2026-12-08 -->
+## 08/12/2026 — D-463: tela da conciliação mais simples e passo 3 como parte do processo (PC-33)
+
+- [x] D-463 registrada; “Como funciona” retirado da visão geral; coluna “Outros arquivos do mês” nos extratos;
+  mês só aparece concluído depois dos outros arquivos (envio nunca travado); passo 3 sem “opcional”; um só campo,
+  sem “Anexar um por um” nem campo separado de escaneados (V-533).
+- [ ] Sugestões DE-PARA a partir dos outros arquivos (D-463 item 7).
+- [ ] IA nas páginas escaneadas que o OCR não ler (D-463 item 8; chave vence em 13/12).
+
 <!-- D462-2026-12-07 -->
 ## 07/12/2026 — D-462: outros arquivos do mês como passo 3 do resultado da empresa (PC-33)
 
