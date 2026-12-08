@@ -15164,6 +15164,9 @@ Executor Claude Code. D-464 registrada antes da publicação.
   páginas para a IA, troca só da página sem valor, teto, auditoria, etapa desligada sem IA) — sem chamada real à
   Anthropic. Recorte de 1.603 testes aprovado.
 
+- **Produção:** publicado na v177 (08/12/2026), a pedido do responsável (“Sim, publica”); saúde `ok`; na máquina,
+  `month_files_depara.py`, `multisource/scanned_ai.py` e o novo `multisource-scans.js` presentes.
+
 Não verificado: chamada real à IA com um escaneado real (nenhum dado da cliente enviado nesta validação) e a tela
 com sessão em produção.
 

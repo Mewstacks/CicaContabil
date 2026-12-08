@@ -7,6 +7,7 @@
 - [x] Publicado na v176 (V-533).
 - [x] Sugestões DE-PARA a partir dos outros arquivos, com Ativar/Descartar no passo 3 (D-464, V-534).
 - [x] IA nas páginas escaneadas que o OCR não ler, no teto da D-395 (D-464, V-534).
+- [x] Publicado na v177 (V-534).
 - [ ] Primeira leitura real pela IA com escaneado da cliente; renovar a chave antes de 13/12.
 
 <!-- D462-2026-12-07 -->
