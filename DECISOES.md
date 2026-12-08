@@ -7619,3 +7619,32 @@ entrega.
    D-395 (US$ 1/dia, US$ 5/mês); muda a D-434 só nessas páginas. A chave atual vence em 13/12/2026.
 
 Itens 1 a 6 sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-464 — PC-33: executar os itens 7 e 8 da D-463 (08/12/2026)
+
+Origem: responsável, 08/12/2026, “Sim, faz”, sobre fazer agora as sugestões DE-PARA dos outros arquivos e a IA nos
+escaneados. Executor Claude Code. Detalha os itens 7 e 8 da D-463; muda a D-462 item 3 (o passo 3 deixa de só
+mostrar) e a D-434 (só nas páginas abaixo).
+
+1. **Sugestões DE-PARA:** ao ler os arquivos do mês, cada movimento do extrato ainda sem lançamento (fora do Razão,
+   sem regra, sem lançamento da CICA, não ignorado, não PDF sem leitura validada) que os arquivos explicaram com uma
+   única conta de contrapartida vira regra em rascunho “DE-PARA Arquivos”:
+   - condição pelas palavras do histórico, sentido e conta bancária (como a IA da D-395); débito/crédito pelo sentido,
+     com a conta contábil do banco;
+   - não é criada se o Razão já usou outra conta para o mesmo histórico; o reenvio não duplica;
+   - prioridade 150 (depois das regras do Razão, antes das da IA); a rotina do uso direto não ativa nem retira estas
+     regras.
+2. **Aprovação no passo 3:** tabela “Sugestões para o DE-PARA” com **Ativar** e **Descartar**. Ativar usa a mesma
+   validação de sempre (contas que aceitam lançamento, sem regra ativa conflitante) e, em seguida, gera os
+   lançamentos do que falta no Razão, prontos para o arquivo do Domínio. Descartar desativa a sugestão.
+3. **IA nos escaneados:** depois das duas leituras do OCR no navegador, as páginas ainda sem valor (sem texto,
+   documento de pagamento sem valor ou “outro” de baixa confiança) vão como imagem JPEG reduzida (até 1.600 px,
+   até 600 KiB) para o Claude Haiku, no máximo 6 páginas por envio, só no passo 3 e só no escritório com o DE-PARA
+   com IA ligado (D-395). Mesmo teto (US$ 1/dia, US$ 5/mês, somado ao do DE-PARA), mesma chave e mesma auditoria de
+   saída. A resposta vira um documento comum, marcado “lido pela IA”, e segue para a ligação com o extrato e para as
+   sugestões do item 1; nada entra no arquivo sem alguém ativar a regra. Teto atingido ou falha: a página fica sem
+   leitura e o resultado diz o motivo.
+4. As imagens não são guardadas; o PDF continua no computador.
+
+Sem migração. Custo limitado ao teto da D-395; a chave atual vence em 13/12/2026.
+

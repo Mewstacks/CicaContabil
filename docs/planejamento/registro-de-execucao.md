@@ -5,8 +5,9 @@
   mês só aparece concluído depois dos outros arquivos (envio nunca travado); passo 3 sem “opcional”; um só campo,
   sem “Anexar um por um” nem campo separado de escaneados (V-533).
 - [x] Publicado na v176 (V-533).
-- [ ] Sugestões DE-PARA a partir dos outros arquivos (D-463 item 7).
-- [ ] IA nas páginas escaneadas que o OCR não ler (D-463 item 8; chave vence em 13/12).
+- [x] Sugestões DE-PARA a partir dos outros arquivos, com Ativar/Descartar no passo 3 (D-464, V-534).
+- [x] IA nas páginas escaneadas que o OCR não ler, no teto da D-395 (D-464, V-534).
+- [ ] Primeira leitura real pela IA com escaneado da cliente; renovar a chave antes de 13/12.
 
 <!-- D462-2026-12-07 -->
 ## 07/12/2026 — D-462: outros arquivos do mês como passo 3 do resultado da empresa (PC-33)

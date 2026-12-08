@@ -15149,3 +15149,21 @@ Executor Claude Code, retorno do responsável no chat. D-463 registrada antes da
 
 Não verificado: a tela com sessão em produção (o navegador do executor não tem login) e o uso com arquivos reais da
 cliente; itens 7 e 8 da D-463 não implementados.
+
+## V-534 — D-464: sugestões DE-PARA dos outros arquivos e IA nos escaneados (08/12/2026)
+
+Executor Claude Code. D-464 registrada antes da publicação.
+
+- **Código:** `month_files_depara.py` (rascunhos “DE-PARA Arquivos”, lista e descarte); `month_sources_step.py`
+  (cria as sugestões ao ler os arquivos, Ativar/Descartar no passo 3 e lançamento logo após ativar, leitor da IA só
+  com D-395 ligada); `multisource/scanned_ai.py` (leitura da imagem pelo Haiku, teto e `EgressAudit` da D-395);
+  `scanned_documents.pages_for_ai`; `browser_ocr` (imagem JPEG por página, até 6, até 600 KiB);
+  `service._read_with_ai`; releitura `?stage=ai`; `multisource-scans.js` (imagem reduzida das páginas indicadas).
+- **Testes:** `tests/test_month_files_depara.py` (só movimento em aberto vira rascunho; reenvio não duplica; rotina não
+  ativa; ativar na página lança; regra de fora do resumo recusada) e `tests/test_scanned_ai.py` (imagens e limites,
+  páginas para a IA, troca só da página sem valor, teto, auditoria, etapa desligada sem IA) — sem chamada real à
+  Anthropic. Recorte de 1.603 testes aprovado.
+
+Não verificado: chamada real à IA com um escaneado real (nenhum dado da cliente enviado nesta validação) e a tela
+com sessão em produção.
+
