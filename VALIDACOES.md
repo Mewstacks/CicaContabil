@@ -15234,5 +15234,8 @@ Executor Claude Code. D-467 registrada antes da mudança.
 - **Recorte da conciliação, fontes múltiplas, uso direto, DE-PARA e regra de textos:** 691 aprovados, 7 pulados.
   `xlrd==2.0.2` (já em `requirements.txt`) instalado no venv local, o que resolve a falha de ambiente da V-536.
 
-Não verificado: leitura com a IA real de uma planilha de cliente (depende do DE-PARA com IA ligado no escritório e da
-chave, que vence em 13/12/2026); tela publicada.
+Publicado na v180 (08/12/2026): commit 1d5cb491 na main, `fly deploy` concluído, `/api/v1/health/live/` respondeu
+200. Os segredos `CICA_CLAUDE_API_KEY` e `CICA_DEPARA_AI_ORGANIZATION_IDS` existem em produção (DE-PARA com IA
+configurado para o escritório).
+Não verificado: leitura com a IA real de uma planilha de cliente (a chave vence em 13/12/2026) e a tela publicada,
+porque o navegador do app recusou abrir o site.
