@@ -15144,4 +15144,8 @@ Executor Claude Code, retorno do responsável no chat. D-463 registrada antes da
 - **Testes:** `test_direct_use_screens.py` e `test_month_files_step.py` atualizados (26 aprovados); recorte de
   conciliação/uso direto/multifontes/DE-PARA rodado antes do envio; ruff sem apontamentos.
 
-Não verificado: uso com arquivos reais da cliente; itens 7 e 8 da D-463 não implementados.
+- **Produção:** publicado na v176 (08/12/2026), a pedido do responsável (“Sim, publica”); saúde `ok`; na máquina, o
+  template sem “Como funciona” e com “Falta anexar”; segredos do uso direto e do DE-PARA IA presentes.
+
+Não verificado: a tela com sessão em produção (o navegador do executor não tem login) e o uso com arquivos reais da
+cliente; itens 7 e 8 da D-463 não implementados.
