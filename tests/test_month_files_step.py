@@ -54,12 +54,12 @@ def test_result_page_has_the_step_with_the_form(enabled, django_capture_on_commi
     source = _source(enabled, django_capture_on_commit_callbacks)
     html = _review(enabled["client"], source)
     assert "3. Outros arquivos do mês" in html and '<a href="#outros-arquivos">' in html
-    assert 'id="outros-arquivos"' in html and "PASSO 3 · OPCIONAL" in html
+    assert 'id="outros-arquivos"' in html and "PASSO 3<" in html and "Anexar um por um" not in html
     assert 'name="month" value="2026-10"' in html
     assert reverse("hub:reconciliation-source-month-files", args=[source.pk]) in html
     assert "data-bulk-input" in html and "data-scans-input" in html
     assert 'name="statement"' not in html and 'name="ledger"' not in html
-    assert "Opcional: francesinha, caixa, boletos" in html
+    assert "Falta anexar: francesinha, planilhas, escaneados" in html
 
 
 def test_files_are_read_against_this_statement_and_only_the_summary_is_kept(

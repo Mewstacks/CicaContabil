@@ -9674,7 +9674,9 @@ def _reconciliation_v2_context(
         "reconciliation_v2_stats": stats,
         "reconciliation_active_run_count": active_run_count,
         "reconciliation_next_action": next_action,
-        "reconciliation_conference_sources": list(conference_page.object_list),
+        "reconciliation_conference_sources": _with_month_files_state(
+            list(conference_page.object_list)
+        ),
         "reconciliation_conference_page": conference_page,
         "reconciliation_conference_querystring": (
             conference_params.urlencode() if conference_params else ""
@@ -11355,6 +11357,20 @@ def _direct_use_export_and_rules(
     )
 
 
+def _with_month_files_state(sources: list[Any]) -> list[Any]:
+    """D-463: cada extrato diz se os outros arquivos do mês já foram anexados."""
+    from apps.hub.models import MonthSourcesSummary
+
+    done = set(
+        MonthSourcesSummary.objects.filter(source_file__in=sources).values_list(
+            "source_file_id", flat=True
+        )
+    )
+    for source in sources:
+        source.month_files_done = source.pk in done
+    return sources
+
+
 _MONTHS_PT = (
     "janeiro", "fevereiro", "março", "abril", "maio", "junho",
     "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
@@ -11395,6 +11411,12 @@ def _direct_use_source_summary(
         )
     )
     exports_url = reverse("hub:reconciliation") + "#exportacoes"
+    from apps.hub.models import MonthSourcesSummary
+    from apps.hub.month_sources_step import step_detail
+
+    files_detail, files_done = step_detail(
+        MonthSourcesSummary.objects.filter(source_file=source).first()
+    )
     posted, exported = counts["posted"], counts["exported"]
     attention = sum(counts[key] for key in ("repeated", "repeated_missing", "similar", "no_rule"))
     period = month_label or "este período"
@@ -11432,6 +11454,14 @@ def _direct_use_source_summary(
             "arquivo para enviar."
         )
         action, href = "Relatório (imprimir ou PDF)", report_url
+    elif not files_done and counts["statement_only"] != total:
+        # D-463: o mês não aparece concluído antes dos outros arquivos (opcional, mas é o caminho).
+        state, title = "files", "Falta anexar os outros arquivos do mês"
+        text = (
+            "O extrato já foi conferido com o Razão. Anexe abaixo, num só lugar, a francesinha, "
+            "as planilhas e os documentos escaneados do mês."
+        )
+        action, href = "Anexar os outros arquivos", "#outros-arquivos"
     else:
         state = "done"
         title = f"{period[:1].upper()}{period[1:]} conciliado: nada a enviar ao Domínio"
@@ -11463,12 +11493,6 @@ def _direct_use_source_summary(
         if counts["no_razao"]
         else "Nada a enviar"
     )
-    from apps.hub.models import MonthSourcesSummary
-    from apps.hub.month_sources_step import step_detail
-
-    files_detail, files_done = step_detail(
-        MonthSourcesSummary.objects.filter(source_file=source).first()
-    )
     return {
         "state": state,
         "title": title,
@@ -11491,7 +11515,11 @@ def _direct_use_source_summary(
                 "done": files_done,
                 "anchor": "outros-arquivos",
             },
-            {"title": "4. Envio ao Domínio", "detail": step3, "done": state in {"done", "consult"}},
+            {
+                "title": "4. Envio ao Domínio",
+                "detail": step3,
+                "done": state in {"done", "consult", "files"},
+            },
         ],
     }
 

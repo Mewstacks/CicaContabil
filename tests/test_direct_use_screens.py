@@ -21,11 +21,8 @@ def _html(client, name, *args, query=""):
 def test_overview_and_import_show_only_the_main_journey(enabled):  # noqa: F811
     html = _html(enabled["client"], "hub:reconciliation")
     assert "Conciliação bancária" in html
-    assert (
-        "1. Extrato" in html
-        and "Chega sozinho do Domínio" in html
-        and "4. Enviar ao Domínio" in html
-    )
+    # D-463: sem o bloco “Como funciona” na visão geral.
+    assert "Como funciona" not in html and "Chega sozinho do Domínio" not in html
     assert "Mais opções" in html and "Regras DE-PARA" in html
     assert 'name="purpose" value="general"' in html
     assert 'name="origin" value="bank_statement"' in html
@@ -186,10 +183,25 @@ def test_result_page_when_everything_is_in_the_razao(
             enabled, [("LIQUIDACAO BOLETO 778", -4322)], [("LIQUIDACAO BOLETO 778", -4322, "4.1")]
         )
     html = _html(enabled["client"], "hub:reconciliation-source-review", source.pk)
+    # D-463: sem os outros arquivos do mês, o mês não aparece concluído.
+    assert "Falta anexar os outros arquivos do mês" in html
+    assert "conciliado: nada a enviar" not in html
+    assert 'href="#outros-arquivos">Anexar os outros arquivos</a>' in html
+    assert "1 de 1 conferidos" in html and "Nada a enviar" in html
+    from apps.hub.models import MonthSourcesSummary
+
+    MonthSourcesSummary.objects.create(
+        organization=source.organization,
+        company=source.company,
+        source_file=source,
+        month=source.movements.first().occurred_on.replace(day=1),
+        summary={"statuses": [], "total": 0},
+        files=[],
+    )
+    html = _html(enabled["client"], "hub:reconciliation-source-review", source.pk)
     assert "Outubro de 2026 conciliado: nada a enviar ao Domínio" in html
     assert "O movimento do extrato está no Razão" in html
     assert ">Baixar relatório (PDF)</a>" in html and "format=print" in html
-    assert "1 de 1 conferidos" in html and "Nada a enviar" in html
 
 
 def test_result_page_without_the_razao_waits_for_it(

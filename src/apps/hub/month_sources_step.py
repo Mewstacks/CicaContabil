@@ -286,7 +286,7 @@ def step_context(
 def step_detail(summary: MonthSourcesSummary | None) -> tuple[str, bool]:
     """Texto e situação do passo 3 da linha do tempo."""
     if summary is None:
-        return "Opcional: francesinha, caixa, boletos", False
+        return "Falta anexar: francesinha, planilhas, escaneados", False
     data = summary.summary or {}
     statuses = data.get("statuses") or []
     total = int(data.get("total") or 0)
