@@ -17,7 +17,7 @@
 <ol class="month-timeline" aria-label="Linha do tempo do mês">
   {% with step=direct_use_summary.steps.0 %}{% include 'hub/partials/month_timeline_head.html' with number=1 %}</li>{% endwith %}
   {% with step=direct_use_summary.steps.1 %}{% include 'hub/partials/month_timeline_head.html' with number=2 %}{% endwith %}
-  <div class="workspace-panel month-timeline-body">
+  <div class="workspace-panel month-timeline-body conference-step">
   {% else %}
   <p class="operation-context">Período dos movimentos: {{ conference_period_label }}.</p>
   {% endif %}

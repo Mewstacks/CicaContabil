@@ -15189,3 +15189,25 @@ Executor Claude Code. D-465 registrada antes da publicação.
   presente e a faixa `direct-use-steps` ausente do resultado.
 
 Não verificado: a tela com sessão em produção.
+
+## V-536 — D-466: margens e espaçamentos das telas em produção (08/12/2026)
+
+Executor Claude Code. D-466 registrada antes da mudança.
+
+- **Varredura em produção (sessão do responsável, somente leitura, sem clicar em ações):** 1440 px e 390 px, medindo
+  por script o recuo do conteúdo em cada cartão com borda e o espaço entre cartões vizinhos. Telas: visão geral,
+  conciliação, por empresa, resultado da empresa, títulos, coletas de títulos, extrato e Razão, fechamento, DE-PARA,
+  contas do Domínio, configuração da conciliação, atividades, empresas, NFS-e e integrações. Só a página da empresa
+  tinha conteúdo encostado na borda (passo 2) e cartões encostados (DE-PARA × movimentos); fechamento e passo 3
+  tinham campo esticado (59 px ao lado de 44 px).
+- **Código:** `reconciliation_source_review.html` (classe `conference-step` no corpo do passo 2),
+  `reconciliation-conference.css` (recuo do passo 2, faixa “Situação do mês” na largura do cartão, filtros e espaço
+  entre cartões) e `reconciliation-titles.css` (campo alinhado ao topo).
+- **Navegador (CSS novo aplicado sobre as páginas reais de produção, só na aba de inspeção):** passo 2 com 22 px de
+  recuo (17 px no celular, contando a borda) e zero conteúdo encostado; 20 px entre DE-PARA e movimentos; rótulo do
+  filtro a 16–18 px da linha; campos do fechamento e do passo 3 com 44 px e mesmo topo; 390 px sem rolagem lateral.
+- **Testes:** telas do uso direto, passo 3, DE-PARA dos arquivos e regra de textos D-277: 39 aprovados. Recorte de
+  telas da conciliação/fontes múltiplas: 180 aprovados, 1 pulado (exige PostgreSQL) e 1 falha de ambiente local
+  (`xlrd` ausente no venv; leitor de .xls, sem relação com CSS).
+
+Não verificado: a versão publicada (depende da publicação).

@@ -1,3 +1,10 @@
+<!-- D466-2026-12-08 -->
+## 08/12/2026 — D-466: margens e espaçamentos das telas em produção (PC-33)
+
+- [x] D-466 registrada; telas percorridas em produção; passo 2 com recuo, “Situação do mês” na largura do cartão,
+  espaço entre DE-PARA e movimentos, filtros e campos alinhados (V-536).
+- [ ] Publicação.
+
 <!-- D465-2026-12-08 -->
 ## 08/12/2026 — D-465: página da empresa como linha do tempo do mês (PC-33)
 

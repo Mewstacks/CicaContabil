@@ -77,3 +77,10 @@
 .month-timeline-step:focus{outline:none}
 .month-timeline-body{margin:0}
 @media(max-width:760px){.month-timeline-step{padding-left:0}.month-timeline-step::before{display:none}.month-timeline-head{margin-left:0}}
+/* D-466: margens da página da empresa */
+.conference-intro>.reconciliation-movement-next{margin-left:0;margin-right:0;border-bottom:0}
+.conference-step>:not(.metric-strip){margin-left:22px;margin-right:22px}
+.conference-step>.conference-limits{margin-bottom:8px}
+.conference-filters{padding-top:18px}
+.direct-use-rules+.workspace-panel{margin-top:20px}
+@media(max-width:760px){.conference-step>:not(.metric-strip){margin-left:16px;margin-right:16px}.conference-filters{padding:16px 16px 0}}

@@ -7664,3 +7664,23 @@ topo); nenhuma regra muda.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
 
+
+## D-466 — PC-33: margens e espaçamentos das telas em produção (08/12/2026)
+
+Origem: responsável, 08/12/2026: “percorre as telas em produção e ajusta as margens e tal”, com print do passo 2 da
+página da empresa. Executor Claude Code. Só apresentação; nenhuma regra, texto ou fluxo muda.
+
+Percorridas em produção (sessão do responsável, somente leitura, 1440 px e 390 px): visão geral, conciliação, por
+empresa, resultado da empresa, títulos, extrato e Razão, fechamento, DE-PARA, contas do Domínio, configuração,
+atividades, empresas, NFS-e e integrações. Achados e correções:
+
+1. **Passo 2 da linha do tempo (conferência):** desde a D-465 o conteúdo encostava na borda do cartão. Volta o recuo
+   de 22 px (16 px no celular) que tinha quando estava no cabeçalho; a faixa de números segue de ponta a ponta.
+2. **“Situação do mês” no cabeçalho do resultado:** a faixa ficava recuada 22 px dos dois lados, com borda dupla
+   embaixo. Passa a ocupar a largura do cartão, como na ficha do movimento.
+3. **“Regras DE-PARA desta conta” e “Movimentos do extrato”:** os cartões se encostavam; passam a ter 20 px entre si.
+4. **Filtros dos movimentos:** o rótulo ficava a 6 px da linha do cabeçalho; ganha 18 px acima.
+5. **Campos lado a lado (outros arquivos do mês, fechamento e telas de títulos):** quando o vizinho tinha texto de
+   ajuda, o campo esticava (59 px em vez de 44) e desalinhava; agora o campo mantém a altura e fica alinhado ao topo.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
