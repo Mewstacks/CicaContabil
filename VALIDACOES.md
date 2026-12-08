@@ -15210,4 +15210,5 @@ Executor Claude Code. D-466 registrada antes da mudança.
   telas da conciliação/fontes múltiplas: 180 aprovados, 1 pulado (exige PostgreSQL) e 1 falha de ambiente local
   (`xlrd` ausente no venv; leitor de .xls, sem relação com CSS).
 
-Não verificado: a versão publicada (depende da publicação).
+Publicado na v179 (08/12/2026, autorizado pelo usuário): merge 14a35a2d na main, `fly deploy` concluído com as 3 máquinas em bom estado, `/api/v1/health/live/` respondeu 200 e os arquivos publicados `static/hub/reconciliation-conference.css` (regras D-466 e `.conference-step`) e `static/hub/reconciliation-titles.css` (`align-content:start`) já trazem as regras novas.
+Não verificado: a página da empresa renderizada após a v179, porque o navegador do app recusou abrir o site depois da publicação. O template com a classe `conference-step` está na mesma imagem.
