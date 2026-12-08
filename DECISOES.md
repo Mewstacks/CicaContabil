@@ -7648,3 +7648,19 @@ mostrar) e a D-434 (só nas páginas abaixo).
 
 Sem migração. Custo limitado ao teto da D-395; a chave atual vence em 13/12/2026.
 
+## D-465 — PC-33: a página da empresa vira a linha do tempo do mês (08/12/2026)
+
+Origem: responsável, 08/12/2026: “tira os 4 passos da página da empresa, deixa-a como uma linha do tempo, para
+facilitar o uso para a cliente”. Executor Claude Code. Muda a apresentação da D-462 item 1 (faixa de quatro passos no
+topo); nenhuma regra muda.
+
+1. Sai a faixa dos quatro passos do topo do resultado da empresa.
+2. A própria página passa a ser uma linha do tempo vertical, com marcador numerado e linha ligando os passos, e cada
+   passo traz o seu conteúdo logo abaixo: **1. Extrato importado** (nome do extrato) · **2. Conferência com o Razão**
+   (números, o que a CICA fez, relatório) · **3. Outros arquivos do mês** (envio único, sugestões DE-PARA) ·
+   **4. Arquivo para o Domínio**. Passo feito mostra ✓; o primeiro não feito mostra “Agora”.
+3. Ficam fora da linha do tempo, abaixo dela: regras DE-PARA da conta e a lista de movimentos.
+4. A caixa da leitura dos escaneados só aparece enquanto há andamento.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+

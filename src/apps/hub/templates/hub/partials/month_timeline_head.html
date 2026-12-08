@@ -1,0 +1,2 @@
+<li class="month-timeline-step" data-step-state="{{ step.state }}"{% if step.anchor %} id="{{ step.anchor }}" tabindex="-1"{% endif %}>
+    <div class="month-timeline-head"><span class="month-timeline-marker" aria-hidden="true">{% if step.state == 'done' %}✓{% else %}{{ number }}{% endif %}</span><div><h2 id="month-step-{{ number }}-title">{{ step.title }}</h2><span class="month-timeline-status">{% if step.state == 'current' %}Agora · {% endif %}{{ step.detail }}</span></div></div>

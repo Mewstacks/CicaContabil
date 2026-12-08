@@ -11493,6 +11493,36 @@ def _direct_use_source_summary(
         if counts["no_razao"]
         else "Nada a enviar"
     )
+    from apps.hub.templatetags.statement_labels import nome_extrato
+
+    steps = [
+        {
+            "title": "Extrato importado",
+            "detail": nome_extrato(source.original_filename),
+            "done": True,
+        },
+        {
+            "title": "Conferência com o Razão",
+            "detail": step2,
+            "done": not counts["no_razao"],
+        },
+        # D-462: os outros arquivos do mês, na mesma página (só mostrar).
+        {
+            "title": "Outros arquivos do mês",
+            "detail": files_detail,
+            "done": files_done,
+            "anchor": "outros-arquivos",
+        },
+        {
+            "title": "Arquivo para o Domínio",
+            "detail": step3,
+            "done": state in {"done", "consult", "files"},
+        },
+    ]
+    # D-465: linha do tempo vertical; o primeiro passo não feito é o de agora.
+    current = next((step for step in steps if not step["done"]), None)
+    for step in steps:
+        step["state"] = "done" if step["done"] else "current" if step is current else "todo"
     return {
         "state": state,
         "title": title,
@@ -11501,26 +11531,7 @@ def _direct_use_source_summary(
         "href": href,
         "month_label": month_label,
         "report_url": report_url,
-        "steps": [
-            {"title": "1. Extrato importado", "detail": source.original_filename, "done": True},
-            {
-                "title": "2. Conferência com o Razão",
-                "detail": step2,
-                "done": not counts["no_razao"],
-            },
-            # D-462: os outros arquivos do mês, na mesma página (só mostrar).
-            {
-                "title": "3. Outros arquivos do mês",
-                "detail": files_detail,
-                "done": files_done,
-                "anchor": "outros-arquivos",
-            },
-            {
-                "title": "4. Envio ao Domínio",
-                "detail": step3,
-                "done": state in {"done", "consult", "files"},
-            },
-        ],
+        "steps": steps,
     }
 
 

@@ -47,3 +47,5 @@
 /* D-463 item 7: sugestões DE-PARA dos outros arquivos do mês */
 .month-files-depara-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .month-files-depara td small { display: block; }
+/* D-465: a leitura dos escaneados só aparece enquanto há andamento para mostrar */
+.month-files .multisource-group[data-scans]:not(:has(.multisource-scans-status:not([hidden]))){display:none}

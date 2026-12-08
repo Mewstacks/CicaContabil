@@ -1,6 +1,6 @@
 {% load static %}
-<section class="workspace-panel titles-panel month-files" id="outros-arquivos" tabindex="-1" aria-labelledby="month-files-title">
-  <header class="workspace-panel-head"><div><p class="section-kicker">PASSO 3</p><h2 id="month-files-title">Outros arquivos do mês</h2><p>Francesinha, planilhas, títulos e escaneados.</p></div></header>
+<section class="workspace-panel titles-panel month-files{% if in_timeline %} month-timeline-body{% endif %}"{% if not in_timeline %} id="outros-arquivos" tabindex="-1"{% endif %} aria-labelledby="{% if in_timeline %}month-step-3-title{% else %}month-files-title{% endif %}">
+  {% if not in_timeline %}<header class="workspace-panel-head"><div><p class="section-kicker">PASSO 3</p><h2 id="month-files-title">Outros arquivos do mês</h2><p>Francesinha, planilhas, títulos e escaneados.</p></div></header>{% endif %}
   {% if month_files %}{% with multisource=month_files %}
   <p class="month-files-meta">Último envio em {{ month_files_summary.updated_at|date:'d/m/Y H:i' }}{% if month_files_summary.created_by %} por {{ month_files_summary.created_by.get_full_name|default:month_files_summary.created_by.email }}{% endif %}{% if month_files_summary.files %}: {% for item in month_files_summary.files %}{{ item.name }}{% if not forloop.last %}; {% endif %}{% endfor %}{% endif %}.</p>
   <div class="metric-strip multisource-metrics" aria-label="Situação dos movimentos com os outros arquivos">

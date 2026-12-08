@@ -167,8 +167,14 @@ def test_result_page_says_where_the_client_is_and_what_to_do(
     assert "1 lançamento da CICA pronto para enviar ao Domínio" in html
     # D-408: one click generates and downloads the file; no newer Razão is required.
     assert ">Baixar arquivo do Domínio</button>" in html
-    assert "1. Extrato importado" in html and "4. Envio ao Domínio" in html
-    assert "3. Outros arquivos do mês" in html and 'id="outros-arquivos"' in html
+    # D-465: sem a faixa de passos; a página é a linha do tempo, com o conteúdo de cada passo.
+    assert "direct-use-steps" not in html and 'class="month-timeline"' in html
+    assert ">Extrato importado</h2>" in html and ">Arquivo para o Domínio</h2>" in html
+    assert ">Outros arquivos do mês</h2>" in html and 'id="outros-arquivos"' in html
+    assert html.index("Extrato importado</h2>") < html.index("Conferência com o Razão</h2>")
+    assert html.index("Conferência com o Razão</h2>") < html.index("Outros arquivos do mês</h2>")
+    assert html.index("Outros arquivos do mês</h2>") < html.index("Arquivo para o Domínio</h2>")
+    assert 'data-step-state="current"' in html
     assert "1 pronto para enviar" in html
     assert "Relatório (imprimir ou PDF)" in html
 

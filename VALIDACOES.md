@@ -15170,3 +15170,19 @@ Executor Claude Code. D-464 registrada antes da publicação.
 Não verificado: chamada real à IA com um escaneado real (nenhum dado da cliente enviado nesta validação) e a tela
 com sessão em produção.
 
+## V-535 — D-465: página da empresa como linha do tempo do mês (08/12/2026)
+
+Executor Claude Code. D-465 registrada antes da publicação.
+
+- **Código:** `reconciliation_source_review.html` (sem a faixa; lista ordenada `month-timeline` com o conteúdo de cada
+  passo), `partials/month_timeline_head.html` (marcador, título e situação), `month_files_step.html` (sem cabeçalho
+  próprio dentro da linha do tempo), `views.py` (situação feito/agora/depois por passo),
+  `reconciliation-conference.css` e `multisource.css`.
+- **Testes:** `test_direct_use_screens.py` confere ausência da faixa, ordem dos quatro passos e o passo “Agora”;
+  recorte de 349 testes aprovado; regra de textos D-277 aprovada.
+- **Navegador (página gerada com os dados fictícios dos testes, servida localmente):** quatro passos em sequência com
+  ✓ nos feitos e “Agora” no passo 3; conteúdo de cada passo abaixo do título; caixa vazia dos escaneados escondida;
+  375 px sem rolagem lateral.
+
+Não verificado: a tela com sessão em produção.
+
