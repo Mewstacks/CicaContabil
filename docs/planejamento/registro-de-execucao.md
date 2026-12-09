@@ -5,6 +5,7 @@
 - [x] `month_missing.py`: lista com o motor da fase C e as travas; lançar (tudo ou nada, travas refeitas) e desfazer.
 - [x] Passo 3: tabela, “Fica para a contadora”, botão e Desfazer; Situação do mês e passo 4 contam os lançamentos.
 - [x] Manual `docs/pt-BR/contad-uso-direto.md` atualizado; testes novos e regressão (V-541).
+- [x] Publicado na v184 (09/12/2026); release completa e saúde 200 (V-541).
 - [ ] Conferir com arquivos reais da cliente: a lista só aparece quando ela ler os arquivos de um mês no passo 3.
 
 <!-- D470-2026-12-08 -->

@@ -15331,3 +15331,6 @@ código.
   total, botão “Pôr 3 lançamentos no arquivo do Domínio”, “Fica para a contadora (1)”.
 - **Limites:** sem arquivos reais da cliente nesta validação; contas e baixas reais dependem do plano de contas
   descoberto e da posição de títulos do Domínio de cada empresa.
+- **Publicação:** v184 (09/12/2026), a pedido do responsável (“Sim, pode publicar”), a partir da `main` (`865b5010`);
+  `fly releases` mostra a v184 completa e `/api/v1/health/live/` responde 200. A lista em produção ainda não foi
+  vista: aparece quando a cliente ler os arquivos de um mês no passo 3.
