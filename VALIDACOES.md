@@ -15395,3 +15395,34 @@ quero testar do zero”), confirmado depois do inventário (“Sim, apaga”). D
   outubro de 2026, com LEIA-ME), fora do repositório.
 
 Não verificado: os arquivos brutos no armazenamento de objetos não foram apagados (mesmo limite da V-527).
+
+## V-544 — D-473: extrato em qualquer formato, com a conta cadastrada na linha do tempo (09/12/2026)
+
+Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do código. Ramo
+`claude/extrato-qualquer-formato`, a partir da `main` (`f8ace46e`). Não publicado.
+
+- **Tela:** “Importar extrato” virou linha do tempo de três passos (Empresa · Conta do banco · Arquivo do extrato),
+  com marcador numerado que fica verde quando o passo está feito. Ao escolher uma conta do plano do Domínio ainda não
+  cadastrada (“(cadastra pelo extrato)”) ou “Conta do extrato (sem Razão)”, a ficha “Dados da conta nova” abre dentro
+  do passo 2: código do banco, agência e conta, mês do extrato e lado da entrada no Razão (este só na conta com Razão,
+  já com a sugestão da D-385). Depois de um erro, a conta escolhida continua marcada e a ficha continua aberta.
+- **Identificação:** OFX como antes; PDF do Sicredi no layout validado lido como impresso (`748:<cooperativa>:<conta>`,
+  meses do período); demais formatos pelo que foi digitado. Com OFX no mesmo envio vale o OFX. Sem identificação,
+  nada é gravado e o passo 2 pede banco e conta. Os meses do arquivo ficam liberados no vínculo (PDF de setembro a
+  outubro libera os dois).
+- **Testes novos** (`tests/test_upload_any_format.py`, 9): identidade do PDF do Sicredi; OFX vence o PDF no mesmo
+  envio; conta do plano vinculada só com PDF (evidência D-473, fonte PDF ligada à conta); PDF que cruza meses; CSV com
+  banco, conta, mês e lado digitados; campos digitados ignorados quando o arquivo identifica; recusa sem identificação
+  com a escolha preservada; conta sem Razão por PDF; diálogo com os três passos e a ficha. Dados sintéticos (o número
+  real da conta da SURIA não entrou no repositório).
+- **Testes ajustados:** rótulos “(cadastra pelo extrato)” e “Conta do extrato (sem Razão)”; o antigo “sem OFX nada é
+  vinculado” passou a “sem identificação nada é vinculado”.
+- **Regressão:** subconjunto de conciliação, extrato, descoberta, uso direto, títulos e cópia de tela (D-277):
+  1.287 aprovados, 15 pulados, 158 subtestes. `ruff check .` limpo.
+- **Navegador:** servidor local temporário com dados sintéticos (live server do pytest, removido depois). Conferidos
+  em 800 px e 375 px: passos, ficha abrindo no passo 2, lado da entrada oculto na conta sem Razão, envio de um CSV
+  com banco/conta digitados criando a conta (“vinculada ao extrato (…, informada no passo 2)”) e o aviso da D-456 de
+  que o Razão vem sozinho. Console sem erros.
+- **Limites:** não publicado; sem teste com o PDF real da cliente pela tela (o leitor do Sicredi é o mesmo validado na
+  V-542). CSV e XLSX continuam parando em “Mapear colunas” (D-473 item 7). Um OFX enviado depois para uma conta
+  cadastrada por PDF continua recusado (D-473 item 5). Extrato em `.docx`/`.xls` não entra.

@@ -1,9 +1,14 @@
-"""D-385: Domínio bank accounts listed in the import form and linked from the OFX."""
+"""D-385: Domínio bank accounts listed in the import form and linked from the statement.
+
+D-473: the statement may be OFX, PDF, CSV or XLSX. The bank identity comes from the OFX, from a
+Sicredi PDF of the validated layout or, failing both, from what the person typed in the import.
+"""
 
 from __future__ import annotations
 
 import re
-from datetime import timedelta
+from dataclasses import dataclass, field
+from datetime import date, timedelta
 from typing import Any
 
 from django.db.models import Q, QuerySet
@@ -19,10 +24,124 @@ from apps.hub.models import (
 
 AUTO_PREFIX = "dominio:"
 AUTO_EVIDENCE = "Vínculo automático na importação pelo OFX (D-385)."
+STATEMENT_EVIDENCE = "Vínculo automático na importação pelo extrato (D-473)."
+AUTOMATIC_EVIDENCE = frozenset({AUTO_EVIDENCE, STATEMENT_EVIDENCE})
+FIRST_MONTH = "2026-09"
 
 
 class AutoLinkError(ValueError):
     pass
+
+
+@dataclass(frozen=True)
+class StatementIdentity:
+    """Bank identity of the statement sent in the import, and the months it covers (D-473)."""
+
+    bank_id: str
+    branch_id: str
+    account_id: str
+    account_reference: str
+    source: str  # "ofx" | "pdf" | "informed"
+    months: tuple[str, ...] = field(default=())
+    last_month: str = ""
+
+    @property
+    def link_month(self) -> str:
+        return max(self.last_month or FIRST_MONTH, FIRST_MONTH)
+
+
+def _months(first: date, last: date) -> tuple[str, ...]:
+    months, current = [], first.replace(day=1)
+    while current <= last:
+        if current.strftime("%Y-%m") >= FIRST_MONTH:
+            months.append(current.strftime("%Y-%m"))
+        current = (current.replace(day=28) + timedelta(days=4)).replace(day=1)
+        if len(months) > 24:
+            break
+    return tuple(months)
+
+
+def ofx_identity(content: bytes) -> StatementIdentity:
+    from apps.hub.reconciliation import read_ofx_account_identity
+
+    identity = read_ofx_account_identity(content)
+    return StatementIdentity(
+        bank_id=identity.bank_id,
+        branch_id=identity.branch_id,
+        account_id=identity.account_id,
+        account_reference=identity.account_reference,
+        source="ofx",
+        months=_months(identity.first_date, identity.last_date),
+        last_month=identity.last_date.strftime("%Y-%m"),
+    )
+
+
+SICREDI_BANK = "748"
+
+
+def sicredi_pdf_identity(content: bytes) -> StatementIdentity | None:
+    """Cooperative and account exactly as the validated Sicredi layout prints them."""
+
+    from apps.hub.bank_evidence import read_sicredi_pdf
+
+    try:
+        evidence = read_sicredi_pdf(content)
+    except Exception:  # an unreadable PDF simply does not identify the account
+        return None
+    if evidence is None or not evidence.cooperative or not evidence.account:
+        return None
+    return StatementIdentity(
+        bank_id=SICREDI_BANK,
+        branch_id=evidence.cooperative,
+        account_id=evidence.account,
+        account_reference=f"{SICREDI_BANK}:{evidence.cooperative}:{evidence.account}",
+        source="pdf",
+        months=_months(evidence.period_start, evidence.period_end),
+        last_month=evidence.period_end.strftime("%Y-%m"),
+    )
+
+
+def read_statement_identity(files: list[Any]) -> StatementIdentity | None:
+    """OFX first, then a Sicredi PDF of the validated layout; ``None`` when no file tells.
+
+    A malformed OFX raises ``OfxParseError``: the person sent an OFX, so its error is shown.
+    """
+
+    def content(item: Any) -> bytes:
+        data = item.read()
+        item.seek(0)
+        return bytes(data)
+
+    names = [(str(item.name or "").lower(), item) for item in files]
+    for name, item in names:
+        if name.endswith((".ofx", ".qfx")):
+            return ofx_identity(content(item))
+    for name, item in names:
+        if name.endswith(".pdf"):
+            found = sicredi_pdf_identity(content(item))
+            if found is not None:
+                return found
+    return None
+
+
+def informed_identity(*, bank_code: str, account_reference: str, month: str) -> StatementIdentity:
+    bank_code, account_reference = bank_code.strip(), account_reference.strip()
+    if not bank_code or not account_reference:
+        raise AutoLinkError(
+            "Este arquivo não informa o banco e a conta. Preencha código do banco e agência e "
+            "conta no passo 2; nada foi importado."
+        )
+    if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", month or ""):
+        raise AutoLinkError("Informe o mês do extrato no passo 2; nada foi importado.")
+    return StatementIdentity(
+        bank_id=bank_code[:20],
+        branch_id="",
+        account_id=account_reference,
+        account_reference=account_reference[:160],
+        source="informed",
+        months=(month,) if month >= FIRST_MONTH else (),
+        last_month=month,
+    )
 
 
 def _owners(record: ReconciliationCompanyDiscovery) -> list[int]:
@@ -116,8 +235,10 @@ def bank_chart_options(companies: QuerySet[ClientCompany]) -> list[dict[str, str
                 options.append(
                     {
                         "value": f"{AUTO_PREFIX}{account.pk}",
-                        "label": f"{name} · conta {account.account_code} (vincula pelo OFX)",
+                        "label": f"{name} · conta {account.account_code} (cadastra pelo extrato)",
                         "company_id": str(record.company_id),
+                        "new_account": "chart",
+                        "inflow_side": suggested_inflow_side(account.row or {}) or "debit",
                     }
                 )
     return options
@@ -135,10 +256,39 @@ def link_from_ofx(
     month: str | None = None,
     linked_scope: dict[str, Any] | None = None,
 ) -> FinancialAccount:
-    """Create the bank link of one chart account from the OFX identity (D-385).
+    """Create the bank link of one chart account from the OFX identity (D-385)."""
+
+    return link_from_statement(
+        office=office,
+        company=company,
+        chart_account_id=chart_account_id,
+        identity=ofx_identity(content),
+        actor=actor,
+        authorized_companies=authorized_companies,
+        request=request,
+        month=month,
+        linked_scope=linked_scope,
+    )
+
+
+def link_from_statement(
+    *,
+    office: Any,
+    company: ClientCompany,
+    chart_account_id: str,
+    identity: StatementIdentity,
+    actor: Any,
+    authorized_companies: QuerySet[ClientCompany],
+    request: Any = None,
+    month: str | None = None,
+    linked_scope: dict[str, Any] | None = None,
+    inflow_side: str = "",
+) -> FinancialAccount:
+    """Create the bank link of one chart account from the statement identity (D-385/D-473).
 
     ``month``/``linked_scope`` (D-396) confirm one more month of an existing link with the
-    branch and bank side that link already uses.
+    branch and bank side that link already uses. ``inflow_side`` is the side the person kept
+    in the import (D-473); without it the D-385 suggestion applies.
     """
 
     from apps.hub.account_discovery import (
@@ -147,9 +297,7 @@ def link_from_ofx(
         prepared_account_facts,
     )
     from apps.hub.account_discovery_review import confirm_discovered_account
-    from apps.hub.reconciliation import read_ofx_account_identity
 
-    identity = read_ofx_account_identity(content)
     refuse_foreign_account(office, company, identity.account_reference)  # D-397
     discovery = latest_consistent_discovery(office)
     record = (
@@ -169,7 +317,7 @@ def link_from_ofx(
     ).first()
     if account is None:
         raise AutoLinkError("Escolha uma conta do plano desta empresa.")
-    month = month or max(identity.last_date.strftime("%Y-%m"), "2026-09")
+    month = month or identity.link_month
     prepared = prepared_account_facts(record, account, month=month)
     if not prepared.get("valid") or prepared.get("blocking_reason"):
         raise AutoLinkError("Esta conta precisa de revisão antes do vínculo; nada foi importado.")
@@ -179,14 +327,15 @@ def link_from_ofx(
     branches = [int(code) for code in prepared.get("branches") or []]
     own = int(company.dominio_code) if re.fullmatch(r"[0-9]+", company.dominio_code or "") else 0
     branch = own if own in branches or not branches else branches[0]
-    inflow_side = suggested_inflow_side(account.row or {}) or "debit"
+    side = inflow_side if inflow_side in {"debit", "credit"} else ""
+    side = side or suggested_inflow_side(account.row or {}) or "debit"
     if linked_scope is not None:
         branch = int(linked_scope["branch_code"])
-        inflow_side = str(linked_scope["bank_inflow_side"])
+        side = str(linked_scope["bank_inflow_side"])
     values: dict[str, Any] = {
         "bank_code": identity.bank_id,
         "account_reference": identity.account_reference,
-        "bank_inflow_side": inflow_side,
+        "bank_inflow_side": side,
         "branch_code": branch,
         "chart_owner_confirmed": True,
         "branch_scope_confirmed": True,
@@ -194,7 +343,9 @@ def link_from_ofx(
         "account_active_and_postable": True,
     }
     confirmed = {name: values[name] for name in prepared.get("pending_fields", [])}
-    confirmed["evidence_reference"] = AUTO_EVIDENCE
+    confirmed["evidence_reference"] = (
+        AUTO_EVIDENCE if identity.source == "ofx" else STATEMENT_EVIDENCE
+    )
     result = confirm_discovered_account(
         company_discovery=record,
         chart_account=account,
@@ -210,17 +361,8 @@ def link_from_ofx(
 
 def ofx_months(content: bytes) -> list[str]:
     """Every month the OFX covers, from September/2026 on (D-396)."""
-    from apps.hub.reconciliation import read_ofx_account_identity
 
-    identity = read_ofx_account_identity(content)
-    months, current = [], identity.first_date.replace(day=1)
-    while current <= identity.last_date:
-        if current.strftime("%Y-%m") >= "2026-09":
-            months.append(current.strftime("%Y-%m"))
-        current = (current.replace(day=28) + timedelta(days=4)).replace(day=1)
-        if len(months) > 24:
-            break
-    return months
+    return list(ofx_identity(content).months)
 
 
 def confirm_ofx_months(
@@ -234,11 +376,31 @@ def confirm_ofx_months(
 ) -> list[str]:
     """D-396: confirm the months of this OFX for a link made by the import itself (D-385) or of
     a direct-use office, so the Razão of every covered month can be requested."""
+
+    return confirm_statement_months(
+        office=office,
+        account=account,
+        identity=ofx_identity(content),
+        actor=actor,
+        authorized_companies=authorized_companies,
+        request=request,
+    )
+
+
+def confirm_statement_months(
+    *,
+    office: Any,
+    account: FinancialAccount,
+    identity: StatementIdentity,
+    actor: Any,
+    authorized_companies: QuerySet[ClientCompany],
+    request: Any = None,
+) -> list[str]:
+    """D-396/D-473: the same, for every month the statement covers, in any format."""
     from apps.hub.account_discovery import latest_consistent_discovery
     from apps.hub.account_discovery_review import KIND
     from apps.hub.direct_use import direct_use_enabled
     from apps.hub.ledger_requests import discovery_mapping_month_allowed
-    from apps.hub.reconciliation import read_ofx_account_identity
 
     mapping = ReconciliationLedgerMapping.objects.filter(financial_account=account).first()
     if mapping is None:
@@ -247,12 +409,12 @@ def confirm_ofx_months(
     if not isinstance(provenance, dict) or provenance.get("kind") != KIND:
         return []
     automatic = any(
-        isinstance(item, dict) and item.get("note") == AUTO_EVIDENCE
+        isinstance(item, dict) and item.get("note") in AUTOMATIC_EVIDENCE
         for item in provenance.get("confirmations", [])
     )
     if not (automatic or direct_use_enabled(office)):
         return []
-    if read_ofx_account_identity(content).account_reference != account.account_reference:
+    if identity.account_reference != account.account_reference:
         return []
     discovery = latest_consistent_discovery(office)
     chart = ReconciliationDiscoveredChartAccount.objects.filter(
@@ -264,15 +426,15 @@ def confirm_ofx_months(
     if discovery is None or chart is None:
         return []
     confirmed = []
-    for month in ofx_months(content):
+    for month in identity.months:
         mapping.refresh_from_db()
         if discovery_mapping_month_allowed(account, mapping, month):
             continue
-        link_from_ofx(
+        link_from_statement(
             office=office,
             company=account.company,
             chart_account_id=str(chart.pk),
-            content=content,
+            identity=identity,
             actor=actor,
             authorized_companies=authorized_companies,
             request=request,
@@ -307,8 +469,9 @@ def statement_only_options(
     return [
         {
             "value": f"{STATEMENT_PREFIX}{item.pk}",
-            "label": "Conta do extrato, lida do OFX (sem Razão)",
+            "label": "Conta do extrato (sem Razão)",
             "company_id": str(item.pk),
+            "new_account": "statement",
         }
         for item in companies.order_by("name")
         if str(item.pk) not in with_chart
@@ -316,19 +479,28 @@ def statement_only_options(
 
 
 def link_statement_only(
-    *, office: Any, company: ClientCompany, content: bytes, actor: Any, request: Any = None
+    *,
+    office: Any,
+    company: ClientCompany,
+    actor: Any,
+    content: bytes | None = None,
+    identity: StatementIdentity | None = None,
+    request: Any = None,
 ) -> FinancialAccount:
-    """D-393: bank account identified only by the OFX, with no ledger code nor Razão mapping."""
+    """D-393: bank account identified only by the statement, with no ledger code nor Razão
+    mapping. D-473: the identity may come from any statement format, or be typed."""
 
     from apps.audit.services import record_event
     from apps.hub.direct_use import direct_use_enabled
-    from apps.hub.reconciliation import read_ofx_account_identity
 
     if not direct_use_enabled(office) or company.organization_id != office.pk:
         raise AutoLinkError("Escolha uma conta da lista.")
-    identity = read_ofx_account_identity(content)
+    if identity is None:
+        if content is None:
+            raise AutoLinkError("Envie o extrato desta conta; nada foi importado.")
+        identity = ofx_identity(content)
     if not identity.account_reference:
-        raise AutoLinkError("O OFX não informa a conta bancária; nada foi importado.")
+        raise AutoLinkError("O extrato não informa a conta bancária; nada foi importado.")
     refuse_foreign_account(office, company, identity.account_reference)  # D-397
     existing = FinancialAccount.objects.filter(
         organization=office, company=company, account_reference=identity.account_reference
@@ -360,7 +532,11 @@ def link_statement_only(
         organization=office,
         target=account,
         request=request,
-        metadata={"decision": "D-393", "company_id": str(company.pk)},
+        metadata={
+            "decision": "D-393",
+            "company_id": str(company.pk),
+            "identity_source": identity.source,
+        },
     )
     return account
 

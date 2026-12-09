@@ -7837,3 +7837,37 @@ de que a exclusão é permanente, respondeu “Sim, apaga”. Executor Claude Co
    `~/Downloads/CICA-SURIA-arquivos-da-cliente-2026-12-09/`, fora do repositório.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-473 — PC-33: importar extrato em qualquer formato, com a conta cadastrada no mesmo passo (09/12/2026)
+
+Origem: responsável, 09/12/2026, depois da D-472 (SURIA sem contas), sobre a orientação de cadastrar a conta 8 pela
+ficha de “Planos e contas do Domínio” para a cliente importar o PDF de outubro: “ajuste o projeto, para que ela possa
+anexar PDF e outros tipos de formatos para o extrato, em vez de só OFX, e as configurações precisam ser como uma linha
+do tempo, e não em telas separadas”. Executor Claude Code. Amplia a D-385 (vínculo pela importação, só com OFX) e a
+D-393 (conta só do extrato, só com OFX). Não muda a D-303 (OFX exige a mesma identificação da conta), a D-456 (PDF sem
+leitura validada não lança sozinho) nem a ficha de “Planos e contas do Domínio”, que continua existindo.
+
+1. **Importar extrato como linha do tempo:** o diálogo passa a três passos numerados, ligados por uma linha:
+   **1. Empresa · 2. Conta do banco · 3. Arquivo do extrato**. Quando a conta escolhida ainda não está cadastrada
+   (conta do plano do Domínio ou “Conta do extrato (sem Razão)”), a ficha aparece dentro do passo 2, sem outra tela.
+2. **Qualquer formato cadastra a conta:** OFX, PDF, CSV ou XLSX. A identificação (banco e agência/conta) vem:
+   - do OFX, como hoje; havendo um OFX no mesmo envio, vale a dele;
+   - do PDF do Sicredi no layout validado (`sicredi-text-v1`): banco 748, cooperativa e conta como impressas
+     (`748:<cooperativa>:<conta>`); nada é convertido para o formato do OFX;
+   - nos demais casos, dos campos “Código do banco” e “Agência e conta” do passo 2. Sem identificação, nada é importado.
+   Quando o arquivo identifica a conta, os campos digitados não são usados e a mensagem mostra a identificação gravada.
+3. **Ficha do passo 2:** código do banco e agência/conta (usados só quando o arquivo não informa), lado da entrada no
+   Razão (sugestão da D-385 já marcada, editável; não aparece na conta sem Razão) e mês do extrato (usado só quando o
+   arquivo não informa; mês anterior sugerido). Filial e confirmações seguem a regra automática da D-385, com a
+   evidência “Vínculo automático na importação pelo extrato (D-473).” e o formato do arquivo na auditoria.
+4. **Meses do vínculo:** os meses que o arquivo cobre (OFX e PDF do Sicredi) ou o mês informado, a partir de 09/2026,
+   ficam liberados no vínculo, para o Razão vir pelo pedido da D-386 (OFX) ou pelo ciclo da D-456 (demais formatos).
+5. **Limite conhecido:** a conta cadastrada por PDF ou por digitação guarda essa identificação. Um OFX dessa conta
+   enviado depois é recusado como hoje (D-303): a CICA não deduz o formato do OFX a partir do PDF, porque a relação
+   entre os dois continua sem conferência. O campo avisa: quem tiver o OFX deve mandá-lo junto no primeiro envio.
+6. **Textos:** “Arraste o extrato aqui” · “OFX, PDF, CSV ou XLSX”; opções “(cadastra pelo extrato)” e “Conta do
+   extrato (sem Razão)”; a recusa sem identificação pede banco e agência/conta, não mais o OFX.
+7. **Fora desta decisão:** extrato em `.docx` ou `.xls` (o da CEF de outubro veio em `.docx`); o mapeamento das
+   colunas de CSV/XLSX continua na revisão do processamento; leitura validada de PDF de outros bancos; publicação.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

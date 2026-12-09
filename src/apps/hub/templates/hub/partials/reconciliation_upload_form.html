@@ -10,26 +10,53 @@
     <p>O modelo contém exemplos fictícios: substitua todos os dados. PDF, XLSX e CSV genérico podem ser enviados como documentos gerais, mas não liberam a comparação com o Razão independente.</p>
   </details>
   {% endif %}
-  <div class="reconciliation-upload-fields">
-    <div class="field company-picker" data-company-picker><label data-company-label for="{{ upload_form.company.id_for_label }}">Empresa</label><input class="company-picker-search" data-company-search type="search" autocomplete="off" placeholder="Busque por nome ou código Domínio" hidden>{{ upload_form.company }}<ul class="company-picker-options" data-company-options role="listbox" hidden></ul><span class="company-picker-status" data-company-status role="status" aria-live="polite"></span>{% for error in upload_form.company.errors %}<p class="field-error" id="{{ upload_form.company.id_for_label }}-error">{{ error }}</p>{% endfor %}</div>
-    <div class="field"><label for="{{ upload_form.financial_account.id_for_label }}">{{ upload_form.financial_account.label }}</label>{{ upload_form.financial_account }}<p class="field-help" data-financial-account-help aria-live="polite"></p>{% for error in upload_form.financial_account.errors %}<p class="field-error" id="{{ upload_form.financial_account.id_for_label }}-error">{{ error }}</p>{% endfor %}</div>
-    {% if not reconciliation_direct_use %}
-    <div class="field"><label for="{{ upload_form.origin.id_for_label }}">Origem</label>{{ upload_form.origin }}{% for error in upload_form.origin.errors %}<p class="field-error" id="{{ upload_form.origin.id_for_label }}-error">{{ error }}</p>{% endfor %}</div>
-    <div class="field"><label for="{{ upload_form.physical_batch.id_for_label }}">{{ upload_form.physical_batch.label }} <span class="field-optional">opcional</span></label>{{ upload_form.physical_batch }}{% for error in upload_form.physical_batch.errors %}<p class="field-error" id="{{ upload_form.physical_batch.id_for_label }}-error">{{ error }}</p>{% endfor %}</div>
-    {% endif %}
-  </div>
-  <div class="field reconciliation-upload-files-field">
-    <span id="{{ upload_form.files.id_for_label }}-label" class="field-label">Arquivos</span>
-    <label class="reconciliation-dropzone" for="{{ upload_form.files.id_for_label }}" data-reconciliation-dropzone data-max-files="20" data-max-bytes="26214400" aria-describedby="{{ upload_form.files.id_for_label }}-help {{ upload_form.files.id_for_label }}-files">
-      {{ upload_form.files }}
-      <span class="reconciliation-dropzone-icon" aria-hidden="true">↑</span>
-      <span class="reconciliation-dropzone-copy"><strong>{% if reconciliation_direct_use %}Arraste o extrato OFX aqui{% else %}Arraste os arquivos aqui{% endif %}</strong><small id="{{ upload_form.files.id_for_label }}-help">{% if reconciliation_direct_use %}OFX do banco (também CSV, XLSX ou PDF) · até 25 MiB{% else %}OFX, CSV, XLSX ou PDF · até 20 arquivos de 25 MiB{% endif %}</small></span>
-      <span class="reconciliation-dropzone-action" aria-hidden="true">Escolher</span>
-    </label>
-    <ul id="{{ upload_form.files.id_for_label }}-files" class="reconciliation-file-list" aria-live="polite" hidden></ul>
-    <p class="reconciliation-file-error" data-file-error role="alert" hidden></p>
-    {% for error in upload_form.files.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-  </div>
+  {# D-473: one dialog, three steps; a new account is configured inside step 2. #}
+  <ol class="upload-timeline" data-upload-timeline>
+    <li class="upload-timeline-step" data-upload-step="company">
+      <div class="upload-timeline-head"><span class="upload-timeline-marker" aria-hidden="true">1</span><span class="upload-timeline-title" id="upload-step-company">Empresa</span></div>
+      <div class="upload-timeline-body">
+        <div class="field company-picker" data-company-picker><label class="sr-only" data-company-label for="{{ upload_form.company.id_for_label }}">Empresa</label><input class="company-picker-search" data-company-search type="search" autocomplete="off" placeholder="Busque por nome ou código Domínio" aria-labelledby="upload-step-company" hidden>{{ upload_form.company }}<ul class="company-picker-options" data-company-options role="listbox" hidden></ul><span class="company-picker-status" data-company-status role="status" aria-live="polite"></span>{% for error in upload_form.company.errors %}<p class="field-error" id="{{ upload_form.company.id_for_label }}-error">{{ error }}</p>{% endfor %}</div>
+      </div>
+    </li>
+    <li class="upload-timeline-step" data-upload-step="account">
+      <div class="upload-timeline-head"><span class="upload-timeline-marker" aria-hidden="true">2</span><span class="upload-timeline-title">Conta do banco</span></div>
+      <div class="upload-timeline-body">
+        <div class="field"><label class="sr-only" for="{{ upload_form.financial_account.id_for_label }}">{{ upload_form.financial_account.label }}</label>{{ upload_form.financial_account }}<p class="field-help" data-financial-account-help aria-live="polite"></p>{% for error in upload_form.financial_account.errors %}<p class="field-error" id="{{ upload_form.financial_account.id_for_label }}-error">{{ error }}</p>{% endfor %}</div>
+        <fieldset class="upload-new-account" data-new-account-fields{% if not upload_form.auto_chart_account_id and not upload_form.statement_only_company_id %} hidden{% endif %}>
+          <legend>Dados da conta nova</legend>
+          <p class="field-help" data-copy="required">OFX ou PDF do Sicredi: banco, conta e mês vêm do arquivo. Outros formatos: preencha abaixo. Tem o OFX desta conta? Envie junto agora; depois ele precisa ter a mesma identificação.</p>
+          <div class="upload-new-account-grid">
+            <div class="field"><label for="{{ upload_form.new_bank_code.id_for_label }}">{{ upload_form.new_bank_code.label }}</label>{{ upload_form.new_bank_code }}{% for error in upload_form.new_bank_code.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+            <div class="field"><label for="{{ upload_form.new_account_reference.id_for_label }}">{{ upload_form.new_account_reference.label }}</label>{{ upload_form.new_account_reference }}{% for error in upload_form.new_account_reference.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+            <div class="field"><label for="{{ upload_form.statement_month.id_for_label }}">{{ upload_form.statement_month.label }}</label>{{ upload_form.statement_month }}{% for error in upload_form.statement_month.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+            <div class="field" data-new-account-ledger><label for="{{ upload_form.new_inflow_side.id_for_label }}">{{ upload_form.new_inflow_side.label }}</label>{{ upload_form.new_inflow_side }}{% for error in upload_form.new_inflow_side.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+          </div>
+        </fieldset>
+      </div>
+    </li>
+    <li class="upload-timeline-step" data-upload-step="file">
+      <div class="upload-timeline-head"><span class="upload-timeline-marker" aria-hidden="true">3</span><span class="upload-timeline-title" id="{{ upload_form.files.id_for_label }}-label">{% if reconciliation_direct_use %}Arquivo do extrato{% else %}Arquivos{% endif %}</span></div>
+      <div class="upload-timeline-body">
+        {% if not reconciliation_direct_use %}
+        <div class="reconciliation-upload-fields">
+          <div class="field"><label for="{{ upload_form.origin.id_for_label }}">Origem</label>{{ upload_form.origin }}{% for error in upload_form.origin.errors %}<p class="field-error" id="{{ upload_form.origin.id_for_label }}-error">{{ error }}</p>{% endfor %}</div>
+          <div class="field"><label for="{{ upload_form.physical_batch.id_for_label }}">{{ upload_form.physical_batch.label }} <span class="field-optional">opcional</span></label>{{ upload_form.physical_batch }}{% for error in upload_form.physical_batch.errors %}<p class="field-error" id="{{ upload_form.physical_batch.id_for_label }}-error">{{ error }}</p>{% endfor %}</div>
+        </div>
+        {% endif %}
+        <div class="field reconciliation-upload-files-field">
+          <label class="reconciliation-dropzone" for="{{ upload_form.files.id_for_label }}" data-reconciliation-dropzone data-max-files="20" data-max-bytes="26214400" aria-describedby="{{ upload_form.files.id_for_label }}-help {{ upload_form.files.id_for_label }}-files">
+            {{ upload_form.files }}
+            <span class="reconciliation-dropzone-icon" aria-hidden="true">↑</span>
+            <span class="reconciliation-dropzone-copy"><strong>{% if reconciliation_direct_use %}Arraste o extrato aqui{% else %}Arraste os arquivos aqui{% endif %}</strong><small id="{{ upload_form.files.id_for_label }}-help">{% if reconciliation_direct_use %}OFX, PDF, CSV ou XLSX · até 25 MiB{% else %}OFX, CSV, XLSX ou PDF · até 20 arquivos de 25 MiB{% endif %}</small></span>
+            <span class="reconciliation-dropzone-action" aria-hidden="true">Escolher</span>
+          </label>
+          <ul id="{{ upload_form.files.id_for_label }}-files" class="reconciliation-file-list" aria-live="polite" hidden></ul>
+          <p class="reconciliation-file-error" data-file-error role="alert" hidden></p>
+          {% for error in upload_form.files.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+      </div>
+    </li>
+  </ol>
   {% if not reconciliation_direct_use %}  <p class="field-help"><a href="{% url 'hub:reconciliation-ledger-request' %}{% if upload_form.company.value %}?company={{ upload_form.company.value|urlencode }}{% if upload_form.financial_account.value %}&amp;account={{ upload_form.financial_account.value|urlencode }}{% endif %}{% endif %}">Enviar extrato e buscar Razão do Domínio</a></p>{% endif %}
   <div class="modal-actions"><button class="button" type="submit" data-upload-submit data-single-label="{% if reconciliation_direct_use %}Importar extrato{% else %}Importar arquivos{% endif %}">{% if reconciliation_direct_use %}Importar extrato{% else %}Importar arquivos{% endif %}</button><button class="button button-quiet" type="button" data-modal-close>Cancelar</button></div>
 </form>

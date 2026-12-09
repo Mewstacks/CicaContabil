@@ -10571,6 +10571,45 @@ def reconciliation_ledger_template(request: HttpRequest) -> HttpResponse:
     return response
 
 
+def _upload_identity(form: ReconciliationUploadForm, files: list[Any]) -> Any:
+    """D-473: identity read from the statement (OFX or Sicredi PDF) or typed in step 2."""
+
+    from apps.hub.account_auto_link import AutoLinkError, informed_identity, read_statement_identity
+
+    try:
+        identity = read_statement_identity(files)
+    except OfxParseError as exc:
+        form.add_error("files", str(exc))
+        return None
+    if identity is not None:
+        return identity
+    try:
+        return informed_identity(
+            bank_code=form.cleaned_data.get("new_bank_code") or "",
+            account_reference=form.cleaned_data.get("new_account_reference") or "",
+            month=form.cleaned_data.get("statement_month") or "",
+        )
+    except AutoLinkError as exc:
+        missing_month = not form.cleaned_data.get("statement_month")
+        filled = form.cleaned_data.get("new_bank_code") and form.cleaned_data.get(
+            "new_account_reference"
+        )
+        form.add_error(
+            "statement_month" if filled and missing_month else "new_account_reference", str(exc)
+        )
+        return None
+
+
+def _identity_message(request: HttpRequest, account: FinancialAccount, identity: Any) -> None:
+    origin = {"ofx": "lida do OFX", "pdf": "lida do PDF do Sicredi"}.get(
+        identity.source, "informada no passo 2"
+    )
+    messages.success(
+        request,
+        f"Conta {account.name} vinculada ao extrato ({account.account_reference}, {origin}).",
+    )
+
+
 def _link_upload_account(
     request: HttpRequest,
     form: ReconciliationUploadForm,
@@ -10578,31 +10617,39 @@ def _link_upload_account(
     office: Organization,
     companies: QuerySet[ClientCompany],
 ) -> bool:
-    """Link the chosen Domínio bank account from the first OFX before importing (D-385)."""
+    """Link the chosen Domínio bank account from the statement before importing (D-385/D-473)."""
 
-    from apps.hub.account_auto_link import AutoLinkError, link_from_ofx
+    from apps.hub.account_auto_link import (
+        AutoLinkError,
+        confirm_statement_months,
+        link_from_statement,
+    )
     from apps.hub.account_discovery_review import DiscoveryReviewConflict, DiscoveryReviewError
 
-    statement = next(
-        (item for item in files if str(item.name or "").lower().endswith((".ofx", ".qfx"))), None
-    )
-    if statement is None:
-        form.add_error(
-            "financial_account", "Para vincular esta conta, envie o extrato em OFX junto."
-        )
+    identity = _upload_identity(form, files)
+    if identity is None:
         return False
-    content = statement.read()
-    statement.seek(0)
     try:
-        account = link_from_ofx(
+        account = link_from_statement(
             office=office,
             company=form.cleaned_data["company"],
             chart_account_id=form.auto_chart_account_id,
-            content=content,
+            identity=identity,
             actor=request.user,
             authorized_companies=companies,
             request=request,
+            inflow_side=form.cleaned_data.get("new_inflow_side") or "",
         )
+        if identity.source != "ofx":
+            # The OFX months are confirmed with the Razão request (D-396); the others here.
+            confirm_statement_months(
+                office=office,
+                account=account,
+                identity=identity,
+                actor=request.user,
+                authorized_companies=companies,
+                request=request,
+            )
     except PermissionDenied:
         form.add_error("financial_account", "Seu acesso mudou. Solicite revisão ao responsável.")
         return False
@@ -10611,30 +10658,26 @@ def _link_upload_account(
         return False
     form.cleaned_data["financial_account"] = account
     form.cleaned_data["origin"] = ReconciliationSourceFile.Origin.BANK_STATEMENT
-    messages.success(request, f"Conta {account.name} vinculada pelo extrato.")
+    _identity_message(request, account, identity)
     return True
 
 
 def _link_statement_account(
     request: HttpRequest, form: ReconciliationUploadForm, files: list[Any], office: Organization
 ) -> bool:
-    """D-393: company without a bank account in its Domínio chart; account read from the OFX."""
+    """D-393: company without a bank account in its Domínio chart; account read from the
+    statement or typed in step 2 (D-473)."""
 
     from apps.hub.account_auto_link import AutoLinkError, link_statement_only
 
-    statement = next(
-        (item for item in files if str(item.name or "").lower().endswith((".ofx", ".qfx"))), None
-    )
-    if statement is None:
-        form.add_error("financial_account", "Para esta opção, envie o extrato em OFX.")
+    identity = _upload_identity(form, files)
+    if identity is None:
         return False
-    content = statement.read()
-    statement.seek(0)
     try:
         account = link_statement_only(
             office=office,
             company=form.cleaned_data["company"],
-            content=content,
+            identity=identity,
             actor=request.user,
             request=request,
         )
@@ -10643,6 +10686,7 @@ def _link_statement_account(
         return False
     form.cleaned_data["financial_account"] = account
     form.cleaned_data["origin"] = ReconciliationSourceFile.Origin.BANK_STATEMENT
+    _identity_message(request, account, identity)
     return True
 
 

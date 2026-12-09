@@ -1,3 +1,13 @@
+<!-- D473-2026-12-09 -->
+## 09/12/2026 — D-473: extrato em qualquer formato, com a conta cadastrada na linha do tempo (PC-33)
+
+- [x] D-473 registrada antes do código; amplia a D-385 e a D-393 sem mudar a D-303 nem a D-456.
+- [x] Importar extrato em três passos; ficha da conta nova dentro do passo 2; PDF do Sicredi, CSV e XLSX cadastram a
+  conta; meses do arquivo liberados no vínculo (V-544).
+- [x] Testes novos (`tests/test_upload_any_format.py`), textos dos testes antigos ajustados, tela conferida num
+  servidor local com dados sintéticos (V-544).
+- [ ] Publicação (aguarda o responsável) e primeiro uso pela cliente com o PDF de outubro.
+
 <!-- D472-2026-12-09 -->
 ## 09/12/2026 — D-472: SURIA apagada em produção para testar do zero (PC-33)
 

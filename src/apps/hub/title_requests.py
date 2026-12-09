@@ -528,6 +528,6 @@ def _direct_use_detail(job: Any, company: ClientCompany) -> str:
     if not FinancialAccount.objects.filter(company=company, active=True).exists():
         return (
             "Recebidos. Aparecem em Títulos e baixas quando a empresa tiver uma conta bancária: "
-            "importe o extrato OFX dela."
+            "importe o extrato dela."
         )
     return "Recebidos. A interpretação automática está em andamento."

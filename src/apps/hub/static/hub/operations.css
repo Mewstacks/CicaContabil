@@ -1009,3 +1009,25 @@ html[data-theme="dark"] .dashboard-intro .text-action{color:var(--green)}
   .reconciliation-header-actions { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
   .reconciliation-header-actions .button { display: flex; align-items: center; justify-content: center; min-height: 52px; text-align: center; }
 }
+/* D-473: importar extrato como linha do tempo, com a conta nova no passo 2 */
+.upload-timeline{position:relative;display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.upload-timeline-step{position:relative;display:grid;gap:8px;padding:0 0 14px 46px;min-width:0}
+.upload-timeline-step::before{content:"";position:absolute;left:15px;top:34px;bottom:0;width:2px;background:var(--line)}
+.upload-timeline-step:last-child{padding-bottom:0}
+.upload-timeline-step:last-child::before{display:none}
+.upload-timeline-step[data-step-state="done"]::before{background:var(--green)}
+.upload-timeline-head{display:flex;align-items:center;gap:12px;min-height:32px;margin-left:-46px}
+.upload-timeline-marker{flex:0 0 32px;display:grid;place-items:center;width:32px;height:32px;border:2px solid var(--line);border-radius:50%;background:var(--surface);color:var(--muted);font-weight:800;font-size:14px;box-sizing:border-box}
+.upload-timeline-step[data-step-state="done"] .upload-timeline-marker{border-color:var(--green);background:var(--green);color:#fff}
+.upload-timeline-step[data-step-state="current"] .upload-timeline-marker{border-color:var(--strong,var(--ink));color:var(--ink);box-shadow:0 0 0 4px var(--green-soft)}
+.upload-timeline-title{font-weight:800;color:var(--ink)}
+.upload-timeline-body{display:grid;gap:10px;min-width:0}
+.upload-timeline-body>.field,.upload-timeline-body .reconciliation-upload-fields{margin:0}
+.upload-new-account{display:grid;gap:10px;margin:0;padding:14px;border:1px solid var(--line);border-radius:var(--radius-sm,8px);background:var(--surface-subtle);min-width:0}
+.upload-new-account[hidden]{display:none}
+.upload-new-account legend{padding:0 4px;font-weight:800;font-size:14px}
+.upload-new-account>.field-help{margin:0}
+.upload-new-account-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.upload-new-account-grid .field{margin:0;min-width:0}
+.upload-new-account-grid [hidden]{display:none}
+@media(max-width:560px){.upload-timeline-step{padding-left:0}.upload-timeline-step::before{display:none}.upload-timeline-head{margin-left:0}.upload-new-account-grid{grid-template-columns:1fr}}

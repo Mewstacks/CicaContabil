@@ -193,6 +193,44 @@
     };
     company.addEventListener('change', updateAccounts);
     updateAccounts();
+
+    // D-473: a new account is configured inside step 2; the steps show what is done.
+    const newAccount = form.querySelector('[data-new-account-fields]');
+    const ledgerField = form.querySelector('[data-new-account-ledger]');
+    const inflow = form.querySelector('select[name="new_inflow_side"]');
+    let inflowTouched = false;
+    inflow?.addEventListener('change', () => { inflowTouched = true; });
+    const updateNewAccount = () => {
+      const option = account.selectedOptions[0];
+      const kind = option && !option.disabled ? option.dataset.newAccount || '' : '';
+      if (newAccount) {
+        newAccount.hidden = !kind;
+        newAccount.disabled = !kind;
+      }
+      if (ledgerField) ledgerField.hidden = kind !== 'chart';
+      if (inflow instanceof HTMLSelectElement && kind === 'chart' && !inflowTouched && option.dataset.inflowSide) {
+        inflow.value = option.dataset.inflowSide;
+      }
+    };
+    const steps = [...form.querySelectorAll('[data-upload-step]')];
+    const updateSteps = () => {
+      const done = {
+        company: Boolean(company.value),
+        account: Boolean(account.value) || (account.disabled && Boolean(company.value)),
+        file: Boolean(files?.files?.length),
+      };
+      let current = false;
+      steps.forEach(step => {
+        const finished = Boolean(done[step.dataset.uploadStep]);
+        step.dataset.stepState = finished ? 'done' : current ? '' : 'current';
+        if (!finished) current = true;
+      });
+    };
+    account.addEventListener('change', () => { updateNewAccount(); updateSteps(); });
+    company.addEventListener('change', () => { updateNewAccount(); updateSteps(); });
+    files?.addEventListener('change', updateSteps);
+    updateNewAccount();
+    updateSteps();
   });
 
   // Running imports report progress in place; a finished run reloads the page so the

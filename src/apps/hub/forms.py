@@ -1,4 +1,5 @@
 import re
+from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, cast
 from uuid import UUID
@@ -860,12 +861,18 @@ class FinancialAccountSelect(forms.Select):
     def optgroups(self, name: str, value: Any, attrs: dict[str, Any] | None = None) -> Any:
         groups = super().optgroups(name, value, attrs)
         current = {str(item) for item in value if item is not None}
+        if getattr(self, "extra_selected", ""):  # D-473: keep the new-account choice on errors
+            current.add(self.extra_selected)
         extra = getattr(self, "extra_options", [])
         for index, item in enumerate(extra, start=len(groups)):
             option = self.create_option(
                 name, item["value"], item["label"], item["value"] in current, index
             )
             option["attrs"]["data-company-id"] = item["company_id"]
+            if item.get("new_account"):  # D-473: the account form opens in step 2
+                option["attrs"]["data-new-account"] = item["new_account"]
+            if item.get("inflow_side"):
+                option["attrs"]["data-inflow-side"] = item["inflow_side"]
             groups.append((None, [option], index))
         return groups
 
@@ -903,6 +910,34 @@ class ReconciliationUploadForm(forms.Form):
         label="Arquivos",
         widget=MultipleFileInput(attrs={"accept": ".ofx,.qfx,.csv,.xlsx,.pdf", "multiple": True}),
     )
+    # D-473: account form inside step 2, used only when the account is not registered yet.
+    new_bank_code = forms.CharField(
+        label="Código do banco",
+        max_length=20,
+        required=False,
+        widget=forms.TextInput(
+            attrs={"inputmode": "numeric", "autocomplete": "off", "placeholder": "Ex.: 001"}
+        ),
+    )
+    new_account_reference = forms.CharField(
+        label="Agência e conta",
+        max_length=160,
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "placeholder": "Ex.: 1234 56789-0"}),
+    )
+    new_inflow_side = forms.ChoiceField(
+        label="Entrada no banco aparece no Razão como",
+        required=False,
+        choices=[("debit", "Débito"), ("credit", "Crédito")],
+        initial="debit",
+    )
+    statement_month = forms.RegexField(
+        r"\A[0-9]{4}-(?:0[1-9]|1[0-2])\Z",
+        label="Mês do extrato",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "month"}, format="%Y-%m"),
+        error_messages={"invalid": "Informe o mês no formato AAAA-MM."},
+    )
 
     def __init__(self, *args: Any, companies: QuerySet[ClientCompany], **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -913,6 +948,11 @@ class ReconciliationUploadForm(forms.Form):
             statement_only_options,
         )
 
+        if not self.is_bound:
+            from django.utils import timezone
+
+            previous = timezone.localdate().replace(day=1) - timedelta(days=1)
+            self.fields["statement_month"].initial = previous.strftime("%Y-%m")
         self.independent_ledger_preview: list[dict[str, Any]] = []
         self.auto_chart_account_id = ""
         self.statement_only_company_id = ""
@@ -967,6 +1007,9 @@ class ReconciliationUploadForm(forms.Form):
             display_account,
         )
         widget = cast(FinancialAccountSelect, financial_account_field.widget)
+        widget.extra_selected = (
+            raw_account if raw_account.startswith((AUTO_PREFIX, STATEMENT_PREFIX)) else ""
+        )
         chart_options = bank_chart_options(companies)
         widget.extra_options = [
             *chart_options,
@@ -978,9 +1021,24 @@ class ReconciliationUploadForm(forms.Form):
         cleaned["purpose"] = cleaned.get("purpose") or "general"
         if hasattr(self.data, "getlist") and any(
             len(self.data.getlist(field)) > 1
-            for field in ("purpose", "company", "financial_account", "origin", "physical_batch")
+            for field in (
+                "purpose",
+                "company",
+                "financial_account",
+                "origin",
+                "physical_batch",
+                "new_bank_code",
+                "new_account_reference",
+                "new_inflow_side",
+                "statement_month",
+            )
         ):
             self.add_error(None, "Informe cada campo do envio uma única vez.")
+        for name in ("new_bank_code", "new_account_reference"):
+            value = str(cleaned.get(name) or "")
+            if any(ord(char) < 32 or ord(char) == 127 for char in value):
+                self.add_error(name, "Use uma identificação sem quebras de linha ou controles.")
+            cleaned[name] = " ".join(value.split())
         company = cleaned.get("company")
         financial_account = cleaned.get("financial_account")
         if self.auto_chart_account_id == "invalid" or self.statement_only_company_id == "invalid":

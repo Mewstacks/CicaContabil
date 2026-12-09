@@ -39,7 +39,7 @@ def send(client, coverage, value, files, origin="accounting"):
 def test_bank_accounts_of_the_chart_are_listed_for_the_company(web, discovered):
     html = web["client"].get(reverse("hub:reconciliation")).content.decode()
     assert f'value="dominio:{bank(discovered).pk}"' in html
-    assert "BANCO SICREDI · conta 901 (vincula pelo OFX)" in html
+    assert "BANCO SICREDI · conta 901 (cadastra pelo extrato)" in html
     assert f'data-company-id="{web["coverage"].company_id}"' in html
     assert f'value="dominio:{bank(discovered, 903).pk}"' not in html  # cota capital
 
@@ -66,11 +66,12 @@ def test_choosing_the_account_with_an_ofx_links_and_imports(web, discovered):
     assert FinancialAccount.objects.count() == 1
 
 
-def test_without_ofx_nothing_is_linked(web, discovered):
+def test_without_identity_nothing_is_linked(web, discovered):
+    """D-473: a CSV links only with the bank and account typed in step 2."""
     csv = upload(b"data,valor\n2026-09-01,10\n", "extrato.csv")
     response = send(web["client"], web["coverage"], f"dominio:{bank(discovered).pk}", [csv])
     assert response.status_code == 400
-    assert "OFX" in response.content.decode()
+    assert "Preencha código do banco e agência e conta" in response.content.decode()
     assert not FinancialAccount.objects.exists()
     assert not ReconciliationSourceFile.objects.exists()
 
