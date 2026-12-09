@@ -7818,3 +7818,22 @@ passo 3 da página do resultado deixa de ser só leitura. Não depende da data d
 
 Os arquivos continuam lidos e descartados (D-462); fica a lista e o que foi lançado, no resumo do passo 3. Sem
 migração, IA nova, custo ou mensagem externa.
+
+## D-472 — PC-33: apagar a SURIA em produção para testar do zero (09/12/2026)
+
+Origem: responsável, 09/12/2026, “apaga os arquivos e processos ja feitos da SURIA em producao, quero testar do
+zero”. Informado do inventário (1.701 registros, entre eles o extrato de novembro que a cliente importou em 08/12) e
+de que a exclusão é permanente, respondeu “Sim, apaga”. Executor Claude Code. Repete o critério da D-457.
+
+1. **Apagar da empresa Domínio 212, escritório CONTAD:** extratos e movimentos (novembro/2026 e um OFX de
+   novembro/2025), conferências e decisões, lançamentos da CICA (rascunhos do Razão), Razões coletados e registros
+   lidos, regras DE-PARA, atividades da conferência, vínculos e mapeamentos, e as duas contas financeiras (Sicredi,
+   conta 8; CEF, conta 3). O resumo do passo 3 (D-462/D-471) e o fechamento do mês (D-445) entram nas etapas, se
+   houver.
+2. **Preservar:** a empresa, o plano de contas, a descoberta (D-373) e a auditoria. Nenhum dado de outra empresa.
+3. **Antes:** ensaio numa transação revertida com as travas da D-457; cópia privada dos registros em Downloads.
+4. **Depois:** sem contas, a SURIA sai do ciclo da D-448; a descoberta da D-453 pode vinculá-la de novo e o agente
+   trazer novembro a partir de 16/12. Os arquivos que a cliente enviou ficam em
+   `~/Downloads/CICA-SURIA-arquivos-da-cliente-2026-12-09/`, fora do repositório.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

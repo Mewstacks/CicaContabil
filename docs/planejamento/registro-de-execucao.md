@@ -1,3 +1,11 @@
+<!-- D472-2026-12-09 -->
+## 09/12/2026 — D-472: SURIA apagada em produção para testar do zero (PC-33)
+
+- [x] D-472 registrada; inventário e ensaio revertido (1.701 registros) mostrados antes da confirmação (V-543).
+- [x] Exclusão aplicada, cópia privada baixada e conferida, recontagem zerada (V-543).
+- [x] Arquivos enviados pela cliente reunidos em Downloads, por mês, com LEIA-ME (V-543).
+- [ ] Teste do zero pelo responsável, com os arquivos de outubro.
+
 <!-- D471b-2026-12-09 -->
 ## 09/12/2026 — D-471: teste em produção com arquivos reais e três correções (PC-33)
 

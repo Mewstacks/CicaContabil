@@ -15371,3 +15371,27 @@ transação desfeita no fim; arquivos gravados só no disco da máquina; IA e es
   sem código carregado por fora, deu o mesmo resultado (2 lançamentos, lote 19 com os 2, desfazer recusado depois
   de exportado, banco igual antes e depois). Subconjunto de conciliação, fechamento, uso direto e fontes: 1.130
   aprovados.
+
+## V-543 — D-472: SURIA apagada em produção para testar do zero (09/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“apaga os arquivos e processos ja feitos da SURIA em producao,
+quero testar do zero”), confirmado depois do inventário (“Sim, apaga”). D-472 registrada antes da execução.
+
+- **Script:** o da D-457, com o resumo do passo 3 e as fontes do fechamento do mês nas etapas. Rodou numa máquina
+  temporária do Fly (2 GB, destruída no fim). Travas abortam se algo for de outra empresa, conta ou escritório.
+- **Inventário antes:** extrato Sicredi de novembro/2026 (`extratoSICREDI.ofx`, 149 movimentos de 03 a 30/11) e um
+  OFX de novembro/2025 (1 movimento), os dois importados pela cliente em 08/12; 4 Razões coletados pelo agente; 153
+  lançamentos em rascunho do Razão; nenhuma exportação para o Domínio.
+- **Ensaio:** transação revertida, 1.701 registros; empresa, plano (2 contas), descoberta (1) e auditoria iguais.
+- **Execução:** 1.701 registros apagados numa transação: 150 movimentos, 150 transações, casamentos e identidades OFX
+  da fila antiga, 149 conferências e 149 decisões, 153 lançamentos (307 linhas), 153 lançamentos contábeis e 153
+  registros do Razão, 4 coletas do Razão, 11 regras, 6 arquivos e 2 execuções, 2 importações de extrato, 2
+  atividades (5 eventos e 1 evidência), 2 mapeamentos e as 2 contas financeiras (Sicredi, conta 8; CEF, conta 3).
+- **Depois:** recontagem 0 contas, 0 movimentos, 0 arquivos, 0 lançamentos, 0 regras, 0 resumos do passo 3; empresa e
+  plano (2 contas) mantidos. Arquivos temporários removidos e máquina destruída.
+- **Cópia privada:** `~/Downloads/CICA-SURIA-backup-antes-de-apagar-2026-12-09.json`, 1.119.117 bytes, permissão 600,
+  sha256 `25e271c54d8d0175fde61719af22ae7df2218481319824a6687582f8074549ae`, conferido depois do download.
+- **Arquivos da cliente** reunidos em `~/Downloads/CICA-SURIA-arquivos-da-cliente-2026-12-09/` (agosto, setembro e
+  outubro de 2026, com LEIA-ME), fora do repositório.
+
+Não verificado: os arquivos brutos no armazenamento de objetos não foram apagados (mesmo limite da V-527).
