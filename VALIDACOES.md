@@ -15560,5 +15560,11 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
   antes da primeira leitura. CSS em `multisource.css` (`.month-files-positions-form`).
 - **Testes:** `tests/test_month_missing.py` (+1: com o resultado na tela, um único botão, antes de
   `month-files-again`); `test_month_missing`, `test_month_files_step` e `test_dominio_sources`: 35 aprovados;
-  `ruff check .` limpo.
+  `ruff check .` limpo.- **Publicação (09/12/2026, autorizada pelo responsável: “Pode publicar”):** CI
+  [48378871114](https://github.com/Mewstacks/CicaContabil/actions/runs/48378871114) aprovado (SQLite 6.491,
+  PostgreSQL 6.549); deploy **v191** de `0b0ae779`, saúde live/ready 200. Tela da SURIA (outubro, conta da CONTAD
+  aberta pelo responsável): o bloco fica fora de qualquer `details`, depois de “O que falta no Domínio” e antes de
+  “Enviar os arquivos de novo” (que não o repete); mostra “A posição de títulos e as baixas do mês do Domínio já estão
+  aqui.” (todas as leituras chegaram, sem botão); 1280 px e 375 px sem rolagem lateral. O botão no estado “falta
+  leitura” só foi visto no teste automatizado, não em produção.
 
