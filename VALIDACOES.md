@@ -15306,3 +15306,8 @@ antes do código.
   mês”, a presença de “Não se aplica” na página e na lista de extratos. Regressão de uso direto, passo 3, regra de
   textos, revisão de UI, conciliação, ciclos do extrato e matriz de isolamento: 679 aprovados (4 pulados,
   PostgreSQL). `ruff check` e `ruff format` limpos nos arquivos tocados.
+- **Publicação:** v183 (08/12/2026), a pedido do responsável (“Sim, pode publicar”), a partir da `main` (`ac348a95`);
+  `/api/v1/health/live/` respondeu 200.
+- **Produção (sessão da cliente, só leitura):** a página da Caixa Econômica da SURIA (novembro/2025) não tem mais
+  “Buscar Razão” nem “Ler os arquivos do mês”; o passo 3 mostra “✓ Não se aplica” com a explicação. Na lista de
+  extratos, essa linha diz “Não se aplica” e as demais continuam “Falta anexar”.

@@ -3,6 +3,7 @@
 
 - [x] D-470 registrada; atalho do Razão oculto, passo 3 “Não se aplica” na linha do tempo e na lista de extratos (V-540).
 - [x] Teste da D-469 ampliado; regressão de uso direto, passo 3, conciliação, ciclos, textos e isolamento aprovada (V-540).
+- [x] Publicado na v183; página e lista conferidas em produção (V-540).
 
 <!-- D469-2026-12-08 -->
 ## 08/12/2026 — D-469: extrato de antes de setembro de 2026 não fica “aguardando o Razão” (PC-33)
