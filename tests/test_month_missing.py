@@ -1,0 +1,306 @@
+"""D-471: “O que falta no Domínio” no passo 3 e os lançamentos para o arquivo. Dados fictícios."""
+
+from __future__ import annotations
+
+from datetime import date
+from types import SimpleNamespace
+
+import pytest
+from django.contrib.messages import get_messages
+from django.urls import reverse
+from tests.test_depara_ledger import setup  # noqa: F401  (fixture reuse)
+from tests.test_month_close import D15, OCT, office  # noqa: F401
+
+# O passo 3 importa o plano no carregamento; carregá-lo antes evita prender o substituto do teste.
+import apps.hub.month_sources_step  # noqa: F401
+from apps.audit.models import AuditEvent
+from apps.hub.models import (
+    JournalEntry,
+    MonthSourcesSummary,
+    NormalizedMovement,
+    ReconciliationSourceFile,
+)
+from apps.hub.month_missing import (
+    NO_REFERENCE,
+    POSTED_ACTION,
+    UNDONE_ACTION,
+    build_missing,
+    posted_state,
+)
+from apps.hub.multisource.month_file import (
+    BANK,
+    OTHER_SIDE,
+    SETTLEMENT,
+    FileRow,
+    LeftOut,
+    MonthFile,
+)
+from apps.hub.multisource.planned_entries import ALREADY, READY, PlannedEntry
+
+pytestmark = pytest.mark.django_db
+RECEIPT, FEE = "extrato 15/10/2026 50,00", "extrato 15/10/2026 -43,22"
+
+
+@pytest.fixture
+def ready(office, settings, monkeypatch):  # noqa: F811
+    """Escritório com uso direto e sem data de corte: o passo 3 não depende da D-445."""
+    settings.CICA_MONTH_CLOSE_CUTOVER = []
+    settings.CICA_DIRECT_USE_ORGANIZATION_IDS = [str(office["org"].pk)]
+    monkeypatch.setattr(
+        "apps.hub.multisource.suggested_accounts.chart_for_company", lambda company: object()
+    )
+    office["source"] = ReconciliationSourceFile.objects.get(original_filename="extrato-c.ofx")
+    return office
+
+
+def _month_file(captured=None):
+    def build(result, suggestions, chart, planned, *, bank_account, include_already):
+        if captured is not None:
+            captured.update(planned=planned, include_already=include_already, bank=bank_account)
+        return MonthFile(
+            rows=[
+                FileRow(D15, "LIQ COBRANCA", 8, 9, 5000, BANK, RECEIPT),
+                FileRow(D15, "Baixa NF 1 parc. 1/1 — CLIENTE", 9, 500, 5000, SETTLEMENT, RECEIPT),
+                FileRow(D15, "TARIFA", 227, 8, 4322, BANK, FEE),
+                FileRow(D15, "Baixa NF 7 parc. 1/1 — FORNECEDOR", 4, 9, 4322, SETTLEMENT, FEE),
+                FileRow(D15, "Natureza — TARIFA", 1, 4, 4322, OTHER_SIDE, FEE),
+            ],
+            left_out=[
+                LeftOut(D15, "Baixa NF 3 — CLIENTE", 900, SETTLEMENT, RECEIPT, ALREADY),
+                LeftOut(D15, "PIX SEM NOME", 1200, BANK, "extrato 15/10/2026 12,00", "x"),
+            ],
+        )
+
+    return build
+
+
+def _output(planned=()):
+    return SimpleNamespace(
+        result=None, suggestions=object(), planned=list(planned), period_start=OCT
+    )
+
+
+def _planned(history, situation=READY):
+    return PlannedEntry(D15, history, "9", "500", 700, RECEIPT, situation, ("extrato", 1))
+
+
+def _summary(ready, missing):
+    return MonthSourcesSummary.objects.create(
+        organization=ready["org"],
+        source_file=ready["source"],
+        company=ready["company"],
+        month=OCT,
+        summary={"total": 2, "statuses": [], "parts": {}, "missing": missing},
+    )
+
+
+def _post(client, source, action):
+    return client.post(
+        reverse("hub:reconciliation-source-month-files", args=[source.pk]), {"action": action}
+    )
+
+
+def _review(ready):
+    url = reverse("hub:reconciliation-source-review", args=[ready["source"].pk])
+    response = ready["client"].get(url)
+    assert response.status_code == 200
+    return response.content.decode()
+
+
+def test_list_keeps_what_is_missing_and_the_settlement_of_a_booked_movement(ready, monkeypatch):
+    captured: dict = {}
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file(captured))
+    planned = [
+        _planned("Baixa NF 1 parc. 1/1 — CLIENTE"),
+        _planned("Baixa NF 9 (emitido no mês) — CLIENTE"),
+    ]
+    data = build_missing(_output(planned), ready["source"], has_reference=False)
+    assert data["error"] == "" and captured["include_already"] is False and captured["bank"] == 8
+    # Sem a posição do fim do mês, nenhuma baixa vai para o arquivo (D-471 item 2).
+    assert captured["planned"] == []
+    histories = [entry["history"] for entry in data["entries"]]
+    # O recebimento e sua baixa faltam; a tarifa já está no Razão, mas a baixa dela continua.
+    assert histories == [
+        "LIQ COBRANCA",
+        "Baixa NF 1 parc. 1/1 — CLIENTE",
+        "Baixa NF 7 parc. 1/1 — FORNECEDOR",
+    ]
+    assert data["entries"][0]["movement"] and data["entries"][1]["movement"] == ""
+    assert data["total"] == "143,22"
+    # Já no Domínio: a tarifa, a outra ponta dela e a baixa que o Domínio já registra.
+    assert data["already"] == 3
+    reasons = {row["history"]: row["reason"] for row in data["left_out"]}
+    assert reasons["PIX SEM NOME"] == "x"
+    assert reasons["Baixa NF 1 parc. 1/1 — CLIENTE"] == NO_REFERENCE
+    assert reasons["Baixa NF 9 (emitido no mês) — CLIENTE"] == NO_REFERENCE
+
+
+def test_with_the_month_end_position_the_ready_settlements_go_to_the_file(ready, monkeypatch):
+    captured: dict = {}
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file(captured))
+    planned = [
+        _planned("Baixa NF 1 parc. 1/1 — CLIENTE"),
+        _planned("Baixa NF 2", ALREADY),
+        _planned("Baixa NF 9 (emitido no mês) — CLIENTE"),
+    ]
+    data = build_missing(_output(planned), ready["source"], has_reference=True)
+    assert [item.history for item in captured["planned"]] == [
+        "Baixa NF 1 parc. 1/1 — CLIENTE",
+        "Baixa NF 2",
+    ]
+    # Título emitido no mês: a posição não mostra se já foi baixado (Q-59).
+    reasons = {row["history"]: row["reason"] for row in data["left_out"]}
+    assert "emitido no mês" in reasons["Baixa NF 9 (emitido no mês) — CLIENTE"]
+
+
+def test_without_the_razao_of_the_month_there_is_no_list(ready, monkeypatch):
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
+    data = build_missing(
+        SimpleNamespace(**{**vars(_output()), "period_start": date(2026, 11, 1)}),
+        ready["source"],
+        has_reference=True,
+    )
+    assert "Busque o Razão do mês" in data["error"]
+
+
+def test_post_undo_and_post_again_from_the_result_page(ready, monkeypatch):
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
+    source, client = ready["source"], ready["client"]
+    _summary(ready, build_missing(_output(), source, has_reference=True))
+    html = _review(ready)
+    assert "O que falta no Domínio (3)" in html
+    assert "Pôr 3 lançamentos no arquivo do Domínio" in html
+    assert "Fica para a contadora (1)" in html and "PIX SEM NOME" in html
+    assert "3 itens já estão no Domínio" in html
+    assert "3 faltam no Domínio" in html  # linha do tempo do passo 3
+    # Situação do mês: o próximo passo é a lista (D-471).
+    assert "3 lançamentos faltam no Domínio" in html and 'href="#falta-no-dominio"' in html
+
+    response = _post(client, source, "post_missing")
+    assert response.status_code == 302 and response["Location"].endswith("#outros-arquivos")
+    summary = MonthSourcesSummary.objects.get(source_file=source)
+    ids = summary.summary["missing"]["posted"]["entry_ids"]
+    entries = JournalEntry.objects.filter(pk__in=ids)
+    assert entries.count() == 3
+    assert {e.state for e in entries} == {JournalEntry.State.APPROVED}
+    assert {e.purpose for e in entries} == {"month_close"}
+    receipt = entries.get(history="LIQ COBRANCA")
+    assert receipt.movement is not None and abs(receipt.movement.amount_cents) == 5000
+    assert AuditEvent.objects.filter(action=POSTED_ACTION).count() == 1
+
+    html = _review(ready)
+    assert "No arquivo do Domínio" in html and "3 no arquivo do Domínio" in html
+    assert "Pôr 3 lançamentos" not in html
+    # Passo 4: o recebimento (ligado ao movimento) e as duas baixas vão no arquivo.
+    assert "3 lançamentos da CICA prontos para enviar ao Domínio" in html
+
+    response = _post(client, source, "post_missing")
+    assert "já estão no arquivo do Domínio" in str(list(get_messages(response.wsgi_request))[-1])
+    assert JournalEntry.objects.filter(purpose="month_close").count() == 3
+
+    _post(client, source, "undo_missing")
+    assert set(entries.values_list("state", flat=True)) == {JournalEntry.State.INVALID}
+    assert (
+        posted_state(MonthSourcesSummary.objects.get(source_file=source).summary["missing"]) is None
+    )
+    assert AuditEvent.objects.filter(action=UNDONE_ACTION).count() == 1
+
+    _post(client, source, "post_missing")  # o movimento desfeito volta a poder ser lançado
+    summary.refresh_from_db()
+    again = summary.summary["missing"]["posted"]["entry_ids"]
+    assert len(again) == 3
+    JournalEntry.objects.filter(pk=again[0]).update(state=JournalEntry.State.EXPORTED)
+    response = _post(client, source, "undo_missing")
+    assert "estorne no Domínio" in str(list(get_messages(response.wsgi_request))[-1])
+
+
+def test_post_checks_again_and_skips_what_was_booked_meanwhile(ready, monkeypatch):
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
+    source, client = ready["source"], ready["client"]
+    data = build_missing(_output(), source, has_reference=True)
+    _summary(ready, data)
+    movement = NormalizedMovement.objects.get(pk=data["entries"][0]["movement"])
+    JournalEntry.objects.create(
+        organization=ready["org"],
+        company=ready["company"],
+        movement=movement,
+        occurred_on=D15,
+        history="lançado à parte",
+        state=JournalEntry.State.APPROVED,
+    )
+    response = _post(client, source, "post_missing")
+    text = str(list(get_messages(response.wsgi_request))[-1])
+    assert "2 lançamentos no arquivo do Domínio" in text and "1 ficou fora" in text
+    assert JournalEntry.objects.filter(purpose="month_close").count() == 2
+
+
+def test_reading_the_files_again_waits_for_the_undo(ready, monkeypatch):
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
+    source, client = ready["source"], ready["client"]
+    _summary(ready, build_missing(_output(), source, has_reference=True))
+    _post(client, source, "post_missing")
+    response = client.post(
+        reverse("hub:reconciliation-source-month-files", args=[source.pk]),
+        {"month": "2026-10", "action": "simulate"},
+    )
+    assert "Desfaça-os antes" in str(list(get_messages(response.wsgi_request))[-1])
+    assert JournalEntry.objects.filter(purpose="month_close").count() == 3
+
+
+def test_a_list_error_is_shown_without_the_button(ready):
+    _summary(ready, {"error": "A empresa ainda não tem o plano de contas do Domínio na CICA."})
+    html = _review(ready)
+    assert "O que falta no Domínio" in html and "ainda não tem o plano de contas" in html
+    assert "post_missing" not in html
+
+
+def test_reading_the_files_for_real_builds_the_list_with_the_chart(office, settings, monkeypatch):  # noqa: F811
+    """Caminho real do passo 3: o caixa do cliente lido contra o extrato e o Razão de outubro."""
+    import io
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from openpyxl import Workbook
+
+    from apps.hub.multisource.suggested_accounts import Chart
+
+    settings.CICA_MONTH_CLOSE_CUTOVER = []
+    settings.CICA_DIRECT_USE_ORGANIZATION_IDS = [str(office["org"].pk)]
+    chart = Chart(
+        [
+            {"account_code": 8, "account_name_raw": "BANCO SICREDI", "account_type_raw": "A"},
+            {
+                "account_code": 227,
+                "account_name_raw": "DESPESAS BANCARIAS",
+                "account_type_raw": "A",
+            },
+        ]
+    )
+    monkeypatch.setattr(
+        "apps.hub.multisource.suggested_accounts.chart_for_company", lambda company: chart
+    )
+    monkeypatch.setattr("apps.hub.month_sources_step.chart_for_company", lambda company: chart)
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "SICREDI"
+    sheet.append(["DATA", "HISTÓRICO", "ENTRADA", "SAÍDA", "SALDO"])
+    sheet.append([D15, "TARIFA BANCARIA", None, 43.22])
+    sheet.append([D15, "DEPOSITO CLIENTE FICTICIO", 50, None])
+    stream = io.BytesIO()
+    book.save(stream)
+    source = ReconciliationSourceFile.objects.get(original_filename="extrato-c.ofx")
+    response = office["client"].post(
+        reverse("hub:reconciliation-source-month-files", args=[source.pk]),
+        {
+            "month": "2026-10",
+            "action": "simulate",
+            "cashbook": SimpleUploadedFile("caixa.xlsx", stream.getvalue()),
+        },
+    )
+    assert response.status_code == 302
+    missing = MonthSourcesSummary.objects.get(source_file=source).summary["missing"]
+    assert missing["error"] == "", missing
+    # A tarifa já está no Razão; nada é lançado ao ler, só ao apertar o botão.
+    assert missing["already"] >= 1
+    assert all("TARIFA" not in entry["history"] for entry in missing["entries"])
+    assert missing["posted"] is None
+    assert not JournalEntry.objects.filter(purpose="month_close").exists()

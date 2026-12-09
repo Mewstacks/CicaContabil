@@ -118,15 +118,25 @@ def _bank_financial_account(company: ClientCompany, bank_account: int) -> Financ
 
 
 def plan_posting(
-    company: ClientCompany, month: date, month_file: Any, *, bank_account: int
+    company: ClientCompany,
+    month: date,
+    month_file: Any,
+    *,
+    bank_account: int,
+    account: FinancialAccount | None = None,
+    keep_settlements: bool = False,
 ) -> PostingPlan:
-    """Agrupa o arquivo do mês em lançamentos e aplica as travas 1 e 2."""
+    """Agrupa o arquivo do mês em lançamentos e aplica as travas 1 e 2.
+
+    `keep_settlements` (D-471): a baixa do título fica mesmo quando o movimento do banco já está
+    no Razão; o Razão tem o banco, a baixa por NF é o que falta no Domínio."""
     from apps.hub.direct_use import _ledger_months
     from apps.hub.double_booking import SIMILAR_DAYS, ledger_index
-    from apps.hub.multisource.month_file import BANK
+    from apps.hub.multisource.month_file import BANK, SETTLEMENT
     from apps.hub.reconciliation_bridge import movement_has_ledger_match
 
-    account = _bank_financial_account(company, bank_account)
+    if account is None:
+        account = _bank_financial_account(company, bank_account)
     if (month.year, month.month) not in _ledger_months(account):
         raise MonthCloseError(
             "Busque o Razão do mês antes de lançar: sem ele não dá para conferir o que a "
@@ -178,7 +188,7 @@ def plan_posting(
         lines = [(str(r.debit), str(r.credit), r.amount_cents) for r in rows]
         plan.entries.append((day, rows[0].history, lines, movement))
     for row in others:
-        if row.origin in skipped_origins:
+        if row.origin in skipped_origins and not (keep_settlements and row.kind == SETTLEMENT):
             plan.skipped.append((row.origin, "o movimento do banco ficou fora"))
             continue
         plan.entries.append(

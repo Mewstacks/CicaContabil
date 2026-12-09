@@ -7776,3 +7776,36 @@ Executor Claude Code. Complementa a D-469; só apresentação.
 4. Extrato misto (com movimentos a partir de setembro de 2026) continua com o atalho e o passo 3 como hoje.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-471 — PC-33: passo 3 mostra “O que falta no Domínio” e põe esses lançamentos no arquivo (08/12/2026)
+
+Origem: pedido da cliente na reunião de 24/11 (analisar o extrato com todos os arquivos do mês, achar o que falta no
+Domínio e lançar, sinalizando o que não der) e ordem do responsável no chat, 08/12/2026: “se a cliente pediu isso,
+deveria ser feito independente de qualquer coisa […] vai começar a fazer isso e pronto”. Executor Claude Code.
+
+**Substitui**, só neste ponto, a D-452 (seguir sem a CONTAD, fases B e C desligadas) e o “só mostrar” da D-462: o
+passo 3 da página do resultado deixa de ser só leitura. Não depende da data de corte da D-445
+(`CICA_MONTH_CLOSE_CUTOVER`) nem da empresa de teste da fase B. A tela “Fechamento do mês” continua como está.
+
+1. **O que entra na lista**, calculado quando os outros arquivos são lidos, com o motor da fase C (D-443/D-445):
+   o arquivo do mês sem as baixas que o Domínio já registra (`include_already=False`) e com as travas do
+   `plan_posting`:
+   - movimento do banco que já está no Razão lido (ou parecido, ±5 dias) ou que o uso direto já lançou fica fora;
+     a outra ponta da natureza desse movimento também fica fora;
+   - a **baixa do título** de um movimento que já está no Razão continua na lista: o Razão tem o banco, a baixa por
+     NF é o que falta (o Domínio ainda mostra o título em aberto na posição do fim do mês);
+   - o Razão do mês precisa ter sido lido; sem ele não há lista, só o aviso para buscá-lo.
+2. **Baixa só com a prova do Domínio:** sem a posição de títulos do Domínio do fim do mês (agente ou .xls de
+   referência) não dá para saber se a baixa já existe; nesse caso todas as baixas e juros ficam “para a contadora”.
+   Título emitido no próprio mês também fica para a contadora (a posição não detalha título quitado, Q-59).
+3. **O que fica de fora** aparece em “Fica para a contadora”, cada item com o motivo.
+4. **Pôr no arquivo do Domínio:** botão no passo 3 cria os lançamentos (`purpose="month_close"`, aprovados, tudo ou
+   nada; contas e período bloqueado validados na aprovação). Antes de criar, refaz as travas dos movimentos do banco
+   contra o Razão e o uso direto. Os lançamentos entram no arquivo lote 19 do passo 4, como os do uso direto.
+5. **Desfazer:** enquanto nada foi exportado, os lançamentos ficam inválidos e a lista volta a poder ser usada. Ler os
+   arquivos de novo exige desfazer antes.
+6. A CICA continua sem gravar nada no Domínio (D-468): só gera o arquivo, que o escritório importa.
+7. O passo 4 conta esses lançamentos como “prontos para enviar ao Domínio”.
+
+Os arquivos continuam lidos e descartados (D-462); fica a lista e o que foi lançado, no resumo do passo 3. Sem
+migração, IA nova, custo ou mensagem externa.

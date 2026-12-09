@@ -116,9 +116,16 @@ prontos e quais aguardam o Razão atualizado daquele mês.
   Domínio*. Clique no passo 3 (ou desça até *Outros arquivos do mês*) e selecione todos os arquivos de uma vez
   (francesinha, aplicação, empréstimo, cartão, caixa, .xls de títulos e escaneados). Empresa, competência, extrato e
   Razão já vêm da página. Clique em *Ler os arquivos do mês*: o resultado aparece ali mesmo e o passo 3 fica
-  marcado. Só mostra o que os arquivos explicam; não muda a conferência nem o arquivo do Domínio. Fica guardado só o
-  resumo do último envio; os arquivos não são guardados. Se a posição de títulos do Domínio ainda não chegou, use
-  *Buscar posição de títulos do Domínio* ou envie os .xls.
+  marcado. Fica guardado só o resumo do último envio; os arquivos não são guardados. Se a posição de títulos do
+  Domínio ainda não chegou, use *Buscar posição de títulos do Domínio* ou envie os .xls.
+  - **O que falta no Domínio:** depois da leitura, o passo 3 lista os lançamentos que os arquivos mostram e que ainda
+    não estão no Razão: o movimento do banco sem lançamento e a baixa de cada NF que o Domínio ainda mostra em aberto.
+    O que já está no Domínio fica de fora. Confira a lista e clique em *Pôr os lançamentos no arquivo do Domínio*;
+    eles saem no arquivo do passo 4, que você importa no Domínio. A CICA confere o Razão de novo antes de lançar.
+    Enquanto o arquivo não for gerado, *Desfazer* cancela os lançamentos.
+  - **Fica para a contadora:** o que a CICA não consegue lançar sozinha, cada item com o motivo (conta não achada,
+    movimento sinalizado, título emitido no mês). Sem a posição de títulos do Domínio do fim do mês, nenhuma baixa
+    entra no arquivo, porque não dá para saber se ela já foi feita.
 - **Fechamento do mês:** para o mês sem extrato na CICA, em *Conciliação bancária → Mais opções → Fechamento do mês*.
   Cruza o extrato com a posição de títulos e outros arquivos do mês (por exemplo, francesinha e caixa). Serve para
   conferir o mês: nada é lançado por ali.

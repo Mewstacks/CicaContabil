@@ -1,8 +1,8 @@
 """D-462: passo 3 da linha do tempo do mês — “Outros arquivos do mês”, na página do resultado.
 
 O extrato é o da própria página (os movimentos importados); empresa e competência vêm dele. Os
-arquivos são lidos e descartados; fica só o resumo do último envio. Só mostra: não muda a
-conferência nem o arquivo do Domínio (D-452).
+arquivos são lidos e descartados; fica só o resumo do último envio. D-471: o resumo traz também
+“O que falta no Domínio”, que o botão do passo põe no arquivo do mês.
 """
 
 from __future__ import annotations
@@ -284,9 +284,14 @@ def step_context(
     source: ReconciliationSourceFile, context: dict[str, Any], *, can_write: bool
 ) -> dict[str, Any]:
     month = month_of(context)
+    from apps.hub.month_missing import posted_state
+
     summary = MonthSourcesSummary.objects.filter(source_file=source).first()
     form = MonthStepForm() if can_write and month else None
+    missing = ((summary.summary or {}).get("missing") or None) if summary else None
     return {
+        "month_files_missing": _missing_view(source, missing),
+        "month_files_posted": posted_state(missing),
         "month_files_month": f"{month:%Y-%m}" if month else "",
         "multisource_classify_url": reverse("hub:reconciliation-multisource-classify"),
         "multisource_reread_url": reverse("hub:reconciliation-multisource-reread"),
@@ -307,6 +312,52 @@ def step_context(
     }
 
 
+def _missing_view(
+    source: ReconciliationSourceFile, missing: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """D-471: a lista guardada, com datas e o nome de cada conta do plano."""
+    if not missing:
+        return None
+    from apps.hub.models import LedgerAccount
+
+    entries = list(missing.get("entries") or [])
+    codes = {str(code) for entry in entries for line in entry["lines"] for code in line[:2]}
+    names = dict(
+        LedgerAccount.objects.filter(
+            organization_id=source.organization_id, company_id=source.company_id, code__in=codes
+        ).values_list("code", "name")
+    )
+
+    def label(code: Any) -> str:
+        name = names.get(str(code), "")
+        return f"{code} {name}".strip()
+
+    return {
+        **missing,
+        "entries": [
+            {
+                **entry,
+                "date": date.fromisoformat(entry["date"]),
+                "lines": [
+                    {"debit": label(d), "credit": label(c), "amount": _money(int(cents))}
+                    for d, c, cents in entry["lines"]
+                ],
+            }
+            for entry in entries
+        ],
+        "left_out": [
+            {**row, "date": date.fromisoformat(row["date"])}
+            for row in missing.get("left_out") or []
+        ],
+    }
+
+
+def _money(cents: int) -> str:
+    from apps.hub.multisource.common import money
+
+    return money(cents)
+
+
 def step_detail(summary: MonthSourcesSummary | None) -> tuple[str, bool]:
     """Texto e situação do passo 3 da linha do tempo."""
     if summary is None:
@@ -319,6 +370,15 @@ def step_detail(summary: MonthSourcesSummary | None) -> tuple[str, bool]:
     text = f"{explained} de {total} explicados"
     if flagged:
         text += f" · {flagged} para decidir"
+    from apps.hub.month_missing import posted_state
+
+    missing = data.get("missing") or {}
+    posted = posted_state(missing)
+    pending = len(missing.get("entries") or [])
+    if posted:
+        text += f" · {posted['count']} no arquivo do Domínio"
+    elif pending:
+        text += f" · {pending} falta{'m' if pending != 1 else ''} no Domínio"
     return text, True
 
 
@@ -360,6 +420,9 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
     if request.POST.get("action") in {"activate_rule", "discard_rule"}:
         _rule_action(request, source)
         return redirect(back)
+    if request.POST.get("action") in {"post_missing", "undo_missing"}:
+        _missing_action(request, source)
+        return redirect(back)
     form = MonthStepForm(request.POST, request.FILES)
     if request.POST.get("action") == "request_positions":
         try:
@@ -380,12 +443,23 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
                 "minutos. Atualize esta página para ver.",
             )
         return redirect(back)
+    from apps.hub.month_missing import build_missing, posted_state
+
+    previous = MonthSourcesSummary.objects.filter(source_file=source).first()
+    if previous is not None and posted_state((previous.summary or {}).get("missing")):
+        messages.error(
+            request,
+            "Os lançamentos dos outros arquivos já estão no arquivo do Domínio. Desfaça-os antes "
+            "de ler os arquivos de novo.",
+        )
+        return redirect(back)
     if not form.is_valid():
         messages.error(request, form.error_text())
         return redirect(back)
     month = form.cleaned_data["month"]
     try:
-        output = run_simulation(_sources(form, source, month))
+        sources = _sources(form, source, month)
+        output = run_simulation(sources)
     except MultisourceError as exc:
         messages.error(request, str(exc))
         return redirect(back)
@@ -402,6 +476,11 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
     except Exception:
         logger.exception("Sugestões DE-PARA dos outros arquivos não criadas (%s)", source.pk)
         view["depara_rule_ids"] = []
+    try:  # D-471: o que falta no Domínio, com as travas contra lançamento em dobro
+        view["missing"] = build_missing(output, source, has_reference=_has_reference(sources))
+    except Exception:
+        logger.exception("Lista do que falta no Domínio não montada (%s)", source.pk)
+        view["missing"] = {"error": "Não foi possível montar a lista do que falta no Domínio."}
     files = _files(form)
     summary, _created = MonthSourcesSummary.objects.update_or_create(
         source_file=source,
@@ -433,6 +512,47 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
         detail += f"; {suggested} sugest{'ões' if suggested != 1 else 'ão'} para o DE-PARA"
     messages.success(request, f"Outros arquivos de {view['period']} lidos: {detail}.")
     return redirect(back)
+
+
+def _has_reference(sources: SimulationSources) -> bool:
+    """D-471 item 2: há posição de títulos do Domínio do fim do mês (agente ou .xls)."""
+    return all(
+        sources.positions.get(f"reference_{kind}") is not None
+        or bool(getattr(sources, f"reference_{kind}", None))
+        for kind in ("receivables", "payables")
+    )
+
+
+def _missing_action(request: HttpRequest, source: ReconciliationSourceFile) -> None:
+    """D-471: pôr no arquivo do Domínio, ou desfazer, os lançamentos do que falta."""
+    from apps.hub.month_missing import MissingError, post_missing, undo_missing
+
+    try:
+        if request.POST["action"] == "post_missing":
+            done = post_missing(source=source, actor=request.user, request=request)
+        else:
+            count = undo_missing(source=source, actor=request.user, request=request)
+    except MissingError as exc:
+        messages.error(request, str(exc))
+        return
+    if request.POST["action"] == "undo_missing":
+        messages.success(
+            request,
+            f"{count} lançamento{'s' if count != 1 else ''} desfeito{'s' if count != 1 else ''}; "
+            "a lista do que falta no Domínio voltou a valer.",
+        )
+        return
+    posted, skipped = done["posted"], done["skipped"]
+    text = (
+        f"{posted} lançamento{'s' if posted != 1 else ''} no arquivo do Domínio. Gere o arquivo "
+        "no passo 4 e importe no Domínio."
+    )
+    if skipped:
+        text += (
+            f" {skipped} ficou{'aram' if skipped != 1 else ''} fora porque já entr"
+            f"{'aram' if skipped != 1 else 'ou'} no Razão ou foi lançado."
+        )
+    messages.success(request, text)
 
 
 def _rule_action(request: HttpRequest, source: ReconciliationSourceFile) -> None:

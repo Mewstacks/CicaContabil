@@ -1,3 +1,12 @@
+<!-- D471-2026-12-08 -->
+## 08/12/2026 — D-471: “O que falta no Domínio” no passo 3, com lançamento no arquivo (PC-33)
+
+- [x] D-471 registrada antes do código; substitui a D-452 e o “só mostrar” da D-462 neste ponto, sem data de corte.
+- [x] `month_missing.py`: lista com o motor da fase C e as travas; lançar (tudo ou nada, travas refeitas) e desfazer.
+- [x] Passo 3: tabela, “Fica para a contadora”, botão e Desfazer; Situação do mês e passo 4 contam os lançamentos.
+- [x] Manual `docs/pt-BR/contad-uso-direto.md` atualizado; testes novos e regressão (V-541).
+- [ ] Conferir com arquivos reais da cliente: a lista só aparece quando ela ler os arquivos de um mês no passo 3.
+
 <!-- D470-2026-12-08 -->
 ## 08/12/2026 — D-470: extrato de antes de setembro de 2026 sem “Buscar Razão” e sem o passo 3 (PC-33)
 

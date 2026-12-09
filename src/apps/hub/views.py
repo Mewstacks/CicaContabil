@@ -11327,7 +11327,8 @@ def _direct_use_export_and_rules(
         }
         summary["action"] = "Baixar arquivo do Domínio"
         summary["text"] = (
-            "São movimentos do extrato que não estavam no Razão e que uma regra reconheceu. "
+            "É o que faltava no Razão: movimentos que uma regra reconheceu e o que os outros "
+            "arquivos do mês mostraram. "
             "Baixe o arquivo e importe no Domínio."
         )
     elif summary["state"] == "send":
@@ -11426,10 +11427,16 @@ def _direct_use_source_summary(
     from apps.hub.models import MonthSourcesSummary
     from apps.hub.month_sources_step import step_detail
 
-    files_detail, files_done = step_detail(
-        MonthSourcesSummary.objects.filter(source_file=source).first()
-    )
-    posted, exported = counts["posted"], counts["exported"]
+    month_files = MonthSourcesSummary.objects.filter(source_file=source).first()
+    files_detail, files_done = step_detail(month_files)
+    from apps.hub.month_missing import posted_state
+
+    missing = ((month_files.summary or {}).get("missing") or {}) if month_files else {}
+    pending_missing = 0 if posted_state(missing) else len(missing.get("entries") or [])  # D-471
+    from apps.hub.month_missing import approved_count
+
+    # D-471: as baixas do passo 3 (sem movimento do extrato) também vão no arquivo.
+    posted, exported = counts["posted"] + approved_count(source), counts["exported"]
     attention = sum(
         counts[key]
         for key in ("repeated", "repeated_missing", "similar", "no_rule", "before_ledger")
@@ -11457,10 +11464,24 @@ def _direct_use_source_summary(
         plural = "s" if posted != 1 else ""
         title = f"{posted} lançamento{plural} da CICA pronto{plural} para enviar ao Domínio"
         text = (
-            "São movimentos do extrato que não estavam no Razão e que uma regra reconheceu. "
+            "É o que faltava no Razão: movimentos que uma regra reconheceu e o que os outros "
+            "arquivos do mês mostraram. "
             "Gere o arquivo em Exportações e importe no Domínio."
         )
         action, href = "Enviar ao Domínio", exports_url
+    elif pending_missing:
+        # D-471: os outros arquivos mostraram o que falta no Domínio; esse é o próximo passo.
+        state = "missing"
+        many = pending_missing != 1
+        title = (
+            f"{pending_missing} lançamento{'s' if many else ''} falta{'m' if many else ''} no "
+            "Domínio"
+        )
+        text = (
+            "Os outros arquivos do mês mostraram o que ainda não está no Razão do Domínio. "
+            "Confira a lista e ponha os lançamentos no arquivo do Domínio."
+        )
+        action, href = "Ver o que falta no Domínio", "#falta-no-dominio"
     elif attention:
         state = "attention"
         title = f"{attention} movimento{'s' if attention != 1 else ''} sem lançamento"

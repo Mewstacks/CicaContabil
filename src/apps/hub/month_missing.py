@@ -1,0 +1,364 @@
+"""D-471: “O que falta no Domínio” no passo 3 e os lançamentos para o arquivo do mês.
+
+A lista nasce quando os outros arquivos do mês são lidos (D-462): o motor da fase C (D-443/D-445)
+monta o arquivo do mês sem as baixas que o Domínio já registra e aplica as travas contra lançamento
+em dobro. O botão do passo 3 transforma a lista em lançamentos aprovados (`purpose="month_close"`),
+que entram no arquivo lote 19 do passo 4. A CICA não grava nada no Domínio (D-468).
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+
+from django.db import transaction
+from django.utils import timezone
+
+from apps.audit.services import record_event
+from apps.hub.models import (
+    AccountingExport,
+    JournalEntry,
+    JournalLine,
+    MonthSourcesSummary,
+    NormalizedMovement,
+    ReconciliationSourceFile,
+)
+
+PURPOSE = "month_close"
+POSTED_ACTION = "hub.reconciliation.month_missing_posted"
+UNDONE_ACTION = "hub.reconciliation.month_missing_undone"
+NO_REFERENCE = (
+    "sem a posição de títulos do Domínio do fim do mês não dá para saber se a baixa já existe"
+)
+ISSUED_IN_MONTH = "título emitido no mês: a posição do Domínio não mostra se já foi baixado"
+ISSUED_MARK = "(emitido no mês)"
+
+
+class MissingError(ValueError):
+    pass
+
+
+def _money(cents: int) -> str:
+    from apps.hub.multisource.common import money
+
+    return money(cents)
+
+
+def _ledger_code(source: ReconciliationSourceFile) -> int | None:
+    account = source.financial_account
+    code = str(getattr(account, "ledger_code", "") or "").strip()
+    return int(code) if code.isdigit() else None
+
+
+def _in_domain(movement: NormalizedMovement | None, index: Any) -> bool:
+    from apps.hub.double_booking import is_similar
+    from apps.hub.reconciliation_bridge import movement_has_ledger_match
+
+    return movement is not None and (
+        movement_has_ledger_match(movement) or is_similar(index, movement)
+    )
+
+
+def build_missing(
+    output: Any, source: ReconciliationSourceFile, *, has_reference: bool
+) -> dict[str, Any]:
+    """A lista do que falta no Domínio para este extrato, guardada no resumo do passo 3."""
+    from apps.hub.double_booking import ledger_index
+    from apps.hub.month_close import MonthCloseError, _movement, plan_posting
+    from apps.hub.multisource.month_file import BANK, build_month_file
+    from apps.hub.multisource.planned_entries import ALREADY, READY
+    from apps.hub.multisource.suggested_accounts import chart_for_company
+
+    code = _ledger_code(source)
+    account = source.financial_account
+    if code is None or account is None:
+        return {
+            "error": "Ligue a conta do banco a uma conta contábil do Domínio para a CICA montar a "
+            "lista do que falta."
+        }
+    chart = chart_for_company(source.company)
+    if chart is None or output.suggestions is None:
+        return {
+            "error": "A empresa ainda não tem o plano de contas do Domínio na CICA; sem ele não dá "
+            "para saber as contas dos lançamentos."
+        }
+    held: list[dict[str, Any]] = []
+    planned = []
+    for item in output.planned or []:
+        reason = ""
+        if item.situation == READY and not has_reference:
+            reason = NO_REFERENCE
+        elif item.situation == READY and ISSUED_MARK in item.history:
+            reason = ISSUED_IN_MONTH
+        if reason:
+            held.append(_left(item.occurred_on, item.history, item.amount_cents, reason))
+        else:
+            planned.append(item)
+    month_file = build_month_file(
+        output.result,
+        output.suggestions,
+        chart,
+        planned,
+        bank_account=code,
+        include_already=False,
+    )
+    try:
+        plan = plan_posting(
+            source.company,
+            output.period_start,
+            month_file,
+            bank_account=code,
+            account=account,
+            keep_settlements=True,
+        )
+    except MonthCloseError as exc:
+        return {"error": str(exc)}
+    index = ledger_index(account)
+    already = len(plan.skipped)
+    left: list[dict[str, Any]] = []
+    for item in month_file.left_out:
+        if item.reason == ALREADY:
+            already += 1
+            continue
+        if item.kind == BANK and item.origin.startswith("extrato "):
+            direction = "outflow" if item.origin.split(" ")[-1].startswith("-") else "inflow"
+            movement = _movement(account, item.occurred_on, item.amount_cents, direction)
+            if _in_domain(movement, index):
+                already += 1  # sinalizado aqui, mas a contadora já lançou
+                continue
+        left.append(_left(item.occurred_on, item.history, item.amount_cents, item.reason))
+    left.extend(held)
+    left.sort(key=lambda row: (row["date"], row["history"]))
+    entries = [
+        {
+            "date": day.isoformat(),
+            "history": history[:1000],
+            "lines": [[str(debit), str(credit), int(cents)] for debit, credit, cents in lines],
+            "movement": str(movement.pk) if movement is not None else "",
+            "amount": _money(sum(int(cents) for _d, _c, cents in lines)),
+        }
+        for day, history, lines, movement in plan.entries
+    ]
+    total = sum(int(cents) for entry in entries for _d, _c, cents in entry["lines"])
+    return {
+        "error": "",
+        "entries": entries,
+        "total": _money(total),
+        "left_out": left,
+        "already": already,
+        "has_reference": has_reference,
+        "posted": None,
+    }
+
+
+def _left(day: date, history: str, cents: int, reason: str) -> dict[str, Any]:
+    return {
+        "date": day.isoformat(),
+        "history": history,
+        "amount": _money(abs(cents)),
+        "reason": reason,
+    }
+
+
+def posted_state(data: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Os lançamentos do passo 3 ainda valendo (aprovados ou exportados); None se não há."""
+    posted = (data or {}).get("posted") or {}
+    ids = list(posted.get("entry_ids") or [])
+    if not ids:
+        return None
+    states = list(
+        JournalEntry.objects.filter(pk__in=ids)
+        .exclude(state=JournalEntry.State.INVALID)
+        .values_list("state", flat=True)
+    )
+    if not states:
+        return None
+    exported = sum(1 for state in states if state == JournalEntry.State.EXPORTED)
+    return {
+        **posted,
+        "count": len(states),
+        "approved": len(states) - exported,
+        "exported": exported,
+    }
+
+
+def _locked_summary(source: ReconciliationSourceFile) -> tuple[MonthSourcesSummary, dict[str, Any]]:
+    summary = MonthSourcesSummary.objects.select_for_update().filter(source_file=source).first()
+    data = dict((summary.summary or {}).get("missing") or {}) if summary else {}
+    if summary is None or not data or data.get("error"):
+        raise MissingError("Leia os outros arquivos do mês antes de pôr algo no arquivo.")
+    return summary, data
+
+
+def _still_missing(movement_id: str, source: ReconciliationSourceFile, index: Any) -> bool:
+    """Trava refeita na hora: o movimento ainda não está no Razão nem foi lançado."""
+    if not movement_id:
+        return True
+    movement = (
+        NormalizedMovement.objects.select_related("financial_account")
+        .filter(
+            pk=movement_id,
+            organization_id=source.organization_id,
+            financial_account_id=source.financial_account_id,
+        )
+        .exclude(review_state=NormalizedMovement.ReviewState.IGNORED)
+        .first()
+    )
+    if movement is None or _in_domain(movement, index):
+        return False
+    return not movement.journal_entries.exclude(state=JournalEntry.State.INVALID).exists()
+
+
+@transaction.atomic
+def post_missing(
+    *, source: ReconciliationSourceFile, actor: Any, request: Any = None
+) -> dict[str, int]:
+    """Cria os lançamentos da lista (tudo ou nada) para o arquivo do Domínio."""
+    from apps.hub.double_booking import ledger_index
+    from apps.hub.reconciliation_service import ReconciliationError, approve_journal_entry
+
+    summary, data = _locked_summary(source)
+    if posted_state(data) is not None:
+        raise MissingError(
+            "Estes lançamentos já estão no arquivo do Domínio; desfaça para refazer."
+        )
+    if not data.get("entries"):
+        raise MissingError("Não há nada a pôr no arquivo do Domínio.")
+    if source.financial_account is None:
+        raise MissingError("Ligue a conta do banco antes de pôr algo no arquivo.")
+    index = ledger_index(source.financial_account)
+    movements = {
+        str(m.pk): m
+        for m in NormalizedMovement.objects.filter(
+            pk__in=[e["movement"] for e in data["entries"] if e.get("movement")],
+            organization_id=source.organization_id,
+        )
+    }
+    ids: list[str] = []
+    skipped = 0
+    for item in data["entries"]:
+        if not _still_missing(item.get("movement") or "", source, index):
+            skipped += 1
+            continue
+        movement = movements.get(item.get("movement") or "")
+        entry = JournalEntry.objects.create(
+            organization=source.organization,
+            company=source.company,
+            movement=movement,
+            source_movement_revision=movement.revision if movement is not None else None,
+            occurred_on=date.fromisoformat(item["date"]),
+            history=str(item["history"])[:1000],
+            purpose=PURPOSE,
+        )
+        JournalLine.objects.bulk_create(
+            [
+                JournalLine(
+                    organization=source.organization,
+                    entry=entry,
+                    account_code=code,
+                    side=side,
+                    amount_cents=int(cents),
+                )
+                for debit, credit, cents in item["lines"]
+                for code, side in (
+                    (debit, JournalLine.Side.DEBIT),
+                    (credit, JournalLine.Side.CREDIT),
+                )
+            ]
+        )
+        try:
+            approve_journal_entry(entry=entry, actor=actor, request=request)
+        except ReconciliationError as exc:
+            raise MissingError(f"{str(item['history'])[:80]}: {exc}") from exc
+        ids.append(str(entry.pk))
+    if not ids:
+        raise MissingError(
+            "Nada a pôr no arquivo: o que estava na lista já entrou no Razão ou foi lançado. "
+            "Leia os arquivos de novo para atualizar."
+        )
+    name = getattr(actor, "get_full_name", lambda: "")() or getattr(actor, "email", "")
+    data["posted"] = {
+        "entry_ids": ids,
+        "at": timezone.now().isoformat(),
+        "by": name,
+        "skipped": skipped,
+    }
+    summary.summary = {**(summary.summary or {}), "missing": data}
+    summary.save(update_fields=["summary", "updated_at"])
+    record_event(
+        action=POSTED_ACTION,
+        actor=actor,
+        organization=source.organization,
+        target=summary,
+        request=request,
+        metadata={
+            "decision": "D-471",
+            "month": summary.month.isoformat(),
+            "entries": len(ids),
+            "skipped": skipped,
+        },
+    )
+    return {"posted": len(ids), "skipped": skipped}
+
+
+@transaction.atomic
+def undo_missing(*, source: ReconciliationSourceFile, actor: Any, request: Any = None) -> int:
+    """Desfaz os lançamentos do passo 3 ainda não exportados: ficam inválidos."""
+    summary, data = _locked_summary(source)
+    ids = list(((data.get("posted") or {}).get("entry_ids")) or [])
+    if posted_state(data) is None:
+        raise MissingError("Não há lançamentos dos outros arquivos para desfazer.")
+    entries = JournalEntry.objects.select_for_update().filter(
+        organization_id=source.organization_id, company_id=source.company_id, pk__in=ids
+    )
+    exported = entries.filter(state=JournalEntry.State.EXPORTED).exists() or any(
+        set(ids) & {str(i) for i in export_ids}
+        for export_ids in AccountingExport.objects.filter(
+            organization_id=source.organization_id,
+            company_id=source.company_id,
+            state__in=[AccountingExport.State.READY, AccountingExport.State.CONFIRMED],
+        ).values_list("entry_ids", flat=True)
+    )
+    if exported:
+        raise MissingError(
+            "Parte destes lançamentos já foi para um arquivo do Domínio; estorne no Domínio antes "
+            "de desfazer."
+        )
+    count = entries.exclude(state=JournalEntry.State.INVALID).update(
+        state=JournalEntry.State.INVALID
+    )
+    data["posted"] = None
+    summary.summary = {**(summary.summary or {}), "missing": data}
+    summary.save(update_fields=["summary", "updated_at"])
+    record_event(
+        action=UNDONE_ACTION,
+        actor=actor,
+        organization=source.organization,
+        target=summary,
+        request=request,
+        metadata={"decision": "D-471", "month": summary.month.isoformat(), "entries": count},
+    )
+    return count
+
+
+def approved_count(source: ReconciliationSourceFile) -> int:
+    """Lançamentos do passo 3 aprovados, ainda não exportados e sem movimento do extrato (os
+    ligados a um movimento já contam como “Lançado pela CICA”) — passo 4, D-471 item 7."""
+    summary = MonthSourcesSummary.objects.filter(source_file=source).first()
+    posted = (((summary.summary or {}).get("missing") or {}).get("posted") or {}) if summary else {}
+    ids = list(posted.get("entry_ids") or [])
+    if not ids:
+        return 0
+    return JournalEntry.objects.filter(
+        pk__in=ids, state=JournalEntry.State.APPROVED, movement__isnull=True
+    ).count()
+
+
+__all__ = [
+    "MissingError",
+    "approved_count",
+    "build_missing",
+    "post_missing",
+    "posted_state",
+    "undo_missing",
+]

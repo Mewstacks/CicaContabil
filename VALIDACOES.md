@@ -15311,3 +15311,23 @@ antes do código.
 - **Produção (sessão da cliente, só leitura):** a página da Caixa Econômica da SURIA (novembro/2025) não tem mais
   “Buscar Razão” nem “Ler os arquivos do mês”; o passo 3 mostra “✓ Não se aplica” com a explicação. Na lista de
   extratos, essa linha diz “Não se aplica” e as demais continuam “Falta anexar”.
+
+## V-541 — D-471: “O que falta no Domínio” no passo 3 e lançamentos para o arquivo (08/12/2026)
+
+Executor Claude Code, ordem do responsável no chat (“vai começar a fazer isso e pronto”). D-471 registrada antes do
+código.
+
+- **Código:** `month_missing.py` (novo: `build_missing`, `post_missing`, `undo_missing`, `posted_state`,
+  `approved_count`); `month_close.plan_posting` aceita a conta e `keep_settlements`; `month_sources_step.py` monta a
+  lista ao ler os arquivos, recusa ler de novo com lançamentos valendo e trata `post_missing`/`undo_missing`;
+  `views.py` (Situação do mês “N lançamentos faltam no Domínio” com âncora para a lista; passo 4 conta as baixas sem
+  movimento); `month_files_step.html` e `multisource.css`.
+- **Testes novos** (`tests/test_month_missing.py`, 8): lista com recebimento e baixas, tarifa do Razão e sua outra
+  ponta fora, baixa de movimento já no Razão mantida; sem posição do fim do mês nenhuma baixa entra; título emitido
+  no mês fica para a contadora; sem Razão do mês não há lista; lançar, recusar o segundo, desfazer, lançar de novo e
+  recusar desfazer depois de exportado; travas refeitas na hora (movimento lançado no meio fica fora); ler de novo
+  espera o desfazer; erro da lista sem botão; leitura real do caixa contra o extrato e o Razão com plano sintético.
+- **Tela:** página renderizada pelo teste e capturada no Chromium headless (1280 px): tabela com débito, crédito e
+  total, botão “Pôr 3 lançamentos no arquivo do Domínio”, “Fica para a contadora (1)”.
+- **Limites:** sem arquivos reais da cliente nesta validação; contas e baixas reais dependem do plano de contas
+  descoberto e da posição de títulos do Domínio de cada empresa.
