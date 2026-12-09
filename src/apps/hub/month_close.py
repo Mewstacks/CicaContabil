@@ -226,11 +226,11 @@ def post_month_close(
     month = _first(month)
     company = ClientCompany.objects.select_for_update().get(pk=company.pk)
     if not active(company, month):
-        raise MonthCloseError("Esta empresa ainda não tem data de corte para o CICA lançar o mês.")
-    if posted_run(company, month) is not None:
         raise MonthCloseError(
-            "Este mês já foi lançado; desfaça o lançamento anterior para refazer."
+            "Esta empresa ainda não tem data de corte para gerar o arquivo do mês."
         )
+    if posted_run(company, month) is not None:
+        raise MonthCloseError("O arquivo deste mês já foi gerado; desfaça o anterior para refazer.")
     start = cutover(company)
     if start is not None and month > start and posted_run(company, _previous(month)) is None:
         raise MonthCloseError(
@@ -384,7 +384,7 @@ def purge_expired_sources(today: date | None = None) -> int:
 def summary_text(run: MonthCloseRun) -> str:
     data = run.summary or {}
     return (
-        f"{data.get('entries', 0)} lançamento(s) na empresa real; "
+        f"{data.get('entries', 0)} lançamento(s) para o arquivo do Domínio; "
         f"{len(data.get('skipped', []))} fora pelas travas; "
         f"{data.get('left_out', 0)} item(ns) para a contadora"
     )

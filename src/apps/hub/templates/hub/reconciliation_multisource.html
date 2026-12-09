@@ -4,7 +4,7 @@
 {% block workspace_content %}
 <section class="workspace-panel titles-panel" aria-labelledby="multisource-heading">
   <header class="workspace-panel-head"><div><h2 id="multisource-heading">Fontes do mês</h2></div><a class="button button-quiet" href="{{ multisource_back_url }}">Conciliação bancária</a></header>
-  <p class="titles-notice">O sistema cruza o extrato com as demais fontes e mostra o que conseguiria baixar, identificar ou precisaria de você. Nada é lançado nem guardado; os arquivos são descartados ao terminar.{% if month_close_available %} A exceção é “Conferir e lançar na empresa real”, no fim do formulário, para a empresa com data de corte.{% endif %}</p>
+  <p class="titles-notice">O sistema cruza o extrato com as demais fontes e mostra o que conseguiria baixar, identificar ou precisaria de você. Nada é lançado nem guardado; os arquivos são descartados ao terminar.{% if month_close_available %} A exceção é “Gerar o arquivo do mês para o Domínio”, no fim do formulário, para a empresa com data de corte.{% endif %}</p>
   {% if multisource_can_write %}
   <form method="post" action="{{ multisource_url }}#multisource-result" enctype="multipart/form-data" class="titles-form multisource-form">
     {% csrf_token %}
@@ -64,12 +64,12 @@
         <div class="field">{{ multisource_form.test_company.label_tag }}{{ multisource_form.test_company }}{{ multisource_form.test_company.errors }}<small class="field-help">{{ multisource_form.test_company.help_text }}</small></div>
       </div>
     </fieldset>
-    {% if month_close_available %}<fieldset class="multisource-group"><legend>Lançar na empresa real</legend>
-      <p class="field-help">Só para a empresa com data de corte combinada com a contadora. O CICA lança o que é automático; o que ficar de fora continua com ela. Os arquivos enviados ficam guardados por até 5 anos depois do ano da competência.</p>
+    {% if month_close_available %}<fieldset class="multisource-group"><legend>Arquivo do mês para o Domínio</legend>
+      <p class="field-help">Só para a empresa com data de corte combinada com a contadora. A CICA põe no arquivo do Domínio o que é automático (baixas, juros e os demais lançamentos do mês); o que ficar de fora continua com ela. A CICA não grava no Domínio: quem importa o arquivo é o escritório. Os arquivos enviados ficam guardados por até 5 anos depois do ano da competência.</p>
       {% if month_close_message %}<p class="titles-notice" role="status">{{ month_close_message }}</p>{% endif %}
-      {% if month_close %}<p class="titles-notice" role="status">Data de corte: {{ month_close.cutover|date:'m/Y' }}. {% if month_close.run %}Este mês já foi lançado: {{ month_close.summary }}.{% else %}Este mês ainda não foi lançado.{% endif %}</p>{% endif %}
+      {% if month_close %}<p class="titles-notice" role="status">Data de corte: {{ month_close.cutover|date:'m/Y' }}. {% if month_close.run %}O arquivo deste mês já foi gerado: {{ month_close.summary }}.{% else %}O arquivo deste mês ainda não foi gerado.{% endif %}</p>{% endif %}
       <div class="field field-checkbox">{{ multisource_form.confirm_post }} {{ multisource_form.confirm_post.label_tag }}{{ multisource_form.confirm_post.errors }}</div>
-      <div class="titles-actions"><button class="button" type="submit" name="action" value="post_month" data-busy-label="Lançando…">Conferir e lançar na empresa real</button>{% if month_close.run %}<button class="button button-quiet" type="submit" name="action" value="undo_month" formnovalidate data-busy-label="Desfazendo…">Desfazer o lançamento do mês</button>{% endif %}</div>
+      <div class="titles-actions"><button class="button" type="submit" name="action" value="post_month" data-busy-label="Gerando…">Gerar o arquivo do mês para o Domínio</button>{% if month_close.run %}<button class="button button-quiet" type="submit" name="action" value="undo_month" formnovalidate data-busy-label="Desfazendo…">Desfazer o arquivo do mês</button>{% endif %}</div>
     </fieldset>{% endif %}
     <div class="titles-actions"><button class="button" type="submit" name="action" value="simulate" data-busy-label="Conferindo…">Conferir o mês</button><button class="button button-quiet" type="submit" name="action" value="zip" data-busy-label="Gerando relatórios…">Conferir e baixar relatórios (.zip)</button></div>
   </form>

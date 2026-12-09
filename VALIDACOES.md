@@ -15246,3 +15246,20 @@ configurado para o escritório).
   `claude-haiku-5-5`, todas `succeeded`, 4 centavos estimados (mínimo de 1 centavo por chamada na conta do teto).
 Não verificado: planilha real de cliente e a tela publicada (o navegador do app recusou abrir o site). A chave vence
 em 13/12/2026.
+
+## V-538 — D-468: botão da fase C diz que gera o arquivo do Domínio (08/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“Sim, trocar o nome”). D-468 registrada antes do código.
+
+- **Conferência antes:** a fase C (`post_month_close`) cria lançamentos `purpose="month_close"` que saem na exportação
+  normal do lote 19 (V-514); nenhum caminho do código grava no Domínio. Só o texto dizia “lançar na empresa real”.
+- **Código:** `reconciliation_multisource.html` (aviso do topo, grupo “Arquivo do mês para o Domínio”, explicação,
+  situação, botões “Gerar o arquivo do mês para o Domínio” e “Desfazer o arquivo do mês”), `multisource_views.py`
+  (mensagens de confirmação, erro, sucesso com a aba Exportações e desfazer) e `month_close.py` (erros e resumo
+  “lançamento(s) para o arquivo do Domínio”). Nomes internos e textos da empresa de teste (fase B) sem mudança.
+- **Testes:** `tests/test_month_close.py` ajustado (grupo e botão novos, sem “Conferir e lançar”; mensagens de
+  desfazer). Recorte de fechamento, fontes múltiplas, passo 3, fontes do Domínio e telas do uso direto: 222
+  aprovados; regra de textos, revisão de UI e matriz de isolamento: 348 aprovados. `ruff check` e `ruff format`
+  limpos nos arquivos tocados.
+
+Não verificado: a tela da fase C em produção, que só aparece com data de corte (`CICA_MONTH_CLOSE_CUTOVER` vazio).

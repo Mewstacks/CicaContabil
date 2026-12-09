@@ -341,19 +341,20 @@ def _kept_sources(form: MultisourceCloseForm) -> list[tuple[str, str, bytes]]:
 def _post_month(
     request: HttpRequest, context: dict[str, Any], form: MultisourceCloseForm, output: Any
 ) -> None:
-    """D-445 fase C: lança o mês simulado na empresa real (só com data de corte)."""
+    """D-445/D-468 fase C: lançamentos do mês para o arquivo do Domínio (com data de corte)."""
     from apps.hub.month_close import MonthCloseError, post_month_close, summary_text
     from apps.hub.multisource.month_file import build_month_file
 
     data = form.cleaned_data
     if not data.get("confirm_post"):
-        form.add_error("confirm_post", "Confirme antes de lançar na empresa real.")
+        form.add_error("confirm_post", "Confirme antes de gerar o arquivo do mês.")
         return
     company, month = data["company"], data["month"]
     bank_account = data.get("bank_account") or _bank_account(company)
     if output.suggestions is None or bank_account is None or month is None:
         form.add_error(
-            None, "Para lançar o mês, a empresa precisa do plano de contas e da conta do banco."
+            None,
+            "Para gerar o arquivo, a empresa precisa do plano de contas e da conta do banco.",
         )
         return
     from apps.hub.multisource.suggested_accounts import chart_for_company
@@ -380,7 +381,9 @@ def _post_month(
     except MonthCloseError as exc:
         form.add_error(None, str(exc))
         return
-    context["month_close_message"] = f"Mês lançado na empresa real: {summary_text(run)}."
+    context["month_close_message"] = (
+        f"Arquivo do mês gerado: {summary_text(run)}. Baixe-o na aba Exportações."
+    )
 
 
 def _month_close_context(company: Any, month: Any) -> dict[str, Any]:
@@ -711,14 +714,16 @@ def _undo_month(request: HttpRequest, context: dict[str, Any], form: Multisource
     company, month = data.get("company"), data.get("month")
     run = posted_run(company, month) if company is not None and month is not None else None
     if run is None:
-        form.add_error(None, "Não há lançamento do mês para desfazer.")
+        form.add_error(None, "Não há arquivo do mês para desfazer.")
         return False
     try:
         undo_month_close(run=run, actor=request.user, request=request)
     except MonthCloseError as exc:
         form.add_error(None, str(exc))
         return False
-    context["month_close_message"] = "Lançamento do mês desfeito; os lançamentos ficaram inválidos."
+    context["month_close_message"] = (
+        "Arquivo do mês desfeito; os lançamentos dele ficaram inválidos."
+    )
     return True
 
 

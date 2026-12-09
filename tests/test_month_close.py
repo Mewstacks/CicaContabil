@@ -152,7 +152,7 @@ def test_posting_links_the_movement_skips_the_ledger_and_keeps_position_and_sour
 
 def test_one_close_per_month_undo_and_continuity(office):
     run = _post(office)
-    with pytest.raises(MonthCloseError, match="já foi lançado"):
+    with pytest.raises(MonthCloseError, match="já foi gerado"):
         _post(office)
     with pytest.raises(MonthCloseError, match="Lance antes o mês anterior"):
         _post(office, month=date(2026, 12, 1))
@@ -220,16 +220,18 @@ def test_month_close_screen_shows_phase_c_only_with_cutover(office, settings):
 
     client, company = office["client"], office["company"]
     url = reverse("hub:reconciliation-multisource")
-    assert "Lançar na empresa real" in client.get(url).content.decode()
+    first = client.get(url).content.decode()
+    assert "Arquivo do mês para o Domínio" in first
+    assert "Gerar o arquivo do mês para o Domínio" in first and "Conferir e lançar" not in first
     base = {"company": company.pk, "month": "2026-10", "use_dominio": "on"}
     unconfirmed = client.post(url, {**base, "action": "post_month"})
     assert unconfirmed.status_code == 400
     undo = client.post(url, {**base, "action": "undo_month"})
-    assert undo.status_code == 400 and "Não há lançamento do mês" in undo.content.decode()
+    assert undo.status_code == 400 and "Não há arquivo do mês" in undo.content.decode()
     run = _post(office)
     page = client.post(url, {**base, "action": "undo_month"}).content.decode()
-    assert "Lançamento do mês desfeito" in page
+    assert "Arquivo do mês desfeito" in page
     run.refresh_from_db()
     assert run.state == MonthCloseRun.State.UNDONE
     settings.CICA_MONTH_CLOSE_CUTOVER = []
-    assert "Lançar na empresa real" not in client.get(url).content.decode()
+    assert "Arquivo do mês para o Domínio" not in client.get(url).content.decode()

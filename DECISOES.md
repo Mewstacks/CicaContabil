@@ -7716,3 +7716,25 @@ Executor Claude Code. Muda a leitura do caixa da D-409 (layout fixo) e os campos
    a ir para o caixa do cliente.
 
 Sem migração. Custo limitado ao teto da D-395; a chave atual vence em 13/12/2026.
+
+## D-468 — PC-33: o botão da fase C passa a dizer que gera o arquivo do Domínio (08/12/2026)
+
+Origem: responsável, 08/12/2026: “lançar direto na dominio nao esta no escopo [...] o sistema apenas gera o
+arquivo”, e “Sim, trocar o nome” sobre o botão “Conferir e lançar na empresa real” (D-461). Executor Claude Code.
+Só texto; nenhuma regra muda.
+
+1. **Fato:** a fase C (D-443/D-445) nunca gravou no Domínio. Ela cria os lançamentos do mês na CICA, que saem na
+   exportação normal do lote 19; quem importa o arquivo é o escritório (D-393 item 1). O nome “lançar na empresa
+   real” dava a entender o contrário.
+2. **Textos da tela do Fechamento do mês (só aparecem com data de corte):**
+   - grupo: “Arquivo do mês para o Domínio”, no lugar de “Lançar na empresa real”;
+   - botão: **“Gerar o arquivo do mês para o Domínio”** (andamento “Gerando…”); “Desfazer o arquivo do mês”;
+   - explicação do grupo: a CICA põe no arquivo o que é automático (baixas, juros e demais lançamentos do mês), não
+     grava no Domínio e quem importa é o escritório;
+   - situação, mensagens de sucesso, de desfazer e de erro e o resumo dizem “arquivo do mês” e “lançamento(s) para
+     o arquivo do Domínio”, sem “empresa real”.
+3. **Não muda:** data de corte, travas, confirmação de que a contadora não baixou à mão, guarda das fontes,
+   exportação e nomes internos (`post_month_close`, `MonthCloseRun`, ação `post_month`). Os textos sobre a
+   “empresa de teste” da fase B continuam, porque ali a distinção entre empresa de teste e real é o que importa.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

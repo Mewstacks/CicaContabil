@@ -1,3 +1,12 @@
+<!-- D468-2026-12-08 -->
+## 08/12/2026 — D-468: botão da fase C diz que gera o arquivo do Domínio (PC-33)
+
+- [x] D-468 registrada; textos da fase C no Fechamento do mês trocados de “lançar na empresa real” para “arquivo do
+  mês para o Domínio”; nenhuma regra muda (V-538).
+- [x] Testes do fechamento, fontes múltiplas, passo 3, fontes do Domínio, telas do uso direto, regra de textos e
+  matriz de isolamento aprovados (V-538).
+- [ ] Tela da fase C só aparece com data de corte; não conferida em produção (nenhuma empresa tem data de corte).
+
 <!-- D467-2026-12-08 -->
 ## 08/12/2026 — D-467: caixa do cliente em qualquer formato e abas descobertas sozinhas (PC-33)
 
