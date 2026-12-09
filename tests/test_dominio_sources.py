@@ -88,6 +88,46 @@ def statement_snapshot(scope, *, items=None, accounts=(8,)):
     }
 
 
+def settlements_snapshot(scope, rows=None):
+    """D-476: baixas do mês; `rows` = (lado, nota, parcela, tipo, número, parte)."""
+    from apps.intelligence import dominio_settlements_contract as contract
+
+    if rows is None:
+        rows = [("receivable", 20, 1, 1, "30129", "PIAZZA FABRICA DE CALC E ART COURO LTDA")]
+    queries = {name: [] for name in contract.QUERIES}
+    for side, note, installment, kind, number, party in rows:
+        queries[f"{side}_settlements"].append(
+            {
+                "company_code": scope["company_code"],
+                "note_id": note,
+                "installment": installment,
+                "paid_on": scope["period_start"][:8] + "15",
+                "payment_type": kind,
+                "amount": "1793.70",
+                "payment_number": 1,
+                "number": number,
+                "posted_on": scope["period_start"][:8] + "07",
+                "party_code": note,
+                "party_name": party,
+            }
+        )
+    return {
+        "version": contract.VERSION,
+        "scope_revision": canonical_hash(scope),
+        "kind": "settlements",
+        "coverage": contract.manifest()["coverage"],
+        "queries": queries,
+    }
+
+
+def snapshot_for(job):
+    if job.kind == "statement":
+        return statement_snapshot(job.scope)
+    if job.kind == "settlements":
+        return settlements_snapshot(job.scope)
+    return position_snapshot(job.scope)
+
+
 def position_snapshot(scope):
     company = scope["company_code"]
     queries = {}
@@ -412,6 +452,7 @@ def test_request_queue_capture_and_reuse(source_office):
         ("statement", date(2026, 10, 1)),
         ("title_position", date(2026, 10, 1)),
         ("title_position", date(2026, 11, 1)),
+        ("settlements", date(2026, 10, 1)),  # D-476
     ]
     assert [
         job.pk
@@ -419,7 +460,7 @@ def test_request_queue_capture_and_reuse(source_office):
     ] == [job.pk for job in jobs]
     # November reuses October's closing position as its opening position.
     november = request_month_sources(company=company, actor=user, month=date(2026, 11, 1))
-    assert november[1].pk == jobs[2].pk and DominioSourceCollection.objects.count() == 5
+    assert november[1].pk == jobs[2].pk and DominioSourceCollection.objects.count() == 7
     assert planned_jobs(date(2026, 12, 1))[2][1] == date(2027, 1, 1)
 
     old = post(agent, "agent-v2-sources-next", {"version": "1.0.13"})
@@ -504,17 +545,13 @@ def test_month_close_screen_uses_dominio_sources(source_office, client):
     )
     assert requested.status_code == 200, requested.content.decode()[:500]
     page = requested.content.decode()
-    assert "Pedido enviado ao agente: 3 fontes na fila" in page and "Aguardando o agente" in page
+    assert "Pedido enviado ao agente: 4 fontes na fila" in page and "Aguardando o agente" in page
     missing = client.post(
         url, {"company": company.pk, "month": "2026-10", "use_dominio": "on", "action": "simulate"}
     )
     assert missing.status_code == 400 and "ainda não recebido" in missing.content.decode()
     for job in DominioSourceCollection.objects.order_by("created_at"):
-        data = (
-            statement_snapshot(job.scope)
-            if job.kind == "statement"
-            else position_snapshot(job.scope)
-        )
+        data = snapshot_for(job)
         assert complete(agent, job, data).status_code == 200
     simulated = client.post(
         url, {"company": company.pk, "month": "2026-10", "use_dominio": "on", "action": "simulate"}
@@ -579,14 +616,14 @@ def test_empty_statement_is_asked_again_and_refresh_renews_received_sources(sour
     """D-444: extrato vazio não é reaproveitado; `refresh` busca de novo o que já chegou."""
     agent, company, user = source_office
     jobs = request_month_sources(company=company, actor=user, month=date(2026, 10, 1))
-    statement, opening, closing = jobs
+    statement, opening, closing, _settlements = jobs
     empty = statement_snapshot(statement.scope, items=[], accounts=())
     assert complete(agent, statement, empty).status_code == 200
     for job in (opening, closing):
         assert complete(agent, job, position_snapshot(job.scope)).status_code == 200
     again = request_month_sources(company=company, actor=user, month=date(2026, 10, 1))
     assert again[0].pk != statement.pk and again[0].state == "queued"  # extrato vazio
-    assert [job.pk for job in again[1:]] == [opening.pk, closing.pk]  # posições reaproveitadas
+    assert [job.pk for job in again[1:3]] == [opening.pk, closing.pk]  # posições reaproveitadas
     assert month_sources(company, date(2026, 10, 1))["statement"].pk == again[0].pk
     # O pedido ainda na fila é reaproveitado, com ou sem `refresh`.
     renewed = request_month_sources(
@@ -595,7 +632,7 @@ def test_empty_statement_is_asked_again_and_refresh_renews_received_sources(sour
     assert renewed[0].pk == again[0].pk
     assert renewed[1].pk != opening.pk and renewed[2].pk != closing.pk
     assert {job.state for job in renewed} == {"queued"}
-    assert DominioSourceCollection.objects.filter(company=company).count() == 6
+    assert DominioSourceCollection.objects.filter(company=company).count() == 7
 
 
 def test_month_close_screen_refreshes_sources_and_guards_the_test_company(source_office, client):
@@ -605,28 +642,20 @@ def test_month_close_screen_refreshes_sources_and_guards_the_test_company(source
     url = reverse("hub:reconciliation-multisource")
     client.post(url, {"company": company.pk, "month": "2026-10", "action": "request_dominio"})
     for job in DominioSourceCollection.objects.order_by("created_at"):
-        data = (
-            statement_snapshot(job.scope)
-            if job.kind == "statement"
-            else position_snapshot(job.scope)
-        )
+        data = snapshot_for(job)
         assert complete(agent, job, data).status_code == 200
     page = client.get(url).content.decode()
     assert "Buscar de novo" in page and "Arquivo para a empresa de teste" in page
     again = client.post(
         url, {"company": company.pk, "month": "2026-10", "action": "refresh_dominio"}
     )
-    assert "3 fontes na fila" in again.content.decode()
-    assert DominioSourceCollection.objects.filter(company=company).count() == 6
+    assert "4 fontes na fila" in again.content.decode()
+    assert DominioSourceCollection.objects.filter(company=company).count() == 8
     base = {"company": company.pk, "month": "2026-10", "use_dominio": "on", "action": "zip"}
     real = client.post(url, {**base, "test_company": "37"})
     assert real.status_code == 400 and "Esta é a empresa real" in real.content.decode()
     for job in DominioSourceCollection.objects.filter(state="queued").order_by("created_at"):
-        data = (
-            statement_snapshot(job.scope)
-            if job.kind == "statement"
-            else position_snapshot(job.scope)
-        )
+        data = snapshot_for(job)
         assert complete(agent, job, data).status_code == 200
     no_chart = client.post(url, {**base, "test_company": "9037", "bank_account": "8"})
     assert no_chart.status_code == 400
@@ -647,3 +676,70 @@ def test_statement_with_two_accounts_is_read_by_the_chosen_account():
     assert other == []
     with pytest.raises(MultisourceError, match="na conta 7"):
         bank_lines_from_statement(two, account=7)
+
+
+def test_settlements_contract_and_queue_by_agent_version(source_office):
+    """D-476: baixas do mês com contrato próprio; o agente 1.0.14 nunca recebe essa leitura."""
+    from apps.hub.dominio_source_requests import month_settlements
+    from apps.intelligence import dominio_settlements_contract as settlements
+
+    agent, company, user = source_office
+    assert len(settlements.contract_hash()) == 64 and settlements.contract_hash() != contract_hash()
+    jobs = request_month_sources(
+        company=company,
+        actor=user,
+        month=date(2026, 10, 1),
+        kinds=frozenset({"title_position", "settlements"}),
+    )
+    job = jobs[-1]
+    assert job.kind == "settlements" and job.scope["period_start"] == "2026-10-01"
+    assert job.contract_hash == settlements.contract_hash()
+    for broken in (
+        dict(job.scope, period_end_exclusive="2026-12-01"),
+        dict(job.scope, kind="statement"),
+        {**job.scope, "cut_exclusive": "2026-10-01"},
+    ):
+        with pytest.raises(ValueError):
+            settlements.validate_scope(broken)
+
+    seen = []
+    for _ in range(3):  # 1.0.14 takes the two positions and then nothing
+        response = post(agent, "agent-v2-sources-next", {"version": "1.0.14"})
+        found = response.json()["job"]
+        if found is None:
+            break
+        seen.append(found["id"])
+        current = DominioSourceCollection.objects.get(pk=found["id"])
+        assert complete(agent, current, position_snapshot(current.scope)).status_code == 200
+    assert str(job.pk) not in seen and len(seen) == 2
+    job.refresh_from_db()
+    assert job.state == "queued"
+
+    response = post(agent, "agent-v2-sources-next", {"version": "1.0.15"})
+    assert response.json()["job"] == {
+        "id": str(job.pk),
+        "version": settlements.VERSION,
+        "scope": job.scope,
+        "scope_revision": job.scope_revision,
+        "contract_hash": settlements.contract_hash(),
+    }
+    wrong = settlements_snapshot(job.scope)
+    wrong["queries"]["receivable_settlements"][0]["paid_on"] = "2026-11-02"
+    assert complete(agent, job, wrong).status_code == 400
+    mixed = settlements_snapshot(
+        job.scope,
+        [("payable", 7, 1, 1, "55", "FORNECEDOR A"), ("payable", 7, 2, 1, "56", "FORNECEDOR A")],
+    )
+    assert complete(agent, job, mixed).status_code == 400  # same note, two numbers
+    data = settlements_snapshot(job.scope)
+    response = complete(agent, job, data)
+    assert response.status_code == 200, response.content
+    assert response.json()["result"]["receivable"] == {"payments": 1, "notes": 1}
+    job.refresh_from_db()
+    assert month_settlements(company, date(2026, 10, 1)).pk == job.pk
+    assert load_snapshot(job)["queries"]["receivable_settlements"][0]["number"] == "30129"
+    # Received: asked again, it is reused like the positions (D-432).
+    again = request_month_sources(
+        company=company, actor=user, month=date(2026, 10, 1), kinds=frozenset({"settlements"})
+    )
+    assert [item.pk for item in again] == [job.pk]

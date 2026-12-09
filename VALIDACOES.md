@@ -15461,3 +15461,31 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
   arquivo enviado; `tests/test_month_files_step.py` e `tests/test_month_missing.py`: 18 aprovados.
 - **Limites:** tela não aberta no navegador (só a remoção de um parágrafo); não publicado.
 
+## V-547 — D-476: baixas do mês lidas do Domínio para a NF emitida no mês (09/12/2026)
+
+- **Por que não o Razão (verificado):** no `Razão Suria 10.2026.pdf` (V-500), as 12 baixas da lista (R$ 10.718,04) estão
+  na conta de cada cliente (“CFE LIQ COB NF 30129 PIAZZA…”), num lote de desdobramento (220375 em diante) separado do
+  lote do banco (220235, 8 contra 9 COBRANÇA). `contracts/ledger/records.sql` traz só lotes que tocam a conta do banco;
+  a leitura de títulos existente traz as baixas do mês sem `nume_sai`/`nume_ent`.
+- **Contrato:** `contracts/settlements/manifest.json` (`dominio-settlements-snapshot-v1`, 2 consultas, 20.000 linhas,
+  6 MB, parâmetros empresa/início/fim, LF fixo no `.gitattributes`). Servidor (`dominio_settlements_contract.py`)
+  recusa pagamento fora do mês, empresa trocada, linha repetida e nota com dois cabeçalhos diferentes.
+- **Fila:** `sources/next` aceita 1.0.14 e 1.0.15; o 1.0.14 nunca recebe a leitura de baixas (fica na fila); o 1.0.15
+  recebe com a versão e o hash do novo contrato. Pedido da posição pelo passo 3 e pela tela “Fechamento do mês”
+  pedem também as baixas; leitura recebida é reaproveitada. Migração `intelligence 0043` (só opções).
+- **Regra:** `month_settlements.py` + `build_missing`: NF emitida no mês com baixa tipo 1 ou 5 do mesmo lado, mesmo
+  número e parte compatível sai da lista e conta em “já está no Domínio” (com os juros da mesma cobrança); sem baixa →
+  “nas baixas do Domínio deste mês falta a baixa desta NF”; número repetido sem desempate → “confira”; sem leitura →
+  motivo anterior com a indicação de buscar a posição. Nada é lançado por esta regra.
+- **Testes:** `tests/test_month_settlements.py` (4), `tests/test_month_missing.py` (+1), `tests/test_dominio_sources.py`
+  (+1 e 4 ajustados para a 4ª leitura do mês). Agente: `NativeSourcePlanTests` (+2, hash do escopo igual ao do
+  Python `df2de859…`); `dotnet test`: 231 aprovados, 4 pulados; `Cica.Agent.Service` compila.
+- **Regressão:** fontes, mês, multifontes, conciliação, títulos, nativos, Razão, uso direto, DE-PARA: 1.367 aprovados,
+  18 pulados (exigem PostgreSQL). `ruff check .` limpo.
+- **Versão:** agente 1.0.15 (`Directory.Build.props`, `build.ps1`, `upgrade-active-queue.ps1` aceita 1.0.10–1.0.14,
+  CI testa a atualização a partir de 1.0.14 (CONTAD, fonte `981939f5`), 1.0.11 e 1.0.12). MSI não gerado aqui (só no
+  CI Windows).
+- **Limites:** a consulta nunca rodou no Domínio real (nomes de colunas seguem as consultas da D-432 já validadas,
+  mas o `JOIN` com `efclientes`/`effornece` e o volume do mês não foram provados no SVAPL02); nada publicado; a lista de
+  outubro da SURIA só muda depois do servidor publicado, do agente 1.0.15 instalado e da posição buscada de novo.
+

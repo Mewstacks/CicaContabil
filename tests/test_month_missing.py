@@ -414,3 +414,85 @@ def test_cash_and_other_bank_lines_wait_for_the_accountant(ready, monkeypatch):
         "RECEB NF 2": "conta 1 CAIXA (caixa ou outro banco): a CICA não tem o Razão dela para ver "
         "se já foi lançado"
     }
+
+
+def test_settlements_read_from_the_dominio_take_issued_titles_off_the_list(ready, monkeypatch):
+    """D-476: a NF emitida no mês já baixada no Domínio sai da lista, com os juros da cobrança."""
+    from apps.hub.month_settlements import NOT_READ, NOT_SETTLED, UNDECIDED, settled_index
+
+    captured: dict = {}
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file(captured))
+
+    def issued(number, party, source="francesinha 1"):
+        return PlannedEntry(
+            D15,
+            f"Baixa NF {number} (emitido no mês) — {party} — {source}",
+            "9",
+            "500",
+            700,
+            RECEIPT,
+            READY,
+            ("extrato", 1),
+            ("receivable", f"NF {number}", party),
+            source,
+        )
+
+    juros = PlannedEntry(
+        D15,
+        "Juros/multa recebidos — francesinha 1",
+        "9",
+        "132",
+        50,
+        RECEIPT,
+        READY,
+        ("extrato", 1),
+        (),
+        "francesinha 1",
+    )
+    planned = [
+        issued("30129", "PIAZZA FABRICA"),
+        juros,
+        issued("30130", "LOTUS CALCADOS", "francesinha 2"),
+        issued("30131", "METALURGICA REUTER", "francesinha 3"),
+    ]
+    rows = [
+        {
+            "note_id": 1,
+            "installment": 1,
+            "payment_type": 1,
+            "number": "30129",
+            "party_name": "PIAZZA FABRICA DE CALC E ART COURO LTDA",
+        },
+        {
+            "note_id": 2,
+            "installment": 1,
+            "payment_type": 1,
+            "number": "30131",
+            "party_name": "METALURGICA W.S EIRELI",
+        },
+        {
+            "note_id": 3,
+            "installment": 1,
+            "payment_type": 1,
+            "number": "30131",
+            "party_name": "OUTRA METALURGICA",
+        },
+    ]
+    index = settled_index({"queries": {"receivable_settlements": rows, "payable_settlements": []}})
+    monkeypatch.setattr("apps.hub.month_settlements.month_index", lambda company, month: index)
+    data = build_missing(_output(planned), ready["source"], has_reference=True)
+    reasons = {row["history"]: row["reason"] for row in data["left_out"]}
+    assert not any("30129" in history or "Juros" in history for history in reasons)
+    assert (
+        reasons["Baixa NF 30130 (emitido no mês) — LOTUS CALCADOS — francesinha 2"] == NOT_SETTLED
+    )
+    assert (
+        reasons["Baixa NF 30131 (emitido no mês) — METALURGICA REUTER — francesinha 3"] == UNDECIDED
+    )
+    assert captured["planned"] == []  # nada desta regra vai para o arquivo
+    assert data["already"] == 2 + 2  # as duas do teste-base mais a NF 30129 e seus juros
+
+    monkeypatch.setattr("apps.hub.month_settlements.month_index", lambda company, month: None)
+    data = build_missing(_output(planned), ready["source"], has_reference=True)
+    reasons = {row["history"]: row["reason"] for row in data["left_out"]}
+    assert reasons["Baixa NF 30129 (emitido no mês) — PIAZZA FABRICA — francesinha 1"] == NOT_READ

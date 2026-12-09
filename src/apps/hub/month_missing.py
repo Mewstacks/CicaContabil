@@ -30,7 +30,6 @@ UNDONE_ACTION = "hub.reconciliation.month_missing_undone"
 NO_REFERENCE = (
     "sem a posição de títulos do Domínio do fim do mês não dá para saber se a baixa já existe"
 )
-ISSUED_IN_MONTH = "título emitido no mês: a posição do Domínio não mostra se já foi baixado"
 ISSUED_MARK = "(emitido no mês)"
 OTHER_ACCOUNT = (
     "conta {} (caixa ou outro banco): a CICA não tem o Razão dela para ver se já foi lançado"
@@ -68,6 +67,16 @@ def build_missing(
     """A lista do que falta no Domínio para este extrato, guardada no resumo do passo 3."""
     from apps.hub.double_booking import ledger_index
     from apps.hub.month_close import SKIPPED_WITH_BANK, MonthCloseError, _movement, plan_posting
+    from apps.hub.month_settlements import (
+        ABSENT,
+        NOT_READ,
+        NOT_SETTLED,
+        PROVEN,
+        UNDECIDED,
+        document_number,
+        month_index,
+        needed_by_document,
+    )
     from apps.hub.multisource.month_file import BANK, build_month_file
     from apps.hub.multisource.planned_entries import ALREADY, READY
     from apps.hub.multisource.suggested_accounts import chart_for_company
@@ -87,12 +96,39 @@ def build_missing(
         }
     held: list[dict[str, Any]] = []
     planned = []
-    for item in output.planned or []:
+    items = list(output.planned or [])
+    settled = month_index(source.company, output.period_start)
+    needed = needed_by_document(items)
+    checks = {
+        id(item): settled.check(
+            item.issued[0],
+            item.issued[1],
+            item.issued[2],
+            needed[(item.issued[0], document_number(item.issued[1]))],
+        )
+        for item in items
+        if item.issued and settled is not None
+    }
+    # D-476: baixa de título emitido no mês que o Domínio já registra sai da lista; os juros da
+    # mesma cobrança a acompanham (D-421).
+    proven_sources = {
+        item.source for item in items if checks.get(id(item)) == PROVEN and item.source
+    }
+    issued_already = 0
+    for item in items:
+        if checks.get(id(item)) == PROVEN or (
+            not item.issued and item.source in proven_sources and item.history.startswith("Juros")
+        ):
+            issued_already += 1
+            continue
         reason = ""
-        if item.situation == READY and not has_reference:
+        issued = item.issued or ISSUED_MARK in item.history
+        if item.situation == READY and issued and id(item) in checks:
+            reason = NOT_SETTLED if checks[id(item)] == ABSENT else UNDECIDED
+        elif item.situation == READY and not has_reference:
             reason = NO_REFERENCE
-        elif item.situation == READY and ISSUED_MARK in item.history:
-            reason = ISSUED_IN_MONTH
+        elif item.situation == READY and issued:
+            reason = NOT_READ
         if reason:
             held.append(_left(item.occurred_on, item.history, item.amount_cents, reason))
         else:
@@ -118,7 +154,7 @@ def build_missing(
     except MonthCloseError as exc:
         return {"error": str(exc)}
     index = ledger_index(account)
-    already = len(  # um por movimento do extrato já no Razão ou já lançado
+    already = issued_already + len(  # um por movimento do extrato já no Razão ou já lançado
         {origin for origin, reason in plan.skipped if reason != SKIPPED_WITH_BANK}
     )
     left: list[dict[str, Any]] = []

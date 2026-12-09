@@ -833,6 +833,7 @@ class DominioSourceCollection(OrganizationScopedModel):
     class Kind(models.TextChoices):
         STATEMENT = "statement", "Extrato importado no Domínio"
         TITLE_POSITION = "title_position", "Posição de títulos"
+        SETTLEMENTS = "settlements", "Baixas de títulos do mês"
 
     class State(models.TextChoices):
         QUEUED = "queued", "Aguardando agente"

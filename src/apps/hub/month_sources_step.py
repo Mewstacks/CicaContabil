@@ -437,15 +437,15 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
                 actor=cast(User, request.user),
                 month=month,
                 request=request,
-                kinds=frozenset({Kind.TITLE_POSITION}),
+                kinds=frozenset({Kind.TITLE_POSITION, Kind.SETTLEMENTS}),  # D-476
             )
         except (SourceRequestError, forms.ValidationError) as exc:
             messages.error(request, _message(exc))
         else:
             messages.success(
                 request,
-                "Pedido enviado ao agente: a posição de títulos do Domínio chega em alguns "
-                "minutos. Atualize esta página para ver.",
+                "Pedido enviado ao agente: a posição de títulos e as baixas do mês do Domínio "
+                "chegam em alguns minutos. Atualize esta página para ver.",
             )
         return redirect(back)
     from apps.hub.month_missing import build_missing, posted_state

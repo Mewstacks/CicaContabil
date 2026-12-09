@@ -16,6 +16,8 @@ agent-windows/test-ledger-upgrade.ps1 text eol=lf
 contracts/titles/** text eol=lf
 # D-432: fontes do fechamento lidas pelo agente, também conferidas pelo hash dos bytes.
 contracts/sources/** text eol=lf
+# D-476: baixas do mês lidas pelo agente, conferidas pelo hash dos bytes.
+contracts/settlements/** text eol=lf
 agent-windows/upgrade-titles.ps1 text eol=lf
 agent-windows/test-title-upgrade.ps1 text eol=lf
 

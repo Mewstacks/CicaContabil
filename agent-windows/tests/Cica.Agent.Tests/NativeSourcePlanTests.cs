@@ -13,10 +13,16 @@ public class NativeSourcePlanTests
     private static SortedDictionary<string, object> Position() => new(StringComparer.Ordinal) {
         ["capture_id"] = Capture, ["company_code"] = 37, ["kind"] = "title_position", ["cut_exclusive"] = "2026-10-01",
     };
-    private static JsonElement Job(SortedDictionary<string, object> scope, string? revision = null, string? hash = null) =>
+    private static SortedDictionary<string, object> Settlements() => new(StringComparer.Ordinal) {
+        ["capture_id"] = Capture, ["company_code"] = 37, ["kind"] = "settlements",
+        ["period_start"] = "2026-10-01", ["period_end_exclusive"] = "2026-11-01",
+    };
+    private static JsonElement Job(SortedDictionary<string, object> scope, string? revision = null, string? hash = null,
+        string? version = null) =>
         JsonSerializer.SerializeToElement(new {
-            id = Capture, version = NativeSourcePlan.Version,
-            contract_hash = hash ?? NativeSourcePlan.LocalContractHash,
+            id = Capture, version = version ?? NativeSourcePlan.Version,
+            contract_hash = hash ?? (version == NativeSourcePlan.SettlementsVersion
+                ? NativeSourcePlan.SettlementsContractHash : NativeSourcePlan.LocalContractHash),
             scope_revision = revision ?? NativeSourcePlan.Digest(JsonSerializer.SerializeToUtf8Bytes(scope)), scope,
         });
 
@@ -73,11 +79,42 @@ public class NativeSourcePlanTests
     public void QueriesOnlyRead()
     {
         var plan = new NativeSourcePlan(Job(Position()));
-        foreach (string query in NativeSourcePlan.StatementQueries.Concat(NativeSourcePlan.PositionQueries))
+        var settlements = new NativeSourcePlan(Job(Settlements(), version: NativeSourcePlan.SettlementsVersion));
+        foreach (var (current, query) in NativeSourcePlan.StatementQueries.Concat(NativeSourcePlan.PositionQueries)
+            .Select(q => (plan, q)).Concat(NativeSourcePlan.SettlementQueries.Select(q => (settlements, q))))
         {
-            string sql = plan.Query(query).ToUpperInvariant();
+            string sql = current.Query(query).ToUpperInvariant();
             Assert.Matches(@"^(WITH|SELECT)\b", sql.TrimStart());
             Assert.DoesNotMatch(@"\b(INSERT|UPDATE|DELETE|MERGE|DROP|ALTER|CREATE|CALL|EXEC)\b", sql);
         }
+    }
+
+    [Fact]
+    public void SettlementsUseTheirOwnContractAndBindCompanyAndMonth()
+    {
+        var plan = new NativeSourcePlan(Job(Settlements(), version: NativeSourcePlan.SettlementsVersion));
+        Assert.Equal("settlements", plan.Kind);
+        Assert.Equal(NativeSourcePlan.SettlementsVersion, plan.SnapshotVersion);
+        Assert.Equal(NativeSourcePlan.SettlementsContractHash, plan.ContractHash);
+        Assert.NotEqual(NativeSourcePlan.LocalContractHash, plan.ContractHash);
+        Assert.Equal("df2de8597ff1d44196d458a088ca858666230a7da619e76cbe0655627f4d3d81", plan.Revision);
+        Assert.Equal(NativeSourcePlan.SettlementQueries, plan.Queries);
+        foreach (string query in plan.Queries)
+        {
+            Assert.Contains("PAG P", plan.Query(query).ToUpperInvariant());
+            Assert.Equal(new object[] { 37, new DateTime(2026, 10, 1), new DateTime(2026, 11, 1) }, plan.Parameters(query));
+        }
+    }
+
+    [Fact]
+    public void SettlementsScopeNeverRunsUnderTheSourcesContractOrTheReverse()
+    {
+        Assert.Throws<InvalidDataException>(() => new NativeSourcePlan(Job(Settlements())));
+        Assert.Throws<InvalidDataException>(() => new NativeSourcePlan(Job(Statement(), version: NativeSourcePlan.SettlementsVersion)));
+        Assert.Throws<InvalidDataException>(() => new NativeSourcePlan(Job(Settlements(), version: NativeSourcePlan.SettlementsVersion,
+            hash: NativeSourcePlan.LocalContractHash)));
+        Assert.Throws<InvalidDataException>(() => new NativeSourcePlan(Job(Settlements(), version: "dominio-settlements-snapshot-v2")));
+        var wrongMonth = Settlements(); wrongMonth["period_end_exclusive"] = "2026-12-01";
+        Assert.Throws<InvalidDataException>(() => new NativeSourcePlan(Job(wrongMonth, version: NativeSourcePlan.SettlementsVersion)));
     }
 }

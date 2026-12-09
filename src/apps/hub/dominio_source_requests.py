@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 from datetime import date
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 from django.core.exceptions import PermissionDenied
@@ -15,13 +15,10 @@ from apps.accounts.models import User
 from apps.audit.services import record_event
 from apps.hub.models import ClientCompany
 from apps.hub.title_requests import authorize_title_company
+from apps.intelligence import dominio_settlements_contract as settlements_contract
 from apps.intelligence.agent_scope import ACTIVE_PORTFOLIO_VERSION
-from apps.intelligence.dominio_sources_contract import (
-    build_scope,
-    canonical_hash,
-    contract_hash,
-    validate_snapshot,
-)
+from apps.intelligence.dominio_sources import contract_for
+from apps.intelligence.dominio_sources_contract import build_scope, canonical_hash
 from apps.intelligence.models import DominioSourceCollection, EdgeAgent
 
 Kind = DominioSourceCollection.Kind
@@ -60,13 +57,23 @@ def planned_jobs(month: date) -> list[tuple[str, date, date]]:
 
     The opening position is the one at the end of the previous month (cut = first day of the
     month); the reference position closes the month (cut = first day of the next month).
+    D-476: the settlements of the month come with the title positions.
     """
     month = date(month.year, month.month, 1)
     return [
         (Kind.STATEMENT, month, month),
         (Kind.TITLE_POSITION, month, month),
         (Kind.TITLE_POSITION, _next_month(month), _next_month(month)),
+        (Kind.SETTLEMENTS, month, month),
     ]
+
+
+def _scope(*, capture_id: str, company_code: int, kind: str, month: date) -> dict[str, Any]:
+    if kind == Kind.SETTLEMENTS:
+        return settlements_contract.build_scope(
+            capture_id=capture_id, company_code=company_code, month=month
+        )
+    return build_scope(capture_id=capture_id, company_code=company_code, kind=kind, month=month)
 
 
 def _official_agent(organization: Any) -> EdgeAgent:
@@ -115,12 +122,12 @@ def request_month_sources(
     company = ClientCompany.objects.select_for_update().get(pk=company.pk)
     agent = _official_agent(company.organization)
     code = _code(company)
-    retained_hash = contract_hash()
     jobs: list[DominioSourceCollection] = []
     created: list[DominioSourceCollection] = []
     for kind, reference, scope_month in planned_jobs(month):
         if kinds is not None and kind not in kinds:
             continue
+        retained_hash = contract_for(kind).contract_hash()
         current = (
             DominioSourceCollection.objects.filter(
                 organization=company.organization,
@@ -137,9 +144,7 @@ def request_month_sources(
             jobs.append(current)
             continue
         identifier = uuid4()
-        scope = build_scope(
-            capture_id=str(identifier), company_code=code, kind=kind, month=scope_month
-        )
+        scope = _scope(capture_id=str(identifier), company_code=code, kind=kind, month=scope_month)
         job = DominioSourceCollection.objects.create(
             pk=identifier,
             organization=company.organization,
@@ -194,6 +199,20 @@ def month_sources(company: ClientCompany, month: date) -> dict[str, DominioSourc
     return result
 
 
+def month_settlements(company: ClientCompany, month: date) -> DominioSourceCollection | None:
+    """Latest settlements collection of the month (D-476), any state."""
+    return (
+        DominioSourceCollection.objects.filter(
+            organization=company.organization,
+            company=company,
+            kind=Kind.SETTLEMENTS,
+            reference_month=date(month.year, month.month, 1),
+        )
+        .order_by("-created_at")
+        .first()
+    )
+
+
 def latest_captured_statement(
     company: ClientCompany, month: date
 ) -> DominioSourceCollection | None:
@@ -220,6 +239,6 @@ def load_snapshot(job: DominioSourceCollection) -> dict[str, Any]:
     if len(content) != job.size_bytes or hashlib.sha256(content).hexdigest() != job.content_hash:
         raise SourceRequestError("A fonte do Domínio recebida não confere; peça de novo.")
     try:
-        return validate_snapshot(content, job.scope)
+        return cast(dict[str, Any], contract_for(job.kind).validate_snapshot(content, job.scope))
     except ValueError:
         raise SourceRequestError("A fonte do Domínio recebida não confere; peça de novo.") from None

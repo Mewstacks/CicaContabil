@@ -16,22 +16,25 @@ from django.views.decorators.http import require_POST
 
 from apps.audit.services import record_event
 from apps.hub.models import ClientCompany
+from apps.intelligence import dominio_settlements_contract as settlements_contract
+from apps.intelligence import dominio_sources_contract as sources_contract
 from apps.intelligence.agent_scope import ACTIVE_PORTFOLIO_VERSION
 from apps.intelligence.agent_v2 import agent_error, authenticated_agent
-from apps.intelligence.dominio_sources_contract import (
-    MAX_BYTES,
-    VERSION,
-    canonical_hash,
-    contract_hash,
-    strict_json,
-    summary,
-    validate_scope,
-    validate_snapshot,
-)
+from apps.intelligence.dominio_sources_contract import MAX_BYTES, canonical_hash, strict_json
 from apps.intelligence.models import DominioSourceCollection, EdgeAgent
 
 AGENT_PROTOCOL_VERSION = "1.0.14"
+# D-476: 1.0.15 also reads the month settlements; 1.0.14 keeps getting statement and position.
+SETTLEMENTS_PROTOCOL_VERSION = "1.0.15"
+PROTOCOL_VERSIONS = {AGENT_PROTOCOL_VERSION, SETTLEMENTS_PROTOCOL_VERSION}
 FAILURE_CODES = {"source_changed", "source_contract", "source_unavailable"}
+
+
+def contract_for(kind: str) -> Any:
+    """Contract module of a source kind: the D-432 sources or the D-476 settlements."""
+    if kind == DominioSourceCollection.Kind.SETTLEMENTS:
+        return settlements_contract
+    return sources_contract
 
 
 def _payload(request: HttpRequest, limit: int) -> dict[str, Any] | None:
@@ -57,8 +60,9 @@ def _official(request: HttpRequest) -> EdgeAgent | None:
 def valid_job(job: DominioSourceCollection, agent: EdgeAgent) -> bool:
     from apps.hub.dominio_source_requests import requester_allowed
 
+    contract = contract_for(job.kind)
     try:
-        scope = validate_scope(job.scope)
+        scope = contract.validate_scope(job.scope)
     except ValueError:
         return False
     company = job.company
@@ -70,7 +74,7 @@ def valid_job(job: DominioSourceCollection, agent: EdgeAgent) -> bool:
         and scope["kind"] == job.kind
         and str(job.id) == scope["capture_id"]
         and job.scope_revision == canonical_hash(scope)
-        and job.contract_hash == contract_hash()
+        and job.contract_hash == contract.contract_hash()
         and requester_allowed(company, job.requested_by)
     )
 
@@ -106,12 +110,20 @@ def next_job(request: HttpRequest) -> JsonResponse:
     agent = _official(request)
     if agent is None:
         return agent_error("Agente não autorizado.", 401)
-    if _payload(request, 1024) != {"version": AGENT_PROTOCOL_VERSION}:
+    payload = _payload(request, 1024)
+    if (
+        payload is None
+        or set(payload) != {"version"}
+        or payload["version"] not in PROTOCOL_VERSIONS
+    ):
         return agent_error("Versão de coleta de fontes incompatível.", 400)
+    reads_settlements = payload["version"] == SETTLEMENTS_PROTOCOL_VERSION
     result: dict[str, Any] = {"job": None}
     queued = DominioSourceCollection.objects.filter(
         agent=agent, organization=agent.organization, state=DominioSourceCollection.State.QUEUED
     ).order_by("created_at", "id")
+    if not reads_settlements:
+        queued = queued.exclude(kind=DominioSourceCollection.Kind.SETTLEMENTS)
     for candidate in queued.iterator():
         job = _locked_job(str(candidate.pk), agent)
         if job is None or job.state != DominioSourceCollection.State.QUEUED:
@@ -127,7 +139,7 @@ def next_job(request: HttpRequest) -> JsonResponse:
             job.save(update_fields=["claimed_at", "updated_at"])
         result["job"] = {
             "id": str(job.id),
-            "version": VERSION,
+            "version": contract_for(job.kind).VERSION,
             "scope": job.scope,
             "scope_revision": job.scope_revision,
             "contract_hash": job.contract_hash,
@@ -170,7 +182,8 @@ def complete_job(request: HttpRequest, job_id: str) -> JsonResponse:
         digest = hashlib.sha256(content).hexdigest()
         if digest != payload["content_sha256"]:
             raise ValueError
-        snapshot = validate_snapshot(content, job.scope)
+        contract = contract_for(job.kind)
+        snapshot = contract.validate_snapshot(content, job.scope)
     except (ValueError, TypeError, binascii.Error):
         return agent_error("Fonte fora do contrato.", 400)
     if job.state != DominioSourceCollection.State.QUEUED:
@@ -184,7 +197,7 @@ def complete_job(request: HttpRequest, job_id: str) -> JsonResponse:
         job.state = DominioSourceCollection.State.CAPTURED
         job.completed_at = timezone.now()
         job.error_code = ""
-        job.result = summary(snapshot)
+        job.result = contract.summary(snapshot)
         job.save(
             update_fields=[
                 "content",

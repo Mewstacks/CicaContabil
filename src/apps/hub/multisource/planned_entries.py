@@ -35,6 +35,9 @@ class PlannedEntry:
     origin: str
     situation: str
     line_key: tuple[str, int] = ("", -1)  # (conta, índice) do movimento; D-443
+    # D-476: (lado, documento, parte) da baixa de título emitido no mês (D-439); vazio nas demais.
+    issued: tuple[str, str, str] = ()
+    source: str = ""  # D-476: cobrança/pagamento de origem (juros acompanham a baixa do título)
 
 
 def _accounts(suggestions: object, part: object, role: str) -> list[str]:
@@ -120,6 +123,10 @@ def plan_settlements(
                     origin,
                     situation,
                     (bank.account, bank.index),
+                    (part.kind, part.document, part.party)
+                    if item is None and part.issued_in_month
+                    else (),
+                    part.source,
                 )
             )
             withheld, note = _withheld(part, item)

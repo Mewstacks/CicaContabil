@@ -5,6 +5,7 @@ using System.Text.Json;
 namespace Cica.Agent.Service;
 
 // D-432: one queued source per cycle, read twice and sent only if both reads are identical.
+// D-476: announcing protocol 1.0.15 also brings the month settlements (own contract).
 internal sealed class NativeSourceProcessor(AgentConfig config, AgentClient client)
 {
     internal async Task RunOnce(CancellationToken token)
@@ -75,7 +76,7 @@ internal sealed class NativeSourceProcessor(AgentConfig config, AgentClient clie
     internal static byte[] Serialize(NativeSourcePlan plan, IReadOnlyDictionary<string, List<Dictionary<string, object?>>> queries)
     {
         byte[] content = JsonSerializer.SerializeToUtf8Bytes(new {
-            version = NativeSourcePlan.Version, scope_revision = plan.Revision, kind = plan.Kind,
+            version = plan.SnapshotVersion, scope_revision = plan.Revision, kind = plan.Kind,
             coverage = plan.Manifest.GetProperty("coverage"), queries,
         });
         if (content.Length > NativeSourcePlan.MaxBytes) throw NativeSourcePlan.Invalid();

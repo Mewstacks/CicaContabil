@@ -7905,3 +7905,36 @@ D-462 (resumo do último envio).
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
 
+## D-476 — PC-33: baixas do mês lidas do Domínio tiram da lista a NF emitida no mês já baixada (09/12/2026)
+
+Origem: responsável, 09/12/2026, sobre “Fica para a contadora” (12 baixas “NF … (emitido no mês)” da francesinha de
+outubro, R$ 10.718,04, que a V-500 achou baixadas no Razão): escolheu “Nova consulta no agente” entre esta e “NF ausente
+na posição do fim do mês”. Executor Claude Code. Completa a D-439 item 4 (“a fonte definitiva seria uma consulta de
+títulos emitidos no mês no agente”) e o item 2 da D-471.
+
+1. **Por que não o Razão:** o agente traz só os lotes que tocam a conta do banco (`contracts/ledger/records.sql`). A
+   contadora lança a cobrança do dia contra 9 COBRANÇA e desdobra por título em outro lote (no Razão de outubro, lote
+   220235 no banco e 220375 em diante nos clientes), que não chega à CICA. A leitura de títulos já existente traz as
+   baixas do mês sem o número da NF.
+2. **Nova consulta (contrato próprio `contracts/settlements/`, `dominio-settlements-snapshot-v1`):** para a empresa e
+   o mês, cada baixa registrada no Domínio (`efsaidaspag` e `efentradaspag` com data de pagamento no mês), com o número,
+   a data e a parte da nota (`efsaidas`/`efentradas`, nome em `efclientes`/`effornece`). Só leitura, consulta fixa com
+   SHA-256, duas leituras iguais, como as fontes da D-432. O contrato das fontes da D-432 não muda.
+3. **Agente 1.0.15:** lê o novo contrato pela mesma fila `api/agent/v2/sources/*`, anunciando o protocolo 1.0.15. O
+   servidor continua atendendo o 1.0.14 com extrato e posição; a leitura de baixas fica aguardando até o agente da
+   CONTAD ser atualizado.
+4. **Pedido:** “Buscar posição de títulos do Domínio” e os demais pedidos das fontes do mês passam a pedir também as
+   baixas do mês (reaproveitando a leitura já recebida, como na D-432/D-444).
+5. **Regra na lista do passo 3:** a baixa de título emitido no mês (D-439) sai de “Fica para a contadora” e conta como
+   “já está no Domínio” quando a leitura de baixas do mês traz, do mesmo lado (receber/pagar), nota com o mesmo número
+   (só dígitos, sem zeros à esquerda) com baixa tipo 1 ou 5 (D-433) em parcelas suficientes para as baixas da CICA
+   daquela NF no mês. Havendo mais de uma nota com o número (partes diferentes), vale só a de nome compatível com a
+   parte citada; sem desempate, fica para a contadora. Valor não é comparado (o tipo 1 inclui juros, D-394).
+6. **Sem prova:** com a leitura recebida e nenhuma baixa daquela NF no mês, o motivo passa a ser “o Domínio não tem
+   baixa desta NF no mês”. Sem a leitura (agente antigo ou não buscada), fica o motivo atual, com a indicação de buscar
+   as baixas do mês. Nada é lançado por esta regra: ela só tira da lista o que o Domínio já tem.
+7. **Publicação:** servidor antes do agente; release `agent-v1.0.15` e instalação no SVAPL02 exigem o responsável.
+
+Sem custo, IA ou mensagem externa; uma migração só de opções (`DominioSourceCollection.kind`); nenhuma escrita no
+Domínio.
+

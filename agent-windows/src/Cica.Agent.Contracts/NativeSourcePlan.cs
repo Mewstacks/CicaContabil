@@ -6,18 +6,26 @@ using System.Text.Json;
 namespace Cica.Agent.Service;
 
 // D-432: closing-month sources (imported statement, title position) read from the Domínio.
+// D-476: the month settlements (payments dated in the month, with the note number) have their own
+// contract, so the D-432 manifest and the 1.0.14 agents stay unchanged.
 // Same discipline as the ledger and title families: hashed SQL, scope revision, strict types.
 internal sealed class NativeSourcePlan
 {
     internal const string Version = "dominio-sources-snapshot-v1";
-    internal const string ProtocolVersion = "1.0.14";
+    internal const string SettlementsVersion = "dominio-settlements-snapshot-v1";
+    internal const string ProtocolVersion = "1.0.15";
     internal const int MaxBytes = 6_000_000;
     internal static readonly string[] StatementQueries = ["statement_headers", "statement_items"];
     internal static readonly string[] PositionQueries = [
         "receivable_installments", "receivable_payments", "receivable_notes", "receivable_parties",
         "payable_installments", "payable_payments", "payable_notes", "payable_parties",
     ];
+    internal static readonly string[] SettlementQueries = ["receivable_settlements", "payable_settlements"];
+    private const string Sources = "Cica.Sources.";
+    private const string Settlements = "Cica.Settlements.";
     internal string Id { get; }
+    internal string SnapshotVersion { get; }
+    private string Family { get; }
     internal string Revision { get; }
     internal string ContractHash { get; }
     internal string Kind { get; }
@@ -26,11 +34,17 @@ internal sealed class NativeSourcePlan
     private DateTime Start { get; }
     private DateTime End { get; }
     private DateTime Cut { get; }
-    internal string[] Queries => Kind == "statement" ? StatementQueries : PositionQueries;
+    internal string[] Queries => Kind switch {
+        "statement" => StatementQueries,
+        "settlements" => SettlementQueries,
+        _ => PositionQueries,
+    };
 
-    private static byte[] Resource(string name)
+    private static byte[] Resource(string name) => Resource(Sources, name);
+
+    private static byte[] Resource(string family, string name)
     {
-        using Stream input = typeof(NativeSourcePlan).Assembly.GetManifestResourceStream("Cica.Sources." + name)
+        using Stream input = typeof(NativeSourcePlan).Assembly.GetManifestResourceStream(family + name)
             ?? throw Invalid();
         using var output = new MemoryStream();
         input.CopyTo(output);
@@ -38,6 +52,7 @@ internal sealed class NativeSourcePlan
     }
     internal static string Digest(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
     internal static string LocalContractHash => Digest(Resource("manifest.json"));
+    internal static string SettlementsContractHash => Digest(Resource(Settlements, "manifest.json"));
     internal static InvalidDataException Invalid() => new("Fonte do Domínio fora do contrato; confira a coleta no CICA.");
 
     internal static void SelfVerify()
@@ -50,12 +65,24 @@ internal sealed class NativeSourcePlan
         if (!kinds.GetProperty("statement").EnumerateArray().Select(e => e.GetString()).SequenceEqual(StatementQueries)
             || !kinds.GetProperty("title_position").EnumerateArray().Select(e => e.GetString()).SequenceEqual(PositionQueries)
             || kinds.EnumerateObject().Count() != 2) throw Invalid();
-        var queries = root.GetProperty("queries");
-        if (queries.EnumerateObject().Count() != StatementQueries.Length + PositionQueries.Length) throw Invalid();
-        foreach (string name in StatementQueries.Concat(PositionQueries))
+        VerifyQueries(Sources, root.GetProperty("queries"), StatementQueries.Concat(PositionQueries).ToArray());
+        using JsonDocument settlements = JsonDocument.Parse(Resource(Settlements, "manifest.json"));
+        var other = settlements.RootElement;
+        if (other.GetProperty("version").GetString() != SettlementsVersion || other.GetProperty("maximum_bytes").GetInt32() != MaxBytes)
+            throw Invalid();
+        var otherKinds = other.GetProperty("kinds");
+        if (!otherKinds.GetProperty("settlements").EnumerateArray().Select(e => e.GetString()).SequenceEqual(SettlementQueries)
+            || otherKinds.EnumerateObject().Count() != 1) throw Invalid();
+        VerifyQueries(Settlements, other.GetProperty("queries"), SettlementQueries);
+    }
+
+    private static void VerifyQueries(string family, JsonElement queries, string[] names)
+    {
+        if (queries.EnumerateObject().Count() != names.Length) throw Invalid();
+        foreach (string name in names)
         {
             var spec = queries.GetProperty(name);
-            byte[] sql = Resource(name + ".sql");
+            byte[] sql = Resource(family, name + ".sql");
             int limit = spec.GetProperty("row_limit").GetInt32();
             if (spec.GetProperty("file").GetString() != name + ".sql"
                 || spec.GetProperty("sha256").GetString() != Digest(sql)
@@ -90,16 +117,23 @@ internal sealed class NativeSourcePlan
         {
             SelfVerify();
             Fields(job, "id", "version", "contract_hash", "scope_revision", "scope");
-            if (job.GetProperty("version").GetString() != Version
-                || job.GetProperty("contract_hash").GetString() != LocalContractHash) throw Invalid();
+            SnapshotVersion = job.GetProperty("version").GetString() ?? throw Invalid();
+            Family = SnapshotVersion switch {
+                Version => Sources,
+                SettlementsVersion => Settlements,
+                _ => throw Invalid(),
+            };
+            string local = Digest(Resource(Family, "manifest.json"));
+            if (job.GetProperty("contract_hash").GetString() != local) throw Invalid();
             Id = job.GetProperty("id").GetString() ?? throw Invalid();
             if (!Guid.TryParseExact(Id, "D", out _) || Id != Id.ToLowerInvariant()) throw Invalid();
             Revision = job.GetProperty("scope_revision").GetString() ?? throw Invalid();
-            ContractHash = LocalContractHash;
+            ContractHash = local;
             var scope = job.GetProperty("scope");
             Kind = scope.GetProperty("kind").GetString() ?? throw Invalid();
+            if ((Kind == "settlements") != (Family == Settlements)) throw Invalid();
             var expected = new SortedDictionary<string, object>(StringComparer.Ordinal) { ["kind"] = Kind };
-            if (Kind == "statement")
+            if (Kind is "statement" or "settlements")
             {
                 Fields(scope, "capture_id", "company_code", "kind", "period_start", "period_end_exclusive");
                 Start = Month(scope.GetProperty("period_start"));
@@ -123,7 +157,7 @@ internal sealed class NativeSourcePlan
             expected["capture_id"] = Id;
             expected["company_code"] = Company;
             if (Revision != Digest(JsonSerializer.SerializeToUtf8Bytes(expected))) throw Invalid();
-            using JsonDocument manifest = JsonDocument.Parse(Resource("manifest.json"));
+            using JsonDocument manifest = JsonDocument.Parse(Resource(Family, "manifest.json"));
             Manifest = manifest.RootElement.Clone();
         }
         catch (Exception error) when (error is KeyNotFoundException or InvalidOperationException or FormatException or OverflowException or JsonException)
@@ -131,12 +165,12 @@ internal sealed class NativeSourcePlan
     }
 
     internal JsonElement Specification(string name) => Manifest.GetProperty("queries").GetProperty(name);
-    internal string Query(string name) => Encoding.UTF8.GetString(Resource(name + ".sql"));
+    internal string Query(string name) => Encoding.UTF8.GetString(Resource(Family, name + ".sql"));
     internal object[] Parameters(string name) => Specification(name).GetProperty("parameters")
         .EnumerateArray().Select(p => p.GetString() switch {
             "company" => (object)Company,
-            "start" when Kind == "statement" => Start,
-            "end" when Kind == "statement" => End,
+            "start" when Kind is "statement" or "settlements" => Start,
+            "end" when Kind is "statement" or "settlements" => End,
             "cut" when Kind == "title_position" => Cut,
             _ => throw Invalid(),
         }).ToArray();

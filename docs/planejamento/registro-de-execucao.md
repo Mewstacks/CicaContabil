@@ -1,3 +1,15 @@
+<!-- D476-2026-12-09 -->
+## 09/12/2026 — D-476: baixas do mês lidas do Domínio tiram da lista a NF emitida no mês já baixada (PC-33)
+
+- [x] D-476 registrada antes do código, por escolha do responsável (“Nova consulta no agente”).
+- [x] Contrato próprio `contracts/settlements/` (baixas de receber e pagar do mês com número e parte da nota); o
+  contrato das fontes da D-432 não mudou.
+- [x] Servidor: fila `api/agent/v2/sources/*` atende 1.0.14 (sem as baixas) e 1.0.15 (com as baixas); pedido da posição
+  pede também as baixas; regra no passo 3 (V-547).
+- [x] Agente 1.0.15: lê o novo contrato; versão, instalador e CI trocados como na 1.0.14 (V-547).
+- [ ] Publicação do servidor, release `agent-v1.0.15` (CI Windows) e instalação no SVAPL02 — exigem o responsável.
+- [ ] Prova com a leitura real das baixas de outubro da SURIA (depende da instalação).
+
 <!-- D475-2026-12-09 -->
 ## 09/12/2026 — D-475: passo 3 sem a frase do último envio (PC-33)
 

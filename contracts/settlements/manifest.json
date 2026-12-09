@@ -1,0 +1,182 @@
+{
+  "version": "dominio-settlements-snapshot-v1",
+  "maximum_bytes": 6000000,
+  "kinds": {
+    "settlements": [
+      "receivable_settlements",
+      "payable_settlements"
+    ]
+  },
+  "coverage": {
+    "settlements": "payments_dated_in_period_with_note",
+    "normalization": "none"
+  },
+  "queries": {
+    "receivable_settlements": {
+      "file": "receivable_settlements.sql",
+      "sha256": "ea3e1b7b0be4e27b987e27762cb97c906874e2ea2d4e40547d42f50be9bdc839",
+      "parameters": [
+        "company",
+        "start",
+        "end"
+      ],
+      "row_limit": 20000,
+      "columns": [
+        {
+          "name": "company_code",
+          "nullable": false,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "note_id",
+          "nullable": false,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "installment",
+          "nullable": false,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "paid_on",
+          "nullable": false,
+          "type": "date"
+        },
+        {
+          "name": "payment_type",
+          "nullable": false,
+          "type": "int",
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "name": "amount",
+          "nullable": true,
+          "type": "decimal",
+          "integer_digits": 11,
+          "scale": 2
+        },
+        {
+          "name": "payment_number",
+          "nullable": false,
+          "type": "int",
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "name": "number",
+          "nullable": true,
+          "type": "text",
+          "maximum_length": 20
+        },
+        {
+          "name": "posted_on",
+          "nullable": false,
+          "type": "date"
+        },
+        {
+          "name": "party_code",
+          "nullable": true,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "party_name",
+          "nullable": true,
+          "type": "text",
+          "maximum_length": 150
+        }
+      ]
+    },
+    "payable_settlements": {
+      "file": "payable_settlements.sql",
+      "sha256": "5e8ba3a3824504ad341cd4ebe61b597af4a6f6ab1ca55712666c993dd5391aab",
+      "parameters": [
+        "company",
+        "start",
+        "end"
+      ],
+      "row_limit": 20000,
+      "columns": [
+        {
+          "name": "company_code",
+          "nullable": false,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "note_id",
+          "nullable": false,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "installment",
+          "nullable": false,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "paid_on",
+          "nullable": false,
+          "type": "date"
+        },
+        {
+          "name": "payment_type",
+          "nullable": false,
+          "type": "int",
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "name": "amount",
+          "nullable": true,
+          "type": "decimal",
+          "integer_digits": 11,
+          "scale": 2
+        },
+        {
+          "name": "payment_number",
+          "nullable": false,
+          "type": "int",
+          "minimum": 0,
+          "maximum": 255
+        },
+        {
+          "name": "number",
+          "nullable": true,
+          "type": "text",
+          "maximum_length": 20
+        },
+        {
+          "name": "posted_on",
+          "nullable": false,
+          "type": "date"
+        },
+        {
+          "name": "party_code",
+          "nullable": true,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "party_name",
+          "nullable": true,
+          "type": "text",
+          "maximum_length": 150
+        }
+      ]
+    }
+  }
+}
