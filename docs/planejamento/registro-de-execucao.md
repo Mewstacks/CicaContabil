@@ -1,3 +1,13 @@
+<!-- D474-2026-12-09 -->
+## 09/12/2026 — D-474: buscar o Razão e acompanhar no passo 2 do resultado (PC-33)
+
+- [x] D-474 registrada antes do código; muda só a tela da D-386/D-406 no uso direto.
+- [x] Importar o OFX abre o resultado do extrato no passo 2; “Buscar/Atualizar Razão” pede ali e volta ali; a barra de
+  andamento fica no passo 2 e a página se recarrega quando o Razão chega; enquanto o extrato é lido, a mesma página
+  mostra “Lendo o extrato” (V-545).
+- [x] Testes novos (`tests/test_ledger_inline_result.py`) e tela conferida num servidor local com dados sintéticos (V-545).
+- [ ] Publicação (só a pedido).
+
 <!-- D473-2026-12-09 -->
 ## 09/12/2026 — D-473: extrato em qualquer formato, com a conta cadastrada na linha do tempo (PC-33)
 

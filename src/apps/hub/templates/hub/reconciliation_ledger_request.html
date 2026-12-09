@@ -1,6 +1,6 @@
 {% extends 'hub/workspace.html' %}
 {% load static %}
-{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-ledger-request.css' %}"><script src="{% static 'hub/reconciliation-ledger-request.js' %}" defer></script>{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-ledger-request.css' %}?v=2"><script src="{% static 'hub/reconciliation-ledger-request.js' %}?v=2" defer></script>{% endblock %}
 {% block workspace_content %}
 <section class="workspace-panel ledger-request-panel">
   <header class="workspace-panel-head"><div><h2>Empresa e competência</h2></div><a class="button button-quiet" href="{{ ledger_back_url }}">Voltar à carteira</a></header>

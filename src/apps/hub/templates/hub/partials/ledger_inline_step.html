@@ -1,0 +1,13 @@
+{# D-474: o Razão é pedido e acompanhado no passo 2 do resultado, sem trocar de tela. #}
+{% with l=ledger_inline %}
+{% if l.active %}{% with job=l.active %}
+<div class="ledger-progress{% if l.agent_attention %} is-paused{% endif %}" data-ledger-progress data-ledger-status-url="{{ job.status_url }}">
+  <p class="ledger-progress-title" id="ledger-progress-title">{% if l.agent_attention %}Busca do Razão de {{ job.month_label }} parada{% else %}Buscando o Razão de {{ job.month_label }} no Domínio{% endif %}</p>
+  <div class="ledger-progress-track" role="progressbar" aria-labelledby="ledger-progress-title" aria-valuetext="{% if l.agent_attention %}Parada{% else %}Em andamento{% endif %}" data-ledger-progress-bar><span></span></div>
+  <p class="ledger-progress-step" role="status" aria-live="polite"><span class="status-badge is-muted" data-ledger-state>{{ job.label }}</span> <span data-ledger-detail>{% if l.agent_attention %}{{ l.agent_detail }}{% else %}{{ job.detail }}{% endif %}</span>{% if l.agent_attention and l.installer_url %} <a href="{{ l.installer_url }}">Baixar atualização da conexão</a>{% endif %}</p>
+  <p class="ledger-progress-help" data-ledger-progress-help>{% if l.agent_attention %}O pedido continua na fila e a busca recomeça sozinha quando o agente se conectar.{% else %}Costuma levar cerca de 1 minuto. Esta página se atualiza sozinha quando o Razão chegar.{% endif %}</p>
+  <span data-ledger-actions hidden></span><a data-ledger-conference hidden></a>
+  <p class="sr-only" data-ledger-poll-notice role="status" hidden></p>
+</div>
+{% endwith %}{% elif l.message %}<p class="ledger-inline-message" role="status">{{ l.message }}</p>{% endif %}
+{% endwith %}

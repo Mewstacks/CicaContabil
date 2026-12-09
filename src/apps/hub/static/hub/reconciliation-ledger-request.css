@@ -20,3 +20,6 @@
 @keyframes ledger-progress{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
 @media(max-width:760px){.ledger-progress{margin:16px}}
 @media(prefers-reduced-motion:reduce){.ledger-progress-track span{animation:none;width:100%;opacity:.6}}
+.conference-step .ledger-progress{margin:0 0 16px}
+.ledger-inline-message{margin:0 0 14px;color:var(--muted);line-height:1.5}
+.conference-ledger-form{display:inline-flex;margin:0}

@@ -10912,6 +10912,10 @@ def _ledger_after_upload(
         )
         # D-397: open at the top, where the messages (Razão requested or not) are visible.
     )
+    if direct_use_enabled(account.organization):
+        from apps.hub.ledger_request_views import result_url
+
+        url = result_url(source, months[0])  # D-474: the result itself, at step 2
     requested, failures = [], []
     for month in months:
         already = (
@@ -11253,6 +11257,41 @@ def reconciliation_source_review(request: HttpRequest, source_id: str) -> HttpRe
             status=400,
         )
 
+    from apps.hub.direct_use import direct_use_enabled
+
+    latest_run = source.runs.order_by("-created_at", "-id").first()
+    if (
+        direct_use_enabled(source.organization)
+        and latest_run is not None
+        and latest_run.state
+        in {ReconciliationRun.State.WAITING, ReconciliationRun.State.PROCESSING}
+    ):
+        # D-474: still reading the file; stay on this page and show the progress here.
+        from apps.hub.ledger_request_views import inline_ledger
+
+        start = str(request.GET.get("start") or "")[:7]
+        month = (
+            date.fromisoformat(start + "-01")
+            if re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", start)
+            else None
+        )
+        can_write = bool(context["support_can_mutate"]) and _can_manage_reconciliation(context)
+        context.update(
+            page_title="Resultado do extrato",
+            conference_source=source,
+            reading_month_label=(f"{_MONTHS_PT[month.month - 1]} de {month.year}" if month else ""),
+            ledger_inline=(
+                inline_ledger(request, source, month, can_write=can_write)
+                if month is not None
+                else None
+            )
+            or {
+                "run_status_url": reverse("hub:reconciliation-run-status", args=[latest_run.pk])
+            },
+        )
+        response = render(request, "hub/reconciliation_source_reading.html", context)
+        response["Cache-Control"] = "no-store, private"
+        return response
     try:
         context.update(source_review_context(source, request))
     except OSError:
@@ -11298,6 +11337,23 @@ def reconciliation_source_review(request: HttpRequest, source_id: str) -> HttpRe
         context["page_title"] = "Resultado do extrato"  # D-398
         context["direct_use_summary"] = _direct_use_source_summary(source, outcomes, context)
         _direct_use_export_and_rules(request, source, context, can_review_conference)
+        start = str(
+            (context.get("conference_report") or {}).get("period_start")
+            or context.get("conference_period_start")
+            or ""
+        )[:7]
+        if context["direct_use_summary"]["state"] != "old" and re.fullmatch(
+            r"[0-9]{4}-[0-9]{2}", start
+        ):
+            from apps.hub.ledger_request_views import inline_ledger
+
+            context["ledger_inline"] = inline_ledger(  # D-474: Razão asked and followed here
+                request,
+                source,
+                date.fromisoformat(start + "-01"),
+                can_write=can_review_conference
+                and not cast(Organization, context["office"]).is_demo,
+            )
         from apps.hub.month_sources_step import step_context
 
         context.update(
@@ -11445,28 +11501,14 @@ def _direct_use_source_summary(
     report = context.get("conference_report") or {}
     start = str(report.get("period_start") or context.get("conference_period_start") or "")
     month_label = ""
-    month_param = ""
     if len(start) >= 7:
         year, month = int(start[:4]), int(start[5:7])
         month_label = f"{_MONTHS_PT[month - 1]} de {year}"
-        month_param = start[:7]
     query = str(context.get("conference_report_querystring") or "")
     report_url = reverse("hub:reconciliation-source-report", args=[source.pk]) + "?format=print"
     if query:
         report_url += "&" + query
     review_url = reverse("hub:reconciliation-source-review", args=[source.pk])
-    ledger_url = (
-        reverse("hub:reconciliation-ledger-request")
-        + "?"
-        + urlencode(
-            {
-                "company": str(source.company_id),
-                "account": str(source.financial_account_id or ""),
-                "bank_source": str(source.pk),
-                **({"month": month_param} if month_param else {}),
-            }
-        )
-    )
     exports_url = reverse("hub:reconciliation") + "#exportacoes"
     from apps.hub.models import MonthSourcesSummary
     from apps.hub.month_sources_step import step_detail
@@ -11502,7 +11544,7 @@ def _direct_use_source_summary(
             f"A CICA pediu ao Domínio o Razão de {period}. Quando ele chegar, ela confere os "
             "movimentos e lança o que faltar; esta tela se atualiza sozinha."
         )
-        action, href = "Atualizar Razão", ledger_url
+        action, href = "Atualizar Razão", "#passo-razao"  # D-474: step 2, on this page
     elif posted:
         state = "send"
         plural = "s" if posted != 1 else ""
@@ -11597,6 +11639,7 @@ def _direct_use_source_summary(
             "title": "Conferência com o Razão",
             "detail": step2,
             "done": not counts["no_razao"] and state != "old",
+            "anchor": "passo-razao",  # D-474
         },
         # D-462: os outros arquivos do mês, na mesma página (só mostrar).
         {

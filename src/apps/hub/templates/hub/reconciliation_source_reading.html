@@ -1,0 +1,21 @@
+{% extends 'hub/workspace.html' %}
+{% load static statement_labels %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-conference.css' %}"><link rel="stylesheet" href="{% static 'hub/reconciliation-ledger-request.css' %}?v=2"><script src="{% static 'hub/reconciliation-ledger-request.js' %}?v=2" defer></script>{% endblock %}
+{% block workspace_content %}
+{# D-474: o extrato ainda está sendo lido; a página é a mesma do resultado e se atualiza sozinha. #}
+<section class="workspace-panel conference-intro">
+  <header class="workspace-panel-head">
+    <div><nav class="operation-context" aria-label="Você está em"><a href="{% url 'hub:reconciliation' %}">Conciliação bancária</a> › <a href="{% url 'hub:reconciliation-portfolio' %}">Por empresa</a> › <span aria-current="page">Resultado{% if reading_month_label %} de {{ reading_month_label }}{% endif %}</span></nav><h2>{{ conference_source.company.name }}</h2></div>
+  </header>
+</section>
+<ol class="month-timeline" aria-label="Linha do tempo do mês">
+  <li class="month-timeline-step" data-step-state="current">
+    <div class="month-timeline-head"><span class="month-timeline-marker" aria-hidden="true">1</span><div><h2>Extrato importado</h2><span class="month-timeline-status">Agora · {{ conference_source.original_filename|nome_extrato }}</span></div></div>
+    <div class="workspace-panel month-timeline-body conference-step"><div class="ledger-progress" data-source-run-status-url="{{ ledger_inline.run_status_url }}"><p class="ledger-progress-title" id="source-reading-title">Lendo o extrato</p><div class="ledger-progress-track" role="progressbar" aria-labelledby="source-reading-title" aria-valuetext="Em andamento"><span></span></div><p class="ledger-progress-help" role="status">Costuma levar alguns segundos. Esta página se atualiza sozinha quando a leitura terminar.</p></div></div>
+  </li>
+  <li class="month-timeline-step" data-step-state="todo" id="passo-razao" tabindex="-1">
+    <div class="month-timeline-head"><span class="month-timeline-marker" aria-hidden="true">2</span><div><h2>Conferência com o Razão</h2><span class="month-timeline-status">Depois da leitura do extrato</span></div></div>
+    <div class="workspace-panel month-timeline-body conference-step">{% include 'hub/partials/ledger_inline_step.html' %}</div>
+  </li>
+</ol>
+{% endblock %}

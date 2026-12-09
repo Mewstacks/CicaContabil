@@ -136,6 +136,25 @@
       }
     }
   };
+  // D-474: on the statement result, wait for the file to be read, then show the fresh page.
+  document.querySelectorAll('[data-source-run-status-url]').forEach((box) => {
+    let tries = 0;
+    const check = async () => {
+      tries += 1;
+      try {
+        const response = await fetch(box.dataset.sourceRunStatusUrl, {
+          credentials: 'same-origin', cache: 'no-store', headers: {'Accept': 'application/json'},
+        });
+        const data = response.ok ? await response.json() : null;
+        if (data && typeof data.state === 'string' && !['waiting', 'processing'].includes(data.state)) {
+          window.location.reload();
+          return;
+        }
+      } catch (_error) { /* next round retries */ }
+      if (tries < 100) window.setTimeout(check, 3000);
+    };
+    window.setTimeout(check, 2000);
+  });
   if (rows.length) window.setTimeout(refresh, autoOpen ? 3000 : 10000);
   else if (autoOpen) {
     const ready = document.querySelector('[data-ledger-conference]:not([hidden])');

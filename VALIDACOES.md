@@ -15430,3 +15430,22 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
   de `f8ace46e`), `fly deploy -a cica-contabil --remote-only` concluído nas 3 máquinas; `/api/v1/health/live/` 200;
   `operations.css` e `reconciliation_ui.js` publicados com a linha do tempo; template novo conferido na máquina web.
   A tela não foi aberta com a sessão da cliente; primeiro uso real (PDF de outubro da SURIA) pendente.
+
+## V-545 — D-474: Razão pedido e acompanhado no passo 2 do resultado do extrato (09/12/2026)
+
+- **Comportamento:** no uso direto, importar um OFX abre o resultado do extrato no passo 2 (`#passo-razao`), não mais
+  “Extrato e Razão”. “Buscar/Atualizar Razão” do passo 2 é um envio para o mesmo pedido de sempre (`return_to=result`),
+  que volta para o resultado; erro do pedido volta como aviso na mesma página. Com busca em andamento para a conta e o
+  mês, o passo 2 mostra a barra de andamento (mesma situação e detalhe da tela antiga), o botão some (D-403) e a página
+  se recarrega quando a busca termina. Enquanto o extrato é lido, o resultado abre com “Lendo o extrato” no passo 1 e
+  a busca do Razão no passo 2, em vez de mandar para a lista de processamentos. O “Atualizar Razão” do topo leva ao
+  passo 2. Sem vínculo pronto ou sem agente, o passo 2 diz o motivo e não mostra botão. Fora do uso direto nada muda.
+- **Testes:** `tests/test_ledger_inline_result.py` (4): importação abre o resultado com a busca no passo 2 e a leitura
+  em andamento; novo pedido pelo passo 2 volta à mesma página com nova busca; sem conexão, motivo sem botão; outro
+  escritório continua indo para “Extrato e Razão”.
+- **Regressão:** subconjunto de conciliação, extrato, descoberta, uso direto, Razão, mês, títulos e cópia de tela:
+  1.747 aprovados, 26 pulados, 158 subtestes. `ruff check .` limpo.
+- **Navegador:** servidor local temporário com dados sintéticos (removido depois), em 800 px e 375 px: barra no passo 2,
+  atualização sozinha do detalhe, botão do topo para `#passo-razao`, sem rolagem lateral, console sem erros.
+- **Limites:** não foi visto o fim de uma busca real recarregando a página (coberto pelo mesmo código da tela antiga);
+  a tela não foi aberta com a sessão da cliente.

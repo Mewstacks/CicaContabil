@@ -334,7 +334,7 @@ def ledger_request(request: HttpRequest) -> HttpResponse:
     context = _workspace(request, write=request.method == "POST")
     values = request.POST.copy() if request.method == "POST" else request.GET.copy()
     if has_duplicate_fields(
-        values, (*FILTERS, "action", "request_key", "expected_mapping_revision")
+        values, (*FILTERS, "action", "request_key", "expected_mapping_revision", "return_to")
     ):
         context["ledger_errors"] = ["Informe cada campo uma única vez."]
         context["ledger_form"] = LedgerRequestForm(
@@ -425,6 +425,8 @@ def ledger_request(request: HttpRequest) -> HttpResponse:
         return redirect(_url(account, month, source))
     from apps.hub.ledger_requests import request_ledger
 
+    # D-474: asked from step 2 of the statement result, the answer comes back there.
+    back = result_url(source, month) if values.get("return_to") == RESULT and source else ""
     active = context.get("ledger_active_job")
     if active is not None and str(active["job"].request_key) != str(
         form.cleaned_data["request_key"]
@@ -433,7 +435,7 @@ def ledger_request(request: HttpRequest) -> HttpResponse:
         if context.get("ledger_upload_notice"):
             messages.success(request, context["ledger_upload_notice"])
         messages.info(request, "O Razão deste mês já está sendo buscado. Acompanhe abaixo.")
-        return redirect(_url(account, month, source) + _auto(values))
+        return redirect(back or _url(account, month, source) + _auto(values))
     try:
         _job, created = request_ledger(
             account=account,
@@ -445,11 +447,16 @@ def ledger_request(request: HttpRequest) -> HttpResponse:
             request=request,
         )
     except ValueError as exc:
+        if back:
+            messages.error(request, f"O Razão não foi pedido: {exc}")
+            return redirect(back)
         context["ledger_errors"] = [str(exc)]
         return _render(request, context, 409)
     messages.success(
         request, "Busca do Razão solicitada." if created else "Esta solicitação já está registrada."
     )
+    if back:
+        return redirect(back)
     if _auto(values):  # D-406: follow the search here and reopen the result when it arrives
         return redirect(_url(account, month, source) + _auto(values))
     return redirect(_url(account, month, source) + "#ledger-requests")
@@ -563,3 +570,65 @@ def ledger_retry(request: HttpRequest, job_id: UUID) -> HttpResponse:
         )
     messages.success(request, "Solicitação retomada. A nova tentativa aparece na primeira página.")
     return redirect(_url(job.financial_account, month, source, **pages) + "#ledger-requests")
+
+
+RESULT = "result"
+
+
+def result_url(source: ReconciliationSourceFile, month: date) -> str:
+    """D-474: the statement result, opened at step 2 (Conferência com o Razão)."""
+    return _conference(source, month) + "#passo-razao"
+
+
+def inline_ledger(
+    request: HttpRequest, source: ReconciliationSourceFile, month: date, *, can_write: bool
+) -> dict[str, Any] | None:
+    """D-474: Razão request and its progress inside step 2 of the statement result."""
+    from apps.hub.ledger_requests import ledger_job_context, ledger_request_context
+    from apps.hub.models import ReconciliationLedgerMapping
+
+    account = source.financial_account
+    if account is None or not ReconciliationLedgerMapping.objects.filter(
+        financial_account=account
+    ).exists():
+        return None
+    actor = cast(User, request.user)
+    try:
+        data = ledger_request_context(account=account, actor=actor)
+    except ValueError:
+        return None
+    active = None
+    for job in NativeLedgerCollection.objects.filter(
+        organization_id=account.organization_id,
+        financial_account=account,
+        scope__period_start=month.isoformat(),
+        state=NativeLedgerCollection.State.QUEUED,
+    ).order_by("-created_at", "-id")[:5]:
+        row = _job_row(ledger_job_context(job=job, actor=actor), source)
+        if row["poll"]:
+            active = row
+            break
+    agent = data["agent_state"]
+    message = " ".join(data["errors"])
+    if not data["readiness"] and not message:
+        message = f"{agent['label']}. {agent['detail']}".strip()
+    run = source.runs.order_by("-created_at", "-id").first()
+    reading = bool(
+        run and run.state in {ReconciliationRun.State.WAITING, ReconciliationRun.State.PROCESSING}
+    )
+    return {
+        "month": month.strftime("%Y-%m"),
+        "month_label": month.strftime("%m/%Y"),
+        "account": account,
+        "active": active,
+        "can_request": bool(can_write and data["readiness"] and active is None),
+        "message": "" if data["readiness"] else message,
+        "mapping_revision": data["mapping_revision"],
+        "request_key": uuid4(),
+        "agent_attention": agent["code"] not in {"ready", "online"},
+        "agent_detail": agent["detail"],
+        "installer_url": agent.get("installer_url", ""),
+        "run_status_url": reverse("hub:reconciliation-run-status", args=[run.pk])
+        if reading and run
+        else "",
+    }

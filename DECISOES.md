@@ -7871,3 +7871,24 @@ leitura validada não lança sozinho) nem a ficha de “Planos e contas do Domí
    colunas de CSV/XLSX continua na revisão do processamento; leitura validada de PDF de outros bancos; publicação.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-474 — PC-33: buscar o Razão e acompanhar a busca no passo 2 do resultado, sem trocar de tela (09/12/2026)
+
+Origem: responsável, 09/12/2026: “quando eu anexar o extrato, e abrir a importação da empresa, na hora de buscar o
+razão o sistema me leva para outra tela, e isso não faz sentido. Quando eu buscar o razão, a barra de loading e tal,
+precisa estar na primeira tela após abrir a importação, sem ser levado para a outra”. Executor Claude Code. Muda só o
+caminho de tela da D-386/D-406 (pedido do Razão e acompanhamento em “Extrato e Razão”) no uso direto; regras do
+pedido (D-396, D-403, D-469) iguais.
+
+1. **Botão no passo 2:** no resultado do extrato (linha do tempo da D-465), “Buscar Razão”/“Atualizar Razão” pede o
+   Razão do mês ali mesmo e volta para a mesma página, no passo 2. O botão “Atualizar Razão” do topo (“Aguardando o
+   Razão do Domínio”) leva a esse passo.
+2. **Barra de andamento no passo 2:** com uma busca em andamento para a conta e o mês, o passo 2 mostra a mesma barra
+   de “Extrato e Razão” (situação, detalhe, agente parado), atualizada sozinha; quando a busca termina, a página se
+   recarrega com a conferência. Só uma busca por conta e mês (D-403): com uma em andamento, o botão some.
+3. **Depois de importar o OFX:** a importação abre o resultado desse extrato, no passo 2, em vez de “Extrato e Razão”.
+   O Razão continua pedido no envio, como antes (D-396).
+4. Conta sem vínculo pronto ou agente sem conexão: o passo 2 mostra o motivo, sem botão.
+5. “Extrato e Razão” continua existindo para quem abrir por outro caminho; fora do uso direto nada muda.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
