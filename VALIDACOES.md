@@ -15284,3 +15284,11 @@ Executor Claude Code, pedido do responsável no chat (“Sim, corrigir”). D-46
   movimento). Recorte do uso direto, telas, ciclos, Razão, passo 3, textos e fechamento: 146 aprovados (1 pulado,
   PostgreSQL). Regressão de conciliação, Domínio, fontes múltiplas, DE-PARA, conferência automática e matriz de
   isolamento: 989 aprovados (7 pulados, PostgreSQL). `ruff check` e `ruff format` limpos nos arquivos tocados.
+- **Publicação:** v182 (08/12/2026), a pedido do responsável (“Sim, pode publicar”), a partir da `main` (`c3e3ef0b`);
+  `/api/v1/health/live/` respondeu 200.
+- **Produção, página real da Caixa Econômica da SURIA (sessão da cliente, só leitura):** situação “Extrato de antes de
+  setembro de 2026” com “Este extrato é de novembro de 2025” e o botão Importar extrato; passo 2 “Agora · Antes de
+  setembro de 2026”; movimento “Antes de setembro de 2026 · sem Razão”.
+
+Ficou como estava: o quadro do grupo de movimentos ainda mostra o atalho “Buscar Razão”, que recusa com a mensagem
+da competência mínima; e o passo 3 continua pedindo os outros arquivos para esse extrato.

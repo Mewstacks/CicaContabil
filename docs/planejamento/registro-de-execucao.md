@@ -5,6 +5,7 @@
   de 2026” na situação do mês, com Importar extrato (V-539).
 - [x] Teste novo com OFX de novembro/2025; regressão de conciliação, uso direto, Domínio, fontes múltiplas, DE-PARA,
   textos e isolamento aprovada (V-539).
+- [x] Publicado na v182; página real da Caixa da SURIA conferida em produção (V-539).
 - [ ] O OFX de novembro/2025 da Caixa Econômica da SURIA continua importado; trocar pelo período certo é da cliente.
 
 <!-- D468-2026-12-08 -->
