@@ -75,7 +75,8 @@ def test_capture_message_says_what_really_happened(organization, settings):
     settings.CICA_DIRECT_USE_ORGANIZATION_IDS = [str(organization.pk)]
     company = ClientCompany.objects.create(organization=organization, name="Sem conta")
     job = SimpleNamespace(pk=uuid4())
-    assert "importe o extrato OFX" in _direct_use_detail(job, company)
+    # D-473: a conta nasce com extrato em qualquer formato, não só OFX.
+    assert "importe o extrato dela" in _direct_use_detail(job, company)
     FinancialAccount.objects.create(
         organization=organization, company=company, name="Banco", account_reference="1:2"
     )

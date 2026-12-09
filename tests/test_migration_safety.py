@@ -70,6 +70,11 @@ REVIEWED_EXCEPTIONS["hub.0097_alter_productmodule_code"] = (
     "só `choices` de productmodule.code; sem SQL (módulos Folha, FGTS, DET, FAP, Admissões)"
 )
 
+# D-476: nova opção em `DominioSourceCollection.kind` (mesmo max_length); `sqlmigrate` = no-op.
+REVIEWED_EXCEPTIONS["intelligence.0043_dominio_source_settlements"] = (
+    "só `choices` de dominiosourcecollection.kind; sem SQL (baixas do mês, D-476)"
+)
+
 ALWAYS_ALLOWED = {
     "CreateModel",
     "AddIndex",
