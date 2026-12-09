@@ -5,7 +5,7 @@
   produção numa máquina temporária, dentro de uma transação desfeita; contagens do banco iguais antes e depois (V-542).
 - [x] Correções: outra conta do mês fica para a contadora; movimentos iguais no mesmo dia um a um; contagem do “já no
   Domínio” e nome das contas pelo plano do Domínio (D-471 item 8). Testes novos e regressão (V-542).
-- [ ] Publicar a correção (precisa do “pode publicar”).
+- [x] Publicado na v185; teste de outubro repetido contra a v185 com o mesmo resultado (V-542).
 - [ ] Primeira leitura feita pela cliente na tela, com um mês real.
 
 <!-- D471-2026-12-08 -->

@@ -15365,5 +15365,9 @@ transação desfeita no fim; arquivos gravados só no disco da máquina; IA e es
 - **Regressão:** 6.464 aprovados e 60 pulados; as 7 falhas foram os 7 testes de `test_postgresql_settings.py`, que
   passam sozinhos (7 de 7) e falharam por rodar junto com outra regressão. Ruff limpo.
 - **Limites:** o Razão de outubro foi importado por CSV a partir do PDF (em produção ele chega pelo agente); a tela
-  não foi aberta (a lista foi montada pelo mesmo código do passo 3, fora da requisição); a correção ainda não está
-  publicada.
+  não foi aberta (a lista foi montada pelo mesmo código do passo 3, fora da requisição).
+- **Publicação:** v185 (09/12/2026), a pedido do responsável (“pode publicar e mandar para producao”), a partir da
+  `main` (`e8dcefb9`); `/api/v1/health/live/` 200. O mesmo teste de outubro, rodado de novo contra a imagem da v185
+  sem código carregado por fora, deu o mesmo resultado (2 lançamentos, lote 19 com os 2, desfazer recusado depois
+  de exportado, banco igual antes e depois). Subconjunto de conciliação, fechamento, uso direto e fontes: 1.130
+  aprovados.
