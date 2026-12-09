@@ -8,6 +8,8 @@ que entram no arquivo lote 19 do passo 4. A CICA não grava nada no Domínio (D-
 
 from __future__ import annotations
 
+import re
+from collections import Counter
 from datetime import date
 from typing import Any
 
@@ -31,6 +33,11 @@ NO_REFERENCE = (
     "sem a posição de títulos do Domínio do fim do mês não dá para saber se a baixa já existe"
 )
 ISSUED_MARK = "(emitido no mês)"
+# D-477: a linha guardada de baixa de título emitido no mês (planned_entries.plan_settlements).
+ISSUED_ROW = re.compile(
+    r"^Baixa (?P<document>.+?) \(emitido no mês\) — (?P<party>.+) — (?P<source>.+)$"
+)
+INTEREST_ROW = "Juros/multa recebidos — "
 OTHER_ACCOUNT = (
     "conta {} (caixa ou outro banco): a CICA não tem o Razão dela para ver se já foi lançado"
 )
@@ -130,7 +137,10 @@ def build_missing(
         elif item.situation == READY and issued:
             reason = NOT_READ
         if reason:
-            held.append(_left(item.occurred_on, item.history, item.amount_cents, reason))
+            row = _left(item.occurred_on, item.history, item.amount_cents, reason)
+            if item.issued:
+                row["side"] = item.issued[0]  # D-477: para conferir de novo quando as baixas chegam
+            held.append(row)
         else:
             planned.append(item)
     month_file = build_month_file(
@@ -193,7 +203,87 @@ def build_missing(
         "already": already,
         "has_reference": has_reference,
         "posted": None,
+        "settlements_read": settled_read(source.company, output.period_start),
     }
+
+
+def settled_read(company: Any, month: date) -> str:
+    """A leitura de baixas do mês que a lista usou ("" sem leitura recebida)."""
+    from apps.hub.dominio_source_requests import month_settlements
+
+    job = month_settlements(company, month)
+    return str(job.pk) if job is not None and job.state == "captured" else ""
+
+
+def recheck_issued(missing: dict[str, Any], index: Any) -> dict[str, Any]:
+    """D-477: a regra da D-476 aplicada à lista guardada, com as baixas do mês que chegaram."""
+    from apps.hub.month_settlements import (
+        ABSENT,
+        NOT_SETTLED,
+        PROVEN,
+        SIDES,
+        UNDECIDED,
+        document_number,
+    )
+
+    rows = list(missing.get("left_out") or [])
+    parsed = {i: ISSUED_ROW.match(str(row.get("history") or "")) for i, row in enumerate(rows)}
+    needed = Counter(document_number(m["document"]) for m in parsed.values() if m)
+    proven_sources: set[str] = set()
+    keep: list[dict[str, Any]] = []
+    already = int(missing.get("already") or 0)
+    for i, row in enumerate(rows):
+        match = parsed[i]
+        if match is None:
+            keep.append(row)
+            continue
+        number = document_number(match["document"])
+        sides = [row["side"]] if row.get("side") in SIDES else list(SIDES)
+        results = {
+            side: index.check(side, match["document"], match["party"].strip(), needed[number])
+            for side in sides
+        }
+        if [result for result in results.values() if result == PROVEN] == [PROVEN]:
+            already += 1
+            proven_sources.add(match["source"].strip())
+            continue
+        reason = NOT_SETTLED if set(results.values()) == {ABSENT} else UNDECIDED
+        keep.append({**row, "reason": reason})
+    interest = {INTEREST_ROW + source for source in proven_sources}
+    left = [row for row in keep if row.get("history") not in interest]
+    entries = [entry for entry in missing.get("entries") or [] if entry["history"] not in interest]
+    already += len(keep) - len(left) + len(missing.get("entries") or []) - len(entries)
+    total = sum(int(cents) for entry in entries for _d, _c, cents in entry["lines"])
+    return {
+        **missing,
+        "left_out": left,
+        "entries": entries,
+        "total": _money(total),
+        "already": already,
+    }
+
+
+def refresh_with_settlements(summary: MonthSourcesSummary) -> None:
+    """D-477: a lista guardada usa a leitura de baixas do mês que chegou depois dela."""
+    from apps.hub.month_settlements import month_index
+
+    missing = (summary.summary or {}).get("missing")
+    if not missing or missing.get("error") or missing.get("posted"):
+        return
+    read = settled_read(summary.company, summary.month)
+    if not read or missing.get("settlements_read") == read:
+        return
+    index = month_index(summary.company, summary.month)
+    if index is None:
+        return
+    updated = {**recheck_issued(missing, index), "settlements_read": read}
+    with transaction.atomic():
+        locked = MonthSourcesSummary.objects.select_for_update().get(pk=summary.pk)
+        if (locked.summary or {}).get("missing") != missing:
+            return  # mudou ao mesmo tempo; a próxima abertura confere de novo
+        locked.summary = {**(locked.summary or {}), "missing": updated}
+        locked.save(update_fields=["summary", "updated_at"])
+    summary.summary = locked.summary
 
 
 def _left(day: date, history: str, cents: int, reason: str) -> dict[str, Any]:

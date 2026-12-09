@@ -496,3 +496,110 @@ def test_settlements_read_from_the_dominio_take_issued_titles_off_the_list(ready
     data = build_missing(_output(planned), ready["source"], has_reference=True)
     reasons = {row["history"]: row["reason"] for row in data["left_out"]}
     assert reasons["Baixa NF 30129 (emitido no mês) — PIAZZA FABRICA — francesinha 1"] == NOT_READ
+
+
+def test_saved_list_is_checked_again_when_the_settlements_arrive(ready, monkeypatch):
+    """D-477: a lista guardada antes da leitura das baixas se atualiza ao abrir o passo 3."""
+    from apps.hub.month_settlements import NOT_SETTLED, settled_index
+
+    old = "título emitido no mês: a posição do Domínio não mostra se já foi baixado"
+    missing = {
+        "error": "",
+        "entries": [
+            {
+                "date": "2026-10-15",
+                "history": "Juros/multa recebidos — francesinha 1",
+                "lines": [["9", "132", 995]],
+                "movement": "",
+                "amount": "9,95",
+            },
+            {
+                "date": "2026-10-16",
+                "history": "LIQ COBRANCA",
+                "lines": [["9", "500", 5000]],
+                "movement": "",
+                "amount": "50,00",
+            },
+        ],
+        "total": "59,95",
+        "left_out": [
+            {"date": "2026-10-05", "history": "PIX SEM NOME", "amount": "912,00", "reason": "x"},
+            {
+                "date": "2026-10-15",
+                "history": "Baixa NF 30129 (emitido no mês) — PIAZZA FABRICA — francesinha 1",
+                "amount": "1.793,70",
+                "reason": old,
+            },
+            {
+                "date": "2026-10-21",
+                "history": "Baixa NF 30130 (emitido no mês) — LOTUS CALCADOS — francesinha 2",
+                "amount": "2.635,08",
+                "reason": old,
+            },
+        ],
+        "already": 268,
+        "has_reference": True,
+        "posted": None,
+    }
+    _summary(ready, missing)
+    rows = [
+        {
+            "note_id": 1,
+            "installment": 1,
+            "payment_type": 1,
+            "number": "30129",
+            "party_name": "PIAZZA FABRICA DE CALC E ART COURO LTDA",
+        }
+    ]
+    index = settled_index({"queries": {"receivable_settlements": rows, "payable_settlements": []}})
+    reads: list[int] = []
+
+    def month_index(company, month):
+        reads.append(1)
+        return index
+
+    monkeypatch.setattr("apps.hub.month_settlements.month_index", month_index)
+    monkeypatch.setattr("apps.hub.month_missing.settled_read", lambda company, month: "")
+    assert "Fica para a contadora (3)" in _review(ready)  # sem leitura recebida, nada muda
+    assert reads == []
+
+    monkeypatch.setattr("apps.hub.month_missing.settled_read", lambda company, month: "job-1")
+    html = _review(ready)
+    assert "Fica para a contadora (2)" in html and "PIAZZA" not in html
+    saved = MonthSourcesSummary.objects.get(source_file=ready["source"]).summary["missing"]
+    assert [row["history"][:16] for row in saved["left_out"]] == [
+        "PIX SEM NOME",
+        "Baixa NF 30130 (",
+    ]
+    assert saved["left_out"][1]["reason"] == NOT_SETTLED
+    assert [entry["history"] for entry in saved["entries"]] == ["LIQ COBRANCA"]
+    assert saved["total"] == "50,00"
+    assert saved["already"] == 268 + 2  # a NF 30129 e os juros da mesma cobrança
+    assert saved["settlements_read"] == "job-1"
+
+    _review(ready)  # mesma leitura: não confere de novo
+    assert reads == [1]
+
+
+def test_saved_list_without_side_needs_a_single_side_to_prove():
+    """D-477: linha antiga sem o lado só sai se exatamente um lado provar."""
+    from apps.hub.month_missing import recheck_issued
+    from apps.hub.month_settlements import UNDECIDED, settled_index
+
+    row = {"number": "30129", "party_name": "PIAZZA FABRICA", "payment_type": 1, "installment": 1}
+    index = settled_index(
+        {
+            "queries": {
+                "receivable_settlements": [{**row, "note_id": 1}],
+                "payable_settlements": [{**row, "note_id": 2}],
+            }
+        }
+    )
+    history = "Baixa NF 30129 (emitido no mês) — PIAZZA FABRICA — francesinha 1"
+    missing = {"left_out": [{"history": history, "reason": "x"}], "entries": [], "already": 0}
+    data = recheck_issued(missing, index)
+    assert data["left_out"][0]["reason"] == UNDECIDED and data["already"] == 0
+    data = recheck_issued(
+        {**missing, "left_out": [{"history": history, "reason": "x", "side": "payable"}]}, index
+    )
+    assert data["left_out"] == [] and data["already"] == 1

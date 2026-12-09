@@ -7938,3 +7938,21 @@ títulos emitidos no mês no agente”) e o item 2 da D-471.
 Sem custo, IA ou mensagem externa; uma migração só de opções (`DominioSourceCollection.kind`); nenhuma escrita no
 Domínio.
 
+## D-477 — PC-33: a lista do passo 3 se atualiza quando as baixas do mês chegam (09/12/2026)
+
+Origem: responsável, 09/12/2026: “ainda aparece 14 coisas para a contadora”, depois da D-476 publicada. Executor
+Claude Code. Corrige a D-476, que só valia para a lista montada depois de a leitura de baixas chegar.
+
+1. **Problema:** a lista “O que falta no Domínio” é montada e guardada quando os arquivos do mês são lidos no passo 3,
+   e os arquivos não ficam guardados. Uma leitura de baixas do mês que chega depois não mudava a lista já guardada, e
+   refazê-la exigiria enviar de novo os arquivos (na SURIA, o PDF de 57 páginas).
+2. **Correção:** ao abrir o passo 3, se há leitura de baixas do mês recebida que a lista guardada ainda não usou e a
+   lista não foi lançada, a CICA aplica a regra da D-476 item 5 às linhas “Baixa … (emitido no mês) — parte —
+   cobrança” da lista guardada (número, parte e cobrança estão na própria linha) e guarda o resultado: a linha provada
+   sai e conta em “já está no Domínio”, junto com os juros/multa da mesma cobrança (na lista ou nos lançamentos a
+   fazer, com o total refeito); as demais recebem o motivo da D-476 item 6. Linha antiga sem o lado (receber/pagar)
+   só sai se exatamente um lado provar. Nada é lançado.
+3. **Botão:** “Buscar posição de títulos do Domínio” aparece também quando a posição já chegou e as baixas do mês não
+   foram pedidas (pedido feito antes da D-476); o pedido reaproveita o que já foi recebido.
+
+Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.

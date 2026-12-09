@@ -1,3 +1,10 @@
+<!-- D477-2026-12-09 -->
+## 09/12/2026 — D-477: a lista do passo 3 se atualiza quando as baixas do mês chegam (PC-33)
+
+- [x] D-477 registrada antes do código (a SURIA seguia com 14 itens para a contadora).
+- [x] Lista guardada conferida de novo ao abrir o passo 3; botão também quando faltam só as baixas (V-548).
+- [ ] Publicação e prova com o clique de alguém da CONTAD no passo 3 de outubro da SURIA.
+
 <!-- D476-2026-12-09 -->
 ## 09/12/2026 — D-476: baixas do mês lidas do Domínio tiram da lista a NF emitida no mês já baixada (PC-33)
 

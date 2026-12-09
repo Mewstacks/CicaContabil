@@ -15523,3 +15523,18 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
 - **Ainda não verificado:** o percurso pela fila (botão → agente 1.0.15 → servidor → passo 3) com dados reais;
   depende de alguém da CONTAD clicar em “Buscar posição de títulos do Domínio” no passo 3 de outubro da SURIA.
 
+## V-548 — D-477: a lista guardada do passo 3 usa as baixas do mês que chegam depois (09/12/2026)
+
+- **Achado em produção:** a SURIA de outubro continuava com “Fica para a contadora (14)”. Não há nenhuma leitura de
+  fontes do Domínio para a SURIA (o botão ainda não foi usado), e a lista guardada (resumo `184975c4…`, de 14:57) só
+  seria refeita lendo os arquivos de novo, porque eles não ficam guardados. As 12 linhas guardadas têm número, parte
+  e cobrança no texto; o único juros a lançar (R$ 9,95, francesinha 26/203912-0) é de outra cobrança.
+- **Correção:** `refresh_with_settlements` (ao abrir o passo 3) aplica `recheck_issued` à lista guardada quando há
+  leitura de baixas recebida ainda não usada (`settlements_read`) e nada foi lançado; grava uma vez. Lista nova guarda
+  o lado da linha e a leitura usada. O botão volta a aparecer se a posição chegou e as baixas não foram pedidas.
+- **Testes:** `tests/test_month_missing.py` (+2: lista no formato antigo da SURIA, com juros nos lançamentos a fazer,
+  total refeito, gravação única; linha sem lado provada em dois lados fica “confira”). Regressão de mês, fontes,
+  multifontes, conciliação, revisão e migrações: 622 aprovados, 4 pulados; `ruff check .` limpo.
+- **Esperado na SURIA (dados reais da V-547):** depois do clique e da leitura, as 12 linhas saem, “já está no
+  Domínio” passa de 268 para 280 e ficam os 2 PIX de R$ 912,00; os 2 lançamentos a fazer (R$ 3.327,41) não mudam.
+

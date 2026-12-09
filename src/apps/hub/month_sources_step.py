@@ -27,6 +27,7 @@ from apps.hub.dominio_source_requests import (
     Kind,
     SourceRequestError,
     load_snapshot,
+    month_settlements,
     month_sources,
     request_month_sources,
 )
@@ -200,9 +201,13 @@ def dominio_positions(
 
 def position_status(company: ClientCompany, month: date) -> dict[str, Any]:
     jobs = month_sources(company, month)
-    states = [jobs[label] for label in DOMINIO_POSITIONS]
+    # D-477: as baixas do mês (D-476) também; posição pedida antes delas mostra o botão de novo
+    states = [jobs[label] for label in DOMINIO_POSITIONS] + [month_settlements(company, month)]
     if all(job is not None and job.state == "captured" for job in states):
-        return {"state": "ready", "text": "A posição de títulos do Domínio já está aqui."}
+        return {
+            "state": "ready",
+            "text": "A posição de títulos e as baixas do mês do Domínio já estão aqui.",
+        }
     if any(job is not None and job.state == "queued" for job in states):
         return {
             "state": "waiting",
@@ -287,6 +292,13 @@ def step_context(
     from apps.hub.month_missing import posted_state
 
     summary = MonthSourcesSummary.objects.filter(source_file=source).first()
+    if summary is not None:
+        from apps.hub.month_missing import refresh_with_settlements
+
+        try:  # D-477: baixas do mês que chegaram depois da lista guardada
+            refresh_with_settlements(summary)
+        except Exception:
+            logger.exception("Lista do passo 3 não conferida com as baixas (%s)", source.pk)
     form = MonthStepForm() if can_write and month else None
     missing = ((summary.summary or {}).get("missing") or None) if summary else None
     return {
