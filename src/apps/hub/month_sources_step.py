@@ -327,6 +327,11 @@ def _missing_view(
             organization_id=source.organization_id, company_id=source.company_id, code__in=codes
         ).values_list("code", "name")
     )
+    chart = chart_for_company(source.company) if codes - set(names) else None
+    for code in codes - set(names):  # o plano do Domínio (D-373) dá o nome das demais
+        account = chart.by_code.get(code) if chart is not None else None
+        if account is not None:
+            names[code] = account.name
 
     def label(code: Any) -> str:
         name = names.get(str(code), "")

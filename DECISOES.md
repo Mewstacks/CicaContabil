@@ -7806,6 +7806,15 @@ passo 3 da página do resultado deixa de ser só leitura. Não depende da data d
    arquivos de novo exige desfazer antes.
 6. A CICA continua sem gravar nada no Domínio (D-468): só gera o arquivo, que o escritório importa.
 7. O passo 4 conta esses lançamentos como “prontos para enviar ao Domínio”.
+8. **Correções do teste com arquivos reais (09/12/2026, V-542):**
+   - lançamento de **outra conta do mês** (caixa, CEF ou outro banco) só entra com o Razão daquela conta; como a
+     CICA só lê o Razão da conta do banco do extrato, ele fica “para a contadora” com o motivo. No teste de outubro
+     da SURIA, os 10 lançamentos do caixa e da CEF da lista já estavam no Domínio;
+   - **dois movimentos iguais no mesmo dia** (mesmo valor e direção) são tratados um a um: cada registro do Razão
+     cobre um só, e cada lançamento fica com um movimento do extrato. Antes viravam um lançamento só, sem movimento
+     e sem achar o Razão;
+   - “N itens já estão no Domínio” conta cada movimento uma vez (sem a outra ponta da natureza) e as baixas que o
+     Domínio já registra; o nome das contas da lista vem do plano do Domínio quando a conta não está cadastrada.
 
 Os arquivos continuam lidos e descartados (D-462); fica a lista e o que foi lançado, no resumo do passo 3. Sem
 migração, IA nova, custo ou mensagem externa.

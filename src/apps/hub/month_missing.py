@@ -32,6 +32,9 @@ NO_REFERENCE = (
 )
 ISSUED_IN_MONTH = "título emitido no mês: a posição do Domínio não mostra se já foi baixado"
 ISSUED_MARK = "(emitido no mês)"
+OTHER_ACCOUNT = (
+    "conta {} (caixa ou outro banco): a CICA não tem o Razão dela para ver se já foi lançado"
+)
 
 
 class MissingError(ValueError):
@@ -64,7 +67,7 @@ def build_missing(
 ) -> dict[str, Any]:
     """A lista do que falta no Domínio para este extrato, guardada no resumo do passo 3."""
     from apps.hub.double_booking import ledger_index
-    from apps.hub.month_close import MonthCloseError, _movement, plan_posting
+    from apps.hub.month_close import SKIPPED_WITH_BANK, MonthCloseError, _movement, plan_posting
     from apps.hub.multisource.month_file import BANK, build_month_file
     from apps.hub.multisource.planned_entries import ALREADY, READY
     from apps.hub.multisource.suggested_accounts import chart_for_company
@@ -110,12 +113,18 @@ def build_missing(
             bank_account=code,
             account=account,
             keep_settlements=True,
+            hold_other_accounts=True,
         )
     except MonthCloseError as exc:
         return {"error": str(exc)}
     index = ledger_index(account)
-    already = len(plan.skipped)
+    already = len(  # um por movimento do extrato já no Razão ou já lançado
+        {origin for origin, reason in plan.skipped if reason != SKIPPED_WITH_BANK}
+    )
     left: list[dict[str, Any]] = []
+    for day, history, cents, code in plan.held:
+        name = getattr(chart.by_code.get(code), "name", "") if hasattr(chart, "by_code") else ""
+        left.append(_left(day, history, cents, OTHER_ACCOUNT.format(f"{code} {name}".strip())))
     for item in month_file.left_out:
         if item.reason == ALREADY:
             already += 1

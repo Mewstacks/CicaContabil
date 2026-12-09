@@ -127,8 +127,8 @@ def test_list_keeps_what_is_missing_and_the_settlement_of_a_booked_movement(read
     ]
     assert data["entries"][0]["movement"] and data["entries"][1]["movement"] == ""
     assert data["total"] == "143,22"
-    # Já no Domínio: a tarifa, a outra ponta dela e a baixa que o Domínio já registra.
-    assert data["already"] == 3
+    # Já no Domínio: a tarifa (uma vez, com a outra ponta dela) e a baixa que o Domínio registra.
+    assert data["already"] == 2
     reasons = {row["history"]: row["reason"] for row in data["left_out"]}
     assert reasons["PIX SEM NOME"] == "x"
     assert reasons["Baixa NF 1 parc. 1/1 — CLIENTE"] == NO_REFERENCE
@@ -171,7 +171,7 @@ def test_post_undo_and_post_again_from_the_result_page(ready, monkeypatch):
     assert "O que falta no Domínio (3)" in html
     assert "Pôr 3 lançamentos no arquivo do Domínio" in html
     assert "Fica para a contadora (1)" in html and "PIX SEM NOME" in html
-    assert "3 itens já estão no Domínio" in html
+    assert "2 itens já estão no Domínio" in html
     assert "3 faltam no Domínio" in html  # linha do tempo do passo 3
     # Situação do mês: o próximo passo é a lista (D-471).
     assert "3 lançamentos faltam no Domínio" in html and 'href="#falta-no-dominio"' in html
@@ -304,3 +304,113 @@ def test_reading_the_files_for_real_builds_the_list_with_the_chart(office, setti
     assert all("TARIFA" not in entry["history"] for entry in missing["entries"])
     assert missing["posted"] is None
     assert not JournalEntry.objects.filter(purpose="month_close").exists()
+
+
+def _twin_pix(ready, *, in_ledger):
+    """Dois PIX iguais (9,12) no mesmo dia, como os 2 x 912,00 da SURIA em 05/10/2026."""
+    import csv
+    import io
+
+    from apps.hub.ledger_import import LEDGER_COLUMNS
+    from apps.hub.reconciliation_service import create_source_file, process_run
+
+    org, company, account = ready["org"], ready["company"], ready["account"]
+    ofx = (
+        "OFXHEADER:100\n<OFX><BANKID>748<ACCTID>123<BANKTRANLIST>"
+        "<STMTTRN><DTPOSTED>20261015<TRNAMT>-9.12<FITID>t-1<MEMO>PIX LUANA</STMTTRN>"
+        "<STMTTRN><DTPOSTED>20261015<TRNAMT>-9.12<FITID>t-2<MEMO>PIX LUANA</STMTTRN>"
+        "</BANKTRANLIST></OFX>"
+    )
+    _source, run, _ = create_source_file(
+        organization=org,
+        company=company,
+        financial_account=account,
+        filename="extrato-gemeos.ofx",
+        content=ofx.encode(),
+        origin="bank_statement",
+    )
+    process_run(str(run.pk))
+    if in_ledger:
+        output = io.StringIO()
+        writer = csv.writer(output, delimiter=";")
+        writer.writerow(LEDGER_COLUMNS)
+        common = ["razao-t-1", "bank", "2026-10-15", "Razão PIX"]
+        writer.writerow([*common, "8", "credit", 912, "outflow", ""])
+        writer.writerow([common[0], "other", *common[2:], "4", "debit", 912, "", ""])
+        _ledger, run, _ = create_source_file(
+            organization=org,
+            company=company,
+            financial_account=account,
+            filename="razao-gemeos.csv",
+            content=output.getvalue().encode(),
+            origin="accounting",
+        )
+        process_run(str(run.pk))
+    origin = "extrato 15/10/2026 -9,12"
+    return MonthFile(
+        rows=[
+            FileRow(D15, "PIX LUANA", 4, 8, 912, BANK, origin, ("extrato", 1)),
+            FileRow(D15, "PIX LUANA", 4, 8, 912, BANK, origin, ("extrato", 2)),
+        ],
+        left_out=[],
+    )
+
+
+@pytest.mark.parametrize("in_ledger", [False, True])
+def test_two_equal_movements_on_the_same_day_stay_apart(ready, in_ledger):
+    from apps.hub.month_close import plan_posting
+
+    month_file = _twin_pix(ready, in_ledger=in_ledger)
+    plan = plan_posting(ready["company"], OCT, month_file, bank_account=8, account=ready["account"])
+    # Antes viravam um lançamento só de 2 x 9,12, sem movimento e sem achar o Razão.
+    assert all(lines == [("4", "8", 912)] for _d, _h, lines, _m in plan.entries)
+    movements = [movement for _d, _h, _l, movement in plan.entries]
+    assert None not in movements and len({m.pk for m in movements}) == len(movements)
+    if in_ledger:  # um registro do Razão cobre um dos dois; o outro ainda falta
+        assert len(plan.entries) == 1
+        assert plan.skipped == [("extrato 15/10/2026 -9,12", "parecido com um lançamento do Razão")]
+    else:
+        assert len(plan.entries) == 2 and plan.skipped == []
+
+
+def test_account_names_come_from_the_domain_chart(ready, monkeypatch):
+    from apps.hub.month_sources_step import _missing_view
+
+    chart = SimpleNamespace(by_code={"77": SimpleNamespace(name="TARIFAS BANCARIAS")})
+    monkeypatch.setattr("apps.hub.month_sources_step.chart_for_company", lambda company: chart)
+    view = _missing_view(
+        ready["source"],
+        {"entries": [{"date": "2026-10-15", "lines": [["77", "8", 4322]]}], "left_out": []},
+    )
+    line = view["entries"][0]["lines"][0]
+    assert line["debit"] == "77 TARIFAS BANCARIAS" and line["credit"] == "8 Conta 8"
+
+
+def test_cash_and_other_bank_lines_wait_for_the_accountant(ready, monkeypatch):
+    """Teste real de 09/12: caixa e CEF já estavam no Domínio; a CICA só tem o Razão da 8."""
+    cash = "CAIXA 15/10/2026 10,00"
+
+    def build(result, suggestions, chart, planned, *, bank_account, include_already):
+        return MonthFile(
+            rows=[
+                FileRow(D15, "LIQ COBRANCA", 8, 9, 5000, BANK, RECEIPT, ("extrato", 1)),
+                FileRow(D15, "RECEB NF 2", 1, 500, 1000, BANK, cash, ("CAIXA", 1)),
+                FileRow(D15, "Natureza — RECEB NF 2", 500, 4, 1000, OTHER_SIDE, cash, ("CAIXA", 1)),
+                FileRow(D15, "TARIFA", 227, 8, 4322, BANK, FEE, ("extrato", 2)),
+            ],
+            left_out=[],
+        )
+
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", build)
+    chart = SimpleNamespace(by_code={"1": SimpleNamespace(name="CAIXA")})
+    monkeypatch.setattr(
+        "apps.hub.multisource.suggested_accounts.chart_for_company", lambda c: chart
+    )
+    data = build_missing(_output(), ready["source"], has_reference=True)
+    assert [entry["history"] for entry in data["entries"]] == ["LIQ COBRANCA"]
+    assert data["already"] == 1  # a tarifa, uma vez; o caixa não conta como “já no Domínio”
+    reasons = {row["history"]: row["reason"] for row in data["left_out"]}
+    assert reasons == {
+        "RECEB NF 2": "conta 1 CAIXA (caixa ou outro banco): a CICA não tem o Razão dela para ver "
+        "se já foi lançado"
+    }

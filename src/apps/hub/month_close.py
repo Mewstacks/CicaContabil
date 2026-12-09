@@ -97,10 +97,16 @@ def retain_until(month: date) -> date:
     return date(month.year + 5, 12, 31)
 
 
+SKIPPED_WITH_BANK = "o movimento do banco ficou fora"
+
+
 @dataclass
 class PostingPlan:
     entries: list[tuple[date, str, list[tuple[str, str, int]], NormalizedMovement | None]]
     skipped: list[tuple[str, str]] = field(default_factory=list)  # (origem, motivo)
+    # D-471: lançamentos de outra conta do mês (caixa, outro banco), sem Razão para conferir:
+    # (data, histórico, valor, conta).
+    held: list[tuple[date, str, int, str]] = field(default_factory=list)
 
 
 def _bank_financial_account(company: ClientCompany, bank_account: int) -> FinancialAccount:
@@ -125,11 +131,14 @@ def plan_posting(
     bank_account: int,
     account: FinancialAccount | None = None,
     keep_settlements: bool = False,
+    hold_other_accounts: bool = False,
 ) -> PostingPlan:
     """Agrupa o arquivo do mês em lançamentos e aplica as travas 1 e 2.
 
     `keep_settlements` (D-471): a baixa do título fica mesmo quando o movimento do banco já está
-    no Razão; o Razão tem o banco, a baixa por NF é o que falta no Domínio."""
+    no Razão; o Razão tem o banco, a baixa por NF é o que falta no Domínio.
+    `hold_other_accounts` (D-471): o movimento de outra conta (caixa, outro banco) não tem o Razão
+    dela para conferir; fica de fora, com o que depende dele, em `held`."""
     from apps.hub.direct_use import _ledger_months
     from apps.hub.double_booking import SIMILAR_DAYS, ledger_index
     from apps.hub.multisource.month_file import BANK, SETTLEMENT
@@ -144,35 +153,53 @@ def plan_posting(
         )
     index = ledger_index(account)
 
-    def in_ledger(day: date, direction: str, amount: int) -> bool:
-        return any(
-            abs((occurred - day).days) <= SIMILAR_DAYS
-            for occurred, _used in index.get((direction, amount), ())
-        )
+    free = {key: [occurred for occurred, _used in found] for key, found in index.items()}
 
-    groups: dict[str, list[Any]] = {}
+    def in_ledger(day: date, direction: str, amount: int) -> bool:
+        """Cada registro do Razão cobre um movimento só (D-471: dois iguais no mesmo dia)."""
+        days = free.get((direction, amount), [])
+        near = [occurred for occurred in days if abs((occurred - day).days) <= SIMILAR_DAYS]
+        if not near:
+            return False
+        days.remove(min(near, key=lambda occurred: abs((occurred - day).days)))
+        return True
+
+    def key(row: Any) -> Any:
+        line = getattr(row, "line", ("", -1))
+        return line if line[1] >= 0 else row.origin
+
+    groups: dict[Any, list[Any]] = {}
     others = []
     for row in month_file.rows:
         if row.kind == BANK:
-            groups.setdefault(row.origin, []).append(row)
+            groups.setdefault(key(row), []).append(row)
         else:
             others.append(row)
     plan = PostingPlan(entries=[])
-    skipped_origins: set[str] = set()
-    for origin, rows in groups.items():
+    skipped_origins: set[Any] = set()
+    taken: set[Any] = set()
+    for group, rows in groups.items():
+        origin = rows[0].origin
         own = str(bank_account)
         inflow = all(str(r.debit) == own for r in rows)
         outflow = all(str(r.credit) == own for r in rows)
         total = sum(r.amount_cents for r in rows)
         day = rows[0].occurred_on
         movement = None
+        if not (inflow or outflow) and hold_other_accounts:
+            common = set.intersection(*({str(r.debit), str(r.credit)} for r in rows))
+            plan.held.append((day, rows[0].history, total, min(common) if common else ""))
+            skipped_origins.add(group)
+            continue
         if inflow or outflow:
             direction = "inflow" if inflow else "outflow"
             if in_ledger(day, direction, total):
                 plan.skipped.append((origin, "parecido com um lançamento do Razão"))
-                skipped_origins.add(origin)
+                skipped_origins.add(group)
                 continue
-            movement = _movement(account, day, total, direction)
+            movement = _movement(account, day, total, direction, taken=taken)
+            if movement is not None:
+                taken.add(movement.pk)
             reason = ""
             if movement is not None and movement_has_ledger_match(movement):
                 reason = "conferido com o Razão"
@@ -183,13 +210,13 @@ def plan_posting(
                 reason = "já lançado pelo uso direto"
             if reason:
                 plan.skipped.append((origin, reason))
-                skipped_origins.add(origin)
+                skipped_origins.add(group)
                 continue
         lines = [(str(r.debit), str(r.credit), r.amount_cents) for r in rows]
         plan.entries.append((day, rows[0].history, lines, movement))
     for row in others:
-        if row.origin in skipped_origins and not (keep_settlements and row.kind == SETTLEMENT):
-            plan.skipped.append((row.origin, "o movimento do banco ficou fora"))
+        if key(row) in skipped_origins and not (keep_settlements and row.kind == SETTLEMENT):
+            plan.skipped.append((row.origin, SKIPPED_WITH_BANK))
             continue
         plan.entries.append(
             (
@@ -203,8 +230,15 @@ def plan_posting(
 
 
 def _movement(
-    account: FinancialAccount, day: date, amount: int, direction: str
+    account: FinancialAccount,
+    day: date,
+    amount: int,
+    direction: str,
+    *,
+    taken: set[Any] | None = None,
 ) -> NormalizedMovement | None:
+    """O movimento do extrato com este dia, valor e direção. Com `taken` (D-471), dois movimentos
+    iguais no mesmo dia são o mesmo caso: cada grupo do arquivo fica com um ainda livre."""
     found = [
         movement
         for movement in NormalizedMovement.objects.filter(
@@ -215,6 +249,9 @@ def _movement(
         ).exclude(review_state=NormalizedMovement.ReviewState.IGNORED)
         if abs(movement.amount_cents) == amount
     ]
+    if taken is not None:
+        found = sorted((m for m in found if m.pk not in taken), key=lambda m: str(m.pk))
+        return found[0] if found else None
     return found[0] if len(found) == 1 else None
 
 

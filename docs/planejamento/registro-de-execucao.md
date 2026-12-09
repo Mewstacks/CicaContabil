@@ -1,3 +1,13 @@
+<!-- D471b-2026-12-09 -->
+## 09/12/2026 — D-471: teste em produção com arquivos reais e três correções (PC-33)
+
+- [x] Outubro/2026 da SURIA (extrato, Razão, francesinha, posições, caixa, aplicação, empréstimo e cartão) rodado em
+  produção numa máquina temporária, dentro de uma transação desfeita; contagens do banco iguais antes e depois (V-542).
+- [x] Correções: outra conta do mês fica para a contadora; movimentos iguais no mesmo dia um a um; contagem do “já no
+  Domínio” e nome das contas pelo plano do Domínio (D-471 item 8). Testes novos e regressão (V-542).
+- [ ] Publicar a correção (precisa do “pode publicar”).
+- [ ] Primeira leitura feita pela cliente na tela, com um mês real.
+
 <!-- D471-2026-12-08 -->
 ## 08/12/2026 — D-471: “O que falta no Domínio” no passo 3, com lançamento no arquivo (PC-33)
 

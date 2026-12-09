@@ -34,6 +34,8 @@ class FileRow:
     amount_cents: int
     kind: str
     origin: str
+    # D-471: (conta, índice) do movimento; separa dois movimentos iguais no mesmo dia.
+    line: tuple[str, int] = ("", -1)
 
 
 @dataclass(frozen=True)
@@ -150,6 +152,7 @@ def build_month_file(
                             part.amount_cents,
                             OTHER_SIDE,
                             origin,
+                            (bank.account, bank.index),
                         )
                     )
         if missing:
@@ -163,7 +166,18 @@ def build_month_file(
             continue
         for account, cents in sorted(by_account.items()):
             debit, credit = (own, account) if bank.amount_cents > 0 else (account, own)
-            rows.append(FileRow(bank.occurred_on, history, debit, credit, cents, BANK, origin))
+            rows.append(
+                FileRow(
+                    bank.occurred_on,
+                    history,
+                    debit,
+                    credit,
+                    cents,
+                    BANK,
+                    origin,
+                    (bank.account, bank.index),
+                )
+            )
         rows.extend(other_sides)
         launched.add((bank.account, bank.index))
     for entry in planned:
@@ -187,6 +201,7 @@ def build_month_file(
                     entry.amount_cents,
                     SETTLEMENT,
                     entry.origin,
+                    entry.line_key,
                 )
             )
             continue

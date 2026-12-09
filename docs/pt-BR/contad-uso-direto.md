@@ -125,7 +125,8 @@ prontos e quais aguardam o Razão atualizado daquele mês.
     Enquanto o arquivo não for gerado, *Desfazer* cancela os lançamentos.
   - **Fica para a contadora:** o que a CICA não consegue lançar sozinha, cada item com o motivo (conta não achada,
     movimento sinalizado, título emitido no mês). Sem a posição de títulos do Domínio do fim do mês, nenhuma baixa
-    entra no arquivo, porque não dá para saber se ela já foi feita.
+    entra no arquivo, porque não dá para saber se ela já foi feita. Lançamentos do caixa, da CEF ou de outro banco
+    também ficam aqui: a CICA só tem o Razão da conta deste extrato e não sabe se eles já estão no Domínio.
 - **Fechamento do mês:** para o mês sem extrato na CICA, em *Conciliação bancária → Mais opções → Fechamento do mês*.
   Cruza o extrato com a posição de títulos e outros arquivos do mês (por exemplo, francesinha e caixa). Serve para
   conferir o mês: nada é lançado por ali.

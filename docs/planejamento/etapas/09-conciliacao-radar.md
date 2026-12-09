@@ -81,7 +81,9 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-469: extrato de antes de setembro de 2026 mostra “Extrato de antes de setembro de 2026” e oferece Importar extrato, em vez de esperar um Razão que nunca será pedido (V-539).
 - [x] D-470: nesse extrato, sem atalho “Buscar Razão” e passo 3 “Não se aplica” (página e lista de extratos) (V-540).
 - [x] D-471: passo 3 com “O que falta no Domínio”, “Fica para a contadora”, botão que põe os lançamentos no arquivo e Desfazer; Situação do mês leva à lista (V-541).
-- [ ] D-471: lista conferida com arquivos reais da cliente em produção (depende de ela ler os arquivos de um mês).
+- [x] D-471: lista conferida em produção com os arquivos reais de outubro/2026 da SURIA, numa transação desfeita;
+  três correções (outra conta do mês, movimentos iguais no mesmo dia, contagem e nomes) (V-542).
+- [ ] D-471: primeira leitura feita pela cliente na tela, com um mês real (novembro da SURIA a partir de 16/12).
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

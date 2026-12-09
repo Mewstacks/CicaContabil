@@ -15334,3 +15334,36 @@ código.
 - **Publicação:** v184 (09/12/2026), a pedido do responsável (“Sim, pode publicar”), a partir da `main` (`865b5010`);
   `fly releases` mostra a v184 completa e `/api/v1/health/live/` responde 200. A lista em produção ainda não foi
   vista: aparece quando a cliente ler os arquivos de um mês no passo 3.
+
+## V-542 — D-471: teste em produção com os arquivos reais de outubro/2026 da SURIA (09/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“teste em producao, com asrquivos reais”). Nada ficou gravado
+na conta da cliente: tudo rodou numa máquina temporária do Fly (`--rm`, 2 GB) com a imagem da v184, dentro de uma
+transação desfeita no fim; arquivos gravados só no disco da máquina; IA e escaneados desligados (sem custo).
+
+- **Dados:** banco de produção (escritório CONTAD, SURIA, conta Sicredi ligada à conta 8, plano de contas do Domínio
+  descoberto). A SURIA não tem extrato de outubro na CICA (apagado na D-457); dentro da transação foram importados o
+  `01-extrato-sicredi-10.2026.pdf` (166 movimentos) e a conta 8 do `11-razao-suria-10.2026.pdf` (166 registros; as
+  contrapartidas que o importador CSV exige foram cadastradas na mesma transação). Outros arquivos: francesinha,
+  aplicação, empréstimo, cartão, posições de 30/09 e de 31/10 (.xls) e caixa (.xlsx).
+- **Antes da correção** (código da v184, Razão completo): lista com 12 lançamentos. Conferidos no Razão de outubro:
+  10 já estavam no Domínio — 7 recebimentos APICE e 2 pagamentos (STAND, HATTORI) no caixa (conta 1) e a cesta de
+  relacionamento da CEF (conta 3). A trava só olhava o Razão da conta 8. Dois PIX iguais de 912,00 em 05/10 viravam
+  um lançamento só, sem movimento ligado. “Já no Domínio” contava a outra ponta da natureza como item à parte. A
+  tela mostrava só o código das contas que não estão no cadastro de contas.
+- **Depois da correção** (D-471 item 8, código novo carregado só na máquina temporária): **2 lançamentos**, a baixa
+  da NF 29984 parcela 3/3 da KSR (3.317,46) e os juros de 9,95, ambos da francesinha de 27/10; nenhum dos dois está
+  no Razão de outubro e a posição de 31/10 mostra o título em aberto. Os 10 do caixa e da CEF foram para “Fica para a
+  contadora” com o motivo; nenhum movimento repetido na lista; contas com nome (ex.: “132 JUROS ATIVOS”).
+- **Botão e arquivo:** `post_missing` criou os 2 lançamentos aprovados; `create_export` gerou o lote 19 do período
+  com só esses 2; desfazer depois de exportado foi recusado (“estorne no Domínio antes de desfazer”). Transação
+  desfeita: 153 lançamentos, 150 registros do Razão e 6 arquivos da SURIA antes e depois.
+- **Fica para a contadora (64 itens):** 31 baixas de título emitido no mês, 12 sem conta sugerida, 10 de outra conta
+  do mês, 5 contas do lado do banco a escolher ou não sugeridas, 3 baixas cujo movimento ficou fora e 3 outros.
+- **Testes novos** (`tests/test_month_missing.py`): dois movimentos iguais no mesmo dia com e sem registro no Razão;
+  nome da conta pelo plano do Domínio; caixa e outro banco ficam para a contadora e não contam como “já no Domínio”.
+- **Regressão:** 6.464 aprovados e 60 pulados; as 7 falhas foram os 7 testes de `test_postgresql_settings.py`, que
+  passam sozinhos (7 de 7) e falharam por rodar junto com outra regressão. Ruff limpo.
+- **Limites:** o Razão de outubro foi importado por CSV a partir do PDF (em produção ele chega pelo agente); a tela
+  não foi aberta (a lista foi montada pelo mesmo código do passo 3, fora da requisição); a correção ainda não está
+  publicada.
