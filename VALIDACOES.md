@@ -15536,5 +15536,12 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
   total refeito, gravação única; linha sem lado provada em dois lados fica “confira”). Regressão de mês, fontes,
   multifontes, conciliação, revisão e migrações: 622 aprovados, 4 pulados; `ruff check .` limpo.
 - **Esperado na SURIA (dados reais da V-547):** depois do clique e da leitura, as 12 linhas saem, “já está no
-  Domínio” passa de 268 para 280 e ficam os 2 PIX de R$ 912,00; os 2 lançamentos a fazer (R$ 3.327,41) não mudam.
+  Domínio” passa de 268 para 280 e ficam os 2 PIX de R$ 912,00; os 2 lançamentos a fazer (R$ 3.327,41) não mudam.- **Publicação (09/12/2026, autorizada pelo responsável: “Pode rodar”):** CI
+  [48366378437](https://github.com/Mewstacks/CicaContabil/actions/runs/48366378437) aprovado (SQLite 6.490,
+  PostgreSQL 6.548); deploy **v190** de `383be093`, saúde live/ready 200, `refresh_with_settlements` na imagem. A
+  SURIA segue sem pedido de fontes (botão “Buscar posição de títulos do Domínio” visível; lista guardada com 14).
+- **Ensaio sem gravar:** `recheck_issued` aplicado localmente à lista guardada da SURIA (copiada de produção) com
+  as baixas reais da V-547: 14 → 2 (os PIX de R$ 912,00), “já está no Domínio” 268 → 280, lançamentos a fazer
+  iguais (2, R$ 3.327,41).
+- **Falta:** o clique de alguém da CONTAD no passo 3 de outubro da SURIA e a leitura pelo agente 1.0.15.
 
