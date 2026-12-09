@@ -6,7 +6,7 @@
   andamento fica no passo 2 e a página se recarrega quando o Razão chega; enquanto o extrato é lido, a mesma página
   mostra “Lendo o extrato” (V-545).
 - [x] Testes novos (`tests/test_ledger_inline_result.py`) e tela conferida num servidor local com dados sintéticos (V-545).
-- [ ] Publicação (só a pedido).
+- [x] Publicado na v187 (`40b93c6d`), saúde 200 e JS novo conferido (V-545).
 
 <!-- D473-2026-12-09 -->
 ## 09/12/2026 — D-473: extrato em qualquer formato, com a conta cadastrada na linha do tempo (PC-33)

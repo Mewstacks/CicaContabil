@@ -15449,3 +15449,6 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
   atualização sozinha do detalhe, botão do topo para `#passo-razao`, sem rolagem lateral, console sem erros.
 - **Limites:** não foi visto o fim de uma busca real recarregando a página (coberto pelo mesmo código da tela antiga);
   a tela não foi aberta com a sessão da cliente.
+- **Publicação:** v187 (09/12/2026), a pedido do responsável (“Pode publicar e mandar para a produção”): `40b93c6d`
+  na `main`, `fly deploy -a cica-contabil --remote-only` concluído nas 3 máquinas; `/api/v1/health/live/` 200;
+  `reconciliation-ledger-request.js` novo servido. Tela não aberta com a sessão da cliente.
