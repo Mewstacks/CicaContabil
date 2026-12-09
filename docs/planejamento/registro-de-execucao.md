@@ -8,7 +8,8 @@
   pede também as baixas; regra no passo 3 (V-547).
 - [x] Agente 1.0.15: lê o novo contrato; versão, instalador e CI trocados como na 1.0.14 (V-547).
 - [x] CI 48351462880 aprovado; `main` 45c63f28; deploy v188 e release `agent-v1.0.15` verificados (V-547).
-- [ ] Aviso de versão `EDGE_AGENT_LATEST_VERSION=1.0.15` (bloqueado na sessão) e instalação no SVAPL02.
+- [x] Agente 1.0.15 instalado no SVAPL02 pelo SSH, a pedido do responsável (V-547).
+- [ ] Aviso de versão `EDGE_AGENT_LATEST_VERSION=1.0.15` (bloqueado na sessão).
 - [ ] Prova com a leitura real das baixas de outubro da SURIA (depende da instalação).
 
 <!-- D475-2026-12-09 -->

@@ -15498,6 +15498,17 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
   `contracts/settlements` na imagem, `sources/next` responde 401 sem credencial. Release
   [agent-v1.0.15](https://github.com/Mewstacks/CicaContabil/releases/tag/agent-v1.0.15) (alvo `45c63f28`) com MSI
   `408d033b…f5aa`, atualizador, inventário e pacote `CICA-Agent-1.0.15-atualizacao.zip` (com LEIA-ME).
-- **Pendente:** `EDGE_AGENT_LATEST_VERSION` continua 1.0.14 (a troca para 1.0.15 foi bloqueada pelo controle de
-  permissões da sessão); instalação no SVAPL02 e prova com as baixas reais de outubro da SURIA.
+- **SVAPL02 atualizado pelo SSH (09/12/2026, 14:27 BRT, pedido do responsável no chat: “faça a instalacao no
+  sistema pelo ssh conectado no servidor”, D-441 item 5):** antes, agente 1.0.14.0, serviço `Running`/`Auto`/
+  `LocalSystem`, configurador fechado, estado `source_review_required` (já existente). Pacote copiado por `scp`
+  para `C:\CICA-Instalacao\CICA-Agent-1.0.15\` com os 5 SHA-256 iguais aos locais (MSI `408d033b…f5aa`).
+  `upgrade-active-queue.ps1` (PowerShell 5.1 x64, sessão administradora): origem 1.0.14.0 → 1.0.15, MSI código 0,
+  sem reinício, bytes protegidos da configuração preservados, serviço `Running`/`Auto`/`LocalSystem`, ciclo
+  concluído depois da atualização (`source_review_required`, o mesmo de antes); recibo em
+  `C:\Users\cica-ssh\Downloads\CICA-CONTAD-Upgrade-1.0.15-dadbe935…`. Servidor: o agente oficial da CONTAD
+  apareceu às 17:27:21 UTC. Nenhuma identidade, DSN ou pareamento alterado; nada escrito no Domínio.
+- **Pendente:** `EDGE_AGENT_LATEST_VERSION` continua 1.0.14 (troca bloqueada pelo controle de permissões da
+  sessão; só afeta o aviso “atualização disponível”). A SURIA ainda não tem pedido de fontes do Domínio: as baixas
+  de outubro só são lidas depois de “Buscar posição de títulos do Domínio” no passo 3; a prova com as 12 NFs
+  continua pendente.
 
