@@ -661,6 +661,7 @@ def test_processing_report_prints_and_downloads_the_saved_step(ready, monkeypatc
     for text in (
         "Relatório do processamento",
         "francesinha 10.pdf",
+        "1 item ·",
         "Movimentos do extrato (2)",
         "Recebimentos baixados",
         "O que falta no Domínio (3)",

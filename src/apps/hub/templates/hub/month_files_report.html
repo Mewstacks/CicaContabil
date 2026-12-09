@@ -38,7 +38,7 @@
   </section>
 
   <section class="report-section" aria-labelledby="month-report-files">
-    <div class="report-section-heading"><h2 id="month-report-files">Arquivos lidos</h2><span>{{ month_report_files|length }} item{{ month_report_files|length|pluralize:'ns' }} · os arquivos não ficam guardados na CICA</span></div>
+    <div class="report-section-heading"><h2 id="month-report-files">Arquivos lidos</h2><span>{{ month_report_files|length }} {{ month_report_files|length|pluralize:'item,itens' }} · os arquivos não ficam guardados na CICA</span></div>
     {% if month_report_files %}<table class="report-table month-report-table--files"><caption class="report-sr-only">Arquivos lidos no passo 3</caption><thead><tr><th scope="col">Tipo</th><th scope="col">Arquivo</th></tr></thead><tbody>
       {% for file in month_report_files %}<tr><td data-label="Tipo">{{ file.label }}</td><td data-label="Arquivo" class="report-history">{{ file.name }}</td></tr>{% endfor %}
     </tbody></table>{% else %}<div class="report-empty">Nenhum arquivo registrado.</div>{% endif %}
