@@ -15568,3 +15568,18 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
   aqui.” (todas as leituras chegaram, sem botão); 1280 px e 375 px sem rolagem lateral. O botão no estado “falta
   leitura” só foi visto no teste automatizado, não em produção.
 
+## V-550 — D-479: relatório do processamento do passo 3 (R-16) (09/12/2026)
+
+- **Entrega:** rota `app/conciliacao/arquivos/<id>/outros-arquivos/relatorio/` (GET, mesmas permissões de ver o
+  passo 3; 404 sem leitura do passo 3 ou formato desconhecido), página de impressão `month_files_report.html` no
+  padrão do relatório da conferência e CSV (`?format=csv`, `processamento-AAAA-MM.csv`, `;`, UTF-8 com BOM, texto
+  iniciado por `= + - @` neutralizado com apóstrofo). Conteúdo só do resumo guardado: identificação, arquivos lidos,
+  situação dos movimentos com %, o que os arquivos explicaram, posição de títulos, o que falta no Domínio (com contas
+  e se já foi para o arquivo), itens já no Domínio, fica para a contadora, para você decidir, explicados pelos
+  arquivos e avisos. Link “Relatório do processamento” no resultado do passo 3. Antes de montar, a lista é conferida
+  com as baixas do mês (D-477).
+- **Testes:** `tests/test_month_missing.py` (+1: 404 sem resumo, link no passo 3, seções na página, CSV com
+  cabeçalho, linha da contadora e fórmula neutralizada, formato desconhecido 404). Regressão de mês, fontes,
+  multifontes, conciliação, revisão, migrações e acesso: 624 aprovados, 4 pulados; matriz de isolamento entre
+  escritórios: 337 aprovados; `ruff check .` e `manage.py check` limpos.
+

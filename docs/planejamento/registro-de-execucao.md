@@ -1,3 +1,9 @@
+<!-- D479-2026-12-09 -->
+## 09/12/2026 — D-479: relatório do processamento do passo 3 (R-16, PC-33)
+
+- [x] D-479 registrada; página de impressão, CSV, link no passo 3 e testes (V-550).
+- [ ] Publicação e conferência com a SURIA de outubro (computador e celular).
+
 <!-- D478-2026-12-09 -->
 ## 09/12/2026 — D-478: botão das fontes do Domínio fora de “Enviar os arquivos de novo” (PC-33)
 

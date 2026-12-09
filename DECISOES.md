@@ -7969,3 +7969,24 @@ Executor Claude Code.
 2. Mesmo pedido e mesmas regras (D-432/D-444/D-476): o botão só aparece quando falta alguma leitura.
 
 Sem custo, IA, migração ou mensagem externa.
+
+## D-479 — PC-33: relatório do processamento do passo 3 para baixar (R-16) (09/12/2026)
+
+Origem: responsável, 09/12/2026, “Sim, faça aqui”, para o R-16 do vídeo de 24/11 (“ao terminar, gerar relatórios de
+processamento: o que foi importado e lançado, e que problemas foram encontrados”). Executor Claude Code. Até aqui o
+resultado do passo 3 só existia na tela.
+
+1. **Onde:** no resultado do passo 3, o link “Relatório do processamento” abre uma página de impressão no padrão do
+   relatório da conferência (“Imprimir ou salvar PDF”), com “Baixar CSV” ao lado. Quem pode ver o passo 3 pode ver o
+   relatório; nada é alterado.
+2. **Conteúdo, só do resumo guardado (os arquivos não ficam guardados, D-462):** empresa, conta, mês, quando e por
+   quem os arquivos foram lidos e quais arquivos; situação dos movimentos com quantidade, % e valor (o % automático do
+   R-19); o que os arquivos explicaram por tipo; posição de títulos (abertura, baixado, fechamento); “O que falta no
+   Domínio” com os lançamentos, as contas e se já foram para o arquivo do Domínio; quantos itens já estão no Domínio;
+   “Fica para a contadora” com o motivo; “Para você decidir” com o motivo; movimentos explicados (automáticos e
+   identificados) com como cada um foi explicado; avisos das fontes.
+3. **CSV:** uma linha por item, com seção, data, histórico, valor, situação e motivo/explicação, para a contadora
+   filtrar numa planilha.
+4. A lista guardada é conferida com as baixas do mês antes de montar o relatório, como ao abrir o passo 3 (D-477).
+
+Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.

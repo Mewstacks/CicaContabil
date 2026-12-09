@@ -16,7 +16,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import Http404, HttpRequest, HttpResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
 from django.views.decorators.http import require_http_methods
@@ -318,6 +318,11 @@ def step_context(
         else [],
         "month_files_can_write": can_write,
         "month_files_url": reverse("hub:reconciliation-source-month-files", args=[source.pk]),
+        "month_files_report_url": reverse(  # D-479
+            "hub:reconciliation-source-month-report", args=[source.pk]
+        )
+        if summary
+        else "",
         "month_files_positions": (
             position_status(source.company, month) if form is not None and month else None
         ),
@@ -407,6 +412,59 @@ def _back(request: HttpRequest, source: ReconciliationSourceFile) -> str:
     }
     url = reverse("hub:reconciliation-source-review", kwargs={"source_id": source.pk})
     return url + (("?" + urlencode(params)) if params else "") + ANCHOR
+
+
+@office_required
+@require_http_methods(["GET"])
+def reconciliation_source_month_report(request: HttpRequest, source_id: str) -> HttpResponse:
+    """D-479 (R-16): relatório do processamento do passo 3, para imprimir ou baixar em CSV."""
+    from apps.hub.month_files_report import render_csv, report_context
+    from apps.hub.month_missing import refresh_with_settlements
+
+    context, blocked = _module_page_context(request, definition(ProductModule.Code.RECONCILIATION))
+    if blocked:
+        raise Http404
+    source = get_object_or_404(
+        ReconciliationSourceFile.objects.select_related("company", "financial_account"),
+        pk=source_id,
+        organization=context["office"],
+        company__in=context["companies"],
+        origin=ReconciliationSourceFile.Origin.BANK_STATEMENT,
+    )
+    summary = get_object_or_404(
+        MonthSourcesSummary.objects.select_related("created_by"), source_file=source
+    )
+    try:  # D-477: a mesma conferência com as baixas do mês feita ao abrir o passo 3
+        refresh_with_settlements(summary)
+    except Exception:
+        logger.exception("Relatório do passo 3 sem conferir as baixas (%s)", source.pk)
+    report_format = request.GET.get("format", "print")
+    if report_format not in {"print", "csv"}:
+        raise Http404
+    missing = (summary.summary or {}).get("missing") or None
+    data = report_context(source, summary, _missing_view(source, missing))
+    if report_format == "csv":
+        response = HttpResponse(render_csv(data), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = (
+            f'attachment; filename="processamento-{summary.month:%Y-%m}.csv"'
+        )
+    else:
+        review = reverse("hub:reconciliation-source-review", args=[source.pk])
+        context.update(
+            {
+                **data,
+                "page_title": "Relatório do processamento",
+                "month_report_back_url": f"{review}#outros-arquivos",
+                "month_report_csv_url": reverse(
+                    "hub:reconciliation-source-month-report", args=[source.pk]
+                )
+                + "?format=csv",
+            }
+        )
+        response = render(request, "hub/month_files_report.html", context)
+    response["Cache-Control"] = "no-store, private"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @office_required

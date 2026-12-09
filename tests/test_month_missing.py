@@ -613,3 +613,72 @@ def test_dominio_request_button_is_outside_the_send_again_section(ready, monkeyp
     assert html.count('value="request_positions"') == 1
     assert html.index('value="request_positions"') < html.index("month-files-again")
     assert "A posição de títulos do Domínio ainda não foi buscada" in html
+
+
+def test_processing_report_prints_and_downloads_the_saved_step(ready, monkeypatch):
+    """D-479 (R-16): relatório do passo 3 com o que foi lido, lançado e o que ficou em aberto."""
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
+    source, client = ready["source"], ready["client"]
+    url = reverse("hub:reconciliation-source-month-report", args=[source.pk])
+    assert client.get(url).status_code == 404  # sem leitura do passo 3, não há relatório
+
+    summary = _summary(ready, build_missing(_output(), source, has_reference=True))
+    summary.files = [{"label": "Francesinha Sicredi (PDF)", "name": "francesinha 10.pdf"}]
+    summary.summary = {
+        **summary.summary,
+        "period": "10/2026",
+        "statuses": [
+            {"label": "Automático", "count": 1, "share": "50,0", "amount": "50,00", "tone": ""},
+            {"label": "Sinalizado para a contadora", "count": 1, "share": "50,0", "amount": "9,00"},
+        ],
+        "parts": {"receivable": 1},
+        "flagged": [
+            {
+                "date_label": "05/10/2026",
+                "amount": "-9,00",
+                "account": "extrato",
+                "description": "=HYPERLINK(1)",
+                "reasons": ["sem caixa do cliente"],
+            }
+        ],
+        "movements": [
+            {
+                "date_label": "15/10/2026",
+                "amount": "50,00",
+                "account": "extrato",
+                "description": "LIQ COBRANCA",
+                "status": "Automático",
+                "filter": "automatic",
+                "parts": [{"kind": "Recebimento", "label": "NF 1", "amount": "50,00"}],
+            }
+        ],
+        "warnings": ["Parcela listada com saldo zero"],
+    }
+    summary.save()
+    assert "Relatório do processamento" in _review(ready) and url in _review(ready)
+
+    html = client.get(url).content.decode()
+    for text in (
+        "Relatório do processamento",
+        "francesinha 10.pdf",
+        "Movimentos do extrato (2)",
+        "Recebimentos baixados",
+        "O que falta no Domínio (3)",
+        "Ainda não posto no arquivo do Domínio",
+        "Fica para a contadora (1)",
+        "PIX SEM NOME",
+        "Para você decidir (1)",
+        "sem caixa do cliente",
+        "Explicados pelos arquivos (1)",
+        "Parcela listada com saldo zero",
+        "Imprimir ou salvar PDF",
+    ):
+        assert text in html, text
+
+    response = client.get(url + "?format=csv")
+    assert response["Content-Disposition"] == 'attachment; filename="processamento-2026-10.csv"'
+    rows = response.content.decode("utf-8-sig").splitlines()
+    assert rows[0] == "Seção;Data;Histórico;Valor (R$);Situação;Motivo ou explicação"
+    assert any(row.startswith("Fica para a contadora;") and "PIX SEM NOME" in row for row in rows)
+    assert any("'=HYPERLINK(1)" in row and ";-9,00;" in row for row in rows)  # nunca vira fórmula
+    assert client.get(url + "?format=xlsx").status_code == 404

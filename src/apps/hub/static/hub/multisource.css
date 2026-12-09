@@ -63,3 +63,6 @@
 .month-files-positions-form{margin:0 22px 16px}
 .month-files-positions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .month-files-positions p{margin:0}
+/* D-479: link do relatório do processamento */
+.month-files-report{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 22px 16px}
+.month-files-report .field-help{margin:0}

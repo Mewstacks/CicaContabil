@@ -1,0 +1,101 @@
+{% extends 'hub/base.html' %}
+{% load static %}
+{% block title %}Processamento · {{ month_report_source.company.name }} · CICA{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'hub/reconciliation-report.css' %}">
+<link rel="stylesheet" href="{% static 'hub/month-files-report.css' %}">
+<script src="{% static 'hub/reconciliation-report.js' %}" defer></script>
+{% endblock %}
+{% block body %}
+{% with source=month_report_source missing=month_report_missing posted=month_report_posted %}
+<div class="report-toolbar" aria-label="Ações do relatório">
+  <a class="report-link" href="{{ month_report_back_url }}">Voltar ao passo 3</a>
+  <a class="report-link" href="{{ month_report_csv_url }}">Baixar CSV</a>
+  <button class="report-print" type="button" data-report-print hidden>Imprimir ou salvar PDF</button>
+</div>
+<main id="conteudo" class="reconciliation-report month-report">
+  <header class="report-header">
+    <a class="report-brand" href="{% url 'hub:reconciliation' %}" aria-label="CICA · Conciliação">
+      <img class="report-logo-light" src="{% static 'hub/brand/cica-mark-green.svg' %}" alt="" width="30" height="30"><img class="report-logo-dark" src="{% static 'hub/brand/cica-mark-cream.svg' %}" alt="" width="30" height="30"> CICA
+    </a>
+    <span class="report-status">Passo 3 · outros arquivos do mês</span>
+    <h1>Relatório do processamento</h1>
+    <dl class="report-identity">
+      <div><dt>Empresa</dt><dd>{{ source.company.name }}</dd></div>
+      <div><dt>Mês</dt><dd>{{ month_report_period }}</dd></div>
+      <div><dt>Conta financeira</dt><dd>{{ source.financial_account.name|default:'Não informada' }}</dd></div>
+      <div><dt>Conta no Razão</dt><dd>{{ source.financial_account.ledger_code|default:'Não informada' }}</dd></div>
+      <div><dt>Extrato</dt><dd>{{ source.original_filename }}</dd></div>
+      <div><dt>Arquivos lidos em</dt><dd>{{ month_report_read_at|date:'d/m/Y H:i' }}{% if month_report_read_by %} · {{ month_report_read_by }}{% endif %}</dd></div>
+    </dl>
+  </header>
+
+  <section class="report-overview" aria-labelledby="month-report-overview">
+    <h2 id="month-report-overview">Movimentos do extrato ({{ month_report_total }})</h2>
+    <dl class="report-totals">
+      {% for item in month_report_statuses %}<div><dt>{{ item.label }}</dt><dd>{{ item.count }} · {{ item.share }}%<span class="report-subline">R$ {{ item.amount }}</span></dd></div>{% endfor %}
+    </dl>
+  </section>
+
+  <section class="report-section" aria-labelledby="month-report-files">
+    <div class="report-section-heading"><h2 id="month-report-files">Arquivos lidos</h2><span>{{ month_report_files|length }} item{{ month_report_files|length|pluralize:'ns' }} · os arquivos não ficam guardados na CICA</span></div>
+    {% if month_report_files %}<table class="report-table month-report-table--files"><caption class="report-sr-only">Arquivos lidos no passo 3</caption><thead><tr><th scope="col">Tipo</th><th scope="col">Arquivo</th></tr></thead><tbody>
+      {% for file in month_report_files %}<tr><td data-label="Tipo">{{ file.label }}</td><td data-label="Arquivo" class="report-history">{{ file.name }}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<div class="report-empty">Nenhum arquivo registrado.</div>{% endif %}
+  </section>
+
+  <section class="report-section" aria-labelledby="month-report-parts">
+    <div class="report-section-heading"><h2 id="month-report-parts">O que os arquivos explicaram</h2></div>
+    <dl class="month-report-parts">
+      {% for part in month_report_parts %}<div><dt>{{ part.label }}</dt><dd>{{ part.count }}</dd></div>{% endfor %}
+      {% if month_report_documents %}<div><dt>Documentos escaneados</dt><dd>{{ month_report_documents.read }} lido{{ month_report_documents.read|pluralize }}; {{ month_report_documents.matched }} ligado{{ month_report_documents.matched|pluralize }} ao banco</dd></div>{% endif %}
+    </dl>
+    {% if month_report_positions %}<table class="report-table month-report-table--positions"><caption>Posição de títulos no mês</caption><thead><tr><th scope="col">Títulos</th><th scope="col" class="report-number">Em aberto no início</th><th scope="col" class="report-number">Baixado no mês</th><th scope="col" class="report-number">Em aberto no fim</th></tr></thead><tbody>
+      {% for item in month_report_positions %}<tr><td data-label="Títulos">{{ item.label }}</td><td data-label="Em aberto no início" class="report-number">R$ {{ item.opening }}</td><td data-label="Baixado no mês" class="report-number">R$ {{ item.settled }}</td><td data-label="Em aberto no fim" class="report-number">R$ {{ item.closing }}</td></tr>{% endfor %}
+    </tbody></table>{% endif %}
+  </section>
+
+  <section class="report-section" aria-labelledby="month-report-missing">
+    <div class="report-section-heading"><h2 id="month-report-missing">O que falta no Domínio{% if missing.entries %} ({{ missing.entries|length }}){% endif %}</h2>{% if missing and not missing.error %}<span>{% if posted %}No arquivo do Domínio · {{ posted.count }} lançamento{{ posted.count|pluralize }}{% if posted.exported %} · {{ posted.exported }} já exportado{{ posted.exported|pluralize }}{% endif %}{% elif missing.entries %}Ainda não posto no arquivo do Domínio{% endif %}{% if missing.already %} · {{ missing.already }} ite{{ missing.already|pluralize:"m já está,ns já estão" }} no Domínio{% endif %}</span>{% endif %}</div>
+    {% if not missing %}<div class="report-empty">A lista do que falta no Domínio não foi montada nesta leitura.</div>
+    {% elif missing.error %}<div class="report-empty">{{ missing.error }}</div>
+    {% elif missing.entries %}<table class="report-table month-report-table--entries"><caption class="report-sr-only">Lançamentos que faltam no Domínio</caption><thead><tr><th scope="col">Data</th><th scope="col">Histórico</th><th scope="col">Débito</th><th scope="col">Crédito</th><th scope="col" class="report-number">Valor</th></tr></thead><tbody>
+      {% for entry in missing.entries %}{% for line in entry.lines %}<tr><td data-label="Data">{{ entry.date|date:'d/m/Y' }}</td><td data-label="Histórico" class="report-history">{{ entry.history }}</td><td data-label="Débito">{{ line.debit }}</td><td data-label="Crédito">{{ line.credit }}</td><td data-label="Valor" class="report-number">R$ {{ line.amount }}</td></tr>{% endfor %}{% endfor %}
+      <tr class="month-report-total"><td data-label="Total" class="report-history" colspan="4">Total</td><td data-label="Valor" class="report-number">R$ {{ missing.total }}</td></tr>
+    </tbody></table>
+    {% else %}<div class="report-empty">Nada falta no Domínio com estes arquivos.</div>{% endif %}
+  </section>
+
+  {% if missing and not missing.error %}<section class="report-section" aria-labelledby="month-report-left">
+    <div class="report-section-heading"><h2 id="month-report-left">Fica para a contadora ({{ missing.left_out|length }})</h2></div>
+    {% if missing.left_out %}<table class="report-table month-report-table--left"><caption class="report-sr-only">O que fica para a contadora e por quê</caption><thead><tr><th scope="col">Data</th><th scope="col">Histórico</th><th scope="col" class="report-number">Valor</th><th scope="col">Por quê</th></tr></thead><tbody>
+      {% for row in missing.left_out %}<tr><td data-label="Data">{{ row.date|date:'d/m/Y' }}</td><td data-label="Histórico" class="report-history">{{ row.history }}</td><td data-label="Valor" class="report-number">R$ {{ row.amount }}</td><td data-label="Por quê" class="report-history">{{ row.reason }}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<div class="report-empty">Nada ficou para a contadora.</div>{% endif %}
+  </section>{% endif %}
+
+  <section class="report-section" aria-labelledby="month-report-flagged">
+    <div class="report-section-heading"><h2 id="month-report-flagged">Para você decidir ({{ month_report_flagged|length }})</h2><span>Movimentos que os arquivos não explicaram, com o motivo</span></div>
+    {% if month_report_flagged %}<table class="report-table month-report-table--flagged"><caption class="report-sr-only">Movimentos sinalizados e o motivo</caption><thead><tr><th scope="col">Data</th><th scope="col" class="report-number">Valor</th><th scope="col">Histórico</th><th scope="col">Motivo</th></tr></thead><tbody>
+      {% for row in month_report_flagged %}<tr><td data-label="Data">{{ row.date_label }}{% if row.account != 'extrato' %}<span class="report-subline">{{ row.account }}</span>{% endif %}</td><td data-label="Valor" class="report-number">R$ {{ row.amount }}</td><td data-label="Histórico" class="report-history">{{ row.description }}</td><td data-label="Motivo" class="report-history">{% for reason in row.reasons %}<span class="month-report-reason">{{ reason }}</span>{% endfor %}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<div class="report-empty">Nenhuma sinalização: todos os movimentos foram explicados.</div>{% endif %}
+  </section>
+
+  <section class="report-section" aria-labelledby="month-report-explained">
+    <div class="report-section-heading"><h2 id="month-report-explained">Explicados pelos arquivos ({{ month_report_explained|length }})</h2><span>Contas sugeridas a confirmar</span></div>
+    {% if month_report_explained %}<table class="report-table month-report-table--explained"><caption class="report-sr-only">Movimentos explicados e como</caption><thead><tr><th scope="col">Data</th><th scope="col" class="report-number">Valor</th><th scope="col">Histórico</th><th scope="col">Situação</th><th scope="col">Como foi explicado</th></tr></thead><tbody>
+      {% for row in month_report_explained %}<tr><td data-label="Data">{{ row.date_label }}{% if row.account != 'extrato' %}<span class="report-subline">{{ row.account }}</span>{% endif %}</td><td data-label="Valor" class="report-number">R$ {{ row.amount }}</td><td data-label="Histórico" class="report-history">{{ row.description }}</td><td data-label="Situação">{{ row.status }}</td><td data-label="Como foi explicado" class="report-history">{% for part in row.parts %}<span class="month-report-reason">{{ part.kind }}: {{ part.label }} · R$ {{ part.amount }}{% if part.source %} <span class="report-subline">{{ part.source }}</span>{% endif %}</span>{% endfor %}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<div class="report-empty">Nenhum movimento explicado pelos arquivos.</div>{% endif %}
+  </section>
+
+  <aside class="report-notice" aria-labelledby="month-report-notes">
+    <h2 id="month-report-notes">Observações</h2>
+    <ul>
+      <li>Feito com o resumo guardado da última leitura dos arquivos do mês; os arquivos não ficam na CICA.</li>
+      <li>A CICA não grava no Domínio: o que falta vai no arquivo do passo 4, que o escritório importa.</li>
+      {% for warning in month_report_warnings %}<li>{{ warning }}</li>{% endfor %}
+    </ul>
+  </aside>
+  <footer class="report-footer">Gerado em {{ month_report_generated|date:'d/m/Y H:i' }} · Consulta sem alteração de dados</footer>
+</main>
+{% endwith %}
+{% endblock %}
