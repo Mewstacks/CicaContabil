@@ -1,3 +1,12 @@
+<!-- D469-2026-12-08 -->
+## 08/12/2026 — D-469: extrato de antes de setembro de 2026 não fica “aguardando o Razão” (PC-33)
+
+- [x] D-469 registrada; estado “Antes de setembro de 2026 · sem Razão” no movimento e “Extrato de antes de setembro
+  de 2026” na situação do mês, com Importar extrato (V-539).
+- [x] Teste novo com OFX de novembro/2025; regressão de conciliação, uso direto, Domínio, fontes múltiplas, DE-PARA,
+  textos e isolamento aprovada (V-539).
+- [ ] O OFX de novembro/2025 da Caixa Econômica da SURIA continua importado; trocar pelo período certo é da cliente.
+
 <!-- D468-2026-12-08 -->
 ## 08/12/2026 — D-468: botão da fase C diz que gera o arquivo do Domínio (PC-33)
 

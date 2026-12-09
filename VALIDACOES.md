@@ -15266,3 +15266,21 @@ Executor Claude Code, pedido do responsável no chat (“Sim, trocar o nome”).
   `/api/v1/health/live/` respondeu 200; worker com 1 GB; segredos do uso direto, do DE-PARA com IA e da chave presentes.
 
 Não verificado: a tela da fase C em produção, que só aparece com data de corte (`CICA_MONTH_CLOSE_CUTOVER` vazio).
+
+## V-539 — D-469: extrato de antes de setembro de 2026 não fica “aguardando o Razão” (08/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“Sim, corrigir”). D-469 registrada antes do código.
+
+- **Achado (produção v180, sessão da cliente, só leitura):** a SURIA tem um OFX da Caixa Econômica de novembro/2025,
+  importado em 08/12, com 1 movimento (R$ 75,00). A situação do mês dizia “Aguardando o Razão do Domínio” e que a
+  CICA tinha pedido o Razão de novembro de 2025. `ledger_requests._month` recusa competência anterior a 09/2026,
+  então esse Razão nunca chega.
+- **Código:** `ledger_requests.FIRST_LEDGER_MONTH` (constante usada em `_month`); `direct_use_ui.movement_outcomes`
+  com o estado `before_ledger` (“Antes de setembro de 2026 · sem Razão”) antes de `no_razao`; `views.py`: situação
+  `old` (“Extrato de antes de setembro de 2026”, botão Importar extrato), passo 2 “Antes de setembro de 2026”,
+  passo 4 “Nada a enviar”, `before_ledger` contado como sem lançamento em extrato misto, dica na ficha do movimento.
+- **Testes:** `test_statement_before_september_2026_does_not_wait_for_the_razao` (OFX de 10/11/2025: situação,
+  período, Importar extrato, rótulo do movimento, sem “Aguardando o Razão” nem “pediu ao Domínio o Razão”; ficha do
+  movimento). Recorte do uso direto, telas, ciclos, Razão, passo 3, textos e fechamento: 146 aprovados (1 pulado,
+  PostgreSQL). Regressão de conciliação, Domínio, fontes múltiplas, DE-PARA, conferência automática e matriz de
+  isolamento: 989 aprovados (7 pulados, PostgreSQL). `ruff check` e `ruff format` limpos nos arquivos tocados.

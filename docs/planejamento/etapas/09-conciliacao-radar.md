@@ -78,6 +78,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-461: a tela passa a se chamar “Fechamento do mês”, botões “Conferir”; comportamento igual (V-531).
 - [x] D-462: outros arquivos do mês como passo 3 da linha do tempo do resultado da empresa, na mesma página; resumo guardado, só mostrar (V-532).
 - [x] D-468: botão da fase C passa a “Gerar o arquivo do mês para o Domínio”; a CICA nunca grava no Domínio, só gera o arquivo (V-538).
+- [x] D-469: extrato de antes de setembro de 2026 mostra “Extrato de antes de setembro de 2026” e oferece Importar extrato, em vez de esperar um Razão que nunca será pedido (V-539).
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

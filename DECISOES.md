@@ -7738,3 +7738,25 @@ Só texto; nenhuma regra muda.
    “empresa de teste” da fase B continuam, porque ali a distinção entre empresa de teste e real é o que importa.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-469 — PC-33: extrato de antes de setembro de 2026 não fica “aguardando o Razão” (08/12/2026)
+
+Origem: conferência das telas em produção (V-538, sessão da cliente, só leitura): o OFX da Caixa Econômica que a
+CONTAD importou em 08/12 é de novembro de **2025** (1 movimento), e a página diz “A CICA pediu ao Domínio o Razão
+de novembro de 2025 [...] esta tela se atualiza sozinha”. O Razão só pode ser pedido a partir de 09/2026
+(`ledger_requests._month`, D-410), então a espera nunca termina. Pedido do responsável: “Sim, corrigir”. Executor
+Claude Code. Só apresentação; nenhuma regra de conferência ou lançamento muda.
+
+1. **Movimento:** movimento do extrato com data anterior a 01/09/2026, numa conta com conta contábil, deixa de ser
+   “Aguardando o Razão do mês” e passa a **“Antes de setembro de 2026 · sem Razão”**, com a explicação de que a
+   CICA só confere com o Razão a partir de setembro de 2026 e o pedido para conferir o período do extrato.
+2. **Situação do mês:** quando todos os movimentos considerados são desse tipo, a página diz **“Extrato de antes de
+   setembro de 2026”**, explica que nada será conferido nem lançado e oferece **Importar extrato** (no lugar de
+   “Atualizar Razão”). Na linha do tempo, o passo 2 mostra “Antes de setembro de 2026” e o passo 4 “Nada a
+   enviar”.
+3. **Extrato misto** (parte antes e parte depois de setembro de 2026): os movimentos de antes contam como “sem
+   lançamento” na situação do mês, e não como “conferidos”, para o mês não parecer conciliado.
+4. A data-limite é uma constante única (`FIRST_LEDGER_MONTH`), usada também na validação do pedido de Razão.
+5. **Não muda:** o extrato importado e os movimentos ficam como estão; nada é apagado.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

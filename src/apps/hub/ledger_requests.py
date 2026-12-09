@@ -390,8 +390,12 @@ def save_ledger_mapping(
     return mapping
 
 
+# D-410/D-469: primeiro mês em que o Razão pode ser pedido ao agente.
+FIRST_LEDGER_MONTH = date(2026, 9, 1)
+
+
 def _month(month: date) -> tuple[date, date]:
-    if type(month) is not date or month.day != 1 or month < date(2026, 9, 1):
+    if type(month) is not date or month.day != 1 or month < FIRST_LEDGER_MONTH:
         raise LedgerRequestError("Escolha uma competência mensal a partir de setembro de 2026.")
     if month.year >= 9999:
         raise LedgerRequestError("Confira a competência solicitada.")

@@ -11418,9 +11418,22 @@ def _direct_use_source_summary(
         MonthSourcesSummary.objects.filter(source_file=source).first()
     )
     posted, exported = counts["posted"], counts["exported"]
-    attention = sum(counts[key] for key in ("repeated", "repeated_missing", "similar", "no_rule"))
+    attention = sum(
+        counts[key]
+        for key in ("repeated", "repeated_missing", "similar", "no_rule", "before_ledger")
+    )
     period = month_label or "este período"
-    if counts["no_razao"]:
+    considered = total - counts["ignored"] - counts["repeated_file"]
+    if counts["before_ledger"] and counts["before_ledger"] >= considered:
+        # D-469: o Razão de antes de setembro de 2026 não pode ser pedido; não prometer a espera.
+        state, title = "old", "Extrato de antes de setembro de 2026"
+        text = (
+            f"Este extrato é de {period}. A CICA só confere com o Razão do Domínio a partir de "
+            "setembro de 2026, então nada será conferido nem lançado aqui. Confira no banco o "
+            "período exportado e importe o extrato do mês certo."
+        )
+        action, href = "Importar extrato", reverse("hub:reconciliation") + "?open_upload=1"
+    elif counts["no_razao"]:
         state, title = "waiting", "Aguardando o Razão do Domínio"
         text = (
             f"A CICA pediu ao Domínio o Razão de {period}. Quando ele chegar, ela confere os "
@@ -11478,7 +11491,9 @@ def _direct_use_source_summary(
         )
         action, href = "Baixar relatório (PDF)", report_url
     step2 = (
-        "Aguardando o Razão"
+        "Antes de setembro de 2026"
+        if state == "old"
+        else "Aguardando o Razão"
         if counts["no_razao"]
         else "Sem Razão (só consulta)"
         if state == "consult"
@@ -11490,7 +11505,7 @@ def _direct_use_source_summary(
         else f"{exported} enviado{'s' if exported != 1 else ''}"
         if exported
         else "Depois do Razão"
-        if counts["no_razao"]
+        if counts["no_razao"] and state != "old"
         else "Nada a enviar"
     )
     from apps.hub.templatetags.statement_labels import nome_extrato
@@ -11504,7 +11519,7 @@ def _direct_use_source_summary(
         {
             "title": "Conferência com o Razão",
             "detail": step2,
-            "done": not counts["no_razao"],
+            "done": not counts["no_razao"] and state != "old",
         },
         # D-462: os outros arquivos do mês, na mesma página (só mostrar).
         {
@@ -11516,7 +11531,7 @@ def _direct_use_source_summary(
         {
             "title": "Arquivo para o Domínio",
             "detail": step3,
-            "done": state in {"done", "consult", "files"},
+            "done": state in {"done", "consult", "files", "old"},
         },
     ]
     # D-465: linha do tempo vertical; o primeiro passo não feito é o de agora.
@@ -12528,6 +12543,11 @@ _DIRECT_USE_MOVEMENT_NEXT: dict[str, dict[str, str]] = {
         "hint": "Se quiser lançar agora, informe as contas de débito e crédito abaixo.",
         "action": "Classificar à mão",
         "href": "#movement-review-form",
+    },
+    "before_ledger": {  # D-469
+        "hint": "Confira se o extrato do banco é do período certo.",
+        "action": "Ver evidências",
+        "href": "#allocation-heading",
     },
     "no_razao": {
         "hint": "Nada a fazer agora.",

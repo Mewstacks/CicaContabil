@@ -237,6 +237,39 @@ def test_result_page_without_the_razao_waits_for_it(
     assert "dezembro de 2026" in html and "Depois do Razão" in html
 
 
+def test_statement_before_september_2026_does_not_wait_for_the_razao(
+    enabled,  # noqa: F811
+    django_capture_on_commit_callbacks,
+):
+    """D-469: o Razão de antes de 09/2026 nunca é pedido; a página não promete a espera."""
+    from apps.hub.reconciliation_service import create_source_file, process_run
+
+    with django_capture_on_commit_callbacks(execute=True):
+        _load(enabled, BASE)
+        ofx = (
+            "OFXHEADER:100\n<OFX><BANKID>748<ACCTID>123<BANKTRANLIST>"
+            "<STMTTRN><DTPOSTED>20251110<TRNAMT>-75.00<FITID>nov25-1<MEMO>DB T CESTA</STMTTRN>"
+            "</BANKTRANLIST></OFX>"
+        )
+        source, run, _ = create_source_file(
+            organization=enabled["org"],
+            company=enabled["company"],
+            financial_account=enabled["account"],
+            filename="extrato-2025.ofx",
+            content=ofx.encode(),
+            origin="bank_statement",
+        )
+        process_run(str(run.pk))
+    html = _html(enabled["client"], "hub:reconciliation-source-review", source.pk)
+    assert "Extrato de antes de setembro de 2026" in html
+    assert "novembro de 2025" in html and "?open_upload=1" in html
+    assert "Antes de setembro de 2026 · sem Razão" in html
+    assert "Aguardando o Razão" not in html and "pediu ao Domínio o Razão" not in html
+    movement = source.movements.get()
+    page = _html(enabled["client"], "hub:reconciliation-movement", movement.pk)
+    assert "Antes de setembro de 2026 · sem Razão" in page
+
+
 def test_other_offices_keep_the_conference_page(setup, django_capture_on_commit_callbacks):  # noqa: F811
     with django_capture_on_commit_callbacks(execute=True):
         _load(setup, BASE)

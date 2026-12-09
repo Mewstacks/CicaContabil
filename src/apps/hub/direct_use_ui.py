@@ -27,6 +27,7 @@ OUTCOMES: dict[str, tuple[str, str]] = {
     "no_rule": ("Sem regra · não lançado", "is-muted"),
     "pdf_unvalidated": ("PDF sem leitura validada · não lançado", "is-muted"),
     "no_razao": ("Aguardando o Razão do mês", "is-muted"),
+    "before_ledger": ("Antes de setembro de 2026 · sem Razão", "is-muted"),
     "statement_only": ("Extrato sem Razão", "is-muted"),
     "repeated_file": ("Repetido de outro extrato · não lançado", "is-muted"),
     "ignored": ("Ignorado", "is-muted"),
@@ -54,6 +55,10 @@ HELP = {
         "Razão, mas não lança. Para lançar, envie o OFX do banco."
     ),
     "no_razao": "O Razão deste mês ainda não chegou; a CICA lança depois que ele chegar.",
+    "before_ledger": (
+        "A CICA só confere com o Razão do Domínio a partir de setembro de 2026; este movimento é "
+        "de antes. Confira se o extrato do banco é do período certo."
+    ),
     "statement_only": "Conta sem conta contábil no Domínio: só consulta do extrato.",
     "repeated_file": (
         "O mesmo movimento (data e valor) já veio de outro arquivo do extrato desta conta; a CICA "
@@ -66,6 +71,7 @@ HELP = {
 def movement_outcomes(movements: Iterable[NormalizedMovement]) -> dict[str, dict[str, str]]:
     from apps.hub.direct_use import _ledger_months, unvalidated_pdf
     from apps.hub.double_booking import covered_by_same_day_sum, is_similar, ledger_index
+    from apps.hub.ledger_requests import FIRST_LEDGER_MONTH
 
     movements = [m for m in movements if m is not None]
     if not movements:
@@ -105,7 +111,9 @@ def movement_outcomes(movements: Iterable[NormalizedMovement]) -> dict[str, dict
                 accounts[account.pk] = (_ledger_months(account), ledger_index(account))
             months, index = accounts[account.pk]
             occurred = movement.occurred_on
-            if occurred is None or (occurred.year, occurred.month) not in months:
+            if occurred is not None and occurred < FIRST_LEDGER_MONTH:
+                key = "before_ledger"  # D-469: o Razão desse mês nunca será pedido
+            elif occurred is None or (occurred.year, occurred.month) not in months:
                 key = "no_razao"
             elif _same_day_free(index, movement):
                 key = (
