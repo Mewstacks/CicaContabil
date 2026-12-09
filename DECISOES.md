@@ -7892,3 +7892,16 @@ pedido (D-396, D-403, D-469) iguais.
 5. “Extrato e Razão” continua existindo para quem abrir por outro caminho; fora do uso direto nada muda.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-475 — PC-33: passo 3 sem a frase do último envio (09/12/2026)
+
+Origem: responsável, 09/12/2026, sobre o passo 3 do resultado do extrato: “Essa frase não precisa: Último envio em
+09/12/2026 11:57 por Grazi: relatorioFrancesinha 102026.pdf; […] 57 páginas.” Executor Claude Code. Muda só a tela da
+D-462 (resumo do último envio).
+
+1. O passo 3 (“Outros arquivos do mês”) deixa de mostrar a linha “Último envio em … por …: arquivos”. O resumo continua
+   guardado como antes (`MonthSourcesSummary`, com autor, data e nomes dos arquivos) e a auditoria não muda.
+2. Nada muda em “O que falta no Domínio”, “Fica para a contadora” nem no envio dos arquivos.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+

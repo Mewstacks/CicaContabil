@@ -1,3 +1,10 @@
+<!-- D475-2026-12-09 -->
+## 09/12/2026 — D-475: passo 3 sem a frase do último envio (PC-33)
+
+- [x] D-475 registrada antes do código; muda só a tela da D-462.
+- [x] Frase “Último envio em … por …” removida do passo 3; teste ajustado; 18 aprovados (V-546).
+- [ ] Publicação.
+
 <!-- D474-2026-12-09 -->
 ## 09/12/2026 — D-474: buscar o Razão e acompanhar no passo 2 do resultado (PC-33)
 

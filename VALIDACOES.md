@@ -15452,3 +15452,12 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
 - **Publicação:** v187 (09/12/2026), a pedido do responsável (“Pode publicar e mandar para a produção”): `40b93c6d`
   na `main`, `fly deploy -a cica-contabil --remote-only` concluído nas 3 máquinas; `/api/v1/health/live/` 200;
   `reconciliation-ledger-request.js` novo servido. Tela não aberta com a sessão da cliente.
+
+## V-546 — D-475: passo 3 sem a frase do último envio (09/12/2026)
+
+- **Comportamento:** `hub/partials/month_files_step.html` não tem mais o parágrafo `month-files-meta`; o resumo do
+  último envio segue gravado.
+- **Testes:** `tests/test_month_files_step.py` passa a exigir que a página não mostre “Último envio em” nem o nome do
+  arquivo enviado; `tests/test_month_files_step.py` e `tests/test_month_missing.py`: 18 aprovados.
+- **Limites:** tela não aberta no navegador (só a remoção de um parágrafo); não publicado.
+
