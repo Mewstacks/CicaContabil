@@ -15488,4 +15488,16 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
 - **Limites:** a consulta nunca rodou no Domínio real (nomes de colunas seguem as consultas da D-432 já validadas,
   mas o `JOIN` com `efclientes`/`effornece` e o volume do mês não foram provados no SVAPL02); nada publicado; a lista de
   outubro da SURIA só muda depois do servidor publicado, do agente 1.0.15 instalado e da posição buscada de novo.
+- **Publicação (09/12/2026, autorizada pelo responsável: “Sim, publique”):** `main` avançada de `1596ed71` para
+  `6ec8c867` e `45c63f28` (a 1ª execução do CI falhou em `test_migration_safety`, que passou a aceitar a `0043` como
+  só `choices`, e num teste antigo que esperava “importe o extrato OFX”, já falhando na `main` desde a D-473). CI
+  [48351462880](https://github.com/Mewstacks/CicaContabil/actions/runs/48351462880) aprovado: SQLite 6.488 e
+  PostgreSQL 6.546 aprovados; MSI 1.0.15 e atualização configurada a partir de 1.0.14 (CONTAD), 1.0.11 e 1.0.12.
+  Validação Windows [48346395726](https://github.com/Mewstacks/CicaContabil/actions/runs/48346395726) aprovada. Deploy
+  **v188** pelo `fly.toml` do repositório: saúde live/ready 200, `intelligence.0043` aplicada, 3 arquivos de
+  `contracts/settlements` na imagem, `sources/next` responde 401 sem credencial. Release
+  [agent-v1.0.15](https://github.com/Mewstacks/CicaContabil/releases/tag/agent-v1.0.15) (alvo `45c63f28`) com MSI
+  `408d033b…f5aa`, atualizador, inventário e pacote `CICA-Agent-1.0.15-atualizacao.zip` (com LEIA-ME).
+- **Pendente:** `EDGE_AGENT_LATEST_VERSION` continua 1.0.14 (a troca para 1.0.15 foi bloqueada pelo controle de
+  permissões da sessão); instalação no SVAPL02 e prova com as baixas reais de outubro da SURIA.
 
