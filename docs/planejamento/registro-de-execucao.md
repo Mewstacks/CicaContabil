@@ -4,7 +4,7 @@
 - [x] D-477 registrada antes do código (a SURIA seguia com 14 itens para a contadora).
 - [x] Lista guardada conferida de novo ao abrir o passo 3; botão também quando faltam só as baixas (V-548).
 - [x] Publicado na v190; ensaio com a lista guardada e as baixas reais: 14 → 2 (V-548).
-- [ ] Prova pela fila: clique de alguém da CONTAD no passo 3 de outubro da SURIA.
+- [x] Prova pela fila em produção: SURIA outubro 14 → 2 depois do pedido pela tela (V-548).
 
 <!-- D476-2026-12-09 -->
 ## 09/12/2026 — D-476: baixas do mês lidas do Domínio tiram da lista a NF emitida no mês já baixada (PC-33)

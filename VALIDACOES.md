@@ -15543,5 +15543,13 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
 - **Ensaio sem gravar:** `recheck_issued` aplicado localmente à lista guardada da SURIA (copiada de produção) com
   as baixas reais da V-547: 14 → 2 (os PIX de R$ 912,00), “já está no Domínio” 268 → 280, lançamentos a fazer
   iguais (2, R$ 3.327,41).
-- **Falta:** o clique de alguém da CONTAD no passo 3 de outubro da SURIA e a leitura pelo agente 1.0.15.
+- **Prova pela fila em produção (09/12/2026, pedido do responsável: “testa tu em producao”):** o responsável
+  entrou no navegador do app com a conta da CONTAD; o executor abriu o passo 3 de outubro da SURIA (antes:
+  “Fica para a contadora (14)”) e clicou em “Buscar posição de títulos do Domínio”. O agente 1.0.15 capturou em
+  ~2 min as três leituras (posição 01/10 e 01/11; baixas do mês com 324/291 a receber e 269/257 a pagar, iguais à
+  leitura pelo SSH da V-547). Ao reabrir: “Fica para a contadora (2)” (os PIX de R$ 912,00), “280 itens já estão no
+  Domínio”, “Pôr 2 lançamentos no arquivo do Domínio” (R$ 3.327,41) e “A posição de títulos e as baixas do mês do
+  Domínio já estão aqui.”; a lista gravada traz `settlements_read` `d16f22fa…`.
+- **Achado de tela (não corrigido):** o botão “Buscar posição de títulos do Domínio” fica dentro de “Enviar os
+  arquivos de novo”, fechado por padrão depois da primeira leitura; quem não abre essa seção não o vê.
 
