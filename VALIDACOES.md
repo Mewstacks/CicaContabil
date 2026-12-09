@@ -15426,3 +15426,7 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
 - **Limites:** não publicado; sem teste com o PDF real da cliente pela tela (o leitor do Sicredi é o mesmo validado na
   V-542). CSV e XLSX continuam parando em “Mapear colunas” (D-473 item 7). Um OFX enviado depois para uma conta
   cadastrada por PDF continua recusado (D-473 item 5). Extrato em `.docx`/`.xls` não entra.
+- **Publicação:** v186 (09/12/2026), a pedido do responsável (“Pode publicar”): `b3919c40` na `main` (avanço direto
+  de `f8ace46e`), `fly deploy -a cica-contabil --remote-only` concluído nas 3 máquinas; `/api/v1/health/live/` 200;
+  `operations.css` e `reconciliation_ui.js` publicados com a linha do tempo; template novo conferido na máquina web.
+  A tela não foi aberta com a sessão da cliente; primeiro uso real (PDF de outubro da SURIA) pendente.

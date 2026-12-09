@@ -6,7 +6,8 @@
   conta; meses do arquivo liberados no vínculo (V-544).
 - [x] Testes novos (`tests/test_upload_any_format.py`), textos dos testes antigos ajustados, tela conferida num
   servidor local com dados sintéticos (V-544).
-- [ ] Publicação (aguarda o responsável) e primeiro uso pela cliente com o PDF de outubro.
+- [x] Publicado na v186 (`b3919c40`), saúde 200 e arquivos novos conferidos (V-544).
+- [ ] Primeiro uso pela cliente com o PDF de outubro.
 
 <!-- D472-2026-12-09 -->
 ## 09/12/2026 — D-472: SURIA apagada em produção para testar do zero (PC-33)
