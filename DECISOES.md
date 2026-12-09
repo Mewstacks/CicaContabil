@@ -7956,3 +7956,16 @@ Claude Code. Corrige a D-476, que só valia para a lista montada depois de a lei
    foram pedidas (pedido feito antes da D-476); o pedido reaproveita o que já foi recebido.
 
 Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.
+
+## D-478 — PC-33: botão das fontes do Domínio fora de “Enviar os arquivos de novo” (09/12/2026)
+
+Origem: responsável, 09/12/2026, “Sim, ajuste aqui”, sobre o achado da V-548: depois da primeira leitura dos arquivos
+do mês, “Buscar posição de títulos do Domínio” ficava dentro de “Enviar os arquivos de novo”, fechado por padrão.
+Executor Claude Code.
+
+1. Com o resultado do passo 3 na tela, a situação da posição e das baixas do mês (D-476/D-477) e o botão ficam logo
+   depois de “O que falta no Domínio”, num formulário próprio, sem abrir nada; dentro de “Enviar os arquivos de novo”
+   eles deixam de aparecer. Antes da primeira leitura continuam no formulário de envio, como hoje.
+2. Mesmo pedido e mesmas regras (D-432/D-444/D-476): o botão só aparece quando falta alguma leitura.
+
+Sem custo, IA, migração ou mensagem externa.

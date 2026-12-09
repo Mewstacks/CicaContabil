@@ -59,3 +59,7 @@
 .month-missing-table td{white-space:normal}
 .month-missing-table tfoot th,.month-missing-table tfoot td{font-weight:750}
 .month-missing .direct-use-file-empty{margin:0}
+/* D-478: situação das fontes do Domínio e o pedido, fora de “Enviar os arquivos de novo” */
+.month-files-positions-form{margin:0 22px 16px}
+.month-files-positions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.month-files-positions p{margin:0}

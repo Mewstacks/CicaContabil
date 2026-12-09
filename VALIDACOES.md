@@ -15553,3 +15553,12 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
 - **Achado de tela (não corrigido):** o botão “Buscar posição de títulos do Domínio” fica dentro de “Enviar os
   arquivos de novo”, fechado por padrão depois da primeira leitura; quem não abre essa seção não o vê.
 
+## V-549 — D-478: botão das fontes do Domínio fora de “Enviar os arquivos de novo” (09/12/2026)
+
+- **Mudança:** `month_files_step.html` mostra a situação da posição e das baixas do mês, com o botão quando falta
+  leitura, num formulário próprio logo depois de “O que falta no Domínio”; dentro de “Enviar os arquivos de novo” só
+  antes da primeira leitura. CSS em `multisource.css` (`.month-files-positions-form`).
+- **Testes:** `tests/test_month_missing.py` (+1: com o resultado na tela, um único botão, antes de
+  `month-files-again`); `test_month_missing`, `test_month_files_step` e `test_dominio_sources`: 35 aprovados;
+  `ruff check .` limpo.
+

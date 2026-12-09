@@ -603,3 +603,13 @@ def test_saved_list_without_side_needs_a_single_side_to_prove():
         {**missing, "left_out": [{"history": history, "reason": "x", "side": "payable"}]}, index
     )
     assert data["left_out"] == [] and data["already"] == 1
+
+
+def test_dominio_request_button_is_outside_the_send_again_section(ready, monkeypatch):
+    """D-478: com o resultado na tela, o pedido das fontes do Domínio não fica escondido."""
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
+    _summary(ready, build_missing(_output(), ready["source"], has_reference=True))
+    html = _review(ready)
+    assert html.count('value="request_positions"') == 1
+    assert html.index('value="request_positions"') < html.index("month-files-again")
+    assert "A posição de títulos do Domínio ainda não foi buscada" in html

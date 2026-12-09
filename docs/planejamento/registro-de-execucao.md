@@ -1,3 +1,9 @@
+<!-- D478-2026-12-09 -->
+## 09/12/2026 — D-478: botão das fontes do Domínio fora de “Enviar os arquivos de novo” (PC-33)
+
+- [x] D-478 registrada; template, CSS e teste (V-549).
+- [ ] Publicação e conferência na tela em produção (desktop e celular).
+
 <!-- D477-2026-12-09 -->
 ## 09/12/2026 — D-477: a lista do passo 3 se atualiza quando as baixas do mês chegam (PC-33)
 
