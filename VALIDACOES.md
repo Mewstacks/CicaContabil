@@ -15507,8 +15507,19 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
   concluído depois da atualização (`source_review_required`, o mesmo de antes); recibo em
   `C:\Users\cica-ssh\Downloads\CICA-CONTAD-Upgrade-1.0.15-dadbe935…`. Servidor: o agente oficial da CONTAD
   apareceu às 17:27:21 UTC. Nenhuma identidade, DSN ou pareamento alterado; nada escrito no Domínio.
-- **Pendente:** `EDGE_AGENT_LATEST_VERSION` continua 1.0.14 (troca bloqueada pelo controle de permissões da
-  sessão; só afeta o aviso “atualização disponível”). A SURIA ainda não tem pedido de fontes do Domínio: as baixas
-  de outubro só são lidas depois de “Buscar posição de títulos do Domínio” no passo 3; a prova com as 12 NFs
-  continua pendente.
+- **Aviso de versão (09/12/2026):** o responsável rodou `fly secrets set EDGE_AGENT_LATEST_VERSION=1.0.15`
+  (release **v189**); saúde live/ready 200 e a variável na máquina vale 1.0.15. O agente 1.0.15 não acusa
+  atualização (versão igual) e segue em `source_review_required`, como antes.
+- **Teste em produção da consulta (09/12/2026, pedido do responsável: “testa em producao”):** o pedido pela fila
+  não pôde ser feito: só usuários da CONTAD passam em `requester_allowed` (os da Mewstack não), e o executor não
+  entra com a conta de outra pessoa. Em vez disso, pelo SSH, as duas consultas de `contracts/settlements` (SHA-256
+  iguais ao manifesto) rodaram só leitura no Domínio com a credencial guardada (D-441), com os mesmos tipos de
+  parâmetro do agente (empresa 212, 01/10 a 01/11/2026): receber 324 baixas em 291 notas, pagar 269 em 257, 0,1 s,
+  todos os pagamentos dentro de outubro (tipos 1, 2, 4, 5 no receber; 1, 4, 9 no pagar). O retrato montado no
+  formato do agente (140 KB) passou no `validate_snapshot` do servidor, e a regra (`settled_index`/`check`) deu
+  **provada** para as 12 NFs da lista (30099, 30101, 30114, 30118, 30119, 30123, 30129, 30131, 30135, 30141, 30142,
+  30164), com a parte certa e baixas tipo 1 de 07/10 a 30/10 que somam R$ 10.718,04 (o mesmo total da lista).
+  Arquivos: `C:\Users\cica-ssh\cica-leituras\d476\` no SVAPL02 e cópia 0600 na pasta temporária da sessão.
+- **Ainda não verificado:** o percurso pela fila (botão → agente 1.0.15 → servidor → passo 3) com dados reais;
+  depende de alguém da CONTAD clicar em “Buscar posição de títulos do Domínio” no passo 3 de outubro da SURIA.
 
