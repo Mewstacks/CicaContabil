@@ -15262,4 +15262,7 @@ Executor Claude Code, pedido do responsável no chat (“Sim, trocar o nome”).
   aprovados; regra de textos, revisão de UI e matriz de isolamento: 348 aprovados. `ruff check` e `ruff format`
   limpos nos arquivos tocados.
 
+- **Publicação:** v181 (08/12/2026), a pedido do responsável (“Sim, pode publicar”), a partir da `main` (`78017670`);
+  `/api/v1/health/live/` respondeu 200; worker com 1 GB; segredos do uso direto, do DE-PARA com IA e da chave presentes.
+
 Não verificado: a tela da fase C em produção, que só aparece com data de corte (`CICA_MONTH_CLOSE_CUTOVER` vazio).

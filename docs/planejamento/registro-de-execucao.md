@@ -5,6 +5,7 @@
   mês para o Domínio”; nenhuma regra muda (V-538).
 - [x] Testes do fechamento, fontes múltiplas, passo 3, fontes do Domínio, telas do uso direto, regra de textos e
   matriz de isolamento aprovados (V-538).
+- [x] Publicado na v181; saúde 200 (V-538).
 - [ ] Tela da fase C só aparece com data de corte; não conferida em produção (nenhuma empresa tem data de corte).
 
 <!-- D467-2026-12-08 -->
