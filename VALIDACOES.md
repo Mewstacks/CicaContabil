@@ -15292,3 +15292,17 @@ Executor Claude Code, pedido do responsável no chat (“Sim, corrigir”). D-46
 
 Ficou como estava: o quadro do grupo de movimentos ainda mostra o atalho “Buscar Razão”, que recusa com a mensagem
 da competência mínima; e o passo 3 continua pedindo os outros arquivos para esse extrato.
+
+## V-540 — D-470: extrato de antes de setembro de 2026 sem “Buscar Razão” e sem o passo 3 (08/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“corrige também o Buscar Razão e o passo 3”). D-470 registrada
+antes do código.
+
+- **Código:** `reconciliation_source_review.html` (atalho do Razão só fora da situação `old`; passo 3 com “Não se
+  aplica” no lugar do envio), `views.py` (passo 3 “Não se aplica” e feito na situação `old`; `_with_month_files_state`
+  marca `month_files_not_applicable` quando o último movimento do extrato é anterior a `FIRST_LEDGER_MONTH`) e
+  `reconciliation.html` (coluna “Não se aplica”).
+- **Testes:** o teste da D-469 passa a exigir a ausência de “Buscar Razão”, “Atualizar Razão” e “Ler os arquivos do
+  mês”, a presença de “Não se aplica” na página e na lista de extratos. Regressão de uso direto, passo 3, regra de
+  textos, revisão de UI, conciliação, ciclos do extrato e matriz de isolamento: 679 aprovados (4 pulados,
+  PostgreSQL). `ruff check` e `ruff format` limpos nos arquivos tocados.

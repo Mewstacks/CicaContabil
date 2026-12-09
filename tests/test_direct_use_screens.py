@@ -265,6 +265,11 @@ def test_statement_before_september_2026_does_not_wait_for_the_razao(
     assert "novembro de 2025" in html and "?open_upload=1" in html
     assert "Antes de setembro de 2026 · sem Razão" in html
     assert "Aguardando o Razão" not in html and "pediu ao Domínio o Razão" not in html
+    # D-470: sem atalho do Razão e sem o envio do passo 3.
+    assert "Buscar Razão" not in html and "Atualizar Razão" not in html
+    assert "Não se aplica" in html and "Ler os arquivos do mês" not in html
+    overview = _html(enabled["client"], "hub:reconciliation")
+    assert "Não se aplica" in overview
     movement = source.movements.get()
     page = _html(enabled["client"], "hub:reconciliation-movement", movement.pk)
     assert "Antes de setembro de 2026 · sem Razão" in page

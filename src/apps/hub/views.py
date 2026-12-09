@@ -11359,15 +11359,27 @@ def _direct_use_export_and_rules(
 
 def _with_month_files_state(sources: list[Any]) -> list[Any]:
     """D-463: cada extrato diz se os outros arquivos do mês já foram anexados."""
-    from apps.hub.models import MonthSourcesSummary
+    from django.db.models import Max
+
+    from apps.hub.ledger_requests import FIRST_LEDGER_MONTH
+    from apps.hub.models import MonthSourcesSummary, NormalizedMovement
 
     done = set(
         MonthSourcesSummary.objects.filter(source_file__in=sources).values_list(
             "source_file_id", flat=True
         )
     )
+    # D-470: extrato todo de antes de setembro de 2026 não tem passo 3.
+    latest = dict(
+        NormalizedMovement.objects.filter(source_file__in=sources)
+        .values("source_file_id")
+        .annotate(last=Max("occurred_on"))
+        .values_list("source_file_id", "last")
+    )
     for source in sources:
         source.month_files_done = source.pk in done
+        last = latest.get(source.pk)
+        source.month_files_not_applicable = last is not None and last < FIRST_LEDGER_MONTH
     return sources
 
 
@@ -11524,8 +11536,8 @@ def _direct_use_source_summary(
         # D-462: os outros arquivos do mês, na mesma página (só mostrar).
         {
             "title": "Outros arquivos do mês",
-            "detail": files_detail,
-            "done": files_done,
+            "detail": "Não se aplica" if state == "old" else files_detail,  # D-470
+            "done": files_done or state == "old",
             "anchor": "outros-arquivos",
         },
         {

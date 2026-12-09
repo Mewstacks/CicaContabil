@@ -7760,3 +7760,19 @@ Claude Code. Só apresentação; nenhuma regra de conferência ou lançamento mu
 5. **Não muda:** o extrato importado e os movimentos ficam como estão; nada é apagado.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-470 — PC-33: extrato de antes de setembro de 2026 sem “Buscar Razão” e sem o passo 3 (08/12/2026)
+
+Origem: V-539 (o extrato de novembro/2025 da SURIA ainda mostrava o atalho “Buscar Razão”, que recusa por competência,
+e o passo 3 pedia os outros arquivos do mês) e pedido do responsável: “corrige também o Buscar Razão e o passo 3”.
+Executor Claude Code. Complementa a D-469; só apresentação.
+
+1. **Atalho do Razão:** na página do resultado, o botão “Buscar Razão”/“Atualizar Razão” não aparece quando a situação
+   do mês é “Extrato de antes de setembro de 2026” (D-469).
+2. **Passo 3 na linha do tempo:** nesse caso o passo mostra “Não se aplica”, fica marcado como feito e, no lugar do
+   envio dos arquivos, diz que os outros arquivos só valem para extratos a partir de setembro de 2026.
+3. **Lista de extratos:** a coluna “Outros arquivos do mês” mostra “Não se aplica” para o extrato cujos movimentos são
+   todos anteriores a 01/09/2026, em vez de “Falta anexar”.
+4. Extrato misto (com movimentos a partir de setembro de 2026) continua com o atalho e o passo 3 como hoje.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
