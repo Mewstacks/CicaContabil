@@ -15668,7 +15668,14 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   “Pela regra DE-PARA” na tela. Regressão de mês, multifontes, fontes do Domínio, uso direto, conciliação, DE-PARA,
   isolamento entre escritórios, acesso e migrações: 999 aprovados, 7 pulados, 24 subtestes. `ruff check .` e
   `manage.py check` limpos.
-- **Limites:** tela não aberta no navegador (só a remoção de um parágrafo do passo 3); não publicado.
+- **Limites:** tela não aberta no navegador (só a remoção de um parágrafo do passo 3).
+- **Publicação (10/12/2026, pedido do responsável: “Sim, publique” e “publica agora”, sem esperar o CI
+  [48539767560](https://github.com/Mewstacks/CicaContabil/actions/runs/48539767560)):** `fly deploy -a cica-contabil
+  --remote-only` de `ab776b8a` (D-481 + D-482, sem a D-483 que entrou na `main` durante a publicação). Saúde live/ready
+  200; a antiga rota do relatório responde 404. **Achado:** outra sessão publicou `3ee61166` (só D-481) no mesmo
+  minuto. Ficaram a v195 (`ab776b8a`) na máquina web e a v196 (`3ee61166`) nos workers, conferido por hash dos
+  arquivos nas máquinas; a v196 é a release mais recente, então uma máquina recriada volta sem a D-482. Falta
+  alinhar as três máquinas numa única release.
 
 ## V-554 — D-483: o DE-PARA aprende também com os outros arquivos do mês, medido com setembro e outubro (10/12/2026)
 

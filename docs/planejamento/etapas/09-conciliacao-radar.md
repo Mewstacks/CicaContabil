@@ -92,7 +92,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   importado abre o resultado (V-545).
 - [x] D-474: publicado na v187 (V-545).
 - [x] D-482: passo 3 sem o “Relatório do processamento” (revoga a D-479); rota responde 404 (V-553).
-- [ ] D-482: publicação.
+- [x] D-482: publicada na v195 (web); workers na v196 sem a D-482 até a próxima publicação (V-553).
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.
