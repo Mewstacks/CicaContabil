@@ -75,7 +75,8 @@ def report_context(
 
 
 def _part(part: dict[str, Any]) -> str:
-    return f"{part.get('kind', '')}: {part.get('label', '')} · R$ {part.get('amount', '')}"
+    text = f"{part.get('kind', '')}: {part.get('label', '')} · R$ {part.get('amount', '')}"
+    return f"{text} ({part['source']})" if part.get("source") else text
 
 
 def render_csv(context: dict[str, Any]) -> bytes:

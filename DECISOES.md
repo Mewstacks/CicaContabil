@@ -8012,3 +8012,27 @@ e a conta da regra era a mesma da contadora no Razão nos 90; o passo 3 olhava s
    otimistas porque as regras foram aprendidas do próprio outubro.
 
 Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.
+
+## D-481 — PC-33: regras do Razão com a última palavra pelo começo e regra geral com exceções (R-19) (10/12/2026)
+
+Origem: responsável, 09/12/2026, “Sim, faça aqui” para “Corrijo as regras com palavra cortada e o aprendizado com mais
+meses?”, depois da D-480. Executor Claude Code. Medição só leitura com setembro, outubro e novembro da SURIA lidos do
+Domínio (V-552). A escolha de como a regra geral nasce foi perguntada e ficou sem resposta; seguiu-se a opção mais
+conservadora (item 3), que o responsável pode trocar.
+
+1. **Palavra cortada:** na regra “Histórico com as palavras”, a última palavra passa a valer pelo começo. O extrato em
+   PDF corta o histórico na largura da coluna (“MAREE INSTITUICAO D”), e o do Domínio traz o nome inteiro
+   (“MAREE INSTITUICAO DE PA”). A validação contra os outros movimentos do histórico (D-391) continua igual.
+2. **Mais meses:** o aprendizado já usa todos os meses com extrato e Razão conferidos na CICA. A medição mostrou o
+   ganho (novembro de 81% para 88%; setembro de 78% para 82%). Trazer os meses é operação da conta: ligar a conta ao
+   extrato do Domínio (D-450) ou importar os meses; nada é importado sem pedido.
+3. **Regra geral com exceções:** quando “Histórico começa com” (as duas primeiras palavras) não vira regra porque
+   alguns movimentos foram para outra conta ou foram desdobrados no Razão, a CICA propõe uma regra geral se a conta
+   dominante tiver pelo menos 8 exemplos e 80% do grupo, excluindo cada exceção pelas palavras próprias do histórico
+   dela (o favorecido), até 6 exceções. Ela nasce **em rascunho e não é ativada sozinha** (diferente da D-393): só
+   lança depois que a contadora ativar. Motivo: na medição, a regra geral acertou mais, mas errou com favorecido novo
+   (SEFAZ na conta 4 em vez da 83) e com PIX desdobrado.
+4. Sem mudança no lançamento, no arquivo do Domínio ou nas regras já ativas além da troca da D-392: regras cujo
+   padrão mudou pelo item 1 são substituídas na próxima atualização das sugestões da conta.
+
+Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.

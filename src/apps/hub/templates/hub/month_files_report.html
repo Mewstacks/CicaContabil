@@ -90,7 +90,7 @@
   {% if month_report_rules %}<section class="report-section" aria-labelledby="month-report-rules">
     <div class="report-section-heading"><h2 id="month-report-rules">Pela regra DE-PARA ({{ month_report_rules|length }})</h2><span>Os arquivos não explicaram; uma regra ativa dá a conta</span></div>
     <table class="report-table month-report-table--explained"><caption class="report-sr-only">Movimentos cobertos por regra DE-PARA ativa</caption><thead><tr><th scope="col">Data</th><th scope="col" class="report-number">Valor</th><th scope="col">Histórico</th><th scope="col">Situação</th><th scope="col">Regra e contas</th></tr></thead><tbody>
-      {% for row in month_report_rules %}<tr><td data-label="Data">{{ row.date_label }}</td><td data-label="Valor" class="report-number">R$ {{ row.amount }}</td><td data-label="Histórico" class="report-history">{{ row.description }}</td><td data-label="Situação">{{ row.status }}</td><td data-label="Regra e contas" class="report-history">{% for part in row.parts %}<span class="month-report-reason">{{ part.label }}</span>{% endfor %}</td></tr>{% endfor %}
+      {% for row in month_report_rules %}<tr><td data-label="Data">{{ row.date_label }}</td><td data-label="Valor" class="report-number">R$ {{ row.amount }}</td><td data-label="Histórico" class="report-history">{{ row.description }}</td><td data-label="Situação">{{ row.status }}</td><td data-label="Regra e contas" class="report-history">{% for part in row.parts %}<span class="month-report-reason">{{ part.label }}{% if part.source %}<span class="report-subline">{{ part.source }}</span>{% endif %}</span>{% endfor %}</td></tr>{% endfor %}
     </tbody></table>
   </section>{% endif %}
 

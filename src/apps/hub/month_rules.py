@@ -155,11 +155,10 @@ def with_rules(
                     {
                         "kind": RULE_PART,
                         "label": (
-                            f"{rule_label(item['rule'])} · débito {account(item['debit'])}"
-                            f" · crédito {account(item['credit'])}"
+                            f"débito {account(item['debit'])} · crédito {account(item['credit'])}"
                         ),
                         "amount": _money(item["cents"]),
-                        "source": "",
+                        "source": rule_label(item["rule"]),
                         "suggestion": "",
                     }
                 ],

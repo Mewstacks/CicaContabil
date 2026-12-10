@@ -44,7 +44,13 @@ LEVEL_LABELS = {
     "exato": "Histórico igual a",
     "palavras": "Histórico com as palavras",
     "inicio": "Histórico começa com",
+    "geral": "Histórico começa com",
 }
+# D-481: regra geral com exceções ("PAGAMENTO PIX", menos os favorecidos lançados em outra conta).
+GENERAL = "geral"
+GENERAL_MINIMUM = 8
+GENERAL_SHARE = 0.8
+GENERAL_EXCEPTIONS = 6
 
 
 @dataclass(frozen=True)
@@ -161,7 +167,9 @@ def _description_condition(
     if level == "inicio":
         pattern = r"^\W*" + r"\W+".join(re.escape(word) for word in words) + r"\b"
     else:
-        pattern = r"\b" + r"\b.*\b".join(re.escape(word) for word in words) + r"\b"
+        # D-481: a última palavra vale pelo começo. O extrato em PDF corta o histórico na largura
+        # da coluna ("MAREE INSTITUICAO D"), e o do Domínio traz o nome inteiro ("... DE PA").
+        pattern = r"\b" + r"\b.*\b".join(re.escape(word) for word in words)
     if len(pattern) > 160:
         return None
     label = " ".join(_plain(word) for word in words)
@@ -192,6 +200,13 @@ def _history(group: list[LedgerExample], label: str) -> str:
 def propose(account: FinancialAccount) -> dict[str, Any]:
     """Validated suggestions for one bank account; read only."""
     examples, others = ledger_examples(account)
+    return propose_from(examples, others, account.account_reference)
+
+
+def propose_from(
+    examples: list[LedgerExample], others: list[NormalizedMovement], reference: str
+) -> dict[str, Any]:
+    """`propose` sobre exemplos já lidos (também usado para medir fora da amostra)."""
     candidates: list[Suggestion] = []
     rejected: Counter[str] = Counter()
     for level, minimum in LEVELS:
@@ -215,11 +230,7 @@ def propose(account: FinancialAccount) -> dict[str, Any]:
             conditions = [
                 condition,
                 {"field": "direction", "operator": "equals", "value": direction},
-                {
-                    "field": "financial_account",
-                    "operator": "equals",
-                    "value": account.account_reference,
-                },
+                {"field": "financial_account", "operator": "equals", "value": reference},
             ]
             if not all(_matches(conditions, example.movement) for example in group):
                 rejected["padrao_invalido"] += 1
@@ -246,7 +257,9 @@ def propose(account: FinancialAccount) -> dict[str, Any]:
                 )
             )
     # Keep the broadest validated rule; drop a narrower one fully covered with the same action.
+    candidates.extend(_general_suggestions(examples, others, reference, candidates))
     order = {name: index for index, (name, _minimum) in enumerate(LEVELS)}
+    order[GENERAL] = len(LEVELS)
     candidates.sort(key=lambda item: (-order[item.level], -item.support))
     kept: list[Suggestion] = []
     for candidate in candidates:
@@ -266,6 +279,96 @@ def propose(account: FinancialAccount) -> dict[str, Any]:
         "covered": len(covered_ids),
         "rejected": dict(rejected),
     }
+
+
+def _exception_pattern(words: list[str]) -> str:
+    return r"^(?!.*\b" + r"\b.*\b".join(re.escape(word) for word in words) + ")"
+
+
+def _general_suggestions(
+    examples: list[LedgerExample],
+    others: list[NormalizedMovement],
+    reference: str,
+    found: list[Suggestion],
+) -> list[Suggestion]:
+    """D-481: começo do histórico com uma conta dominante e poucas exceções por favorecido.
+
+    O grupo de “Histórico começa com” que a regra comum recusa (contas divergentes ou movimento
+    desdobrado no Razão) vira regra quando a conta dominante tem pelo menos 8 exemplos e 80% do
+    grupo; cada exceção é excluída pelas palavras próprias do histórico dela (o favorecido). As
+    exceções ficam sem regra, para a contadora decidir."""
+    groups: dict[tuple[str, str], list[LedgerExample]] = defaultdict(list)
+    for example in examples:
+        key = _group_key("inicio", example)
+        if key:
+            groups[(key, example.movement.direction)].append(example)
+    covered_by_found = {(s.direction, s.label) for s in found if s.level == "inicio"}
+    suggestions: list[Suggestion] = []
+    for (key, direction), group in groups.items():
+        if (direction, key) in covered_by_found:
+            continue
+        built = _description_condition("inicio", group)
+        if built is None:
+            continue
+        base, label = built
+        scope = [
+            base,
+            {"field": "direction", "operator": "equals", "value": direction},
+            {"field": "financial_account", "operator": "equals", "value": reference},
+        ]
+        members = [e for e in examples if _matches(scope, e.movement)]
+        split = [m for m in others if _matches(scope, m)]
+        counts = Counter(e.action for e in members)
+        if not counts:
+            continue
+        action, support = counts.most_common(1)[0]
+        dissent = [e.movement for e in members if e.action != action] + split
+        if not dissent or support < GENERAL_MINIMUM:
+            continue
+        if support / (len(members) + len(split)) < GENERAL_SHARE:
+            continue
+        texts = [e.movement.description or "" for e in members]
+        common = {
+            word
+            for word, count in Counter(w for t in texts for w in set(_words(t))).items()
+            if count * 2 >= len(texts)
+        }
+        exceptions: list[list[str]] = []
+        for movement in dissent:
+            own = [w for w in _raw_words(movement.description or "") if _plain(w) not in common]
+            if not own:
+                exceptions = []
+                break
+            if own[:2] not in exceptions:
+                exceptions.append(own[:2])
+        if not exceptions or len(exceptions) > GENERAL_EXCEPTIONS:
+            continue
+        excluded = [
+            {"field": "description", "operator": "regex", "value": _exception_pattern(words)}
+            for words in exceptions
+        ]
+        if any(len(item["value"]) > 160 for item in excluded):
+            continue
+        conditions = [scope[0], *excluded, *scope[1:]]
+        if any(_matches(conditions, movement) for movement in dissent):
+            continue
+        covered = [e for e in members if _matches(conditions, e.movement)]
+        if len(covered) < GENERAL_MINIMUM or any(e.action != action for e in covered):
+            continue
+        names = ", ".join(" ".join(_plain(w) for w in words) for words in exceptions)
+        suggestions.append(
+            Suggestion(
+                level=GENERAL,
+                label=f"{label}, exceto {names}",
+                direction=direction,
+                conditions=conditions,
+                debit=action[0],
+                credit=action[1],
+                history=_history(covered, label),
+                examples=covered,
+            )
+        )
+    return suggestions
 
 
 def _rule_name(suggestion: Suggestion) -> str:

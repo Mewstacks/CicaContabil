@@ -15622,3 +15622,33 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
   (90)” e CSV com 90 linhas dessa seção. Celular (375 px) sem rolagem lateral. Ajuste de texto pendente: a explicação
   repete “Regra DE-PARA: Regra pelo Razão: …”.
 
+## V-552 — D-481: última palavra pelo começo e regra geral com exceções, medidas fora da amostra (10/12/2026)
+
+- **Dados (Domínio da CONTAD pelo SSH, só leitura):** SURIA, conta 8, extrato importado e Razão de 09, 10 e 11/2026
+  (163, 166 e 149 itens). Verdade: lançamento do Razão na mesma data e valor com a conta 8 do lado certo e uma única
+  contrapartida (157, 161 e 149 exemplos; 6, 5 e 0 desdobrados). Aprendizado com `propose_from` (o mesmo de
+  `propose`), aprendendo em uns meses e testando em outro; regra que casa movimento desdobrado conta como erro.
+  Os dados lidos ficaram só na pasta temporária da sessão e foram apagados depois da medição.
+- **Resultado (certos / erros):**
+
+| Aprende | Testa | Atual | + mais meses | + regra geral |
+|---|---|---|---|---|
+| 10 | 11 | 121/149 (81,2%) · 0 | — | — |
+| 10 | 09 | 127/163 (77,9%) · 0 | — | — |
+| 09+10 | 11 | — | 131/149 (87,9%) · 1 | 131/149 · 1 |
+| 10+11 | 09 | — | 133/163 (81,6%) · 0 | 148/163 (90,8%) · 2 |
+| 09+11 | 10 | — | 148/166 (89,2%) · 0 | 155/166 (93,4%) · 0 |
+
+  Erros: TED para a própria empresa (conta 3 em setembro, 4 em novembro); com a regra geral, um PIX a órgão estadual
+  (favorecido novo; a contadora usou outra conta) e 1 PIX desdobrado. Com 09+10 a regra geral não nasce (52 de 71 PIX
+  na conta 4, 73% < 80%). Com 10+11 nasce “PAGAMENTO PIX” → conta 4, com 3 exceções (dois órgãos e uma pessoa
+  física lançada desdobrada).
+- **Palavra cortada:** o histórico do Domínio já vem inteiro, então a medição acima não muda com o item 1; o efeito é
+  nas regras aprendidas do extrato em PDF (V-551: 5 PIX de novembro de dois fornecedores). Teste com o caso.
+- **Decisão de ativação:** como a regra geral errou com favorecido novo, ela nasce em rascunho (D-481 item 3).
+- **Testes:** `tests/test_depara_ledger_general.py` (4: palavra cortada casa o nome inteiro e não outro; regra geral
+  exclui o favorecido de outra conta, casa favorecido novo e respeita a direção; sem conta dominante não nasce; regra
+  geral fica em rascunho e as outras ativam). Regressão de mês, fontes, conciliação, DE-PARA, Razão, uso direto e
+  regras: 912 aprovados, 12 pulados; `ruff check .` e `manage.py check` limpos. O texto do passo 3 deixa de repetir
+  “Regra DE-PARA: Regra pelo Razão”: a regra vai como fonte da explicação.
+

@@ -79,9 +79,14 @@ def activate_ledger_rules(account: FinancialAccount) -> dict[str, int]:
     ClientCompany.objects.select_for_update().get(
         pk=account.company_id, organization_id=account.organization_id
     )
+    from apps.hub.depara_ledger import GENERAL
+
     activated = kept = 0
-    for rule, _evidence in ledger_rules(account):
+    for rule, evidence in ledger_rules(account):
         if rule.state != ReconciliationRule.State.DRAFT:
+            continue
+        if (evidence or {}).get("level") == GENERAL:
+            kept += 1  # D-481: a regra geral com exceções só lança depois que a contadora ativar
             continue
         current = ReconciliationRule.objects.select_for_update().get(pk=rule.pk)
         actions = {**current.actions, "require_review": False}
