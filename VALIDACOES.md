@@ -15900,3 +15900,13 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
 - **Publicação (10/12/2026, autorizada pelo responsável):** `main` em `ac816e71` publicado com `fly deploy
   --remote-only` na release **v208**; saúde live/ready 200.
 - **Não verificado:** a tela em produção e a contagem da SURIA de outubro depois da publicação.
+
+## V-562 — SURIA: DE-PARA e passo 3 apagados para refazer o processo (10/12/2026)
+
+- **Pedido do responsável:** “apaga as coisas já lançadas da SURIA, vou tentar fazer o processo do zero”; escolhido
+  “Tudo do processo”. Levantamento (só leitura) antes: nada lançado nem exportado pela CICA; 316 lançamentos eram o
+  Razão importado; extratos de outubro (166) e novembro (149); 315 pares confirmados; 1 resumo do passo 3; 32 regras.
+- **Simulação** em transação desfeita: os 315 pares têm `ReconciliationDecision` (evidência imutável, PROTECT); nada
+  apagado. Responsável escolheu então “Só DE-PARA e passo 3”.
+- **Apagado em produção:** 1 resumo do passo 3 (outubro) e as 32 regras DE-PARA da SURIA; conferido 0 e 0 depois.
+  Extratos, Razão, pares e evidências ficam. Scripts temporários removidos da máquina.
