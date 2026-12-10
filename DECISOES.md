@@ -8080,3 +8080,23 @@ setembro e outubro da SURIA, só local e só leitura (V-554).
    passo 2, antes de o caixa chegar; o item 4 é a sinalização pedida quando a natureza diverge.
 
 Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.
+
+## D-484 — PC-33: SURIA de volta ao ciclo do extrato do Domínio, desde novembro (10/12/2026)
+
+Origem: responsável, 10/12/2026, “Sim, ligar”, para “Ligo a conta da SURIA ao extrato do Domínio para trazer mais
+meses?” (D-481 item 2). Executor Claude Code. Repete a D-450 depois da D-472 (SURIA apagada e recriada pelo PDF).
+
+1. **Competência inicial 2026-11, não 2026-10:** outubro está na conta pelo PDF do Sicredi (166 movimentos, D-473), e
+   a trava da D-450 recusa ligar sobre movimento do banco na competência inicial ou depois. Outubro continua com o PDF.
+2. **Efeito:** a conta 8 (`748:0101:43407-3`) entra no ciclo da D-448 só a partir de novembro. O ciclo vincula o mês,
+   pede ao agente da CONTAD o extrato e o Razão de novembro (até o dia 15, também a retrasada, que fica fora por ser
+   anterior à inicial) e importa os itens no uso direto. Daí em diante, extrato do banco (OFX ou PDF) de novembro ou
+   depois é recusado nessa conta; a cliente não precisa mais enviar o extrato desses meses.
+3. **Setembro não vem pelo ciclo** (anterior à competência inicial). Para o aprendizado usar setembro, o extrato de
+   setembro tem de ser importado como arquivo; nada é importado sem pedido.
+4. O comando exige um usuário do escritório; o único é a dona da CONTAD, que revisou o vínculo da conta e já responde
+   pelos pedidos automáticos dela (D-448). Como na V-520, o comando roda com ela como ator, por autorização do
+   responsável da CICA, registrada aqui; fica no histórico da conta e na auditoria. Uma passagem da conta é disparada
+   na fila do worker, sem processo extra.
+
+Sem custo, IA, migração ou mensagem externa; nada escrito no Domínio.
