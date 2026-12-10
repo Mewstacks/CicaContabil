@@ -1,3 +1,11 @@
+<!-- D490-2026-12-10 -->
+## 10/12/2026 — D-490: o que já está no Razão sai de “Para você decidir” (PC-33)
+
+- [x] D-490 registrada (responsável: “se o lançamento já está no Razão, não precisa ser validado pela cliente de novo”).
+- [x] Grupo “Já no Razão” no passo 3, contado entre os explicados; testes das telas afetadas (V-561).
+- [x] Enviado à `main` e publicado a pedido do responsável (V-561).
+- [ ] Contagem da SURIA de outubro conferida em produção.
+
 <!-- D489-2026-12-10 -->
 ## 10/12/2026 — D-489: decidir “Para você decidir” na linha e uma aprovação só no DE-PARA (PC-33)
 

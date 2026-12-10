@@ -15886,3 +15886,15 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   worker reserva parado); saúde live/ready 200.
 - **Não verificado:** as telas em produção depois da publicação (o responsável pediu para publicar sem mais
   validações) e o uso pela contadora.
+
+## V-561 — D-490: movimento já lançado no Razão sai de “Para você decidir” (10/12/2026)
+
+- **Código:** `month_rules.in_ledger` (par confirmado com o Razão, registro livre da mesma direção e valor a até 5 dias,
+  cada registro explicando um movimento só, ou soma do mesmo dia da D-454) e `with_ledger`; `with_rules` passa a ser
+  conflito → Razão → regras, com o reagrupamento comum em `_regroup`. Grupo “Já no Razão” na situação, filtros e lista;
+  frase “N já lançado(s) no Razão.”; sai o selo “Já lançado no Razão” da D-489.
+- **Testes:** a TARIFA que está no Razão sai da lista e não ganha “Aprovar regra”; um registro do Razão explica só um de
+  dois movimentos iguais; os testes das regras passam a rodar sem Razão (fixture `no_rules`). Conciliação, DE-PARA,
+  passo 3, fontes múltiplas e limite de texto: 641 aprovados, 7 pulados (PostgreSQL). Regressão completa não rodada (o
+  responsável pediu para publicar sem mais validações).
+- **Não verificado:** a tela em produção e a contagem da SURIA de outubro depois da publicação.

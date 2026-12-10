@@ -8240,3 +8240,23 @@ ainda” não tem ação. Complementa a D-480 (passo 3 com as regras ativas), a 
    contadora”, os nomes dos grupos do passo 3 e as permissões (só quem pode alterar a conciliação vê os botões).
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-490 — PC-33: movimento já lançado no Razão sai de “Para você decidir” (10/12/2026)
+
+Origem: responsável, 10/12/2026, vendo em produção (v207) PIX de outubro da SURIA com o selo “Já lançado no Razão” e o
+botão “Aprovar regra”: “se já estão lançadas no Razão, por que o sistema ainda assim pede aprovação?” e “se o lançamento
+já está no Razão, não precisa ser validado pela cliente de novo”. Executor Claude Code. Muda a D-489 item 1 (selo “Já
+lançado no Razão” na linha) e complementa a D-480 (contagem do passo 3 na hora de mostrar).
+
+1. No passo 3, movimento do extrato de “Para você decidir” que já está no Razão sai da lista e vai para um grupo novo,
+   **“Já no Razão”**, contado entre os explicados (situação do passo, filtros e lista de movimentos), sem gravar nada.
+2. “Já está no Razão”: par confirmado com um registro do Razão, ou registro livre do Razão da mesma direção e valor a
+   até os dias da trava contra lançamento em dobro (D-397/D-454). Cada registro livre explica **um** movimento só: dois
+   PIX iguais no mesmo dia com um lançamento no Razão deixam um para decidir.
+3. A ordem: conflito com os arquivos (D-483), depois Razão, depois regras ativas (D-480). Linha em conflito que já está
+   no Razão também sai: a contadora já decidiu ao lançar.
+4. Nada de “Aprovar regra” para esses movimentos: a regra para os próximos meses fica no DE-PARA da conta (D-489
+   item 2). Em “Para você decidir” ficam só os movimentos que não estão nos arquivos nem no Razão.
+5. Não muda: “O que falta no Domínio”, o arquivo do Domínio, as regras, a ficha do movimento.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

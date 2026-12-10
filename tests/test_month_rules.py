@@ -82,9 +82,20 @@ def _rule(ready, name, description, debit="227", credit="8", state="active", **e
 
 
 @pytest.fixture
-def no_rules(ready):  # noqa: F811
+def with_ledger(ready):  # noqa: F811
+    """A TARIFA do extrato já está no Razão da conta (fixture de origem)."""
     ReconciliationRule.objects.filter(company=ready["company"]).delete()
     return ready
+
+
+@pytest.fixture
+def no_rules(with_ledger):
+    """Sem regras e sem Razão: tudo o que os arquivos não explicam fica para decidir (D-490)."""
+    from apps.hub.models import IndependentLedgerRecord, MovementReconciliation
+
+    MovementReconciliation.objects.filter(organization=with_ledger["org"]).delete()
+    IndependentLedgerRecord.objects.filter(organization=with_ledger["org"]).delete()
+    return with_ledger
 
 
 def test_active_rule_takes_the_movement_out_of_to_decide(no_rules):
@@ -271,3 +282,41 @@ def test_step_approves_the_rule_from_the_row(no_rules):
     assert draft.state == "active"
     html = client.get(review).content.decode()
     assert "Para você decidir (1)" in html and "Aprovar regra" not in html
+
+
+# D-490: o que já está no Razão não volta para a cliente validar.
+def test_movement_already_in_the_ledger_leaves_to_decide(with_ledger):
+    ready = with_ledger  # noqa: F811
+    summary = _summary(ready)
+    _rule(ready, "DE-PARA Razão tarifa", r"^\W*TARIFA\b", state="draft")
+
+    data = with_rules(ready["source"], summary.summary)
+    assert [row["description"] for row in data["flagged"]] == ["LIQ COBRANCA"]
+    assert data["ledger_covered"] == 1
+    assert [(s["label"], s["count"], s["amount"]) for s in data["statuses"][2:]] == [
+        ("Já no Razão", 1, "43,22"),
+        ("Sinalizado para a contadora", 1, "50,00"),
+    ]
+    fee = next(r for r in data["movements"] if r["description"] == "TARIFA")
+    assert fee["filter"] == "ledger" and fee["reasons"] == []
+    assert step_detail(summary)[0] == "1 de 2 explicados · 1 para decidir"
+    client, source = ready["client"], ready["source"]
+    html = client.get(
+        reverse("hub:reconciliation-source-review", args=[source.pk])
+    ).content.decode()
+    assert "Para você decidir (1)" in html and "1 já lançado no Razão." in html
+    assert "Aprovar regra" not in html  # a regra para os próximos meses fica no DE-PARA
+
+
+def test_one_ledger_record_explains_only_one_of_two_equal_movements(with_ledger):
+    ready = with_ledger  # noqa: F811
+    fee = NormalizedMovement.objects.get(source_file=ready["source"], description="TARIFA")
+    twin = NormalizedMovement.objects.get(pk=fee.pk)
+    twin.pk = None
+    twin.id = None
+    twin.source_key = f"{fee.source_key}-gemeo"
+    twin.save()
+    from apps.hub.month_rules import in_ledger
+
+    rows = [FEE, {**FEE, "description": "TARIFA "}]
+    assert len(in_ledger(ready["source"], rows)) == 1

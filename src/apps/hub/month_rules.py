@@ -27,6 +27,11 @@ BANK = "extrato"
 # D-483: grupos do que os arquivos explicaram e marca da linha em conflito com uma regra ativa.
 EXPLAINED = ("automatic", "identified")
 CONFLICT_KEY = "rule_conflict"
+# D-490: já lançado pela contadora no Razão
+LEDGER_KEY = "ledger"
+LEDGER_STATUS = "Já no Razão"
+LEDGER_FILTER = "Já no Razão"
+LEDGER_PART = "Razão"
 
 
 def _cents(text: Any) -> int | None:
@@ -168,19 +173,11 @@ def flagged_actions(
 ) -> dict[tuple[str, str, str, str], dict[str, Any]]:
     """D-489: o que a contadora pode fazer em cada linha de “Para você decidir”.
 
-    Chave da linha → movimento (para a ficha), se já está no Razão e a regra em rascunho que o
-    resolveria (mesma condição da D-480: uma única ação, sem conflito e sem “ignorar”)."""
+    Chave da linha → movimento (para a ficha) e a regra em rascunho que o resolveria (mesma
+    condição da D-480: uma única ação, sem conflito e sem “ignorar”)."""
     rows = [row for row in flagged if row.get("account") == BANK]
     if not rows:
         return {}
-    from apps.hub.month_missing import _in_domain
-
-    account = source.financial_account
-    index = None
-    if account is not None:
-        from apps.hub.double_booking import ledger_index
-
-        index = ledger_index(account)
     drafts = _draft_rules(source)
     pool = _pool(source)
     actions: dict[tuple[str, str, str, str], dict[str, Any]] = {}
@@ -188,10 +185,7 @@ def flagged_actions(
         movement = _take(pool, row)
         if movement is None:
             continue
-        item: dict[str, Any] = {
-            "movement": movement,
-            "in_ledger": index is not None and _in_domain(movement, index),
-        }
+        item: dict[str, Any] = {"movement": movement}
         found = None if row.get(CONFLICT_KEY) or not drafts else _single_action(movement, drafts)
         if found is not None:
             rule, action = found
@@ -241,7 +235,6 @@ def with_actions(
         url = reverse("hub:reconciliation-movement", args=[item["movement"].pk])
         action: dict[str, Any] = {
             "movement_url": f"{url}?{urlencode({'return_to': return_to})}",
-            "in_ledger": item["in_ledger"],
         }
         if "rule" in item:
             action.update(
@@ -388,13 +381,144 @@ def with_conflicts(source: ReconciliationSourceFile, data: dict[str, Any]) -> di
     return result
 
 
+def in_ledger(
+    source: ReconciliationSourceFile, flagged: list[dict[str, Any]]
+) -> dict[tuple[str, str, str, str], int]:
+    """D-490: linhas do extrato em “Para você decidir” que a contadora já lançou no Razão.
+
+    Par confirmado com o Razão, ou registro livre da mesma direção e valor a até os dias da trava
+    contra lançamento em dobro; cada registro livre explica um movimento só."""
+    account = source.financial_account
+    rows = [row for row in flagged if row.get("account") == BANK]
+    if account is None or not rows:
+        return {}
+    from apps.hub.double_booking import SIMILAR_DAYS, covered_by_same_day_sum, ledger_index
+    from apps.hub.reconciliation_bridge import movement_has_ledger_match
+
+    index = ledger_index(account)
+    pool = _pool(source)
+    taken: set[tuple[tuple[str, int], int]] = set()
+    found: dict[tuple[str, str, str, str], int] = {}
+    for row in rows:
+        movement = _take(pool, row)
+        if movement is None or movement.occurred_on is None:
+            continue
+        cents = abs(int(movement.amount_cents))
+        if movement_has_ledger_match(movement):
+            found[_row_key(row)] = cents
+            continue
+        key = (movement.direction, cents)
+        for position, (occurred, used_by) in enumerate(index.get(key, ())):
+            if (
+                (key, position) not in taken
+                and abs((occurred - movement.occurred_on).days) <= SIMILAR_DAYS
+                and not (used_by - {movement.pk})
+            ):
+                taken.add((key, position))
+                found[_row_key(row)] = cents
+                break
+        else:
+            if covered_by_same_day_sum(index, movement):
+                found[_row_key(row)] = cents
+    return found
+
+
+def _regroup(
+    data: dict[str, Any],
+    covered: dict[tuple[str, str, str, str], int],
+    *,
+    key: str,
+    status: str,
+    filter_label: str,
+    parts: Any,
+) -> dict[str, Any]:
+    """Tira as linhas cobertas de “Para você decidir” e as conta num grupo explicado novo."""
+    result = copy.deepcopy(data)
+    result["flagged"] = [row for row in data["flagged"] if _row_key(row) not in covered]
+    for row in result.get("movements") or []:
+        row_key = _row_key(row)
+        if row_key not in covered or row.get("filter") != "flagged":
+            continue
+        row.update(
+            {
+                "status": status,
+                "filter": key,
+                "tone": "is-active",
+                "reasons": [],
+                "parts": parts(row_key),
+            }
+        )
+    count = len(covered)
+    cents = sum(covered.values())
+    total = int(data.get("total") or 0)
+    statuses = result["statuses"]
+    flagged_status = statuses[-1]
+    left = max(int(flagged_status.get("count") or 0) - count, 0)
+    flagged_status.update(
+        {
+            "count": left,
+            "share": _share(left, total),
+            "amount": _money(max((_cents(flagged_status.get("amount")) or 0) - cents, 0)),
+        }
+    )
+    statuses.insert(
+        len(statuses) - 1,
+        {
+            "label": status,
+            "count": count,
+            "share": _share(count, total),
+            "amount": _money(cents),
+            "tone": "is-active",
+            "key": key,
+        },
+    )
+    filters = result.get("filters") or []
+    for item in filters:
+        if item.get("key") == "flagged":
+            item["count"] = left
+    position = next(
+        (i for i, item in enumerate(filters) if item.get("key") == "flagged"), len(filters)
+    )
+    filters.insert(position, {"key": key, "label": filter_label, "count": count})
+    result["filters"] = filters
+    return result
+
+
+def with_ledger(source: ReconciliationSourceFile, data: dict[str, Any]) -> dict[str, Any]:
+    """D-490: o que já está no Razão sai de “Para você decidir” (a cliente não valida de novo)."""
+    if not data.get("flagged"):
+        return data
+    covered = in_ledger(source, list(data["flagged"]))
+    if not covered:
+        return data
+    result = _regroup(
+        data,
+        covered,
+        key=LEDGER_KEY,
+        status=LEDGER_STATUS,
+        filter_label=LEDGER_FILTER,
+        parts=lambda row_key: [
+            {
+                "kind": LEDGER_PART,
+                "label": "Lançado no Domínio pela contadora",
+                "amount": _money(covered[row_key]),
+                "source": "Razão",
+                "suggestion": "",
+            }
+        ],
+    )
+    result["ledger_covered"] = len(covered)
+    return result
+
+
 def with_rules(
     source: ReconciliationSourceFile, data: dict[str, Any] | None
 ) -> dict[str, Any] | None:
-    """O resumo do passo 3 com os movimentos cobertos por regra fora de “Para você decidir”."""
+    """O resumo do passo 3 sem o que já está no Razão (D-490) nem o coberto por regra (D-480)."""
     if not data or not data.get("statuses"):
         return data
     data = with_conflicts(source, data)  # D-483
+    data = with_ledger(source, data)  # D-490
     if not data.get("flagged"):
         return data
     covered = covered_by_rules(source, list(data.get("flagged") or []))
@@ -410,67 +534,24 @@ def with_rules(
     def account(code: str) -> str:
         return f"{code} {names.get(code, '')}".strip()
 
-    result = copy.deepcopy(data)
-    result["flagged"] = [row for row in data["flagged"] if _row_key(row) not in covered]
-    for row in result.get("movements") or []:
-        item = covered.get(_row_key(row))
-        if item is None or row.get("filter") != "flagged":
-            continue
-        row.update(
+    result = _regroup(
+        data,
+        {row_key: item["cents"] for row_key, item in covered.items()},
+        key=RULE_KEY,
+        status=RULE_STATUS,
+        filter_label=RULE_FILTER,
+        parts=lambda row_key: [
             {
-                "status": RULE_STATUS,
-                "filter": RULE_KEY,
-                "tone": "is-active",
-                "reasons": [],
-                "parts": [
-                    {
-                        "kind": RULE_PART,
-                        "label": (
-                            f"débito {account(item['debit'])} · crédito {account(item['credit'])}"
-                        ),
-                        "amount": _money(item["cents"]),
-                        "source": rule_label(item["rule"]),
-                        "suggestion": "",
-                    }
-                ],
+                "kind": RULE_PART,
+                "label": (
+                    f"débito {account(covered[row_key]['debit'])} · "
+                    f"crédito {account(covered[row_key]['credit'])}"
+                ),
+                "amount": _money(covered[row_key]["cents"]),
+                "source": rule_label(covered[row_key]["rule"]),
+                "suggestion": "",
             }
-        )
-    count = len(covered)
-    cents = sum(item["cents"] for item in covered.values())
-    total = int(data.get("total") or 0)
-
-    def share(value: int) -> str:
-        return _share(value, total)
-
-    statuses = result["statuses"]
-    flagged_status = statuses[-1]
-    left = max(int(flagged_status.get("count") or 0) - count, 0)
-    flagged_status.update(
-        {
-            "count": left,
-            "share": share(left),
-            "amount": _money(max((_cents(flagged_status.get("amount")) or 0) - cents, 0)),
-        }
+        ],
     )
-    statuses.insert(
-        len(statuses) - 1,
-        {
-            "label": RULE_STATUS,
-            "count": count,
-            "share": share(count),
-            "amount": _money(cents),
-            "tone": "is-active",
-            "key": RULE_KEY,
-        },
-    )
-    filters = result.get("filters") or []
-    for item in filters:
-        if item.get("key") == "flagged":
-            item["count"] = left
-    position = next(
-        (i for i, item in enumerate(filters) if item.get("key") == "flagged"), len(filters)
-    )
-    filters.insert(position, {"key": RULE_KEY, "label": RULE_FILTER, "count": count})
-    result["filters"] = filters
-    result["rules_covered"] = count
+    result["rules_covered"] = len(covered)
     return result
