@@ -15726,3 +15726,19 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   worker reserva parado), sobre a v198 das D-481/D-482 publicadas por outra sessão; a v199 contém as três. Saúde
   live/ready 200. Publicado antes do fim do CI do GitHub, a pedido do responsável (regressão local acima verde).
   Medir novembro quando for lido com os arquivos segue pendente.
+
+## V-555 — D-484: SURIA no ciclo do extrato do Domínio desde novembro; regras aprendidas com outubro e novembro (10/12/2026)
+
+- **Antes (só leitura):** conta 8 da SURIA (`748:0101:43407-3`) ativa, com vínculo ao Razão, escritório em uso direto,
+  `dominio_statement_from` vazio; só outubro na conta (166 movimentos do PDF); 11 contas no ciclo.
+- **Ligação:** `usar_extrato_dominio --empresa 212 --conta 8 --desde 2026-11`, com a dona da CONTAD como ator (D-484
+  item 4): “ligada ao extrato do Domínio desde 2026-11”. Passagem da conta disparada na fila do worker: novembro
+  vinculado, extrato e Razão pedidos ao agente às 12:25 UTC, extrato coletado às 12:26 e Razão importado; segunda
+  passagem importou o extrato.
+- **Depois:** outubro 166/166 e novembro **149/149 conferidos com o Razão**; nenhum lançamento gerado (tudo já estava
+  no Domínio). As regras do Razão foram reaprendidas com os dois meses: 14 ativas (9 “começa com”, 3 “com as palavras”,
+  2 exatas) e as 14 antigas desativadas pela troca da D-392; **1 regra geral em rascunho** (“PAGAMENTO PIX” para a
+  conta 4, 40 exemplos, 3 exceções), igual à da medição da V-552 com 10+11, esperando a contadora ativar.
+- **Não verificado:** a cobertura em dezembro (o ciclo traz dezembro em janeiro); setembro continua fora da CICA
+  (D-484 item 3); a tela do passo 3 na sessão da cliente.
+

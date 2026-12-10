@@ -1,3 +1,9 @@
+<!-- D484-2026-12-10 -->
+## 10/12/2026 — D-484: SURIA de volta ao ciclo do extrato do Domínio, desde novembro (PC-33)
+
+- [x] D-484 registrada antes da ligação; conta ligada desde 2026-11; novembro importado e conferido (V-555).
+- [ ] Setembro só entra se o extrato for importado como arquivo (D-484 item 3).
+
 <!-- D483-2026-12-10 -->
 ## 10/12/2026 — D-483: o DE-PARA aprende também com os outros arquivos do mês (R-01, R-12, R-13, R-19, PC-33)
 
@@ -20,7 +26,7 @@
 - [x] Medição fora da amostra com 09, 10 e 11/2026 do Domínio (V-552).
 - [x] D-481 registrada; última palavra pelo começo; regra geral com exceções em rascunho; testes (V-552).
 - [x] Publicação na v198, junto da D-482 e da D-483, conferida nas três máquinas (V-552).
-- [ ] Trazer mais meses da SURIA para a CICA depende de pedido (D-481 item 2).
+- [x] Novembro da SURIA trazido pelo ciclo do Domínio (D-484, V-555).
 
 <!-- D480-2026-12-09 -->
 ## 09/12/2026 — D-480: o passo 3 conta as regras DE-PARA ativas (R-19, PC-33)
