@@ -15,7 +15,6 @@
     <div><dt>Natureza pelo caixa</dt><dd>{{ multisource.parts.nature }}</dd></div>
     {% if multisource.documents %}<div><dt>Documentos escaneados</dt><dd>{{ multisource.documents.read }} lido{{ multisource.documents.read|pluralize }}; {{ multisource.documents.matched }} ligado{{ multisource.documents.matched|pluralize }} ao banco</dd></div>{% endif %}
   </dl>
-  {% if month_files_report_url %}<p class="month-files-report"><a class="button button-quiet button-small" href="{{ month_files_report_url }}">Relatório do processamento</a><small class="field-help">O que foi lido, lançado e o que ficou em aberto, para imprimir ou baixar em CSV.</small></p>{% endif %}
   {% if month_files_missing %}{% with missing=month_files_missing posted=month_files_posted %}<section class="month-missing" id="falta-no-dominio" tabindex="-1" aria-labelledby="month-missing-title">
   <h3 class="month-files-subtitle" id="month-missing-title">O que falta no Domínio{% if missing.entries %} ({{ missing.entries|length }}){% endif %}</h3>
   {% if missing.error %}<p class="titles-notice">{{ missing.error }}</p>{% else %}

@@ -15652,3 +15652,20 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
   regras: 912 aprovados, 12 pulados; `ruff check .` e `manage.py check` limpos. O texto do passo 3 deixa de repetir
   “Regra DE-PARA: Regra pelo Razão”: a regra vai como fonte da explicação.
 
+
+## V-553 — D-482: passo 3 sem o “Relatório do processamento” (10/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“nao precisa desse relatorio”), com a D-482 registrada antes do
+código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
+
+- **Retirado:** o link “Relatório do processamento” do passo 3 (`hub/partials/month_files_step.html`), a view
+  `reconciliation_source_month_report`, a rota `…/outros-arquivos/relatorio/`, `apps/hub/month_files_report.py`,
+  `hub/month_files_report.html`, `hub/month-files-report.css` e o estilo `.month-files-report` de `multisource.css`.
+  O resumo guardado, a conferência com as baixas do mês (D-477) e a contagem das regras DE-PARA na tela (D-480) seguem
+  iguais.
+- **Testes:** o teste da D-479 virou `test_step_has_no_processing_report` (com o passo 3 lido, a página não mostra o
+  link e a antiga rota responde 404); o teste da D-480 deixou de abrir o relatório e o CSV e continua conferindo
+  “Pela regra DE-PARA” na tela. Regressão de mês, multifontes, fontes do Domínio, uso direto, conciliação, DE-PARA,
+  isolamento entre escritórios, acesso e migrações: 999 aprovados, 7 pulados, 24 subtestes. `ruff check .` e
+  `manage.py check` limpos.
+- **Limites:** tela não aberta no navegador (só a remoção de um parágrafo do passo 3); não publicado.

@@ -402,11 +402,6 @@ urlpatterns = [
         name="reconciliation-source-month-files",
     ),
     path(
-        "app/conciliacao/arquivos/<uuid:source_id>/outros-arquivos/relatorio/",
-        month_sources_step.reconciliation_source_month_report,
-        name="reconciliation-source-month-report",
-    ),
-    path(
         "app/conciliacao/arquivos/<uuid:source_id>/conferencia/",
         views.reconciliation_source_report,
         name="reconciliation-source-report",

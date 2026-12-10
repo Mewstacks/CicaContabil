@@ -140,7 +140,7 @@ def test_rule_that_cannot_post_keeps_the_movement_to_decide(no_rules, variant):
     assert with_rules(ready["source"], summary.summary) == summary.summary
 
 
-def test_step_and_report_show_the_rule(no_rules):
+def test_step_shows_the_rule(no_rules):
     ready = no_rules  # noqa: F811
     _summary(ready)
     _rule(ready, "Tarifas", r"^\W*TARIFA\b")
@@ -150,8 +150,3 @@ def test_step_and_report_show_the_rule(no_rules):
     ).content.decode()
     assert "Pela regra DE-PARA" in html and "Para você decidir (1)" in html
     assert "1 movimento saiu daqui porque uma regra DE-PARA ativa dá a conta" in html
-    url = reverse("hub:reconciliation-source-month-report", args=[source.pk])
-    report = client.get(url).content.decode()
-    assert "Pela regra DE-PARA (1)" in report and "Para você decidir (1)" in report
-    rows = client.get(url + "?format=csv").content.decode("utf-8-sig").splitlines()
-    assert any(r.startswith("Pela regra DE-PARA;15/10/2026;TARIFA;-43,22;") for r in rows)

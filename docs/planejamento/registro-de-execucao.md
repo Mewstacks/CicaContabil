@@ -1,3 +1,9 @@
+<!-- D482-2026-12-10 -->
+## 10/12/2026 — D-482: passo 3 sem o “Relatório do processamento” (PC-33)
+
+- [x] D-482 registrada (revoga a D-479); link, página, CSV, rota, modelo e estilo retirados; testes (V-553).
+- [ ] Publicação.
+
 <!-- D481-2026-12-10 -->
 ## 10/12/2026 — D-481: regras do Razão com palavra cortada e regra geral com exceções (R-19, PC-33)
 

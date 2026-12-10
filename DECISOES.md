@@ -8036,3 +8036,17 @@ conservadora (item 3), que o responsável pode trocar.
    padrão mudou pelo item 1 são substituídas na próxima atualização das sugestões da conta.
 
 Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.
+
+## D-482 — PC-33: o passo 3 deixa de ter o “Relatório do processamento” (10/12/2026)
+
+Origem: responsável, 10/12/2026, sobre o link do passo 3 “Relatório do processamento — O que foi lido, lançado e o que
+ficou em aberto, para imprimir ou baixar em CSV”: “nao precisa desse relatorio”. Executor Claude Code. **Revoga a
+D-479** e o trecho da D-480 sobre o relatório; o R-16 do vídeo de 24/11 passa a ser atendido só pela própria tela do
+passo 3 (situação do mês, “O que falta no Domínio”, “Fica para a contadora” e “Para você decidir”, cada item com motivo).
+
+1. Sai o link do passo 3 e a página do relatório, com a impressão, o CSV, a rota
+   `app/conciliacao/arquivos/<id>/outros-arquivos/relatorio/` (passa a responder 404), o modelo e o estilo próprios.
+2. Nada muda no passo 3, no resumo guardado (`MonthSourcesSummary`), na conferência com as baixas do mês (D-477), nas
+   regras DE-PARA contadas na tela (D-480), no arquivo do Domínio nem no relatório da conferência do passo 2.
+
+Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.
