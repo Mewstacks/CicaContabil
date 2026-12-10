@@ -3,7 +3,7 @@
 
 - [x] D-486 registrada; regra geral só substitui quando ativa; regra retirada pela rotina volta; testes (V-557).
 - [x] Publicação na v202 (`6f941e51`), saúde 200 (V-557).
-- [ ] Conferência na SURIA depois da próxima passagem da conta.
+- [x] Conta da SURIA reprocessada; regras por favorecido ativas; outubro com 13 sinalizados (antes 30) (V-557).
 
 <!-- D485-2026-12-10 -->
 ## 10/12/2026 — D-485: painel de regras DE-PARA com a origem e sem as trocadas (PC-33)

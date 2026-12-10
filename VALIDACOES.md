@@ -15789,4 +15789,11 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
 - **Publicação (10/12/2026, autorizada pelo responsável: “Pode publicar”):** `main` em `6f941e51` na release **v202**;
   saúde live/ready 200. Logo depois, na SURIA, as regras de PIX por favorecido ainda aparecem desativadas: a conta não
   foi reprocessada (só com Razão novo pelo ciclo do agente ou confirmação de conciliação da conta).
-- **Não verificado:** a volta das regras na SURIA depois da próxima passagem da conta.
+- **Reprocessamento (10/12/2026, autorizado pelo responsável: “Pode reprocessar”):** `refresh_account_automation`
+  da conta 8 da SURIA posto na fila do worker pelo `fly ssh console` (tarefa `02f0cc95…`, “ok” em 8 s). Depois, logado:
+  regras de MAREE, PULZE, RIBACKI e RICARDO SAVIO **ativas** de novo; regra geral de PIX continua “A revisar”; nova
+  regra exata JC ENCOMENDAS ativa. Outubro: pela regra DE-PARA 74 → **91** (54,8%), sinalizados 30 → **13** (7,8%).
+- **Os 13 que restam:** 6 PIX de favorecido único (LUANA, ALESSANDRA, KOPPA, SUELI RENE, JASPER, SERRAQUIMICA; a regra
+  geral em rascunho os cobriria), 4 PIX à CEF MATRIZ e à RECEITA FEDERAL (regra exata aprendida no texto do extrato do
+  Domínio, “PIX-PIX_DEB”, que não casa com o PDF de outubro), TED à própria SURIA, LIQUIDACAO DE PARCELA e TARIFA BAIXA
+  DE TITULOS (isolados).
