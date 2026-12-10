@@ -162,7 +162,10 @@ def test_position_xls_reader_rejects_non_spreadsheet():
 # ---------------------------------------------------------------- francesinha (PDF)
 
 
-def francesinha_pdf(*, credit_total: str = "1.611,20", count: int = 3) -> bytes:
+def francesinha_pdf(
+    *, credit_total: str = "1.611,20", count: int = 3, debit_total: str | None = None
+) -> bytes:
+    """`debit_total` (D-492): acrescenta uma tarifa de R$ 1,30 e usa esse texto como total."""
     stream = BytesIO()
     canvas = Canvas(stream, pagesize=(1500, 600))
     canvas.setFont("Helvetica", 7)
@@ -171,8 +174,9 @@ def francesinha_pdf(*, credit_total: str = "1.611,20", count: int = 3) -> bytes:
         "Conta Corrente: 99999",
         "Dados referentes ao período 01/10/2026 a 31/10/2026",
         "Tipo de movimento: Crédito",
-        f"Quantidade de Títulos: {count}",
+        f"Quantidade de Títulos: {count + (1 if debit_total else 0)}",
         f"Total de Créditos {count} R$ {credit_total}",
+        *([f"Total de Débitos 1 R$ {debit_total}"] if debit_total else []),
         "Total Abatimento 0 R$ 0,00",
         "Total Desconto 0 R$ 0,00",
         "Total Juros 1 R$ 11,20",
@@ -204,7 +208,15 @@ def francesinha_pdf(*, credit_total: str = "1.611,20", count: int = 3) -> bytes:
     for label, x in columns:
         canvas.drawString(x, y, label)
 
-    def row(y: float, your: str, our: str, payer: str, desc: str, values: list[str]) -> None:
+    def row(
+        y: float,
+        your: str,
+        our: str,
+        payer: str,
+        desc: str,
+        values: list[str],
+        kind: str = "Crédito",
+    ) -> None:
         canvas.drawString(40, y, your)
         canvas.drawString(120, y, our)
         if payer:
@@ -213,7 +225,7 @@ def francesinha_pdf(*, credit_total: str = "1.611,20", count: int = 3) -> bytes:
         canvas.drawString(419, y, "01/10/2026")
         for x, value in zip((500, 560, 610, 670, 720, 770), values, strict=True):
             canvas.drawString(x, y, value)
-        canvas.drawString(830, y, "Crédito")
+        canvas.drawString(830, y, kind)
         if desc:
             canvas.drawString(1080, y, desc)
         canvas.drawString(1175, y, "Simples")
@@ -251,6 +263,16 @@ def francesinha_pdf(*, credit_total: str = "1.611,20", count: int = 3) -> bytes:
         "Liquidação COMPE",
         ["50,00", zero, zero, zero, zero, "50,00"],
     )
+    if debit_total:
+        row(
+            345,
+            "XX00000004",
+            "26/000004-4",
+            "CLIENTE GAMA",
+            "Tarifa Entrada/Liquidação",
+            ["50,00", zero, zero, zero, zero, "1,30"],
+            "Débito",
+        )
     canvas.drawString(40, 330, "Impresso em 10/11/2026 10:12")
     canvas.drawString(
         40, 320, "* A transação acima foi realizada via internet conforme as condições."
@@ -289,6 +311,16 @@ def test_francesinha_refuses_totals_that_do_not_match():
         read_francesinha_pdf(francesinha_pdf(credit_total="1.611,21"))
     with pytest.raises(MultisourceError, match="3 títulos lidos"):
         read_francesinha_pdf(francesinha_pdf(count=4))
+
+
+def test_francesinha_keeps_debits_out_of_the_titles_and_checks_their_total():
+    # D-492: tarifa e custas da cobrança não passam pela conta do título.
+    report = read_francesinha_pdf(francesinha_pdf(debit_total="1,30"))
+    assert len(report.items) == 3
+    assert [d.amount_cents for d in report.debits] == [130]
+    assert report.debits[0].kind == "Débito"
+    with pytest.raises(MultisourceError, match="1 débitos lidos"):
+        read_francesinha_pdf(francesinha_pdf(debit_total="1,31"))
 
 
 def test_francesinha_rejects_other_pdf():

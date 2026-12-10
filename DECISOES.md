@@ -8283,3 +8283,27 @@ Executor Claude Code. Corrige o dado criado pela D-473 (conta cadastrada pelo PD
    posterior, se o responsável pedir.
 
 Sem código, migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-492 — PC-33: francesinha com tarifas e custas é lida, e os débitos ficam fora dos títulos (10/12/2026)
+
+Origem: responsável, 10/12/2026, “Sim, corrigir”, depois de a cliente não conseguir ler os outros arquivos de novembro
+da SURIA no passo 3 (a francesinha `relatorioFrancesinha (11).pdf`, enviada pela CONTAD no WhatsApp). Executor Claude
+Code. Corrige o leitor da francesinha da D-409.
+
+1. **Causa:** o leitor fazia em toda linha a conta “nominal − abatimento − desconto + juros + multa = valor do
+   movimento”, que só vale para crédito (liquidação). A francesinha de novembro tem 86 créditos e 25 débitos (19
+   tarifas de entrada/liquidação, 3 custas e 3 tarifas de protesto), e o arquivo inteiro era recusado com “valores do
+   título 26/204051-9 não fecham”. A de outubro não tinha débito; a de agosto (27 tarifas) também seria recusada.
+2. **Títulos são só os créditos:** as linhas “Crédito” continuam com a mesma conferência linha a linha e com os totais
+   de créditos, juros, multa, desconto e abatimento do cabeçalho. Só elas entram na decomposição da cobrança, nas
+   baixas e no passo 3, como hoje.
+3. **Débitos à parte:** as linhas “Débito” (tarifas e custas que o banco cobra sobre o título) não são conferidas pela
+   conta do título e ficam guardadas separadas; a quantidade e a soma delas precisam bater com o “Total de Débitos” do
+   cabeçalho. Francesinha com débito e sem esse total é recusada. A “Quantidade de Títulos” do cabeçalho é a soma
+   de créditos e débitos (conferido nas francesinhas reais de agosto, outubro e novembro).
+4. **Período:** a regra de cada linha não muda (data do movimento ou do lançamento em conta dentro do período), agora
+   aplicada também aos débitos.
+5. **Não muda:** o que os débitos significam na contabilidade. Eles continuam como movimentos do extrato (tarifa,
+   custas), conferidos pelo Razão e pelas regras DE-PARA; nada novo vai ao arquivo do Domínio por esta decisão.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

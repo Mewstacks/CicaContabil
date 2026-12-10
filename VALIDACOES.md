@@ -15925,3 +15925,15 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   nova; novembro 149 de 149 e outubro 166 de 166 conferidos, sem o aviso.
 - **Não verificado:** a importação de um OFX real do Sicredi (o arquivo dela não ficou guardado) e a próxima passagem
   do ciclo do Domínio com a identificação nova.
+
+## V-564 — D-492: francesinha com tarifas e custas é lida; débitos ficam fora dos títulos (10/12/2026)
+
+- **Reprodução (código da v208):** `relatorioFrancesinha (11).pdf` (novembro da SURIA, enviado pela CONTAD) recusado com
+  “valores do título 26/204051-9 não fecham”. O PDF de agosto (27 tarifas) também era recusado; o de outubro (sem débito) passava.
+- **Correção:** `francesinha.py` separa as linhas “Débito” (`debits`) dos títulos (“Crédito”); os débitos são conferidos pelo
+  “Total de Débitos” do cabeçalho; `Quantidade de Títulos` = créditos + débitos.
+- **Conferido só localmente, com os PDFs reais:** novembro 86 créditos (R$ 119.221,24) e 25 débitos (R$ 67,27); agosto 17
+  créditos e 27 débitos (R$ 44,82); outubro 87 créditos e 0 débitos, todos lidos sem erro e batendo com o cabeçalho.
+- **Testes:** `tests/test_multisource_readers.py` (débito aceito fora dos títulos; total de débitos divergente recusado) e
+  `tests/test_multisource_matching.py`: aprovados. Ruff limpo.
+- **Não verificado:** a leitura no passo 3 em produção e a lista “O que falta no Domínio” de novembro; publicação pendente.

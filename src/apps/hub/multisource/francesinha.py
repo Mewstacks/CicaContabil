@@ -5,6 +5,10 @@ valor nominal, abatimento, desconto, juros, multa e valor do movimento. O nome d
 descrição do movimento podem quebrar em linhas acima e abaixo da linha principal; os pedaços são
 devolvidos à linha principal mais próxima pela posição na página. O "Seu Nº" é guardado como veio
 e não é interpretado como número da nota (Q-52).
+
+D-492: só as linhas "Crédito" (liquidações) são títulos e passam pela conta do título. As linhas
+"Débito" (tarifas e custas cobradas sobre o título) ficam em `debits`, conferidas só pelo total de
+débitos do cabeçalho.
 """
 
 from __future__ import annotations
@@ -81,6 +85,9 @@ class CollectionReport:
     reported_penalty_cents: int
     reported_discount_cents: int
     reported_abatement_cents: int
+    debits: tuple[CollectionItem, ...] = ()  # D-492: tarifas e custas, fora dos títulos
+    reported_debit_count: int | None = None
+    reported_debit_cents: int | None = None
 
 
 def _lines(words: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
@@ -123,12 +130,14 @@ def parse_collection_pages(pages: list[list[dict[str, Any]]]) -> CollectionRepor
             ("abatement", "Total Abatimento"),
         )
     }
+    debit_total = _header(first_text, rf"Total de Débitos\s+(\d+)\s+R\$\s*({M})")  # D-492
     if not (period and account and kind and count and all(totals.values())):
         raise MultisourceError("Francesinha: cabeçalho com período, conta e totais não encontrado.")
     start, end = parse_day(period[1]), parse_day(period[2])
     assert start and end
 
     items: list[CollectionItem] = []
+    debits: list[CollectionItem] = []
     for page_number, words in enumerate(pages, 1):
         rows = _lines(words)
         header_index = next(
@@ -215,6 +224,15 @@ def parse_collection_pages(pages: list[list[dict[str, Any]]]) -> CollectionRepor
                 page=page_number,
                 line=line_number,
             )
+            if item.kind == "Débito":
+                # D-492: tarifa/custas cobradas sobre o título; o valor é só o da cobrança.
+                if cents_from_text(match["value"]) != item.amount_cents:
+                    raise MultisourceError(
+                        f"Francesinha: valores da cobrança do título {item.our_number} não "
+                        "fecham; revise o PDF."
+                    )
+                debits.append(item)
+                continue
             expected = (
                 item.nominal_cents
                 - item.abatement_cents
@@ -242,6 +260,9 @@ def parse_collection_pages(pages: list[list[dict[str, Any]]]) -> CollectionRepor
         cents_from_text(totals["penalty"][2]),  # type: ignore[index]
         cents_from_text(totals["discount"][2]),  # type: ignore[index]
         cents_from_text(totals["abatement"][2]),  # type: ignore[index]
+        tuple(debits),
+        int(debit_total[1]) if debit_total else None,
+        cents_from_text(debit_total[2]) if debit_total else None,
     )
     _check_totals(report)
     return report
@@ -255,9 +276,22 @@ def _merge(top: float, inline: str | None, parts: list[tuple[float, str]]) -> st
 
 def _check_totals(report: CollectionReport) -> None:
     items = report.items
-    if len(items) != report.reported_count:
+    read_count = len(items) + len(report.debits)
+    if read_count != report.reported_count:
         raise MultisourceError(
-            f"Francesinha: {len(items)} títulos lidos, o relatório informa {report.reported_count}."
+            f"Francesinha: {read_count} títulos lidos, o relatório informa {report.reported_count}."
+        )
+    debit_cents = sum(i.amount_cents for i in report.debits)
+    if report.debits and report.reported_debit_count is None:
+        raise MultisourceError("Francesinha: há débitos, mas o total de débitos não foi informado.")
+    if report.reported_debit_count is not None and (
+        len(report.debits) != report.reported_debit_count
+        or debit_cents != report.reported_debit_cents
+    ):
+        raise MultisourceError(
+            f"Francesinha: {len(report.debits)} débitos lidos ({debit_cents / 100:.2f}), o "
+            f"relatório informa {report.reported_debit_count} "
+            f"({(report.reported_debit_cents or 0) / 100:.2f}); revise o PDF."
         )
     checks = (
         ("créditos", sum(i.amount_cents for i in items), report.reported_credit_cents),
@@ -272,7 +306,7 @@ def _check_totals(report: CollectionReport) -> None:
                 f"Francesinha: total de {name} lido ({read / 100:.2f}) difere do informado "
                 f"({reported / 100:.2f}); revise o PDF."
             )
-    for item in items:
+    for item in (*items, *report.debits):
         if not report.period_start <= item.moved_on <= report.period_end and not (
             item.credited_on and report.period_start <= item.credited_on <= report.period_end
         ):
