@@ -2,7 +2,8 @@
 ## 10/12/2026 — D-486: regra geral em rascunho não derruba as regras por favorecido (PC-33)
 
 - [x] D-486 registrada; regra geral só substitui quando ativa; regra retirada pela rotina volta; testes (V-557).
-- [ ] Publicação e conferência na SURIA depois da próxima passagem da conta.
+- [x] Publicação na v202 (`6f941e51`), saúde 200 (V-557).
+- [ ] Conferência na SURIA depois da próxima passagem da conta.
 
 <!-- D485-2026-12-10 -->
 ## 10/12/2026 — D-485: painel de regras DE-PARA com a origem e sem as trocadas (PC-33)

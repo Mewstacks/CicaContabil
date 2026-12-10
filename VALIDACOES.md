@@ -15786,3 +15786,7 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   devolve a por favorecido, que a rotina ativa de novo; desativada por pessoa não volta. Regressão (mês, multifontes,
   DE-PARA, Razão, uso direto, regras, revisão, isolamento, migrações, regra D-277, ciclo do extrato): 1.671 aprovados,
   30 pulados (PostgreSQL); `ruff check .` limpo. CI da D-483 (`0f9e97f1`) verde.
+- **Publicação (10/12/2026, autorizada pelo responsável: “Pode publicar”):** `main` em `6f941e51` na release **v202**;
+  saúde live/ready 200. Logo depois, na SURIA, as regras de PIX por favorecido ainda aparecem desativadas: a conta não
+  foi reprocessada (só com Razão novo pelo ciclo do agente ou confirmação de conciliação da conta).
+- **Não verificado:** a volta das regras na SURIA depois da próxima passagem da conta.
