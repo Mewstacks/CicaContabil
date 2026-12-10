@@ -3,7 +3,9 @@
 
 - [x] D-487 registrada com as respostas do responsável (plano inteiro, aprovação da contadora, teto mantido, dados).
 - [x] Tabela completa, IA no plano inteiro, aprovação em bloco ou por linha, tela “DE-PARA da conta”; testes (V-558).
-- [ ] Publicação, primeira montagem real na SURIA e conferência da tela.
+- [x] Publicação (v203–v205), montagem na SURIA (2 linhas novas, 4 sem linha por divergência no Razão) e tela em
+  1366/375 px (V-558).
+- [ ] Aprovação das linhas pela contadora.
 - [ ] Chave nova da IA antes de 13/12/2026 (responsável).
 
 <!-- D486-2026-12-10 -->

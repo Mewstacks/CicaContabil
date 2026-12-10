@@ -15816,5 +15816,19 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   CPF mascarado e sem nome da empresa. Saiu o teste da medição abaixo de 90% (`test_review_remaining`). Regressão
   (mês, multifontes, DE-PARA, Razão, uso direto, regras, revisão, isolamento, migrações, regra D-277, ciclo do
   extrato, escaneados, caixa, IA): 1.802 aprovados, 30 pulados (PostgreSQL); `ruff check .` limpo.
-- **Não verificado:** a chamada real à IA com o plano de contas da SURIA (custo e qualidade das respostas), a tela em
-  produção em 1366/375 px e a aprovação pela contadora. A chave da IA vence em 13/12/2026.
+- **Publicação e montagem na SURIA (10/12/2026, autorizadas pelo responsável: “Pode publicar e montar”):**
+  - v203 (`86483181`): passagem da conta 8 pela fila (`fly ssh console`, `refresh_account_automation`). A IA foi
+    chamada (1 centavo; 1.370 tokens de entrada + 67.487 de cache; 6 históricos) e nenhuma linha saiu: o plano da
+    SURIA tem mais de 2.500 contas analíticas e o corte pela ordem do código deixava de fora contas como 4, 75 e 227.
+  - v204 (`8f18b936`): contas já usadas (Razão, arquivos, regras) vão primeiro e o histórico é perguntado de novo
+    quando o plano enviado muda. Nova chamada (1 centavo): 4 respostas, 1 linha (TARIFA BAIXA DE TITULOS → 227, com
+    motivo); 3 recusadas porque o Razão lança o histórico em outra conta.
+  - v205 (`75ac53a7`): histórico que o Razão lança sempre numa conta só sai com essa conta, sem IA (D-487 item 4).
+    Nova passagem sem chamada à IA: JACSON MABILIA → 4 (“Lançado assim no Razão”).
+  - Resultado: 93 tipos de histórico; 73 com regra ativa; 16 a aprovar (2 linhas novas + 14 cobertos pela regra geral
+    de PIX em rascunho); 4 sem linha, todos lançados pela contadora em contas diferentes no Razão (TED à própria SURIA
+    3/4, LIQUIDACAO DE PARCELA 117/4, CEF MATRIZ 75/78, RECEITA FEDERAL 100 em outubro e outra conta em novembro).
+    Custo total do dia: 3 centavos de dólar. Saúde live/ready 200 em todas.
+  - Tela “DE-PARA da conta” conferida logado em 1366 e 375 px: sem rolagem lateral, botões com 44 px.
+- **Não verificado:** a aprovação pela contadora e o lançamento das linhas aprovadas. A chave da IA vence em
+  13/12/2026.
