@@ -8158,16 +8158,20 @@ no repositório e vale pela palavra do responsável.
    um exemplo, quantas vezes aparece, a conta que o Razão usou nesse histórico e a que os arquivos do mês indicaram,
    quando houver, e as regras já existentes como exemplo de como a contadora lança. Até 40 tipos por passagem.
 3. **Nada lança sem a contadora:** toda linha da IA nasce “A revisar”. A contadora aprova tudo de uma vez (“Aprovar
-   as sugestões da IA”) ou linha a linha, e pode descartar. Aprovada, lança sem nova revisão. Acaba a ativação
+   as linhas novas”) ou linha a linha, e pode descartar. Aprovada, lança sem nova revisão. Acaba a ativação
    automática por medição ≥ 90% da D-395 item 5; regras da IA já ativas continuam como estão.
-4. **O Razão prevalece:** a IA não cria linha que o Razão contradiz (histórico lançado em conta diferente); linha da
-   IA contradita depois é retirada (D-395 item 6). Histórico que o Razão lança em contas diferentes fica sem linha.
+4. **O Razão prevalece:** histórico que o Razão lança sempre numa conta só, mas sem regra (exemplo único ou recusado
+   pela D-391), ganha a linha com essa conta sem perguntar à IA (motivo “Lançado assim no Razão”), também para
+   aprovar. A IA não cria linha que o Razão contradiz; linha da IA contradita depois é retirada (D-395 item 6).
+   Histórico que o Razão lança em contas diferentes fica sem linha. Na primeira montagem da SURIA (v204), 3 das 4
+   respostas da IA foram recusadas porque o Razão lança o histórico em outra conta; por isso esta regra.
 5. **Custo:** o mesmo teto da D-395 (US$ 1/dia, US$ 5/mês, reservado antes de cada chamada), o mesmo modelo barato e a
    mesma chave. Cada tipo de histórico é perguntado uma vez. A chave atual vence em 13/12/2026; sem chave nova a IA
    para e a tabela fica como está.
 6. **Tela:** a página “Ativar ou desativar regras” vira “DE-PARA da conta”: quantos tipos de histórico, quantos com
-   linha ativa, a aprovar e sem linha; as linhas da IA com o motivo; botões “Aprovar as sugestões da IA” e “Montar
-   agora” (põe a passagem da conta na fila). O painel do extrato mostra as linhas da IA com a origem “IA”.
+   linha ativa, a aprovar e sem linha; as linhas novas (IA ou Razão) com o motivo e a origem; botões “Aprovar as
+   linhas novas” e “Montar agora” (põe a passagem da conta na fila). O painel do extrato mostra as linhas novas
+   com a origem (“IA” ou “Razão”).
 
 Sem migração. Custo limitado ao teto da D-395; dados enviados conforme autorizado acima, sem nome da empresa nem dados
 bancários; nenhuma escrita no Domínio.

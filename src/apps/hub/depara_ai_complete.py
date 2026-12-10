@@ -44,6 +44,7 @@ from apps.hub.models import (
 
 DECISION = "D-487"
 SOURCE = "ia_completo"
+RAZAO_SOURCE = "razao_unico"  # D-487 item 4: uma só conta no Razão, sem IA
 BATCH = 40
 MAX_CHART = 2500
 MAX_EXAMPLES = 60
@@ -326,7 +327,6 @@ def _payload(
 
 def build(account: FinancialAccount) -> dict[str, int]:
     """Pergunta à IA os tipos de histórico sem linha e cria as linhas em rascunho."""
-    from apps.hub.depara_ledger import _matches, _plain, _raw_words
     from apps.hub.month_files_depara import stored_file_contras
 
     if not ai_enabled(account.organization) or not account.ledger_code:
@@ -335,6 +335,24 @@ def build(account: FinancialAccount) -> dict[str, int]:
     if not missing:
         return {"complete_targets": 0}
     groups, examples = _examples_by_pattern(account)
+    # D-487 item 4: o que o Razão lança sempre numa conta só sai com ela, sem perguntar à IA.
+    from_razao = 0
+    with transaction.atomic():
+        ClientCompany.objects.select_for_update().get(
+            pk=account.company_id, organization_id=account.organization_id
+        )
+        for pattern in list(missing):
+            contras = {_contra(e, account) for e in groups.get(pattern.key, [])}
+            if len(contras) != 1:
+                continue
+            count = len(groups[pattern.key])
+            reason = f"Lançado assim no Razão ({count} {'vez' if count == 1 else 'vezes'})."
+            made = _create_line(account, pattern, contras.pop(), reason, RAZAO_SOURCE, examples)
+            if made:
+                from_razao += 1
+                missing.remove(pattern)
+    if not missing:
+        return {"complete_from_razao": from_razao, "complete_targets": 0}
     files = stored_file_contras(account)
     chart = chart_accounts(account, _used_codes(account, examples, files))
     if len(chart) < 2:
@@ -343,7 +361,7 @@ def build(account: FinancialAccount) -> dict[str, int]:
     asked = _asked(account, version)
     targets = [p for p in missing if _fingerprint(account, p.key) not in asked][:BATCH]
     if not targets:
-        return {"complete_targets": 0}
+        return {"complete_from_razao": from_razao, "complete_targets": 0}
     items, by_id = [], {}
     for index, pattern in enumerate(targets, 1):
         item_id = f"p{index}"
@@ -395,75 +413,83 @@ def build(account: FinancialAccount) -> dict[str, int]:
             pk=account.company_id, organization_id=account.organization_id
         )
         for item_id, (contra, reason) in answers.items():
-            pattern = by_id[item_id]
-            words = _raw_words(pattern.sample.description or "")
-            regex = r"\b" + r"\b.*\b".join(re.escape(word) for word in words) + r"\b"
-            if not words or len(regex) > 160:
-                continue
-            direction = pattern.key[0]
-            conditions = [
-                {"field": "description", "operator": "regex", "value": regex},
-                {"field": "direction", "operator": "equals", "value": direction},
-                {
-                    "field": "financial_account",
-                    "operator": "equals",
-                    "value": account.account_reference,
-                },
-            ]
-            debit, credit = (
-                (contra, account.ledger_code)
-                if direction == "outflow"
-                else (account.ledger_code, contra)
-            )
-            if any(
-                _matches(conditions, example.movement) and example.action != (debit, credit)
-                for example in examples
-            ):
-                continue  # D-487 item 4: o Razão já diz outra coisa
-            name = f"{RULE_PREFIX} {_fingerprint(account, pattern.key)[:24]}"
-            if ReconciliationRule.objects.filter(
-                organization_id=account.organization_id, company_id=account.company_id, name=name
-            ).exists():
-                continue
-            label = " ".join(_plain(word) for word in words)[:120]
-            rule = ReconciliationRule.objects.create(
-                organization_id=account.organization_id,
-                company_id=account.company_id,
-                name=name,
-                priority=200,  # as regras do Razão (100) valem antes
-                state=ReconciliationRule.State.DRAFT,
-                all_conditions=conditions,
-                any_conditions=[],
-                actions={
-                    "debit_account_code": debit,
-                    "credit_account_code": credit,
-                    "accounting_history": f"IA — {label}"[:500],
-                    "require_review": True,
-                },
-            )
-            record_event(
-                action=SUGGESTED_ACTION,
-                actor=None,
-                organization=account.organization,
-                target=rule,
-                metadata={
-                    "decision": DECISION,
-                    "financial_account_id": str(account.pk),
-                    "label": label,
-                    "direction": direction,
-                    "model": _model(),
-                    "source": SOURCE,
-                    "reason": reason,
-                    "support": len(pattern.movements),
-                    "months": pattern.months,
-                },
-            )
-            created += 1
+            created += _create_line(account, by_id[item_id], contra, reason, SOURCE, examples)
     return {
+        "complete_from_razao": from_razao,
         "complete_targets": len(targets),
         "complete_answered": len(answers),
         "complete_created": created,
     }
+
+
+def _create_line(
+    account: FinancialAccount,
+    pattern: Pattern,
+    contra: str,
+    reason: str,
+    source: str,
+    examples: list[Any],
+) -> int:
+    """Uma linha em rascunho para o tipo de histórico; 0 quando o Razão diz outra coisa."""
+    from apps.hub.depara_ledger import _matches, _plain, _raw_words
+
+    words = _raw_words(pattern.sample.description or "")
+    regex = r"\b" + r"\b.*\b".join(re.escape(word) for word in words) + r"\b"
+    if not words or len(regex) > 160:
+        return 0
+    direction = pattern.key[0]
+    conditions = [
+        {"field": "description", "operator": "regex", "value": regex},
+        {"field": "direction", "operator": "equals", "value": direction},
+        {"field": "financial_account", "operator": "equals", "value": account.account_reference},
+    ]
+    debit, credit = (
+        (contra, account.ledger_code) if direction == "outflow" else (account.ledger_code, contra)
+    )
+    if any(
+        _matches(conditions, example.movement) and example.action != (debit, credit)
+        for example in examples
+    ):
+        return 0  # D-487 item 4: o Razão já diz outra coisa
+    name = f"{RULE_PREFIX} {_fingerprint(account, pattern.key)[:24]}"
+    if ReconciliationRule.objects.filter(
+        organization_id=account.organization_id, company_id=account.company_id, name=name
+    ).exists():
+        return 0
+    label = " ".join(_plain(word) for word in words)[:120]
+    rule = ReconciliationRule.objects.create(
+        organization_id=account.organization_id,
+        company_id=account.company_id,
+        name=name,
+        priority=200,  # as regras do Razão (100) valem antes
+        state=ReconciliationRule.State.DRAFT,
+        all_conditions=conditions,
+        any_conditions=[],
+        actions={
+            "debit_account_code": debit,
+            "credit_account_code": credit,
+            "accounting_history": f"IA — {label}"[:500],
+            "require_review": True,
+        },
+    )
+    record_event(
+        action=SUGGESTED_ACTION,
+        actor=None,
+        organization=account.organization,
+        target=rule,
+        metadata={
+            "decision": DECISION,
+            "financial_account_id": str(account.pk),
+            "label": label,
+            "direction": direction,
+            "model": _model() if source == SOURCE else "",
+            "source": source,
+            "reason": reason,
+            "support": len(pattern.movements),
+            "months": pattern.months,
+        },
+    )
+    return 1
 
 
 # --- aprovação pela contadora -------------------------------------------------------------
@@ -530,7 +556,7 @@ def discard(*, rule: ReconciliationRule, actor: Any, request: Any = None) -> Non
 
 def ai_rule_rows(account: FinancialAccount) -> list[dict[str, Any]]:
     """Linhas da IA desta conta (a revisar ou ativas), para as telas."""
-    from apps.hub.depara_ledger_views import DIRECTION_LABELS, ORIGIN_AI
+    from apps.hub.depara_ledger_views import DIRECTION_LABELS, ORIGIN_AI, ORIGIN_LEDGER
     from apps.hub.postable_accounts import account_names
 
     rules = [
@@ -556,7 +582,7 @@ def ai_rule_rows(account: FinancialAccount) -> list[dict[str, Any]]:
         rows.append(
             {
                 "rule": rule,
-                "origin": ORIGIN_AI,
+                "origin": ORIGIN_LEDGER if evidence.get("source") == RAZAO_SOURCE else ORIGIN_AI,
                 "in_step3": False,
                 "is_ai": True,
                 "reason": evidence.get("reason", ""),

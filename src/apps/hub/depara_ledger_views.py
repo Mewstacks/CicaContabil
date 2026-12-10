@@ -62,10 +62,10 @@ def depara_ledger_review(request: HttpRequest, account_id: str) -> HttpResponse:
             with transaction.atomic():
                 if action == "ai_approve":
                     ai_complete.approve(rule=rule, actor=cast(User, request.user), request=request)
-                    messages.success(request, "Linha da IA aprovada.")
+                    messages.success(request, "Linha aprovada.")
                 elif action == "ai_discard":
                     ai_complete.discard(rule=rule, actor=cast(User, request.user), request=request)
-                    messages.success(request, "Sugestão da IA descartada.")
+                    messages.success(request, "Linha descartada.")
                 elif action == "discard":
                     discard_suggestion(rule=rule, actor=cast(User, request.user), request=request)
                     messages.success(request, "Sugestão descartada.")
@@ -113,12 +113,12 @@ def _table_action(request: HttpRequest, account: Any, action: str, back: str) ->
     if approved:
         messages.success(
             request,
-            f"Linhas da IA aprovadas: {approved}.",
+            f"Linhas aprovadas: {approved}.",
         )
     if refused:
         messages.error(
             request,
-            f"Linhas da IA não aprovadas: {refused}. Confira a conta ou a regra conflitante.",
+            f"Linhas não aprovadas: {refused}. Confira a conta ou a regra conflitante.",
         )
     return redirect(back)
 

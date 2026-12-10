@@ -112,8 +112,8 @@ def test_accountant_approves_the_table_and_it_posts(
     _run(ai_on, monkeypatch, GOOD, django_capture_on_commit_callbacks)
     url = reverse("hub:reconciliation-depara-ledger", args=[ai_on["account"].pk])
     html = ai_on["client"].get(url).content.decode()
-    assert "DE-PARA da conta" in html and "Montadas pela IA" in html
-    assert "Aprovar as sugestões da IA (1)" in html and "palavra 3.1" in html
+    assert "DE-PARA da conta" in html and "Linhas novas" in html
+    assert "Aprovar as linhas novas (1)" in html and "palavra 3.1" in html
     assert "Sem linha ainda" in html and "TARIFA BANCARIA" in html
     ai_on["client"].post(url, {"action": "approve_ai"})
     rule = _deposit_rule()
@@ -228,3 +228,22 @@ def test_large_chart_keeps_the_accounts_already_used_and_asks_again_when_it_chan
     monkeypatch.setattr(complete, "MAX_CHART", 4)
     run_for_account(ai_on["account"])
     assert len(calls) == asked + 1
+
+
+def test_one_razao_account_makes_the_line_without_asking_the_ai(
+    ai_on, monkeypatch, django_capture_on_commit_callbacks
+):
+    calls = []
+    monkeypatch.setattr(ai, "_post", _fake(GOOD, calls))
+    with django_capture_on_commit_callbacks(execute=True):
+        _load(ai_on, [*BASE, ("SAQUE UNICO NO CAIXA", -500, "6.1")])
+    rule = ReconciliationRule.objects.get(
+        name__startswith=ai.RULE_PREFIX,
+        actions__accounting_history="IA — SAQUE UNICO NO CAIXA",
+    )
+    assert rule.state == "draft" and rule.actions["debit_account_code"] == "6.1"
+    assert complete.ai_evidence(rule)["reason"] == "Lançado assim no Razão (1 vez)."
+    asked = [i["historico"] for call in calls for i in json.loads(call["messages"][0]["content"])]
+    assert "SAQUE UNICO NO CAIXA" not in asked
+    [row] = [r for r in complete.ai_rule_rows(ai_on["account"]) if r["rule"].pk == rule.pk]
+    assert row["origin"] == "Razão"

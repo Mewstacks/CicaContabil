@@ -12,21 +12,21 @@
     <article><span>Sem linha</span><strong>{{ depara_coverage.missing }}</strong></article>
   </div>
   {% if title_can_write and depara_ai_on %}<div class="depara-table-actions">
-    {% if depara_ai_drafts %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="approve_ai"><button class="button" type="submit" data-busy-label="Aprovando…">Aprovar as sugestões da IA ({{ depara_ai_drafts }})</button></form>{% endif %}
+    {% if depara_ai_drafts %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="approve_ai"><button class="button" type="submit" data-busy-label="Aprovando…">Aprovar as linhas novas ({{ depara_ai_drafts }})</button></form>{% endif %}
     {% if depara_coverage.missing %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="build"><button class="button button-quiet" type="submit" data-busy-label="Pedindo…">Montar agora</button></form>{% endif %}
   </div>{% endif %}
 </section>
 
 {% if depara_ai_rows %}
 <section class="workspace-panel setup-account-panel depara-ledger-panel" aria-labelledby="depara-ai-heading">
-  <header class="workspace-panel-head"><div><h2 id="depara-ai-heading">Montadas pela IA</h2></div></header>
-  <div class="data-table-wrap"><table class="operational-table depara-ledger-table"><caption class="sr-only">Linhas do DE-PARA sugeridas pela IA</caption><thead><tr><th scope="col">Padrão do extrato</th><th scope="col">Direção</th><th scope="col">Débito</th><th scope="col">Crédito</th><th scope="col">Motivo da IA</th><th scope="col">Situação</th>{% if title_can_write %}<th scope="col"><span class="sr-only">Ação</span></th>{% endif %}</tr></thead><tbody>
+  <header class="workspace-panel-head"><div><h2 id="depara-ai-heading">Linhas novas</h2></div></header>
+  <div class="data-table-wrap"><table class="operational-table depara-ledger-table"><caption class="sr-only">Linhas novas do DE-PARA, pela IA ou pelo Razão</caption><thead><tr><th scope="col">Padrão do extrato</th><th scope="col">Direção</th><th scope="col">Débito</th><th scope="col">Crédito</th><th scope="col">Motivo</th><th scope="col">Situação</th>{% if title_can_write %}<th scope="col"><span class="sr-only">Ação</span></th>{% endif %}</tr></thead><tbody>
   {% for row in depara_ai_rows %}<tr>
     <td data-label="Padrão do extrato"><strong>{{ row.pattern }}</strong><small>{{ row.support }} movimento{{ row.support|pluralize }}{% if row.months %} · {{ row.months|join:', ' }}{% endif %}</small></td>
     <td data-label="Direção">{{ row.direction }}</td>
     <td data-label="Débito"><span class="source-code">{{ row.debit }}</span>{% if row.debit_name %}<small>{{ row.debit_name }}</small>{% endif %}</td>
     <td data-label="Crédito"><span class="source-code">{{ row.credit }}</span>{% if row.credit_name %}<small>{{ row.credit_name }}</small>{% endif %}</td>
-    <td data-label="Motivo da IA">{{ row.reason|default:'—' }}</td>
+    <td data-label="Motivo">{{ row.reason|default:'—' }}<small>{{ row.origin }}</small></td>
     <td data-label="Situação"><span class="status-badge {% if row.rule.state == 'active' %}is-active{% else %}is-warning{% endif %}">{% if row.rule.state == 'active' %}Ativa{% else %}A aprovar{% endif %}</span></td>
     {% if title_can_write %}<td class="table-action-cell"><div class="depara-ledger-actions">
       {% if row.rule.state == 'draft' %}<form method="post">{% csrf_token %}<input type="hidden" name="rule_id" value="{{ row.rule.id }}"><input type="hidden" name="action" value="ai_approve"><button class="row-action-button" type="submit" data-busy-label="Salvando…">Aprovar<span class="sr-only"> {{ row.pattern }}</span></button></form>
