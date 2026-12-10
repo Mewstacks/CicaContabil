@@ -15797,3 +15797,24 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   geral em rascunho os cobriria), 4 PIX à CEF MATRIZ e à RECEITA FEDERAL (regra exata aprendida no texto do extrato do
   Domínio, “PIX-PIX_DEB”, que não casa com o PDF de outubro), TED à própria SURIA, LIQUIDACAO DE PARCELA e TARIFA BAIXA
   DE TITULOS (isolados).
+
+## V-558 — D-487: a IA monta o DE-PARA completo da conta e a contadora aprova a tabela (10/12/2026)
+
+- **Código:** `depara_ai_complete` (novo): `patterns`/`coverage` (um tipo de histórico por linha, com a regra que o
+  cobre), `chart_accounts` (plano inteiro: `LedgerAccount` que aceita lançamento + plano do Domínio analítico e
+  ativo, sem o banco), `build` (até 40 tipos sem linha por passagem; histórico mascarado, sentido, valor, data,
+  vezes, conta do Razão e conta dos arquivos do mês; regras ativas como exemplo; linhas em rascunho com motivo),
+  `approve`/`approve_all`/`discard`, `ai_rule_rows`. `depara_ai_auto` fica com a chamada com teto (`call`), as chaves
+  de padrão e a retirada pelo Razão; saem a medição às cegas, a ativação automática e a escolha só entre contas do
+  Razão. `direct_use.run_for_account` chama `build`. Página “DE-PARA da conta” com resumo, “Aprovar as sugestões da
+  IA”, “Montar agora”, linhas da IA com motivo e “Sem linha ainda”; painel do extrato com as linhas da IA (origem
+  “IA”) e o link “Abrir o DE-PARA da conta”.
+- **Testes:** `tests/test_depara_ai_auto.py` reescrito (D-487): linha da IA em rascunho com o plano inteiro, valor e
+  data no pedido, conta do Razão enviada e nada lançado; histórico que o Razão lança em duas contas fica sem linha;
+  aprovação da tabela pela tela ativa sem revisão e lança; descarte; cada tipo perguntado uma vez; teto bloqueia a
+  chamada sem parar o lançamento pelo Razão; escritório sem autorização nunca chama; contradição do Razão retira;
+  CPF mascarado e sem nome da empresa. Saiu o teste da medição abaixo de 90% (`test_review_remaining`). Regressão
+  (mês, multifontes, DE-PARA, Razão, uso direto, regras, revisão, isolamento, migrações, regra D-277, ciclo do
+  extrato, escaneados, caixa, IA): 1.802 aprovados, 30 pulados (PostgreSQL); `ruff check .` limpo.
+- **Não verificado:** a chamada real à IA com o plano de contas da SURIA (custo e qualidade das respostas), a tela em
+  produção em 1366/375 px e a aprovação pela contadora. A chave da IA vence em 13/12/2026.

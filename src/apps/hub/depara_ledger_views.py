@@ -1,4 +1,4 @@
-"""D-391: review of the DE-PARA suggestions learned from the Razão."""
+"""D-391/D-487: the account's DE-PARA — Razão rules and the AI lines the accountant approves."""
 
 from __future__ import annotations
 
@@ -14,6 +14,9 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
 from apps.accounts.models import User
+from apps.hub import depara_ai_complete as ai_complete
+from apps.hub.depara_ai_auto import RULE_PREFIX as AI_PREFIX
+from apps.hub.depara_ai_auto import ai_enabled
 from apps.hub.depara_ledger import LEVEL_LABELS, RULE_PREFIX, discard_suggestion, ledger_rules
 from apps.hub.models import ReconciliationRule
 from apps.hub.postable_accounts import account_names
@@ -25,6 +28,7 @@ DIRECTION_LABELS = {"inflow": "Entrada", "outflow": "Saída"}
 ORIGIN_LEDGER = "Razão"
 ORIGIN_BOTH = "Razão e arquivos do mês"
 ORIGIN_FILES = "Outros arquivos do mês"
+ORIGIN_AI = "IA"  # D-487
 
 
 @office_required
@@ -37,12 +41,15 @@ def depara_ledger_review(request: HttpRequest, account_id: str) -> HttpResponse:
     if request.method == "POST":
         if not context["title_can_write"]:
             return refuse(request, "Seu perfil pode consultar, mas não alterar as regras.")
+        action = request.POST.get("action", "")
+        if action in ("approve_ai", "build"):
+            return _table_action(request, account, action, back)
         rule = (
             ReconciliationRule.objects.filter(
                 pk=str(request.POST.get("rule_id", "")),
                 organization=context["office"],
                 company=account.company,
-                name__startswith=RULE_PREFIX,
+                name__startswith=(AI_PREFIX if action.startswith("ai_") else RULE_PREFIX),
             ).first()
             if _is_uuid(request.POST.get("rule_id", ""))
             else None
@@ -53,7 +60,13 @@ def depara_ledger_review(request: HttpRequest, account_id: str) -> HttpResponse:
 
         try:
             with transaction.atomic():
-                if request.POST.get("action") == "discard":
+                if action == "ai_approve":
+                    ai_complete.approve(rule=rule, actor=cast(User, request.user), request=request)
+                    messages.success(request, "Linha da IA aprovada.")
+                elif action == "ai_discard":
+                    ai_complete.discard(rule=rule, actor=cast(User, request.user), request=request)
+                    messages.success(request, "Sugestão da IA descartada.")
+                elif action == "discard":
                     discard_suggestion(rule=rule, actor=cast(User, request.user), request=request)
                     messages.success(request, "Sugestão descartada.")
                 else:
@@ -71,14 +84,43 @@ def depara_ledger_review(request: HttpRequest, account_id: str) -> HttpResponse:
             messages.error(request, str(exc))
         return redirect(back)
     rows = ledger_rules(account)
+    ai_rows = ai_complete.ai_rule_rows(account)
     context.update(
-        page_title="Sugestões DE-PARA pelo Razão",
+        page_title="DE-PARA da conta",
         depara_ledger_account=account,
         depara_ledger_rows=ledger_rule_rows(account, rows),
-        depara_ledger_active=sum(rule.state == "active" for rule, _ in rows),
+        depara_ai_rows=ai_rows,
+        depara_ai_drafts=sum(row["rule"].state == "draft" for row in ai_rows),
+        depara_coverage=ai_complete.coverage(account),
+        depara_ai_on=ai_enabled(account.organization),
         depara_ledger_back=reverse("hub:reconciliation-depara"),
     )
     return private_response(render(request, "hub/reconciliation_depara_ledger.html", context))
+
+
+def _table_action(request: HttpRequest, account: Any, action: str, back: str) -> HttpResponse:
+    """D-487 item 6: approve every AI line at once, or queue the account's pass now."""
+    if action == "build":
+        from apps.hub.depara_ledger import refresh_ledger_suggestions
+
+        with transaction.atomic():
+            refresh_ledger_suggestions(account.pk)
+        messages.success(request, "A IA vai montar o que falta. Atualize a página em instantes.")
+        return redirect(back)
+    approved, refused = ai_complete.approve_all(
+        account, actor=cast(User, request.user), request=request
+    )
+    if approved:
+        messages.success(
+            request,
+            f"Linhas da IA aprovadas: {approved}.",
+        )
+    if refused:
+        messages.error(
+            request,
+            f"Linhas da IA não aprovadas: {refused}. Confira a conta ou a regra conflitante.",
+        )
+    return redirect(back)
 
 
 def _without_replaced(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:

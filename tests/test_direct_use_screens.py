@@ -317,7 +317,7 @@ def test_result_page_generates_and_downloads_the_dominio_file_and_shows_rules(
     assert "Nenhum arquivo gerado ainda" in html
     assert 'id="regras-depara"' in html and "Regras DE-PARA desta conta" in html
     assert "Histórico do extrato (DE)" in html and "Débito (PARA)" in html
-    assert "Ativar ou desativar regras" in html
+    assert "Abrir o DE-PARA da conta" in html
     page = enabled["client"].get(url)
     form = page.context["direct_use_summary"]["export_form"]
     response = enabled["client"].post(

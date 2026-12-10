@@ -1,14 +1,45 @@
 {% extends 'hub/workspace.html' %}
 {% load static %}
-{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-account-edit.css' %}"><link rel="stylesheet" href="{% static 'hub/reconciliation-titles.css' %}"><link rel="stylesheet" href="{% static 'hub/reconciliation-accounts.css' %}"><link rel="stylesheet" href="{% static 'hub/reconciliation-depara-ledger.css' %}">{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-account-edit.css' %}"><link rel="stylesheet" href="{% static 'hub/reconciliation-titles.css' %}"><link rel="stylesheet" href="{% static 'hub/reconciliation-accounts.css' %}"><link rel="stylesheet" href="{% static 'hub/reconciliation-depara-ledger.css' %}?v=487">{% endblock %}
 {% block workspace_content %}
 <section class="workspace-panel setup-account-panel depara-ledger-panel" aria-labelledby="depara-ledger-heading">
-  <header class="workspace-panel-head"><div><h2 id="depara-ledger-heading">Sugestões pelo Razão</h2></div><a class="button button-quiet" href="{{ depara_ledger_back }}">Voltar ao DE-PARA</a></header>
+  <header class="workspace-panel-head"><div><h2 id="depara-ledger-heading">DE-PARA da conta</h2></div><a class="button button-quiet" href="{{ depara_ledger_back }}">Voltar ao DE-PARA</a></header>
   <p class="operation-context">{{ depara_ledger_account.company.name }} · {{ depara_ledger_account.name }}</p>
-  <div class="metric-strip reconciliation-metrics" aria-label="Resumo das sugestões">
-    <article><span>Sugestões</span><strong>{{ depara_ledger_rows|length }}</strong></article>
-    <article><span>Ativas</span><strong>{{ depara_ledger_active }}</strong></article>
+  <div class="metric-strip reconciliation-metrics" aria-label="Resumo do DE-PARA">
+    <article><span>Tipos de histórico</span><strong>{{ depara_coverage.total }}</strong></article>
+    <article><span>Com regra ativa</span><strong>{{ depara_coverage.active }}</strong></article>
+    <article><span>A aprovar</span><strong>{{ depara_coverage.draft }}</strong></article>
+    <article><span>Sem linha</span><strong>{{ depara_coverage.missing }}</strong></article>
   </div>
+  {% if title_can_write and depara_ai_on %}<div class="depara-table-actions">
+    {% if depara_ai_drafts %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="approve_ai"><button class="button" type="submit" data-busy-label="Aprovando…">Aprovar as sugestões da IA ({{ depara_ai_drafts }})</button></form>{% endif %}
+    {% if depara_coverage.missing %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="build"><button class="button button-quiet" type="submit" data-busy-label="Pedindo…">Montar agora</button></form>{% endif %}
+  </div>{% endif %}
+</section>
+
+{% if depara_ai_rows %}
+<section class="workspace-panel setup-account-panel depara-ledger-panel" aria-labelledby="depara-ai-heading">
+  <header class="workspace-panel-head"><div><h2 id="depara-ai-heading">Montadas pela IA</h2></div></header>
+  <div class="data-table-wrap"><table class="operational-table depara-ledger-table"><caption class="sr-only">Linhas do DE-PARA sugeridas pela IA</caption><thead><tr><th scope="col">Padrão do extrato</th><th scope="col">Direção</th><th scope="col">Débito</th><th scope="col">Crédito</th><th scope="col">Motivo da IA</th><th scope="col">Situação</th>{% if title_can_write %}<th scope="col"><span class="sr-only">Ação</span></th>{% endif %}</tr></thead><tbody>
+  {% for row in depara_ai_rows %}<tr>
+    <td data-label="Padrão do extrato"><strong>{{ row.pattern }}</strong><small>{{ row.support }} movimento{{ row.support|pluralize }}{% if row.months %} · {{ row.months|join:', ' }}{% endif %}</small></td>
+    <td data-label="Direção">{{ row.direction }}</td>
+    <td data-label="Débito"><span class="source-code">{{ row.debit }}</span>{% if row.debit_name %}<small>{{ row.debit_name }}</small>{% endif %}</td>
+    <td data-label="Crédito"><span class="source-code">{{ row.credit }}</span>{% if row.credit_name %}<small>{{ row.credit_name }}</small>{% endif %}</td>
+    <td data-label="Motivo da IA">{{ row.reason|default:'—' }}</td>
+    <td data-label="Situação"><span class="status-badge {% if row.rule.state == 'active' %}is-active{% else %}is-warning{% endif %}">{% if row.rule.state == 'active' %}Ativa{% else %}A aprovar{% endif %}</span></td>
+    {% if title_can_write %}<td class="table-action-cell"><div class="depara-ledger-actions">
+      {% if row.rule.state == 'draft' %}<form method="post">{% csrf_token %}<input type="hidden" name="rule_id" value="{{ row.rule.id }}"><input type="hidden" name="action" value="ai_approve"><button class="row-action-button" type="submit" data-busy-label="Salvando…">Aprovar<span class="sr-only"> {{ row.pattern }}</span></button></form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="rule_id" value="{{ row.rule.id }}"><input type="hidden" name="action" value="ai_discard"><button class="row-action-button button-quiet" type="submit" data-busy-label="Salvando…">Descartar<span class="sr-only"> {{ row.pattern }}</span></button></form>
+      {% else %}<form method="post">{% csrf_token %}<input type="hidden" name="rule_id" value="{{ row.rule.id }}"><input type="hidden" name="action" value="ai_toggle"><input type="hidden" name="expected_state" value="{{ row.rule.state }}"><button class="row-action-button" type="submit" data-busy-label="Salvando…">Desativar<span class="sr-only"> {{ row.pattern }}</span></button></form>{% endif %}
+    </div></td>{% endif %}
+  </tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
+
+<section class="workspace-panel setup-account-panel depara-ledger-panel" aria-labelledby="depara-razao-heading">
+  <header class="workspace-panel-head"><div><h2 id="depara-razao-heading">Aprendidas do Razão</h2></div></header>
   {% if depara_ledger_rows %}
   <div class="data-table-wrap"><table class="operational-table depara-ledger-table"><caption class="sr-only">Regras sugeridas pelo histórico do Razão</caption><thead><tr><th scope="col">Padrão do extrato</th><th scope="col">Direção</th><th scope="col">Débito</th><th scope="col">Crédito</th><th scope="col">Evidência no Razão</th><th scope="col">Situação</th>{% if title_can_write %}<th scope="col"><span class="sr-only">Ação</span></th>{% endif %}</tr></thead><tbody>
   {% for row in depara_ledger_rows %}<tr>
@@ -24,6 +55,19 @@
     </div></td>{% endif %}
   </tr>{% endfor %}
   </tbody></table></div>
-  {% else %}<div class="empty-block operational-empty"><strong>Nenhuma sugestão pelo Razão para esta conta</strong></div>{% endif %}
+  {% else %}<div class="empty-block operational-empty"><strong>Nenhuma regra pelo Razão para esta conta</strong></div>{% endif %}
 </section>
+
+{% if depara_coverage.missing_rows %}
+<section class="workspace-panel setup-account-panel depara-ledger-panel" aria-labelledby="depara-missing-heading">
+  <header class="workspace-panel-head"><div><h2 id="depara-missing-heading">Sem linha ainda</h2></div></header>
+  <div class="data-table-wrap"><table class="operational-table depara-ledger-table"><caption class="sr-only">Tipos de histórico do extrato sem linha no DE-PARA</caption><thead><tr><th scope="col">Histórico do extrato</th><th scope="col">Direção</th><th scope="col">Movimentos</th></tr></thead><tbody>
+  {% for row in depara_coverage.missing_rows %}<tr>
+    <td data-label="Histórico do extrato"><strong>{{ row.description }}</strong></td>
+    <td data-label="Direção">{% if row.direction == 'inflow' %}Entrada{% else %}Saída{% endif %}</td>
+    <td data-label="Movimentos">{{ row.count }}<small>{{ row.months|join:', ' }}</small></td>
+  </tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
 {% endblock %}

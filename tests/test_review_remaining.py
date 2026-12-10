@@ -10,54 +10,15 @@ from tests.test_depara_ai_auto import GOOD, _run, ai_on  # noqa: F401
 from tests.test_depara_ledger import setup  # noqa: F401
 from tests.test_title_auto import _rows
 
-import apps.hub.depara_ai_auto as ai
 from apps.audit.services import record_event
-from apps.hub.direct_use import run_for_account
 from apps.hub.models import (
     ClientCompany,
     FinancialAccount,
-    JournalEntry,
-    NormalizedMovement,
-    ReconciliationRule,
 )
-from apps.hub.reconciliation_service import create_source_file, process_run
 from apps.hub.title_auto import ACTION, _decision
 from apps.hub.title_requests import _direct_use_detail
 
 pytestmark = pytest.mark.django_db
-
-
-def test_ai_rules_go_back_to_draft_when_the_new_measurement_fails(
-    ai_on,  # noqa: F811
-    monkeypatch,
-    django_capture_on_commit_callbacks,
-):
-    _run(ai_on, monkeypatch, GOOD, django_capture_on_commit_callbacks)
-    [rule] = ReconciliationRule.objects.filter(name__startswith=ai.RULE_PREFIX)
-    deposit = NormalizedMovement.objects.get(description="DEPOSITO QUALQUER")
-    entry = deposit.journal_entries.get()
-    assert rule.state == "active" and entry.state == JournalEntry.State.APPROVED
-    # A new pattern arrives and the new blind measurement is below 90%.
-    ofx = (
-        "OFXHEADER:100\n<OFX><BANKID>748<ACCTID>123<BANKTRANLIST><STMTTRN><DTPOSTED>20261020"
-        "<TRNAMT>-15.00<FITID>new-1<MEMO>SAQUE CAIXA ELETRONICO</STMTTRN></BANKTRANLIST></OFX>"
-    )
-    _source, run, _ = create_source_file(
-        organization=ai_on["org"],
-        company=ai_on["company"],
-        financial_account=ai_on["account"],
-        filename="extrato-novo.ofx",
-        content=ofx.encode(),
-        origin="bank_statement",
-    )
-    process_run(str(run.pk))
-    failing = {"measured": 12, "correct": 6, "precision": 50}
-    monkeypatch.setattr(ai, "measure", lambda *a, **k: failing)
-    run_for_account(ai_on["account"])
-    rule.refresh_from_db()
-    entry.refresh_from_db()
-    assert rule.state == "draft" and rule.actions["require_review"] is True
-    assert entry.state == JournalEntry.State.INVALID
 
 
 def test_negative_net_value_never_falls_back_to_gross():

@@ -1,3 +1,11 @@
+<!-- D487-2026-12-10 -->
+## 10/12/2026 — D-487: a IA monta o DE-PARA completo e a contadora aprova (PC-33)
+
+- [x] D-487 registrada com as respostas do responsável (plano inteiro, aprovação da contadora, teto mantido, dados).
+- [x] Tabela completa, IA no plano inteiro, aprovação em bloco ou por linha, tela “DE-PARA da conta”; testes (V-558).
+- [ ] Publicação, primeira montagem real na SURIA e conferência da tela.
+- [ ] Chave nova da IA antes de 13/12/2026 (responsável).
+
 <!-- D486-2026-12-10 -->
 ## 10/12/2026 — D-486: regra geral em rascunho não derruba as regras por favorecido (PC-33)
 

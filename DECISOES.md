@@ -8139,3 +8139,35 @@ SAVIO) estavam desativadas, e esses PIX iam para “Para você decidir”. Execu
 4. As medições que chamam `propose_from` sem a lista de regras ativas continuam tratando a regra geral como ativa.
 
 Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.
+
+## D-487 — PC-33: a IA monta o DE-PARA completo da conta e a contadora aprova a tabela (10/12/2026)
+
+Origem: responsável, 10/12/2026: “tu precisa levar em consideração o que a cliente quer e o que ela falou na reunião.
+e ela quer que seja um DexPara totalmente completo, onde a IA analise as contas e monte ele”; respostas na mesma
+sessão: contas do **plano de contas inteiro**, **contadora aprova a tabela**, **teto mantido em US$ 1/dia e US$ 5/mês**
+e envio à IA do **plano de contas, dos lançamentos do Razão, dos arquivos do mês e de valores e datas**. Executor
+Claude Code. Amplia a D-395 (IA no DE-PARA) e a D-391/D-406 (tela das regras); a fala da cliente não está transcrita
+no repositório e vale pela palavra do responsável.
+
+1. **Tabela completa:** o DE-PARA da conta passa a ter uma linha para cada tipo de histórico do extrato da conta
+   (mesmo agrupamento por palavras da D-395), de todos os meses, e não só para os que se repetem no Razão. Cada linha
+   diz a origem: Razão, Razão e arquivos do mês, Outros arquivos do mês ou IA.
+2. **A IA monta o que falta:** para os tipos de histórico sem regra (ativa ou a aprovar), inclusive os que já estão
+   no Razão, a IA escolhe a conta de contrapartida no **plano de contas inteiro** da empresa no Domínio (contas
+   analíticas e ativas), com um motivo curto. Recebe: histórico mascarado (CPF/CNPJ, e-mail), sentido, valor e data de
+   um exemplo, quantas vezes aparece, a conta que o Razão usou nesse histórico e a que os arquivos do mês indicaram,
+   quando houver, e as regras já existentes como exemplo de como a contadora lança. Até 40 tipos por passagem.
+3. **Nada lança sem a contadora:** toda linha da IA nasce “A revisar”. A contadora aprova tudo de uma vez (“Aprovar
+   as sugestões da IA”) ou linha a linha, e pode descartar. Aprovada, lança sem nova revisão. Acaba a ativação
+   automática por medição ≥ 90% da D-395 item 5; regras da IA já ativas continuam como estão.
+4. **O Razão prevalece:** a IA não cria linha que o Razão contradiz (histórico lançado em conta diferente); linha da
+   IA contradita depois é retirada (D-395 item 6). Histórico que o Razão lança em contas diferentes fica sem linha.
+5. **Custo:** o mesmo teto da D-395 (US$ 1/dia, US$ 5/mês, reservado antes de cada chamada), o mesmo modelo barato e a
+   mesma chave. Cada tipo de histórico é perguntado uma vez. A chave atual vence em 13/12/2026; sem chave nova a IA
+   para e a tabela fica como está.
+6. **Tela:** a página “Ativar ou desativar regras” vira “DE-PARA da conta”: quantos tipos de histórico, quantos com
+   linha ativa, a aprovar e sem linha; as linhas da IA com o motivo; botões “Aprovar as sugestões da IA” e “Montar
+   agora” (põe a passagem da conta na fila). O painel do extrato mostra as linhas da IA com a origem “IA”.
+
+Sem migração. Custo limitado ao teto da D-395; dados enviados conforme autorizado acima, sem nome da empresa nem dados
+bancários; nenhuma escrita no Domínio.

@@ -285,12 +285,10 @@ def file_contras(
     return found
 
 
-def confirmed_examples(account: FinancialAccount, examples: list[Any]) -> frozenset[Any]:
-    """D-483: movimentos cujo exemplo do Razão tem a mesma conta que os arquivos do mês deram."""
+def stored_file_contras(account: FinancialAccount) -> dict[str, str]:
+    """Movimento → conta que os arquivos do mês indicaram (gravado no passo 3, D-483)."""
     from apps.hub.models import MonthSourcesSummary
 
-    if not examples or not account.ledger_code:
-        return frozenset()
     stored: dict[str, str] = {}
     for summary in MonthSourcesSummary.objects.filter(
         organization_id=account.organization_id,
@@ -300,6 +298,14 @@ def confirmed_examples(account: FinancialAccount, examples: list[Any]) -> frozen
         contras = (summary.summary or {}).get(FILE_CONTRA_KEY)
         if isinstance(contras, dict):
             stored.update({str(key): str(value) for key, value in contras.items()})
+    return stored
+
+
+def confirmed_examples(account: FinancialAccount, examples: list[Any]) -> frozenset[Any]:
+    """D-483: movimentos cujo exemplo do Razão tem a mesma conta que os arquivos do mês deram."""
+    if not examples or not account.ledger_code:
+        return frozenset()
+    stored = stored_file_contras(account)
     if not stored:
         return frozenset()
     bank = str(account.ledger_code)

@@ -11377,6 +11377,7 @@ def _direct_use_export_and_rules(
 ) -> None:
     """D-406: the Domínio file and the DE-PARA rules on the same result page."""
     from apps.hub.accounting_import import export_allowed
+    from apps.hub.depara_ai_complete import ai_rule_rows
     from apps.hub.depara_ledger_views import ledger_rule_rows, month_file_rule_rows
     from apps.hub.reconciliation_service import get_accounting_export_adapter
 
@@ -11453,7 +11454,9 @@ def _direct_use_export_and_rules(
         direct_use_exports=exports,
         # D-485: as sugestões dos outros arquivos do mês entram no painel do extrato.
         direct_use_rules=(
-            [*ledger_rule_rows(account), *month_file_rule_rows(account)] if account else []
+            [*ledger_rule_rows(account), *month_file_rule_rows(account), *ai_rule_rows(account)]
+            if account
+            else []
         ),
         direct_use_rules_url=(
             reverse("hub:reconciliation-depara-ledger", args=[account.pk]) if account else ""

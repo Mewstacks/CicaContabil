@@ -19,3 +19,9 @@
   .depara-ledger-actions{justify-content:stretch}.depara-ledger-actions form{flex:1 1 140px}
   .depara-ledger-actions .row-action-button{width:100%;justify-content:center}
 }
+/* D-487: aprovar a tabela inteira e pedir a passagem da conta. */
+.depara-table-actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.depara-table-actions form{margin:0}
+.depara-table-actions .button{min-height:44px}
+.depara-ledger-panel+.depara-ledger-panel{margin-top:18px}
+@media(max-width:760px){.depara-table-actions form{flex:1 1 100%}.depara-table-actions .button{width:100%;justify-content:center}}

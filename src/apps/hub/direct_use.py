@@ -313,17 +313,18 @@ def withdraw_rule_entries(rule: ReconciliationRule) -> int:
 
 
 def run_for_account(account: FinancialAccount) -> dict[str, int]:
-    """Razão rules first, then the AI second opinion (D-395), then post what is missing."""
+    """Razão rules first, then the AI completes the DE-PARA (D-487), then post what is missing."""
     if not direct_use_enabled(account.organization):
         return {}
-    from apps.hub.depara_ai_auto import retire_contradicted, suggest
+    from apps.hub.depara_ai_auto import retire_contradicted
+    from apps.hub.depara_ai_complete import build
 
     retired = retire_contradicted(account)
     result: dict[str, int] = {"ai_retired": retired, **activate_ledger_rules(account)}
     try:
-        result.update(suggest(account))
+        result.update(build(account))  # D-487: lines wait for the accountant's approval
     except Exception:  # spend cap, provider or parsing: posting still runs
-        logger.exception("DE-PARA com IA (D-395) não executado na conta %s", account.pk)
+        logger.exception("DE-PARA completo com IA (D-487) não executado na conta %s", account.pk)
         result["ai_failed"] = 1
     from apps.hub.double_booking import withdraw_covered
 

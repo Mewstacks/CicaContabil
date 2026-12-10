@@ -1,14 +1,16 @@
-"""D-395: DE-PARA second opinion by Claude Haiku for direct-use offices (provider mocked)."""
+"""D-395/D-487: a IA monta o DE-PARA completo e a contadora aprova (provedor simulado)."""
 
 from __future__ import annotations
 
 import json
 
 import pytest
+from django.urls import reverse
 from tests.test_depara_ledger import BASE, _load, setup  # noqa: F401
 from tests.test_direct_use import OCTOBER_BANK, OCTOBER_LEDGER, _october
 
 import apps.hub.depara_ai_auto as ai
+from apps.hub import depara_ai_complete as complete
 from apps.hub.models import JournalEntry, NormalizedMovement, ReconciliationRule
 from apps.intelligence.models import EgressAudit
 
@@ -25,7 +27,7 @@ def _fake(answers_by_word, calls):
                 (c for word, c in answers_by_word.items() if word in item["historico"].upper()),
                 ai.NONE,
             )
-            rows.append({"id": item["id"], "conta": code})
+            rows.append({"id": item["id"], "conta": code, "motivo": f"palavra {code}"})
         return (
             {
                 "stop_reason": "end_turn",
@@ -44,7 +46,6 @@ def ai_on(setup, settings, monkeypatch):  # noqa: F811
     settings.CICA_DIRECT_USE_ORGANIZATION_IDS = [str(setup["org"].pk)]
     settings.CICA_DEPARA_AI_ORGANIZATION_IDS = [str(setup["org"].pk)]
     settings.CICA_CLAUDE_API_KEY = "test-key-not-real"
-    monkeypatch.setattr(ai, "MIN_MEASURED", 2)  # the synthetic Razão has two unanimous patterns
     return setup
 
 
@@ -60,27 +61,78 @@ def _run(setup, monkeypatch, answers, capture):  # noqa: F811
 GOOD = {"BOLETO": "4.1", "PIX": "3.1", "DEPOSITO": "3.1"}
 
 
-def test_passing_measurement_activates_and_posts(
+def _deposit_rule():
+    return ReconciliationRule.objects.get(
+        name__startswith=ai.RULE_PREFIX, actions__accounting_history="IA — DEPOSITO QUALQUER"
+    )
+
+
+def test_ai_builds_the_missing_lines_as_drafts(
     ai_on, monkeypatch, django_capture_on_commit_callbacks
 ):
     calls = _run(ai_on, monkeypatch, GOOD, django_capture_on_commit_callbacks)
     assert calls and all(call["model"] == "claude-haiku-5-5" for call in calls)
-    # Only codes the company books in its Razão can be answered.
-    schema = calls[-1]["output_config"]["format"]["schema"]
-    allowed = schema["properties"]["itens"]["items"]["properties"]["conta"]["enum"]
-    assert "1.1" not in allowed and "3.1" in allowed and ai.NONE in allowed
-    [rule] = ReconciliationRule.objects.filter(name__startswith=ai.RULE_PREFIX)
-    assert rule.state == "active" and rule.actions["require_review"] is False
+    body = json.dumps(calls[-1], ensure_ascii=False)
+    # Plano de contas inteiro (6.1 nunca foi usada no Razão), menos o próprio banco.
+    assert "6.1: Conta 6.1" in body and "1.1: Conta" not in body
+    items = {i["historico"]: i for i in json.loads(calls[-1]["messages"][0]["content"])}
+    deposit = items["DEPOSITO QUALQUER"]
+    assert (deposit["valor"], deposit["data"], deposit["vezes"]) == ("90,00", "2026-10-15", 1)
+    assert items["TARIFA BANCARIA"]["conta_no_razao"] == ["5.1", "5.2"]
+    rule = _deposit_rule()
+    assert rule.state == "draft" and rule.actions["require_review"] is True
     assert (rule.actions["debit_account_code"], rule.actions["credit_account_code"]) == (
         "1.1",
         "3.1",
     )
-    deposit = NormalizedMovement.objects.get(description="DEPOSITO QUALQUER")
-    entry = deposit.journal_entries.get()
-    assert entry.state == JournalEntry.State.APPROVED
+    assert complete.ai_evidence(rule)["reason"] == "palavra 3.1"
+    movement = NormalizedMovement.objects.get(description="DEPOSITO QUALQUER")
+    assert not movement.journal_entries.exists()  # nada lança sem a contadora
     egress = EgressAudit.objects.filter(purpose=ai.PURPOSE)
     assert egress.count() == len(calls)
-    assert all(e.call_state == "succeeded" and e.estimated_cost_cents == 1 for e in egress)
+    assert all(e.call_state == "succeeded" for e in egress)
+
+
+def test_razao_with_two_accounts_gets_no_ai_line(
+    ai_on, monkeypatch, django_capture_on_commit_callbacks
+):
+    _run(ai_on, monkeypatch, {**GOOD, "TARIFA": "5.1"}, django_capture_on_commit_callbacks)
+    labels = {
+        complete.ai_evidence(rule).get("label")
+        for rule in ReconciliationRule.objects.filter(name__startswith=ai.RULE_PREFIX)
+    }
+    assert "TARIFA BANCARIA" not in labels
+    summary = complete.coverage(ai_on["account"])
+    assert [row["description"] for row in summary["missing_rows"]] == ["TARIFA BANCARIA"]
+
+
+def test_accountant_approves_the_table_and_it_posts(
+    ai_on, monkeypatch, django_capture_on_commit_callbacks
+):
+    _run(ai_on, monkeypatch, GOOD, django_capture_on_commit_callbacks)
+    url = reverse("hub:reconciliation-depara-ledger", args=[ai_on["account"].pk])
+    html = ai_on["client"].get(url).content.decode()
+    assert "DE-PARA da conta" in html and "Montadas pela IA" in html
+    assert "Aprovar as sugestões da IA (1)" in html and "palavra 3.1" in html
+    assert "Sem linha ainda" in html and "TARIFA BANCARIA" in html
+    ai_on["client"].post(url, {"action": "approve_ai"})
+    rule = _deposit_rule()
+    assert rule.state == "active" and rule.actions["require_review"] is False
+    from apps.hub.direct_use import run_for_account
+
+    run_for_account(ai_on["account"])
+    movement = NormalizedMovement.objects.get(description="DEPOSITO QUALQUER")
+    assert movement.journal_entries.filter(state=JournalEntry.State.APPROVED).exists()
+
+
+def test_accountant_discards_an_ai_line(ai_on, monkeypatch, django_capture_on_commit_callbacks):
+    _run(ai_on, monkeypatch, GOOD, django_capture_on_commit_callbacks)
+    rule = _deposit_rule()
+    url = reverse("hub:reconciliation-depara-ledger", args=[ai_on["account"].pk])
+    ai_on["client"].post(url, {"action": "ai_discard", "rule_id": str(rule.pk)})
+    rule.refresh_from_db()
+    assert rule.state == "disabled"
+    assert complete.ai_rule_rows(ai_on["account"]) == []
 
 
 def test_each_pattern_is_asked_once(ai_on, monkeypatch, django_capture_on_commit_callbacks):
@@ -90,21 +142,6 @@ def test_each_pattern_is_asked_once(ai_on, monkeypatch, django_capture_on_commit
 
     run_for_account(ai_on["account"])
     assert EgressAudit.objects.filter(purpose=ai.PURPOSE).count() == before
-
-
-def test_failing_measurement_keeps_ai_rules_as_drafts(
-    ai_on, monkeypatch, django_capture_on_commit_callbacks
-):
-    _run(
-        ai_on,
-        monkeypatch,
-        {"BOLETO": "5.1", "PIX": "5.1", "DEPOSITO": "3.1"},
-        django_capture_on_commit_callbacks,
-    )
-    [rule] = ReconciliationRule.objects.filter(name__startswith=ai.RULE_PREFIX)
-    assert rule.state == "draft" and rule.actions["require_review"] is True
-    deposit = NormalizedMovement.objects.get(description="DEPOSITO QUALQUER")
-    assert not deposit.journal_entries.exists()
 
 
 def test_spend_cap_blocks_the_call_but_not_posting(
@@ -135,21 +172,33 @@ def test_razao_contradiction_retires_the_ai_rule(
     ai_on, monkeypatch, django_capture_on_commit_callbacks
 ):
     _run(ai_on, monkeypatch, GOOD, django_capture_on_commit_callbacks)
-    [rule] = ReconciliationRule.objects.filter(name__startswith=ai.RULE_PREFIX)
-    assert rule.state == "active"
+    rule = _deposit_rule()
+    assert rule.state == "draft"
     with django_capture_on_commit_callbacks(execute=True):
         _load(ai_on, [("DEPOSITO QUALQUER", 7000, "5.1")], month="11", tag="n")
     rule.refresh_from_db()
     assert rule.state == ReconciliationRule.State.DISABLED
 
 
-def test_payload_sends_no_amounts_dates_or_company(ai_on):
-    payload = ai._payload(
+def test_payload_masks_documents_and_never_sends_the_company(ai_on):
+    payload = complete._payload(
+        ai_on["account"],
         [{"code": "3.1", "name": "Receitas"}, {"code": "4.1", "name": "Fornecedores"}],
-        [{"id": "p1", "description": "PIX 123.456.789-00 JOSE", "direction": "inflow"}],
+        [
+            {
+                "id": "p1",
+                "description": "PIX 123.456.789-00 JOSE",
+                "direction": "inflow",
+                "value": "10,00",
+                "date": "2026-10-01",
+                "count": 1,
+                "razao": [],
+                "files": [],
+            }
+        ],
     )
     body = json.dumps(payload, ensure_ascii=False)
-    assert "123.456.789-00" not in body  # CPF masked
+    assert "123.456.789-00" not in body  # CPF mascarado
     assert "Empresa" not in body and "748:123" not in body
     assert payload["thinking"] == {"type": "disabled"}
     assert payload["output_config"]["effort"] == "low"
