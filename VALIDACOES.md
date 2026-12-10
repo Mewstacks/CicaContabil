@@ -15766,7 +15766,10 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   Correção: entre iguais fica uma (a não desativada, se houver); teste com duas desativadas iguais. No painel do
   extrato (outubro e novembro): sem o subtítulo, origem “Razão · N movimentos · meses” em cada regra, nenhuma regra
   “Razão e arquivos do mês” nem sugestão dos arquivos ainda (os arquivos não foram lidos de novo); 375 px sem rolagem
-  lateral. A correção ficou em commit local, sem envio nem publicação (permissão automática da sessão).
+  lateral.
+- **Publicação da correção (10/12/2026, autorizada pelo responsável: “Pode enviar e publicar”):** `main` em
+  `e6c13654` na release **v201**; saúde live/ready 200. Conferido logado: painel do extrato e página de ativação com
+  22 regras (antes 29) e nenhuma repetida.
 - **Achado (sem mudança):** as regras por favorecido de PIX (MAREE, PULZE, RIBACKI, RICARDO SAVIO) estão todas
   desativadas e só a regra geral “PAGAMENTO PIX, exceto …” as cobre, em rascunho (D-481 item 3). Até a contadora
   ativá-la, esses PIX não são lançados pela regra e vão para “Para você decidir”.
