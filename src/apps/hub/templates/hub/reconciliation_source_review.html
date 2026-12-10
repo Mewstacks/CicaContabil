@@ -10,12 +10,12 @@
   {% if direct_use_summary %}
   <div class="reconciliation-movement-next" data-workflow-state="month-{{ direct_use_summary.state }}" role="region" aria-labelledby="direct-use-summary-title">
     <div><p class="section-kicker">SITUAÇÃO DO MÊS</p><h3 id="direct-use-summary-title">{{ direct_use_summary.title }}</h3>{% if direct_use_summary.text %}<p>{{ direct_use_summary.text }}</p>{% endif %}</div>
-    {% if direct_use_summary.export_form %}{% with f=direct_use_summary.export_form %}<form method="post" action="{% url 'hub:reconciliation-export-create' %}" class="direct-use-export-action">{% csrf_token %}<input type="hidden" name="company_id" value="{{ f.company_id }}"><input type="hidden" name="period_start" value="{{ f.start }}"><input type="hidden" name="period_end" value="{{ f.end }}"><input type="hidden" name="next" value="{{ f.next }}"><button class="button" type="submit" data-busy-label="Gerando…">{{ direct_use_summary.action }}</button></form>{% endwith %}{% else %}<a class="button" href="{{ direct_use_summary.href }}">{{ direct_use_summary.action }}</a>{% endif %}
+    {% if direct_use_summary.export_form %}{% with f=direct_use_summary.export_form %}<form method="post" action="{% url 'hub:reconciliation-export-create' %}" class="direct-use-export-action">{% csrf_token %}<input type="hidden" name="company_id" value="{{ f.company_id }}"><input type="hidden" name="period_start" value="{{ f.start }}"><input type="hidden" name="period_end" value="{{ f.end }}"><input type="hidden" name="next" value="{{ f.next }}"><label class="export-layout">Leiaute<select name="layout"><option value="separador" selected>Lote com separador (padrão)</option><option value="lote19">Leiaute 19 (largura fixa)</option></select></label><button class="button" type="submit" data-busy-label="Gerando…">{{ direct_use_summary.action }}</button></form>{% endwith %}{% else %}<a class="button" href="{{ direct_use_summary.href }}">{{ direct_use_summary.action }}</a>{% endif %}
   </div>
 </section>
 {# D-465: a página da empresa é a linha do tempo do mês; cada passo traz o seu conteúdo. #}
 <ol class="month-timeline" aria-label="Linha do tempo do mês">
-  {% with step=direct_use_summary.steps.0 %}{% include 'hub/partials/month_timeline_head.html' with number=1 %}</li>{% endwith %}
+  {% with step=direct_use_summary.steps.0 %}{% include 'hub/partials/month_timeline_head.html' with number=1 %}{% if month_statements %}{% include 'hub/partials/month_statements.html' %}{% endif %}</li>{% endwith %}
   {% with step=direct_use_summary.steps.1 %}{% include 'hub/partials/month_timeline_head.html' with number=2 %}{% endwith %}
   <div class="workspace-panel month-timeline-body conference-step">
   {% if ledger_inline %}{% include 'hub/partials/ledger_inline_step.html' %}{% endif %}

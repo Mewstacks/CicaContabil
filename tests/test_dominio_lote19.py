@@ -73,7 +73,8 @@ def records(content: bytes) -> list[str]:
 
 
 def test_adapter_is_the_official_fixed_width_dataset():
-    adapter = get_accounting_export_adapter("dominio")
+    # D-496: o 19 deixou de ser o padrão e segue como opção explícita.
+    adapter = get_accounting_export_adapter("dominio", "lote19")
     assert adapter.version == "dominio-lote19-v1"
     assert adapter.extension == "txt"
     assert adapter.render is render_dominio_lote19
@@ -271,7 +272,8 @@ def test_homologation_command_is_dry_run_by_default_then_enables_and_revokes(cas
 
     dry = run()
     assert dry["applied"] is False and dry["homologated_before"] is False
-    assert not export_homologated(organization, "dominio", "dominio-lote19-v1")
+    current = get_accounting_export_adapter("dominio").version
+    assert not export_homologated(organization, "dominio", current)
     applied = run("--apply")
     assert applied["created"] is True and applied["homologated_after"] is True
     assert applied["artifact_sha256"] == preview.content_hash

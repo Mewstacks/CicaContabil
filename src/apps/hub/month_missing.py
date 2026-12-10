@@ -160,9 +160,15 @@ def build_missing(
             account=account,
             keep_settlements=True,
             hold_other_accounts=True,
+            require_ledger=False,
         )
     except MonthCloseError as exc:
         return {"error": str(exc)}
+    from apps.hub.direct_use import _ledger_months
+
+    without_ledger = (output.period_start.year, output.period_start.month) not in _ledger_months(
+        account
+    )
     index = ledger_index(account)
     already = issued_already + len(  # um por movimento do extrato já no Razão ou já lançado
         {origin for origin, reason in plan.skipped if reason != SKIPPED_WITH_BANK}
@@ -195,8 +201,17 @@ def build_missing(
         for day, history, lines, movement in plan.entries
     ]
     total = sum(int(cents) for entry in entries for _d, _c, cents in entry["lines"])
+    bank_left = sum(1 for row in left if not row.get("side"))
     return {
         "error": "",
+        # D-493: cobertura do mês, para nunca dizer “nada a importar” com movimento sem par.
+        "coverage": {
+            "covered": len(entries) + already,
+            "total": len(entries) + already + len(left),
+            "pending": len(left),
+            "bank_pending": bank_left,
+        },
+        "without_ledger": without_ledger,
         "entries": entries,
         "total": _money(total),
         "left_out": left,

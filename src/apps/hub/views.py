@@ -10690,6 +10690,51 @@ def _link_statement_account(
     return True
 
 
+def _account_for_upload(
+    office: Organization,
+    company: ClientCompany,
+    chosen: FinancialAccount | None,
+    filename: str,
+    content: bytes,
+) -> FinancialAccount | None:
+    """D-493: vários extratos num envio; cada OFX vai para a conta da empresa que ele identifica.
+
+    Sem conta cadastrada com a identificação do OFX, fica a conta escolhida no passo 2 (a
+    validação do OFX recusa se não for dela)."""
+    from apps.hub.reconciliation import read_ofx_account_identity
+
+    if chosen is None or not filename.lower().endswith((".ofx", ".qfx")):
+        return chosen
+    try:
+        reference = read_ofx_account_identity(content).account_reference
+    except OfxParseError:
+        return chosen
+    if not reference or reference == chosen.account_reference:
+        return chosen
+    matches = list(
+        FinancialAccount.objects.filter(
+            organization=office, company=company, active=True, account_reference=reference
+        )[:2]
+    )
+    return matches[0] if len(matches) == 1 else chosen
+
+
+def _ofx_periods_match(form: ReconciliationUploadForm, files: list[Any]) -> bool:
+    """D-497: recusa o OFX com movimentos fora do período que ele mesmo declara."""
+    from apps.hub.reconciliation import ofx_period_mismatch
+
+    for item in files:
+        if not str(item.name or "").lower().endswith((".ofx", ".qfx")):
+            continue
+        content = item.read()
+        item.seek(0)
+        problem = ofx_period_mismatch(bytes(content))
+        if problem:
+            form.add_error("files", f"{item.name}: {problem}")
+            return False
+    return True
+
+
 @office_required
 @require_http_methods(["POST"])
 def reconciliation_upload(request: HttpRequest) -> HttpResponse:
@@ -10705,6 +10750,8 @@ def reconciliation_upload(request: HttpRequest) -> HttpResponse:
     form = ReconciliationUploadForm(request.POST, request.FILES, companies=companies)
     files = request.FILES.getlist("files")
     valid = form.is_valid()
+    if valid and files:
+        valid = _ofx_periods_match(form, files)
     if valid and files and form.auto_chart_account_id:
         valid = _link_upload_account(request, form, files, office, companies)
     elif valid and files and form.statement_only_company_id:
@@ -10773,6 +10820,10 @@ def reconciliation_upload(request: HttpRequest) -> HttpResponse:
             continue
         try:
             content = upload.read()
+            file_account = _account_for_upload(
+                office, form.cleaned_data["company"], form.cleaned_data.get("financial_account"),
+                filename, content,
+            )  # fmt: skip
             source, run, was_created = create_source_file(
                 organization=office,
                 company=form.cleaned_data["company"],
@@ -10781,7 +10832,7 @@ def reconciliation_upload(request: HttpRequest) -> HttpResponse:
                 origin=form.cleaned_data["origin"],
                 actor=request.user,
                 physical_batch=form.cleaned_data.get("physical_batch", ""),
-                financial_account=form.cleaned_data.get("financial_account"),
+                financial_account=file_account,
                 request=request,
             )
             if (
@@ -10797,7 +10848,7 @@ def reconciliation_upload(request: HttpRequest) -> HttpResponse:
                         company=form.cleaned_data["company"],
                         filename=filename,
                         content=content,
-                        financial_account=form.cleaned_data.get("financial_account"),
+                        financial_account=file_account,
                         actor=request.user,
                         request=request,
                     )
@@ -11285,9 +11336,7 @@ def reconciliation_source_review(request: HttpRequest, source_id: str) -> HttpRe
                 if month is not None
                 else None
             )
-            or {
-                "run_status_url": reverse("hub:reconciliation-run-status", args=[latest_run.pk])
-            },
+            or {"run_status_url": reverse("hub:reconciliation-run-status", args=[latest_run.pk])},
         )
         response = render(request, "hub/reconciliation_source_reading.html", context)
         response["Cache-Control"] = "no-store, private"
@@ -11354,8 +11403,10 @@ def reconciliation_source_review(request: HttpRequest, source_id: str) -> HttpRe
                 can_write=can_review_conference
                 and not cast(Organization, context["office"]).is_demo,
             )
-        from apps.hub.month_sources_step import step_context
+        from apps.hub.month_sources_step import month_of, step_context
+        from apps.hub.month_statements import month_statements
 
+        context["month_statements"] = month_statements(source, month_of(context))  # D-493
         context.update(
             step_context(
                 source,
@@ -11525,6 +11576,7 @@ def _direct_use_source_summary(
 
     missing = ((month_files.summary or {}).get("missing") or {}) if month_files else {}
     pending_missing = 0 if posted_state(missing) else len(missing.get("entries") or [])  # D-471
+    undecided = 0 if posted_state(missing) else len(missing.get("left_out") or [])
     from apps.hub.month_missing import approved_count
 
     # D-471: as baixas do passo 3 (sem movimento do extrato) também vão no arquivo.
@@ -11543,7 +11595,8 @@ def _direct_use_source_summary(
             "Importe o extrato do mês certo."
         )
         action, href = "Importar extrato", reverse("hub:reconciliation") + "?open_upload=1"
-    elif counts["no_razao"]:
+    elif counts["no_razao"] and not (posted or pending_missing):
+        # D-493: com o arquivo do mês montado, o Razão vira conferência e não trava o envio.
         state, title = "waiting", "Aguardando o Razão do Domínio"
         text = f"A CICA pediu ao Domínio o Razão de {period}. Esta tela se atualiza sozinha."
         action, href = "Atualizar Razão", "#passo-razao"  # D-474: step 2, on this page
@@ -11563,6 +11616,13 @@ def _direct_use_source_summary(
         )
         text = ""
         action, href = "Ver o que falta no Domínio", "#falta-no-dominio"
+    elif undecided:
+        # D-493: movimento sem contrapartida não deixa o mês dizer “nada a enviar”.
+        state = "decide"
+        many = undecided != 1
+        title = f"{undecided} ite{'ns' if many else 'm'} fica{'m' if many else ''} para a contadora"
+        text = "A CICA não achou a conta certa; lance no Domínio ou crie a regra DE-PARA."
+        action, href = "Ver esses itens", "#month-missing-left"
     elif attention:
         state = "attention"
         title = f"{attention} movimento{'s' if attention != 1 else ''} sem lançamento"
@@ -12889,6 +12949,7 @@ def reconciliation_export_create(request: HttpRequest) -> HttpResponse:
             reexport_of=reexport_of,
             reexport_reason=request.POST.get("reexport_reason", ""),
             request=request,
+            layout=request.POST.get("layout", ""),
         )
     except (ValueError, ReconciliationError) as exc:
         messages.error(request, str(exc) or "Período inválido.")

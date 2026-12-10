@@ -167,3 +167,146 @@ def compare_bank_files(*, ofx: bytes, pdf: bytes) -> dict[str, Any]:
         "closing_bank_cents": evidence.closing_cents,
         "running_balances_valid": True,
     }
+
+
+# D-497: PDF "Extrato por Período" do app da CEF. Não traz agência, conta nem saldo por linha:
+# os dias vêm do mais novo ao mais antigo, cada um com os lançamentos (descrição à esquerda, valor
+# "R$"/"-R$" à direita) e o "Saldo do dia"; o "Saldo Anterior" fecha o arquivo. A cadeia
+# saldo anterior → saldo de cada dia tem de fechar, senão o arquivo é recusado.
+CAIXA_LAYOUT = "caixa-app-periodo-v1"
+_PT_MONTHS = {
+    "janeiro": 1,
+    "fevereiro": 2,
+    "marco": 3,
+    "março": 3,
+    "abril": 4,
+    "maio": 5,
+    "junho": 6,
+    "julho": 7,
+    "agosto": 8,
+    "setembro": 9,
+    "outubro": 10,
+    "novembro": 11,
+    "dezembro": 12,
+}
+_CAIXA_DAY = re.compile(r"^(\d{1,2}) de ([A-Za-zçÇ]+) de (\d{4})\b")
+_CAIXA_AMOUNT_COLUMN = 240.0  # pontos: à direita ficam valor e etiqueta do dia (ex.: 18NOV)
+_CAIXA_TAG = re.compile(r"^\d{2}[A-Z]{3}$")
+
+
+def _caixa_value(words: list[dict[str, Any]]) -> int | None:
+    """Valor de uma linha da coluna da direita: "R$ 5.000,00" ou "-R$ 4.147,41"."""
+    texts = [str(w["text"]) for w in words]
+    for index, text in enumerate(texts[:-1]):
+        if text in {"R$", "-R$"} and MONEY.fullmatch(texts[index + 1]):
+            cents = _money(texts[index + 1])
+            return -cents if text == "-R$" else cents
+    return None
+
+
+def read_caixa_app_pdf(content: bytes) -> StatementEvidence | None:
+    from apps.hub.reconciliation_service import MAX_PAGES, MAX_ROWS, ReconciliationError
+
+    with pdfplumber.open(io.BytesIO(content)) as pdf:
+        if len(pdf.pages) > MAX_PAGES:
+            raise ReconciliationError("PDF excede 500 páginas.")
+        first = pdf.pages[0].extract_text() or ""
+        if "Extrato por Período" not in first or "Saldo do dia" not in first:
+            return None
+        rows: list[tuple[int, float, list[dict[str, Any]]]] = []
+        offset = 0.0
+        for page_number, page in enumerate(pdf.pages, 1):
+            for word in sorted(page.extract_words(), key=lambda w: (float(w["top"]), w["x0"])):
+                top = float(word["top"]) + offset
+                if not rows or abs(top - rows[-1][1]) > 3:
+                    rows.append((page_number, top, []))
+                rows[-1][2].append(word)
+            offset += float(page.height)
+        days: list[dict[str, Any]] = []
+        opening: int | None = None
+        for page_number, top, words in rows:
+            words.sort(key=lambda w: float(w["x0"]))
+            text = " ".join(str(w["text"]) for w in words)
+            header = _CAIXA_DAY.match(text)
+            if header:
+                month = _PT_MONTHS.get(header[2].lower())
+                if month is None:
+                    raise ReconciliationError(f"CEF: mês desconhecido em “{text}”.")
+                day = date(int(header[3]), month, int(header[1]))
+                days.append({"day": day, "amounts": [], "lines": [], "balance": None})
+                continue
+            if text.startswith("Saldo Anterior"):
+                opening = _caixa_value(words)
+                continue
+            if text.startswith("Saldo do dia"):
+                if not days or days[-1]["balance"] is not None:
+                    raise ReconciliationError("CEF: saldo do dia fora de um dia; revise o PDF.")
+                days[-1]["balance"] = _caixa_value(words)
+                continue
+            if not days or days[-1]["balance"] is not None:
+                continue  # cabeçalho, rodapé ("Compartilhar", "Voltar")
+            left = [w for w in words if float(w["x0"]) < _CAIXA_AMOUNT_COLUMN]
+            right = [w for w in words if float(w["x0"]) >= _CAIXA_AMOUNT_COLUMN]
+            value = _caixa_value(right)
+            if value is not None:
+                days[-1]["amounts"].append(
+                    {"top": top, "page": page_number, "cents": value, "words": []}
+                )
+            elif right and not all(_CAIXA_TAG.fullmatch(str(w["text"])) for w in right):
+                raise ReconciliationError(f"CEF: linha sem valor reconhecido: “{text}”.")
+            if left:
+                days[-1]["lines"].append((top, left))
+        if opening is None or not days:
+            return None
+        lines: list[StatementLine] = []
+        balance = opening
+        line_number = 0
+        for current in reversed(days):  # do dia mais antigo ao mais novo
+            amounts = current["amounts"]
+            if current["balance"] is None or not amounts:
+                raise ReconciliationError(
+                    f"CEF: dia {current['day']:%d/%m/%Y} sem lançamento ou sem saldo; revise o PDF."
+                )
+            for top, words in current["lines"]:
+                # A descrição começa um pouco acima do valor e continua abaixo dele.
+                owner = [item for item in amounts if item["top"] <= top + 8]
+                if not owner:
+                    raise ReconciliationError("CEF: descrição antes do primeiro valor do dia.")
+                owner[-1]["words"].extend(words)
+            for item in reversed(amounts):
+                description = " ".join(str(w["text"]) for w in item["words"]).strip()
+                if not description or not item["cents"]:
+                    raise ReconciliationError("CEF: lançamento sem descrição ou valor; revise.")
+                balance += item["cents"]
+                line_number += 1
+                lines.append(
+                    StatementLine(
+                        current["day"],
+                        item["cents"],
+                        balance,
+                        description,
+                        "",
+                        {
+                            "page": item["page"],
+                            "line": line_number,
+                            "layout": CAIXA_LAYOUT,
+                            "reported_balance_cents": balance,
+                        },
+                    )
+                )
+                if len(lines) > MAX_ROWS:
+                    raise ReconciliationError("PDF excede 100.000 movimentos.")
+            if balance != current["balance"]:
+                raise ReconciliationError(
+                    f"CEF: o saldo de {current['day']:%d/%m/%Y} não fecha com os lançamentos "
+                    "(saldo anterior + movimentos); revise o PDF."
+                )
+        return StatementEvidence(
+            lines[0].occurred_on,
+            lines[-1].occurred_on,
+            "",
+            "",
+            opening,
+            balance,
+            tuple(lines),
+        )

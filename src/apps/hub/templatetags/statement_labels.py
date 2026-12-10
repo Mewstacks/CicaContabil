@@ -31,21 +31,23 @@ AUTOMATIC_AUTHOR = "CICA (automático)"
 
 @register.filter
 def nome_extrato(filename: Any) -> str:
-    """`dominio-extrato-431-6-2026-10.ofx` → `Extrato do Domínio · outubro/2026`."""
+    """`dominio-extrato-431-6-2026-10.ofx` → `Movimentos lidos do Domínio · outubro/2026`.
+
+    D-494: não é o extrato do banco; o nome não pode confundir com ele."""
     text = str(filename or "")
     match = STATEMENT_FILE.match(text)
     if match is None or not 1 <= int(match[2]) <= 12:
         return text
-    label = f"Extrato do Domínio · {MONTHS[int(match[2]) - 1]}/{match[1]}"
+    label = f"Movimentos lidos do Domínio · {MONTHS[int(match[2]) - 1]}/{match[1]}"
     return f"{label} · parte {match[3]}" if match[3] else label
 
 
 @register.filter
 def item_extrato(fitid: Any) -> str:
-    """`dominio:64:134` → `Extrato do Domínio · item 134`; any other id stays as it was."""
+    """`dominio:64:134` → `Movimentos lidos do Domínio · item 134`; any other id stays as it was."""
     text = str(fitid or "")
     match = STATEMENT_ITEM.match(text)
-    return f"Extrato do Domínio · item {match[1]}" if match else f"OFX {text}"
+    return f"Movimentos lidos do Domínio · item {match[1]}" if match else f"OFX {text}"
 
 
 @register.filter

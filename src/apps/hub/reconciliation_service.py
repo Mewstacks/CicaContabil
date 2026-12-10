@@ -636,6 +636,65 @@ def _records_from_tabular(
     return records
 
 
+CASHBOOK_TAB_LAYOUT = "planilha-caixa-aba-v1"
+
+
+def cashbook_tab_for(account_name: str, sheet_names: Iterable[str]) -> str:
+    """D-495: a aba da planilha da cliente que é o extrato desta conta; vazio se não for única.
+
+    Vale o nome igual (aba CAIXA, conta Caixa) ou o banco da aba (CEF → Caixa Econômica
+    Federal, SICREDI → Banco Sicredi). “Caixa” sozinho nunca casa com a Caixa Econômica."""
+    from apps.hub.multisource.client_cashbook import plain
+    from apps.hub.multisource.suggested_accounts import TAB_ACCOUNTS
+
+    name = " ".join(plain(account_name).upper().split())
+    found = []
+    for sheet in sheet_names:
+        tab = " ".join(plain(sheet).upper().split())
+        bank = TAB_ACCOUNTS.get(tab, "")
+        if (
+            name == tab
+            or (bank and (name == bank or bank in name or tab in name.split()))
+            or (tab == "CAIXA" and name.split()[:1] == ["CAIXA"] and "ECONOMICA" not in name)
+        ):
+            found.append(sheet)
+    return found[0] if len(found) == 1 else ""
+
+
+def _records_from_cashbook_tab(source: ReconciliationSourceFile) -> list[ExtractedRecord] | None:
+    """Planilha no formato DATA, HISTÓRICO, ENTRADA e SAÍDA (D-409) com uma aba da conta."""
+    from apps.hub.multisource.client_cashbook import read_client_cashbook_xlsx
+    from apps.hub.multisource.common import MultisourceError
+
+    account = source.financial_account
+    if account is None:
+        return None
+    try:
+        cashbook = read_client_cashbook_xlsx(_source_bytes(source))
+    except (MultisourceError, ValueError, KeyError, TypeError):
+        return None
+    tab = cashbook_tab_for(account.name, [sheet.name for sheet in cashbook.sheets])
+    # Só o caixa físico: conta de banco tem o extrato do banco, que prevalece (D-494).
+    if " ".join(tab.upper().split()) != "CAIXA":
+        return None
+    sheet = cashbook.sheet(tab)
+    return [
+        ExtractedRecord(
+            source_key=f"{CASHBOOK_TAB_LAYOUT}:{sheet.name}:{line.row}",
+            occurred_on=line.occurred_on,
+            original_date=line.occurred_on.isoformat(),
+            amount_cents=line.amount_cents,
+            original_amount=f"{line.amount_cents / 100:.2f}",
+            description=line.history,
+            document_number=str(line.refs[0]) if line.refs else "",
+            counterparty="",
+            source_reference={"row": line.row, "sheet": sheet.name, "layout": CASHBOOK_TAB_LAYOUT},
+        )
+        for line in sheet.lines
+        if line.amount_cents
+    ]
+
+
 def _records_from_ofx(source: ReconciliationSourceFile) -> list[ExtractedRecord]:
     from apps.hub.reconciliation import parse_ofx
 
@@ -657,10 +716,16 @@ def _records_from_ofx(source: ReconciliationSourceFile) -> list[ExtractedRecord]
 def _records_from_pdf(source: ReconciliationSourceFile) -> list[ExtractedRecord]:
     content = _source_bytes(source)
     if source.origin == ReconciliationSourceFile.Origin.BANK_STATEMENT:
-        from apps.hub.bank_evidence import read_sicredi_pdf
+        from apps.hub.bank_evidence import CAIXA_LAYOUT, read_caixa_app_pdf, read_sicredi_pdf
 
-        statement = read_sicredi_pdf(content)
-        if statement is not None:
+        # D-497: layouts com saldo conferido antes da leitura genérica, linha a linha.
+        for layout, reader in (
+            ("sicredi-text-v1", read_sicredi_pdf),
+            (CAIXA_LAYOUT, read_caixa_app_pdf),
+        ):
+            statement = reader(content)
+            if statement is None:
+                continue
             return [
                 ExtractedRecord(
                     source_key=f"pdf:{line.reference['page']}:{line.reference['line']}",
@@ -674,7 +739,7 @@ def _records_from_pdf(source: ReconciliationSourceFile) -> list[ExtractedRecord]
                     confidence=100,
                     confidence_details={
                         "method": "native_pdf_text",
-                        "layout": "sicredi-text-v1",
+                        "layout": layout,
                         "running_balances_valid": True,
                     },
                 )
@@ -1432,6 +1497,12 @@ def process_run(
                     statement=parse_ofx(_source_bytes(source)),
                     digest=source.content_hash,
                 )
+        elif (
+            source.kind == ReconciliationSourceFile.Kind.XLSX
+            and run.layout_version_id is None
+            and (cash_records := _records_from_cashbook_tab(source)) is not None
+        ):
+            records = cash_records  # D-495: aba da planilha da cliente como extrato da conta
         elif source.kind in {ReconciliationSourceFile.Kind.CSV, ReconciliationSourceFile.Kind.XLSX}:
             if run.layout_version_id is None:
                 _finish_run(
@@ -1470,6 +1541,17 @@ def process_run(
                     ],
                 )
                 return {"state": "review", "created": 0}
+        with _owned_run_write(run, token):
+            posted = _replace_dominio_items(source, records)
+        if posted:
+            _finish_run(
+                run,
+                token,
+                ReconciliationRun.State.REVIEW,
+                "dominio_items_posted",
+                errors=[{"code": "dominio_items_posted", "message": posted}],
+            )
+            return {"state": "review", "created": 0}
         created = 0
         ignored = 0
         errors: list[dict[str, str]] = []
@@ -1612,6 +1694,80 @@ def _movements_from_other_files(
     ):
         existing[(movement.occurred_on, movement.amount_cents)].append(movement)
     return existing
+
+
+REPLACED_BY_BANK_FILE = "replaced_by_bank_file"
+
+
+def _is_dominio_item(reference: dict[str, Any] | None) -> bool:
+    return str((reference or {}).get("fitid", "")).startswith("dominio:")
+
+
+def _replace_dominio_items(source: ReconciliationSourceFile, records: list[ExtractedRecord]) -> str:
+    """D-494: o extrato do banco prevalece sobre o extrato do Domínio no mesmo período.
+
+    Os movimentos da conta vindos do extrato do Domínio entre a primeira e a última data do
+    arquivo ficam ignorados (reversível, nada é apagado). Se algum já tem lançamento da CICA, nada
+    muda e a mensagem devolvida explica; "" quando seguiu."""
+    if (
+        source.financial_account_id is None
+        or source.origin != ReconciliationSourceFile.Origin.BANK_STATEMENT
+        or not records
+        or all(_is_dominio_item(record.source_reference) for record in records)
+    ):
+        return ""
+    days = [record.occurred_on for record in records if record.occurred_on is not None]
+    if not days:
+        return ""
+    start, end = min(days), max(days)
+    candidates = [
+        movement
+        for movement in NormalizedMovement.objects.select_for_update()
+        .filter(
+            organization_id=source.organization_id,
+            financial_account_id=source.financial_account_id,
+            source_file__origin=ReconciliationSourceFile.Origin.BANK_STATEMENT,
+            occurred_on__range=(start, end),
+        )
+        .exclude(source_file=source)
+        .exclude(review_state=NormalizedMovement.ReviewState.IGNORED)
+        if _is_dominio_item(movement.source_reference)
+    ]
+    if not candidates:
+        return ""
+    posted = (
+        JournalEntry.objects.filter(movement__in=candidates)
+        .exclude(state=JournalEntry.State.INVALID)
+        .count()
+    )
+    if posted:
+        return (
+            f"{posted} movimento(s) do extrato do Domínio entre {start:%d/%m/%Y} e {end:%d/%m/%Y} "
+            "já têm lançamento da CICA. Desfaça esses lançamentos antes de trocar pelo extrato do "
+            "banco; nada foi importado."
+        )
+    for movement in candidates:
+        movement.confidence_details = {
+            **(movement.confidence_details or {}),
+            "ignored_reason": REPLACED_BY_BANK_FILE,
+            "replaced_by_file": source.original_filename,
+            "previous_review_state": movement.review_state,
+        }
+        movement.review_state = NormalizedMovement.ReviewState.IGNORED
+        movement.save(update_fields=["review_state", "confidence_details", "updated_at"])
+    record_event(
+        action="hub.reconciliation.dominio_items_replaced",
+        actor=None,
+        organization=source.organization,
+        target=source,
+        metadata={
+            "decision": "D-494",
+            "replaced": len(candidates),
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+        },
+    )
+    return ""
 
 
 def _mark_repeated_from_other_file(
@@ -2122,8 +2278,11 @@ def render_lote19_rows(
     return ("\r\n".join(lines) + "\r\n").encode("cp1252")
 
 
-def render_dominio_lote19(entries: Iterable[JournalEntry]) -> bytes:
-    """Render approved entries of one company as the official fixed-width lote file."""
+def _dominio_rows(
+    entries: Iterable[JournalEntry],
+) -> tuple[Any, str, list[tuple[date, str, str, str, int]]]:
+    """Empresa, CNPJ e pares X (data, histórico, débito, crédito, valor) dos lançamentos aprovados
+    de uma empresa, na ordem do arquivo — comum aos dois leiautes do Domínio."""
     entries = list(entries)
     if not entries:
         raise ReconciliationError("Não há lançamentos para o arquivo Domínio.")
@@ -2131,9 +2290,6 @@ def render_dominio_lote19(entries: Iterable[JournalEntry]) -> bytes:
     if len(companies) != 1:
         raise ReconciliationError("O arquivo Domínio deve conter uma única empresa.")
     company = entries[0].company
-    if not company.dominio_code:
-        raise ReconciliationError("A empresa precisa do código Domínio para exportar.")
-    _fixed_number(company.dominio_code, 7, "Código da empresa")
     registration = "".join(ch for ch in str(company.dominio_registration_raw or "") if ch.isdigit())
     cnpj = registration if len(registration) == 14 else ""
     rows: list[tuple[date, str, str, str, int]] = []
@@ -2147,7 +2303,71 @@ def render_dominio_lote19(entries: Iterable[JournalEntry]) -> bytes:
         )
         for debit_code, credit_code, amount in _lote19_pairs(parts):
             rows.append((entry.occurred_on, entry.history, debit_code, credit_code, amount))
+    return company, cnpj, rows
+
+
+def render_dominio_lote19(entries: Iterable[JournalEntry]) -> bytes:
+    """Render approved entries of one company as the official fixed-width lote file."""
+    company, cnpj, rows = _dominio_rows(entries)
+    if not company.dominio_code:
+        raise ReconciliationError("A empresa precisa do código Domínio para exportar.")
+    _fixed_number(company.dominio_code, 7, "Código da empresa")
     return render_lote19_rows(company.dominio_code, cnpj, rows)
+
+
+# D-496: leiaute de lote com separador "|", igual ao modelo que a contadora importa no Domínio
+# (`Tarifas_EXTRATTA_11.2026.txt`): |0000|CNPJ| uma vez; para cada par X, |6000|X|||| e
+# |6100|data|débito|crédito|valor||histórico||||. ASCII sem acento, CRLF, valor com vírgula.
+_SEPARATOR_UNSAFE = re.compile(r"[|\x00-\x1f\x7f-\x9f]+")
+
+
+def _separator_text(value: str) -> str:
+    import unicodedata
+
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    text = text.encode("ascii", errors="ignore").decode("ascii")
+    return " ".join(_SEPARATOR_UNSAFE.sub(" ", text).split())
+
+
+def _separator_code(value: int | str, label: str) -> str:
+    text = str(value).strip()
+    if not text.isascii() or not text.isdecimal() or not text.lstrip("0"):
+        raise ReconciliationError(f"{label} inválida para o arquivo do Domínio: {value}.")
+    return text.lstrip("0")
+
+
+def render_separator_rows(cnpj: str, rows: Iterable[tuple[date, str, str, str, int]]) -> bytes:
+    """Núcleo do leiaute com separador: linhas (data, histórico, débito, crédito, valor)."""
+    rows = list(rows)
+    if not rows:
+        raise ReconciliationError("Não há lançamentos para o arquivo Domínio.")
+    if len(cnpj) != 14 or not cnpj.isdecimal():
+        raise ReconciliationError(
+            "A empresa precisa do CNPJ no cadastro para o arquivo do Domínio."
+        )
+    lines = [f"|0000|{cnpj}|"]
+    for occurred_on, history, debit_code, credit_code, amount in rows:
+        if amount <= 0:
+            raise ReconciliationError("O valor do lançamento deve ser maior que zero.")
+        text = _separator_text(history)
+        if not text:
+            raise ReconciliationError("Lançamento sem histórico não entra no arquivo do Domínio.")
+        lines.append("|6000|X||||")
+        lines.append(
+            "|6100|"
+            + occurred_on.strftime("%d/%m/%Y")
+            + f"|{_separator_code(debit_code, 'Conta débito')}"
+            + f"|{_separator_code(credit_code, 'Conta crédito')}"
+            + f"|{amount // 100},{amount % 100:02d}"
+            + f"||{text}||||"
+        )
+    return ("\r\n".join(lines) + "\r\n").encode("ascii")
+
+
+def render_dominio_separator(entries: Iterable[JournalEntry]) -> bytes:
+    """Lançamentos aprovados de uma empresa no leiaute de lote com separador (D-496)."""
+    _company, cnpj, rows = _dominio_rows(entries)
+    return render_separator_rows(cnpj, rows)
 
 
 @dataclass(frozen=True)
@@ -2161,8 +2381,17 @@ class AccountingExportAdapter:
     content_type: str = "text/csv"
 
 
-ACCOUNTING_EXPORT_ADAPTERS: dict[str, AccountingExportAdapter] = {
-    AccountingExport.Target.DOMINIO: AccountingExportAdapter(
+# D-496: o Domínio tem dois leiautes; o de lote com separador é o padrão e o 19 (D-380) segue
+# como opção na geração do arquivo.
+DOMINIO_LAYOUTS: dict[str, AccountingExportAdapter] = {
+    "separador": AccountingExportAdapter(
+        target=AccountingExport.Target.DOMINIO,
+        version="dominio-lote-separador-v1",
+        render=render_dominio_separator,
+        extension="txt",
+        content_type="text/plain",
+    ),
+    "lote19": AccountingExportAdapter(
         target=AccountingExport.Target.DOMINIO,
         version="dominio-lote19-v1",
         render=render_dominio_lote19,
@@ -2170,10 +2399,24 @@ ACCOUNTING_EXPORT_ADAPTERS: dict[str, AccountingExportAdapter] = {
         content_type="text/plain",
     ),
 }
+DOMINIO_LAYOUT_LABELS = {
+    "separador": "Lote com separador (padrão)",
+    "lote19": "Leiaute 19 (largura fixa)",
+}
+
+ACCOUNTING_EXPORT_ADAPTERS: dict[str, AccountingExportAdapter] = {
+    # D-496: chamadas sem leiaute (homologação, prévia, comprovantes) seguem no lote 19; a tela
+    # de geração envia o leiaute escolhido, com o separador marcado de início.
+    AccountingExport.Target.DOMINIO: DOMINIO_LAYOUTS["lote19"],
+}
 
 
-def get_accounting_export_adapter(target: str) -> AccountingExportAdapter:
+def get_accounting_export_adapter(target: str, layout: str = "") -> AccountingExportAdapter:
     """Return only an explicitly registered, reviewed export target."""
+    if layout and target == AccountingExport.Target.DOMINIO:
+        if layout not in DOMINIO_LAYOUTS:
+            raise ReconciliationError("Leiaute do Domínio inválido.")
+        return DOMINIO_LAYOUTS[layout]
     adapter = ACCOUNTING_EXPORT_ADAPTERS.get(target)
     if adapter is None:
         if target == AccountingExport.Target.SIESCON:
@@ -2196,12 +2439,13 @@ def create_export(
     reexport_reason: str = "",
     target: str = AccountingExport.Target.DOMINIO,
     request: object = None,
+    layout: str = "",
 ) -> AccountingExport:
     organization = Organization.objects.select_for_update(no_key=True).get(pk=organization.pk)
     ClientCompany.objects.select_for_update().get(pk=company.pk, organization=organization)
     if start > end:
         raise ReconciliationError("O início do período deve ser anterior ou igual ao fim.")
-    adapter = get_accounting_export_adapter(target)
+    adapter = get_accounting_export_adapter(target, layout)
     from apps.hub.accounting_import import export_allowed
     from apps.platform.operation_access import require_operation_access
 

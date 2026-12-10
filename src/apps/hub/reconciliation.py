@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.db import transaction
@@ -194,6 +194,38 @@ def read_ofx_statement_balance(content: bytes) -> OfxStatementBalance | None:
     )
 
 
+def ofx_period_mismatch(content: bytes) -> str:
+    """D-497: OFX cujos movimentos caem fora do período que o próprio arquivo declara.
+
+    Caso da CEF na reunião de 10/12/2026: o arquivo dizia novembro de 2026 e trazia os
+    movimentos em 2025; importado, ia para o mês errado sem aviso. Vazio quando confere ou
+    quando o arquivo não declara um período único."""
+
+    try:
+        statement = parse_ofx(content)
+    except OfxParseError:
+        return ""
+    text = decode_ofx(content)
+    starts = re.findall(r"<DTSTART>([^<\r\n]+)", text, re.IGNORECASE)
+    ends = re.findall(r"<DTEND>([^<\r\n]+)", text, re.IGNORECASE)
+    if len(starts) != 1 or len(ends) != 1 or not statement.transactions:
+        return ""
+    try:
+        start, end = _date(starts[0].strip()), _date(ends[0].strip())
+    except OfxParseError:
+        return ""
+    dates = [item.occurred_on for item in statement.transactions]
+    first, last = min(dates), max(dates)
+    slack = timedelta(days=3)
+    if start - slack <= first and last <= end + slack:
+        return ""
+    return (
+        f"O OFX diz que cobre {start:%d/%m/%Y} a {end:%d/%m/%Y}, mas os movimentos estão "
+        f"entre {first:%d/%m/%Y} e {last:%d/%m/%Y}. Gere o arquivo de novo no banco ou envie "
+        "o PDF do extrato; nada foi importado."
+    )
+
+
 @dataclass(frozen=True)
 class OfxAccountIdentity:
     """Bank identification read from an OFX only to prefill a human review (D-377)."""
@@ -242,46 +274,14 @@ def validate_ofx_account(
         )
 
 
-def refuse_bank_ofx_after_dominio_start(
-    *, organization: Organization, company: ClientCompany, statement: ParsedStatement
-) -> None:
-    """D-450: depois da competência inicial, o banco dessa conta vem só do extrato do Domínio.
-
-    O FITID do banco e o do Domínio são diferentes, então a trava de sobreposição por FITID não
-    veria o mesmo movimento chegando pelas duas fontes.
-    """
-    start = (
-        FinancialAccount.objects.filter(
-            organization=organization,
-            company=company,
-            account_reference=statement.account_reference,
-            dominio_statement_from__isnull=False,
-        )
-        .values_list("dominio_statement_from", flat=True)
-        .first()
-    )
-    if start is None:
-        return
-    first = date(start.year, start.month, 1)
-    if any(
-        not item.external_id.startswith("dominio:") and item.occurred_on >= first
-        for item in statement.transactions
-    ):
-        raise OfxParseError(
-            f"Esta conta recebe o extrato pelo Domínio desde {first:%m/%Y}. Envie OFX só de "
-            "meses anteriores; nenhuma linha foi importada."
-        )
-
-
 @transaction.atomic
 def claim_ofx_transactions(
     *, organization: Organization, company: ClientCompany, statement: ParsedStatement, digest: str
 ) -> None:
     """Serialize both intake paths; reject overlapping files atomically, including old rows."""
     ClientCompany.objects.select_for_update().get(pk=company.pk, organization=organization)
-    refuse_bank_ofx_after_dominio_start(
-        organization=organization, company=company, statement=statement
-    )
+    # D-494: o extrato do banco é aceito mesmo depois da competência inicial do extrato do
+    # Domínio (D-450/D-484); o processamento põe de lado os itens do Domínio do mesmo período.
     identifiers = [item.external_id for item in statement.transactions]
     legacy_overlap = BankTransaction.objects.filter(
         organization=organization,

@@ -47,7 +47,7 @@
           <label class="reconciliation-dropzone" for="{{ upload_form.files.id_for_label }}" data-reconciliation-dropzone data-max-files="20" data-max-bytes="26214400" aria-describedby="{{ upload_form.files.id_for_label }}-help {{ upload_form.files.id_for_label }}-files">
             {{ upload_form.files }}
             <span class="reconciliation-dropzone-icon" aria-hidden="true">↑</span>
-            <span class="reconciliation-dropzone-copy"><strong>{% if reconciliation_direct_use %}Arraste o extrato aqui{% else %}Arraste os arquivos aqui{% endif %}</strong><small id="{{ upload_form.files.id_for_label }}-help">{% if reconciliation_direct_use %}OFX, PDF, CSV ou XLSX · até 25 MiB{% else %}OFX, CSV, XLSX ou PDF · até 20 arquivos de 25 MiB{% endif %}</small></span>
+            <span class="reconciliation-dropzone-copy"><strong>{% if reconciliation_direct_use %}Arraste os extratos aqui{% else %}Arraste os arquivos aqui{% endif %}</strong><small id="{{ upload_form.files.id_for_label }}-help">{% if reconciliation_direct_use %}OFX, PDF, CSV ou XLSX · até 25 MiB cada · OFX de outras contas já cadastradas vão para a conta certa{% else %}OFX, CSV, XLSX ou PDF · até 20 arquivos de 25 MiB{% endif %}</small></span>
             <span class="reconciliation-dropzone-action" aria-hidden="true">Escolher</span>
           </label>
           <ul id="{{ upload_form.files.id_for_label }}-files" class="reconciliation-file-list" aria-live="polite" hidden></ul>

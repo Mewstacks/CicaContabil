@@ -15937,3 +15937,24 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
 - **Testes:** `tests/test_multisource_readers.py` (débito aceito fora dos títulos; total de débitos divergente recusado) e
   `tests/test_multisource_matching.py`: aprovados. Ruff limpo.
 - **Não verificado:** a leitura no passo 3 em produção e a lista “O que falta no Domínio” de novembro; publicação pendente.
+
+## V-565 — D-493 a D-497: ajustes da reunião de 10/12/2026 com a CONTAD (10/12/2026)
+
+- **Testes novos:** `tests/test_dominio_separator.py` (arquivo idêntico byte a byte ao modelo
+  `Tarifas_EXTRATTA_11.2026.txt` reconstruído; CNPJ obrigatório; leiaute escolhido na tela),
+  `tests/test_ofx_period_mismatch.py`, e em `tests/test_dominio_statement_import.py`: extrato do banco depois do
+  ciclo substitui os itens do Domínio do período; ciclo não importa sobre arquivo do banco; quadro do passo 1; aba
+  CAIXA como extrato; cada OFX de um envio vai para a sua conta. `tests/test_month_missing.py`: arquivo sem o Razão
+  com cobertura. Suíte completa antes das últimas mudanças: 4.110 aprovados e 1 falha intermitente
+  (`test_tenant_isolation_matrix`, que passa isolada); depois, os conjuntos afetados (552 testes) aprovados.
+- **Com os arquivos reais da SURIA, só localmente:** PDF da CEF lido (4.482,94 → 9.407,94 → 5.260,53, 3 lançamentos);
+  OFX do Sicredi de setembro (163) e novembro (149) sem recusa de período; planilha `Caixa NOVEMBRO 2026.xlsx` com
+  as abas SICREDI, CAIXA e CEF; conta “Caixa” lê só a aba CAIXA (14 lançamentos).
+- **Tela conferida no navegador (página renderizada pelo próprio Django com dados sintéticos, desktop e 375 px):**
+  quadro “Extratos importados no mês”, cobertura “5 de 6 itens com contrapartida”; no celular a tabela do quadro
+  vira lista. Ajustes feitos na conferência: rótulo da cobertura igual ao da lista (“fica para a contadora”) e a
+  tabela empilhada no celular.
+- **Não verificado:** o fluxo com o banco e o Domínio reais (envio do OFX de novembro pela tela, substituição dos 149
+  itens, arquivo importado no Domínio); o seletor “Leiaute” na tela de exportação (coberto por teste, sem
+  conferência visual); a leitura do OFX da CEF com data errada (o arquivo não veio no pacote).
+

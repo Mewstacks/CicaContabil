@@ -93,6 +93,20 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-474: publicado na v187 (V-545).
 - [x] D-482: passo 3 sem o “Relatório do processamento” (revoga a D-479); rota responde 404 (V-553).
 - [x] D-482: publicada; as três máquinas na v198 (V-553).
+- [x] D-493: passo 1 lista todos os extratos da empresa no mês; arquivo do passo 3 sai sem o Razão; cobertura “X de Y”
+  e estado “ficam para a contadora” no lugar do “nada a enviar” falso; vários OFX num envio, cada um na sua conta (V-565).
+- [ ] D-493 item 3: manter no arquivo, marcado “já no Domínio”, o que o Razão já tem.
+- [ ] D-493: cruzamento numa só rodada com os extratos de todas as contas do mês.
+- [x] D-494: extrato do banco aceito depois do ciclo do Domínio; itens do Domínio do período ficam ignorados; o ciclo
+  não importa mês que já tem arquivo do banco; rótulo “Movimentos lidos do Domínio” (V-565).
+- [ ] D-494: SURIA de novembro com o OFX do Sicredi enviado pela tela (149 itens do Domínio substituídos).
+- [x] D-495: aba CAIXA da planilha como extrato da conta Caixa (V-565).
+- [ ] D-495: saldo linha a linha e casamento saque × entrada entre extratos.
+- [x] D-496: leiaute de lote com separador, igual byte a byte ao modelo da CONTAD, marcado de início na tela (V-565).
+- [ ] D-496: centro de custo (6110) depois do leiaute oficial que a contadora vai mandar.
+- [x] D-497: PDF “Extrato por Período” da CEF lido; OFX com movimentos fora do período declarado recusado (V-565).
+- [x] Anexos do passo 3: nova seleção soma à lista, arrastar e soltar, aviso antes de recarregar, busca da posição
+  em formulário próprio (V-565).
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

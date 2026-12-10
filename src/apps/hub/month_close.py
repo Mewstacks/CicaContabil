@@ -132,6 +132,7 @@ def plan_posting(
     account: FinancialAccount | None = None,
     keep_settlements: bool = False,
     hold_other_accounts: bool = False,
+    require_ledger: bool = True,
 ) -> PostingPlan:
     """Agrupa o arquivo do mês em lançamentos e aplica as travas 1 e 2.
 
@@ -146,7 +147,9 @@ def plan_posting(
 
     if account is None:
         account = _bank_financial_account(company, bank_account)
-    if (month.year, month.month) not in _ledger_months(account):
+    # D-493: o arquivo do mês sai antes do Razão (a conferência vem depois da importação);
+    # sem o Razão nada é tirado como “já no Domínio”.
+    if require_ledger and (month.year, month.month) not in _ledger_months(account):
         raise MonthCloseError(
             "Busque o Razão do mês antes de lançar: sem ele não dá para conferir o que a "
             "contadora já lançou."

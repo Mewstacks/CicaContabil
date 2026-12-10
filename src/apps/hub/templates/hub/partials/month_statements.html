@@ -1,0 +1,15 @@
+{# D-493: todos os extratos do mês, de todas as contas, antes de cruzar os documentos. #}
+<section class="workspace-panel month-timeline-body month-statements" aria-labelledby="month-statements-title">
+  <h3 id="month-statements-title" class="month-statements-title">Extratos importados no mês</h3>
+  <div class="data-table-wrap"><table class="operational-table month-statements-table">
+    <thead><tr><th>Conta</th><th>Arquivo</th><th>Origem</th><th>Período</th><th>Movimentos</th></tr></thead>
+    <tbody>{% for row in month_statements %}<tr{% if row.current %} aria-current="true"{% endif %}>
+      <td data-label="Conta"><strong>{{ row.account }}</strong></td>
+      <td data-label="Arquivo">{% if row.current %}{{ row.file }} <small>(esta página)</small>{% else %}<a href="{{ row.href }}">{{ row.file }}</a>{% endif %}</td>
+      <td data-label="Origem"><span class="status-badge {% if row.is_dominio %}is-muted{% else %}is-active{% endif %}">{{ row.origin }}</span></td>
+      <td data-label="Período">{{ row.first|date:'d/m' }} a {{ row.last|date:'d/m/Y' }}</td>
+      <td data-label="Movimentos">{% if row.replaced %}Substituídos pelo extrato do banco{% else %}{{ row.count }}{% if row.ignored %} <small>· {{ row.ignored }} ignorado{{ row.ignored|pluralize }}</small>{% endif %}{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="field-help">Falta algum banco, a aplicação ou o caixa? <a href="{% url 'hub:reconciliation' %}?open_upload=1&amp;upload_company={{ conference_source.company_id }}">Enviar outro extrato desta empresa</a>. O extrato do banco sempre prevalece sobre o que foi lido do Domínio.</p>
+</section>

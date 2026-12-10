@@ -176,12 +176,15 @@
     list.hidden = !items.length;
   };
 
-  const classify = async (files) => {
+  // D-493: uma nova seleção (ou outro arraste) soma à lista; o mesmo arquivo não entra duas vezes.
+  const key = (file) => `${file.name}|${file.size}|${file.lastModified}`;
+  const classify = async (picked) => {
     const mine = ++run;
-    items = [];
-    render();
+    const known = new Set(items.map((item) => key(item.file)));
+    const kept = items;
+    const files = picked.filter((file) => !known.has(key(file)));
     if (!files.length) {
-      say("");
+      if (!kept.length) say("");
       return;
     }
     try {
@@ -229,14 +232,20 @@
       }
       if (mine !== run) return;
       found.forEach((entry) => local.set(sent[entry.index], { field: entry.field, note: entry.note }));
-      items = files.map((file, index) => ({ file, ...(local.get(index) || { field: "", note: "" }) }));
-      items.forEach((item) => {
+      const added = files.map((file, index) => ({ file, ...(local.get(index) || { field: "", note: "" }) }));
+      added.forEach((item) => {
         if (item.field && !fits(item.field, item.file)) {
           // D-462: no resultado da empresa, o extrato e o Razão já estão na página.
           if (ON_PAGE[item.field]) item.note = ON_PAGE[item.field];
           item.field = "";
         }
+        // Um campo de arquivo único já ocupado na lista: o novo fica para a pessoa escolher.
+        if (item.field && item.field !== SCANS && kept.some((other) => other.field === item.field)) {
+          item.note = `${item.note}; ${labelOf(item.field)} já escolhido acima`;
+          item.field = "";
+        }
       });
+      items = [...kept, ...added];
       // Destrava antes de distribuir: a leitura dos escaneados trava os botões de novo enquanto lê.
       lock(false);
       render();
@@ -251,5 +260,26 @@
     }
   };
 
-  input.addEventListener("change", () => { classify(Array.from(input.files || [])); });
+  input.addEventListener("change", () => {
+    classify(Array.from(input.files || []));
+    input.value = "";  // a lista guarda os arquivos; escolher de novo soma
+  });
+  box.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    box.classList.add("is-dragging");
+  });
+  box.addEventListener("dragleave", () => box.classList.remove("is-dragging"));
+  box.addEventListener("drop", (event) => {
+    event.preventDefault();
+    box.classList.remove("is-dragging");
+    classify(Array.from((event.dataTransfer && event.dataTransfer.files) || []));
+  });
+  // Recarregar perde os arquivos escolhidos (o navegador não guarda arquivos); avisa antes.
+  let sending = false;
+  form.addEventListener("submit", () => { sending = true; });
+  window.addEventListener("beforeunload", (event) => {
+    if (sending || !items.length) return;
+    event.preventDefault();
+    event.returnValue = "";
+  });
 })();

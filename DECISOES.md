@@ -8307,3 +8307,107 @@ Code. Corrige o leitor da francesinha da D-409.
    custas), conferidos pelo Razão e pelas regras DE-PARA; nada novo vai ao arquivo do Domínio por esta decisão.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-493 — PC-33: a ordem do mês passa a ser extratos → documentos → arquivo completo → conferência (10/12/2026)
+
+Origem: reunião de 10/12/2026 com a CONTAD (Grazi), fechando novembro da SURIA; responsável aprovou o plano
+“Fases 1 a 4 agora” na mesma data. Executor Claude Code. Revisa a D-437, a D-471 e a D-490.
+
+1. **Pedido da contadora:** “em tese eu não tenho ele no Domínio; quero que o sistema prepare o arquivo que vai
+   importar”. O Razão é a conferência depois da importação, não o ponto de partida. Mesmo com tudo já lançado, ela
+   quer o arquivo completo para decidir se importa.
+2. **Nova ordem do mês:** (1) importar todos os extratos da empresa no mês, de uma vez; (2) anexar todos os documentos
+   (francesinha, planilha, scans, fatura, posição de títulos); (3) o sistema cruza todos os extratos com todos os
+   documentos e monta o arquivo com **todos** os movimentos das contas do mês; o que não tem evidência vai para
+   “Para você decidir”; (4) depois da importação no Domínio, “Buscar Razão” confere extrato × Razão.
+3. **O Razão deixa de filtrar a geração:** movimento que já existe no Razão continua no arquivo, marcado “já no
+   Domínio”; a contadora pode deixar esses de fora antes de baixar. Revê a D-471 (que só punha “o que falta”) e a
+   D-490 (que tirava da lista o já lançado).
+4. **Sem “nada a importar” falso:** o passo mostra a cobertura (“X de Y movimentos com contrapartida”) e lista os que
+   faltam; não declara o mês fechado enquanto houver movimento sem contrapartida.
+5. **Fase 5 fica pendente** (posição de títulos gerada pelo sistema e conciliação de clientes e fornecedores), em
+   `docs/planejamento/duvidas-abertas.md`.
+
+Sem custo, IA nova, mensagem externa nem escrita no Domínio.
+
+**Execução em 10/12/2026 (parcial):** o arquivo do mês sai sem o Razão (`plan_posting(require_ledger=False)` no passo
+3, aviso “Arquivo montado sem o Razão do mês”); o passo mostra a cobertura “X de Y itens com contrapartida” e o mês
+fica no estado “N itens ficam para a contadora” em vez de “nada a enviar”; o passo 1 lista todos os extratos da
+empresa no mês (`month_statements.py`); um envio aceita vários OFX e cada um vai para a conta cadastrada que ele
+identifica. **Não entregue:** item 3 (manter no arquivo, marcado “já no Domínio”, o que o Razão já tem — continua de
+fora quando o Razão existe, pela trava contra lançamento em dobro da D-416/D-397) e o cruzamento numa única rodada com
+os extratos de todas as contas (o passo 3 continua por extrato; as outras contas entram pelas abas da planilha, D-467).
+
+## D-494 — PC-33: o extrato enviado pela cliente sempre é aceito e prevalece sobre o extrato do Domínio (10/12/2026)
+
+Origem: responsável, 10/12/2026, “Arquivo do banco manda”, depois de a contadora não conseguir importar o OFX de
+novembro da SURIA e de ver o mês marcado como “extrato do Domínio”. Executor Claude Code. Revê a D-450 e a D-484.
+
+1. **Fim da recusa:** `refuse_bank_ofx_after_dominio_start` deixa de recusar OFX/PDF do banco a partir da
+   competência inicial do ciclo do Domínio.
+2. **O arquivo do banco prevalece:** ao importar um extrato do banco numa conta do ciclo, os movimentos vindos do
+   extrato do Domínio no período do arquivo ficam ignorados (`IGNORED`, com o motivo “substituído pelo extrato do
+   banco”), sem apagar; os que já têm lançamento aprovado ou exportado não são tocados e impedem a importação, com
+   mensagem.
+3. **O ciclo não duplica:** o ciclo da D-448 não importa movimentos do extrato do Domínio num mês em que a conta já
+   tem extrato do banco; o Razão continua vindo pelo ciclo, para a conferência.
+4. Empresas sem arquivo do banco continuam com o extrato do Domínio como hoje.
+5. **SURIA:** novembro passa a vir dos arquivos da cliente; os 149 movimentos de novembro vindos do Domínio ficam
+   ignorados pela regra do item 2 ao importar o OFX do Sicredi.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-495 — PC-33: a aba CAIXA da planilha da cliente é o extrato da conta Caixa (10/12/2026)
+
+Origem: responsável, 10/12/2026, “Sim, como conta Caixa”. Executor Claude Code.
+
+1. A aba de caixa em espécie da planilha da cliente (na SURIA, `CAIXA`: saldo anterior, entradas, saídas) entra como
+   extrato da conta Caixa da empresa, com a conferência do saldo linha a linha que a planilha traz.
+2. Os saques do banco casam com as entradas do Caixa como transferência entre contas próprias (D-415); os pagamentos
+   em dinheiro entram no arquivo com as mesmas evidências e regras dos bancos.
+3. As abas de banco (SICREDI, CEF) seguem como documento auxiliar do extrato da conta correspondente, não como extrato.
+
+Sem custo, IA nova, mensagem externa nem escrita no Domínio.
+
+**Execução em 10/12/2026 (parcial):** planilha XLSX enviada como extrato de uma conta cujo nome é “Caixa” (nunca a
+Caixa Econômica) lê a aba `CAIXA` no formato DATA/HISTÓRICO/ENTRADA/SAÍDA (`planilha-caixa-aba-v1`); as abas de banco
+não viram extrato. No arquivo real de novembro da SURIA: 14 lançamentos. **Não entregue:** conferência do saldo
+linha a linha e o casamento automático saque do banco × entrada do Caixa entre dois extratos importados (item 2).
+
+## D-496 — PC-33: arquivo do Domínio no leiaute de lote com separador, igual ao modelo da CONTAD (10/12/2026)
+
+Origem: reunião de 10/12/2026; a contadora enviou por e-mail o modelo `Tarifas_EXTRATTA_11.2026.txt` (“modelo arquivo
+domínio”, “layout Domínio Sistemas em lote”) e disse que o leiaute gerado era diferente do que ela importa. Executor
+Claude Code. Revê a D-380 como padrão.
+
+1. **Novo adaptador `dominio-lote-separador-v1`, padrão na tela de geração** (o seletor “Leiaute” abre nele; chamadas
+   internas sem leiaute, como homologação e prévia, continuam no lote 19 para não mudar versões já registradas): `|0000|<CNPJ>|` no início; para cada par
+   débito/crédito, `|6000|X||||` e `|6100|dd/mm/aaaa|<débito>|<crédito>|<valor com vírgula>||<histórico>||||`; texto
+   ASCII sem acento, sem `|`; fim de linha CRLF. Pares compostos seguem a regra da D-421 (um par X por partida).
+2. O leiaute 19 de largura fixa (D-380) continua como opção na geração do arquivo; reexportação mantém os bytes
+   originais.
+3. Centro de custo (registro 6110) só depois de a contadora enviar o leiaute oficial que ela usa; até lá, não é
+   emitido.
+4. O uso direto (D-393) aceita as duas versões do adaptador.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-497 — PC-33: extrato da CEF pelo PDF do app e conta cadastrada pelo OFX; responde a Q-63 (10/12/2026)
+
+Origem: reunião de 10/12/2026: o PDF da CEF ficou “Aguardando revisão” sem leitura, o OFX da CEF entrou com data fora
+do mês, e a contadora teve de procurar banco e agência no Bloco de Notas para cadastrar a conta. Executor Claude Code.
+
+1. **Q-63 respondida pelos arquivos:** a CEF chega como PDF “Extrato por Período” do app e como OFX.
+2. **Leitor `caixa-app-periodo-v1`:** dias por extenso (“18 de Novembro de 2026, Quarta-feira”), lançamentos com valor
+   assinado, “Saldo do dia” e “Saldo Anterior”; a cadeia de saldos tem de fechar, senão o arquivo é recusado.
+3. **OFX fora do mês:** extrato cujo movimento cai fora da competência escolhida é recusado com a data encontrada, em
+   vez de entrar em outro mês.
+4. **Cadastro pela leitura do OFX:** banco, agência e conta vêm da `BANKACCTFROM` do próprio arquivo.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+**Execução em 10/12/2026:** o item 3 ficou assim: o OFX cujo movimento cai fora do período que o próprio arquivo declara
+(`DTSTART`/`DTEND`, 3 dias de folga) é recusado no envio com as duas datas (`ofx_period_mismatch`); a conta existente
+não tem competência escolhida no envio, então não há outra referência segura. Os OFX reais do Sicredi de setembro e
+novembro passam. O item 4 já existia pela D-473 e foi mantido; a CEF por PDF não traz agência e conta, então o
+cadastro dela segue digitado.

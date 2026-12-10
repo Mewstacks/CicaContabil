@@ -49,6 +49,23 @@ def imported_items(account: FinancialAccount) -> set[str]:
     return keys
 
 
+def has_bank_file(account: FinancialAccount, month: date) -> bool:
+    """D-494: a conta já tem, no mês, movimento vindo de um extrato do banco (não do Domínio)."""
+    from calendar import monthrange
+
+    end = date(month.year, month.month, monthrange(month.year, month.month)[1])
+    return any(
+        not str((reference or {}).get("fitid", "")).startswith("dominio:")
+        for reference in NormalizedMovement.objects.filter(
+            financial_account=account,
+            source_file__origin="bank_statement",
+            occurred_on__range=(date(month.year, month.month, 1), end),
+        )
+        .exclude(review_state=NormalizedMovement.ReviewState.IGNORED)
+        .values_list("source_reference", flat=True)
+    )
+
+
 def ofx_identity(account: FinancialAccount) -> tuple[str, str, str]:
     """BANKID, BRANCHID e ACCTID cujo OFX o importador aceita nesta conta.
 
@@ -145,6 +162,8 @@ def import_dominio_statement(*, job: Any, account: FinancialAccount, actor: Any)
     month, content = statement_ofx(load_snapshot(job), account, skip=imported_items(account))
     if content is None:  # D-448: nada novo desde a última importação
         return {"created": False, "new": 0, "month": month.isoformat()}
+    if has_bank_file(account, month):  # D-494: o extrato do banco do mês prevalece
+        return {"created": False, "new": 0, "month": month.isoformat(), "bank_file": True}
     new = content.count(b"<STMTTRN>")
     part = ReconciliationSourceFile.objects.filter(
         financial_account=account, origin="bank_statement"

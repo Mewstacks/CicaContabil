@@ -300,7 +300,7 @@ Q-53, Q-58 e Q-59. Envio à cliente só com autorização do responsável
 | Q-60 | Critério de aceite: % automático mínimo e taxa de erro tolerada? Novembro roda em paralelo com a operadora ou só no sistema? Quem valida? | CONTAD (contadora responsável pela SURIA) responde; executor confere nos arquivos. Bloqueia: Homologação. Até a resposta, não presumir a regra. |
 | Q-61 | Daqui em diante, qual é a **posição oficial** dos títulos: a da CICA ou a do Domínio? O fiscal seguirá emitindo o CP/CR do mês anterior, ou a CICA o substitui? | CONTAD (contadora responsável pela SURIA) responde; executor confere nos arquivos. Bloqueia: N-03, S-06. Até a resposta, não presumir a regra. |
 | Q-62 | Quem importa o `.txt` no Domínio e quando dá para fazer a importação real de teste? D-443: a importação de teste é numa **empresa de teste** com o mesmo plano da SURIA (código a informar); na empresa real nada é importado na fase B. | CONTAD (contadora responsável pela SURIA) responde; executor confere nos arquivos. Bloqueia: Exportação. Até a resposta, não presumir a regra. |
-| Q-63 | É possível obter o extrato CEF em OFX ou PDF, em vez de texto copiado no Word? | CONTAD (contadora responsável pela SURIA) responde; executor confere nos arquivos. Bloqueia: Leitor CEF. Até a resposta, não presumir a regra. |
+| Q-63 | É possível obter o extrato CEF em OFX ou PDF, em vez de texto copiado no Word? | **Respondida pelos arquivos de 10/12/2026 (D-497):** a CEF chega como PDF “Extrato por Período” do app e como OFX. |
 | Q-64 | O "Conciliador Contábil" citado como referência: qual produto ou tela é? Quais funções eram usadas? | CONTAD (contadora responsável pela SURIA) responde; executor confere nos arquivos. Bloqueia: UI/UX, escopo. Até a resposta, não presumir a regra. |
 | Q-65 | Como os arquivos chegarão todo mês (envio pela tela do CICA, por quem, até que dia) e por quanto tempo guardar? D-445 item 4: o CICA propõe guardar até o fim do 5º ano depois do exercício (sem os PDFs escaneados); a CONTAD pode pedir prazo menor. | CONTAD (contadora responsável pela SURIA) responde; executor confere nos arquivos. Bloqueia: N-01, LGPD. Até a resposta, não presumir a regra. |
 | Q-66 | Folha, guias, distribuição de lucros e adiantamentos de cliente (cliente D, pago por terceiro; cliente E): contas e documentos de suporte | CONTAD (contadora responsável pela SURIA) responde; executor confere nos arquivos. Bloqueia: N-04.5. Até a resposta, não presumir a regra. |
@@ -866,3 +866,9 @@ bancárias/Iceberg. Leitor PR29/CI44101060487 concluído. Preparação imutável
 43 fichas implementada e em validação/publicação; nada ativado automaticamente.
 Piloto SURIA segue com coleta real/comparação concluídas. Carteira integral
 continua com lacunas bancárias e de vínculo, sem aceite contábil presumido.
+
+## Pendência da fase 5 — D-493 (10/12/2026)
+
+| ID | Pendência | Quem decide / bloqueio |
+| --- | --- | --- |
+| P-493 | Posição de títulos gerada pelo sistema mês a mês (posição inicial pela busca no Domínio só no primeiro mês; + notas do mês − baixas = posição final) e conciliação de clientes e fornecedores (títulos em aberto no fim do mês). | Responsável; fora da entrega das fases 1 a 4 da D-493. Depende de definir a fonte das notas do mês sem o módulo fiscal. |

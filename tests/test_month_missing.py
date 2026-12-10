@@ -153,14 +153,18 @@ def test_with_the_month_end_position_the_ready_settlements_go_to_the_file(ready,
     assert "emitido no mês" in reasons["Baixa NF 9 (emitido no mês) — CLIENTE"]
 
 
-def test_without_the_razao_of_the_month_there_is_no_list(ready, monkeypatch):
+def test_without_the_razao_of_the_month_the_file_still_comes_out(ready, monkeypatch):
+    """D-493: o arquivo sai antes do Razão; a conferência vem depois da importação."""
     monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
     data = build_missing(
         SimpleNamespace(**{**vars(_output()), "period_start": date(2026, 11, 1)}),
         ready["source"],
         has_reference=True,
     )
-    assert "Busque o Razão do mês" in data["error"]
+    assert data["error"] == "" and data["without_ledger"] is True
+    assert data["entries"]
+    coverage = data["coverage"]
+    assert coverage["total"] == coverage["covered"] + coverage["pending"]
 
 
 def test_post_undo_and_post_again_from_the_result_page(ready, monkeypatch):

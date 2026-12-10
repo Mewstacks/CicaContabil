@@ -46,7 +46,10 @@ def case(db, settings, tmp_path):
     settings.RECONCILIATION_DOMINIO_EXPORT_HOMOLOGATED = False
     organization = Organization.objects.create(name="Escritório sintético", slug="preview-office")
     company = ClientCompany.objects.create(
-        organization=organization, name="Empresa sintética", dominio_code="101"
+        organization=organization,
+        name="Empresa sintética",
+        dominio_code="101",
+        dominio_registration_raw="12345678000190",
     )
     account = FinancialAccount.objects.create(
         organization=organization,
@@ -360,9 +363,12 @@ def test_corrupt_or_missing_file_refuses_download_and_retry_without_rewriting(ca
     response = case["client"].get(reverse("hub:reconciliation-preview-download", args=[preview.pk]))
     assert response.status_code == 404
     assert AccountingExportPreview.objects.count() == 1
-    assert AuditEvent.objects.filter(
-        action="hub.reconciliation.preview_integrity_failed", target_id=str(preview.pk)
-    ).count() == 1
+    assert (
+        AuditEvent.objects.filter(
+            action="hub.reconciliation.preview_integrity_failed", target_id=str(preview.pk)
+        ).count()
+        == 1
+    )
 
 
 def test_auditor_can_download_but_not_generate_and_ungranted_company_is_private(case):

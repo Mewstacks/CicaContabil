@@ -159,14 +159,15 @@ def export_allowed(organization: Organization, target: str, adapter_version: str
     if export_homologated(organization, target, adapter_version):
         return True
     from apps.hub.direct_use import direct_use_enabled
-    from apps.hub.reconciliation_service import get_accounting_export_adapter
+    from apps.hub.reconciliation_service import DOMINIO_LAYOUTS
 
     if target != AccountingExport.Target.DOMINIO:
         return False
     current = Organization.objects.filter(pk=organization.pk).first()
+    # D-496: o uso direto aceita os dois leiautes do Domínio (lote com separador e 19).
     return bool(
         direct_use_enabled(current)
-        and adapter_version == get_accounting_export_adapter(target).version
+        and adapter_version in {adapter.version for adapter in DOMINIO_LAYOUTS.values()}
     )
 
 
@@ -362,9 +363,7 @@ def _check_receipt(row: AccountingImportReceipt, export: AccountingExport) -> No
         raise ImportReceiptError("O recibo precisa de revisão de integridade.")
 
 
-def verify_import_receipt(
-    *, receipt: AccountingImportReceipt, export: AccountingExport
-) -> None:
+def verify_import_receipt(*, receipt: AccountingImportReceipt, export: AccountingExport) -> None:
     """Verify one receipt against its original export; authorization is the caller's duty."""
     _check_receipt(receipt, export)
 

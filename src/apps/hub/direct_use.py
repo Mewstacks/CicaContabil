@@ -113,7 +113,7 @@ def activate_ledger_rules(account: FinancialAccount) -> dict[str, int]:
     return {"activated": activated, "kept_draft": kept}
 
 
-VALIDATED_PDF_LAYOUTS = frozenset({"sicredi-text-v1"})
+VALIDATED_PDF_LAYOUTS = frozenset({"sicredi-text-v1", "caixa-app-periodo-v1"})  # D-497
 
 
 def unvalidated_pdf(movement: NormalizedMovement) -> bool:

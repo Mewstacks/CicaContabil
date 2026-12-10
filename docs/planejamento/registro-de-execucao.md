@@ -5597,3 +5597,12 @@ na execução. Só teste; sem deploy.
 - [x] Reproduzir a recusa da francesinha de novembro da SURIA e registrar a D-492.
 - [x] Separar débitos dos títulos no leitor, com testes e conferência nos PDFs reais de agosto, outubro e novembro.
 - [ ] Publicar e conferir o passo 3 de novembro em produção.
+
+## 10/12/2026 — D-493 a D-497/V-565: nova ordem do mês pedida pela CONTAD
+
+- [x] Transcrever a reunião, ler os arquivos da cliente e aprovar o plano (fases 1 a 4; fase 5 pendente, P-493).
+- [x] Registrar D-493 a D-497 antes do código.
+- [x] Leiaute de lote com separador; extrato do banco prevalece; leitor da CEF; aba CAIXA; quadro de extratos do mês;
+  arquivo sem o Razão com cobertura; vários OFX num envio; anexos do passo 3 mais estáveis.
+- [ ] Itens não entregues listados na etapa 09 (D-493 item 3, cruzamento entre extratos, saldo do Caixa, 6110).
+

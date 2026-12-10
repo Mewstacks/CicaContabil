@@ -70,3 +70,4 @@
 .flagged-action-rule small{display:block;color:var(--muted)}
 .flagged-action-form{margin:0}
 .flagged-action-link{font-weight:650}
+.multisource-group[data-bulk].is-dragging{outline:2px dashed var(--accent,#2563eb);outline-offset:4px}

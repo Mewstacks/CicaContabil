@@ -213,28 +213,65 @@ def test_switch_is_refused_over_bank_ofx_of_the_same_months(ofx_account):
     assert use_dominio_statement(account=account, start=date(2026, 11, 1), actor=user) is True
 
 
-def test_bank_ofx_after_the_start_is_refused_and_before_is_accepted(ofx_account):
-    from apps.hub.dominio_statement_import import use_dominio_statement
-    from apps.hub.reconciliation import OfxParseError, import_ofx
+def test_bank_file_after_the_start_replaces_the_dominio_items_of_its_period(ofx_account):
+    """D-494: o extrato do banco é aceito depois da competência inicial e prevalece."""
+    from apps.hub.dominio_statement_import import import_dominio_statement, use_dominio_statement
+    from apps.hub.reconciliation_service import create_source_file, process_run
 
-    _job, account, user = ofx_account
+    job, account, user = ofx_account
     use_dominio_statement(account=account, start=date(2026, 10, 1), actor=user)
-    with pytest.raises(OfxParseError, match="extrato pelo Domínio desde 10/2026"):
-        import_ofx(
-            organization=account.organization,
-            company=account.company,
-            filename="banco-outubro.ofx",
-            content=_bank_ofx(("748", "0101", "123"), date(2026, 10, 3)),
-            financial_account=account,
-            actor=user,
-        )
-    import_ofx(
+    account.refresh_from_db()
+    import_dominio_statement(job=job, account=account, actor=user)
+    dominio = list(NormalizedMovement.objects.filter(financial_account=account))
+    assert dominio and all(m.source_reference["fitid"].startswith("dominio:") for m in dominio)
+    days = sorted(m.occurred_on for m in dominio)
+    content = _bank_ofx(("748", "0101", "123"), days[0])
+    source, run, _created = create_source_file(
         organization=account.organization,
         company=account.company,
-        filename="banco-setembro.ofx",
-        content=_bank_ofx(("748", "0101", "123"), date(2026, 9, 30)),
         financial_account=account,
+        filename="banco-outubro.ofx",
+        content=content,
+        origin="bank_statement",
         actor=user,
+    )
+    process_run(str(run.pk))
+    bank = NormalizedMovement.objects.get(source_file=source)
+    assert bank.review_state != NormalizedMovement.ReviewState.IGNORED
+    replaced = [
+        m
+        for m in NormalizedMovement.objects.filter(financial_account=account).exclude(pk=bank.pk)
+        if m.occurred_on == days[0]
+    ]
+    assert replaced and all(
+        m.review_state == NormalizedMovement.ReviewState.IGNORED
+        and m.confidence_details["ignored_reason"] == "replaced_by_bank_file"
+        for m in replaced
+    )
+
+
+def test_cycle_does_not_import_the_dominio_statement_over_a_bank_file(ofx_account):
+    from apps.hub.dominio_statement_import import import_dominio_statement, use_dominio_statement
+    from apps.hub.reconciliation_service import create_source_file, process_run
+
+    job, account, user = ofx_account
+    use_dominio_statement(account=account, start=date(2026, 10, 1), actor=user)
+    account.refresh_from_db()
+    _source, run, _created = create_source_file(
+        organization=account.organization,
+        company=account.company,
+        financial_account=account,
+        filename="banco-outubro.ofx",
+        content=_bank_ofx(("748", "0101", "123"), date(2026, 10, 3)),
+        origin="bank_statement",
+        actor=user,
+    )
+    process_run(str(run.pk))
+    result = import_dominio_statement(job=job, account=account, actor=user)
+    assert result["created"] is False and result.get("bank_file") is True
+    assert not any(
+        m.source_reference.get("fitid", "").startswith("dominio:")
+        for m in NormalizedMovement.objects.filter(financial_account=account)
     )
 
 
@@ -269,3 +306,107 @@ def test_command_switches_the_ofx_account_by_company_and_ledger_codes(ofx_accoun
     assert "ligada ao extrato do Domínio desde 2026-10" in out.getvalue()
     account.refresh_from_db()
     assert account.dominio_statement_from == date(2026, 10, 1)
+
+
+def test_month_panel_lists_every_account_statement_of_the_month(ofx_account):
+    from apps.hub.dominio_statement_import import import_dominio_statement, use_dominio_statement
+    from apps.hub.month_statements import month_statements
+
+    job, account, user = ofx_account
+    use_dominio_statement(account=account, start=date(2026, 10, 1), actor=user)
+    account.refresh_from_db()
+    import_dominio_statement(job=job, account=account, actor=user)
+    movement = NormalizedMovement.objects.filter(financial_account=account).first()
+    rows = month_statements(movement.source_file, date(2026, 10, 1))
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["current"] and row["is_dominio"]
+    assert row["origin"] == "Lido do Domínio (conferência)"
+    assert row["count"] == NormalizedMovement.objects.filter(financial_account=account).count()
+    assert month_statements(movement.source_file, date(2026, 12, 1)) == []
+    assert month_statements(movement.source_file, None) == []
+
+
+# D-495: aba CAIXA da planilha da cliente como extrato da conta Caixa.
+
+
+def _cashbook_xlsx() -> bytes:
+    import io
+
+    from openpyxl import Workbook
+
+    book = Workbook()
+    first = book.active
+    first.title = "SICREDI"
+    first.append(["DATA", "HISTÓRICO", "ENTRADA", "SAÍDA", "SALDO"])
+    first.append([date(2026, 11, 3), "SAQUE PARA O CAIXA", None, 300.0, None])
+    caixa = book.create_sheet("CAIXA")
+    caixa.append(["DATA", "HISTÓRICO", "ENTRADA", "SAÍDA", "SALDO"])
+    caixa.append([date(2026, 11, 3), "SAQUE SICREDI", 300.0, None, None])
+    caixa.append([date(2026, 11, 5), "PGTO NF 123 FORNECEDOR", None, 120.5, None])
+    buffer = io.BytesIO()
+    book.save(buffer)
+    return buffer.getvalue()
+
+
+def test_cashbook_tab_is_matched_to_its_account_only():
+    from apps.hub.reconciliation_service import cashbook_tab_for
+
+    tabs = ["SICREDI", "CAIXA", "CEF"]
+    assert cashbook_tab_for("Caixa", tabs) == "CAIXA"
+    assert cashbook_tab_for("CAIXA FÍSICO", tabs) == "CAIXA"
+    assert cashbook_tab_for("Caixa Econômica Federal", tabs) == "CEF"
+    assert cashbook_tab_for("Banco Sicredi", tabs) == "SICREDI"
+    assert cashbook_tab_for("Banco do Brasil", tabs) == ""
+
+
+def test_caixa_tab_becomes_the_statement_of_the_caixa_account(ofx_account):
+    from apps.hub.reconciliation_service import create_source_file, process_run
+
+    _job, bank, user = ofx_account
+    caixa = FinancialAccount.objects.create(
+        organization=bank.organization,
+        company=bank.company,
+        name="Caixa",
+        bank_code="CAIXA",
+        account_reference="caixa",
+        ledger_code="5",
+    )
+    source, run, _created = create_source_file(
+        organization=caixa.organization,
+        company=caixa.company,
+        financial_account=caixa,
+        filename="Caixa NOVEMBRO 2026.xlsx",
+        content=_cashbook_xlsx(),
+        origin="bank_statement",
+        actor=user,
+    )
+    process_run(str(run.pk))
+    movements = list(NormalizedMovement.objects.filter(source_file=source).order_by("occurred_on"))
+    assert [(m.occurred_on, m.amount_cents, m.direction) for m in movements] == [
+        (date(2026, 11, 3), 30000, NormalizedMovement.Direction.INFLOW),
+        (date(2026, 11, 5), -12050, NormalizedMovement.Direction.OUTFLOW),
+    ]
+    assert movements[1].document_number == "NF 123"
+
+
+def test_each_ofx_of_one_upload_goes_to_the_account_it_identifies(ofx_account):
+    """D-493: vários extratos num envio, cada um na sua conta."""
+    from apps.hub.views import _account_for_upload
+
+    _job, bank, _user = ofx_account
+    other = FinancialAccount.objects.create(
+        organization=bank.organization,
+        company=bank.company,
+        name="CEF",
+        bank_code="104",
+        account_reference="104:0001:999",
+    )
+    office, company = bank.organization, bank.company
+    own = _bank_ofx(("748", "0101", "123"), date(2026, 11, 3))
+    cef = _bank_ofx(("104", "0001", "999"), date(2026, 11, 3))
+    unknown = _bank_ofx(("001", "0001", "555"), date(2026, 11, 3))
+    assert _account_for_upload(office, company, bank, "a.ofx", own) == bank
+    assert _account_for_upload(office, company, bank, "b.ofx", cef) == other
+    assert _account_for_upload(office, company, bank, "c.ofx", unknown) == bank
+    assert _account_for_upload(office, company, bank, "d.pdf", cef) == bank
