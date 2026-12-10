@@ -206,8 +206,20 @@ def propose(account: FinancialAccount) -> dict[str, Any]:
     from apps.hub.month_files_depara import confirmed_examples
 
     examples, others = ledger_examples(account)
+    active = frozenset(
+        ReconciliationRule.objects.filter(
+            organization_id=account.organization_id,
+            company_id=account.company_id,
+            name__startswith=RULE_PREFIX,
+            state=ReconciliationRule.State.ACTIVE,
+        ).values_list("name", flat=True)
+    )
     return propose_from(
-        examples, others, account.account_reference, confirmed_examples(account, examples)
+        examples,
+        others,
+        account.account_reference,
+        confirmed_examples(account, examples),
+        active_names=active,
     )
 
 
@@ -216,11 +228,13 @@ def propose_from(
     others: list[NormalizedMovement],
     reference: str,
     confirmed: frozenset[Any] = frozenset(),
+    active_names: frozenset[str] | None = None,
 ) -> dict[str, Any]:
     """`propose` sobre exemplos já lidos (também usado para medir fora da amostra).
 
     ``confirmed``: movimentos cujo exemplo do Razão os outros arquivos do mês confirmaram
-    (D-483)."""
+    (D-483). ``active_names``: nomes das regras ativas; a regra geral só substitui as que cobre
+    quando está entre elas (D-486). ``None`` (medições) trata a regra geral como ativa."""
     candidates: list[Suggestion] = []
     rejected: Counter[str] = Counter()
     for level, minimum in LEVELS:
@@ -282,10 +296,16 @@ def propose_from(
     order[GENERAL] = len(LEVELS)
     candidates.sort(key=lambda item: (-order[item.level], -item.support))
     kept: list[Suggestion] = []
+
+    def replaces(rule: Suggestion) -> bool:
+        # D-486: a regra geral em rascunho convive com as regras por favorecido que cobre.
+        return rule.level != GENERAL or active_names is None or _rule_name(rule) in active_names
+
     for candidate in candidates:
         ids = {example.movement.pk for example in candidate.examples}
         if any(
-            (k.debit, k.credit) == (candidate.debit, candidate.credit)
+            replaces(k)
+            and (k.debit, k.credit) == (candidate.debit, candidate.credit)
             and ids <= {example.movement.pk for example in k.examples}
             for k in kept
         ):
@@ -405,13 +425,14 @@ def create_drafts(account: FinancialAccount) -> dict[str, Any]:
     created, existing = [], 0
     for suggestion in result["suggestions"]:
         name = _rule_name(suggestion)
-        if ReconciliationRule.objects.filter(
+        found = ReconciliationRule.objects.filter(
             organization_id=account.organization_id, company_id=account.company_id, name=name
-        ).exists():
+        ).first()
+        if found is not None:
             existing += 1
+            if _revive(found, account):
+                _record_suggestion(account, found, suggestion)  # evidência atual
             continue
-        # D-483: com um só exemplo, aceita porque os arquivos do mês deram a mesma conta.
-        source = "razao_e_arquivos" if suggestion.confirmed_by_files else "razao_confirmado"
         rule = ReconciliationRule.objects.create(
             organization_id=account.organization_id,
             company_id=account.company_id,
@@ -427,25 +448,7 @@ def create_drafts(account: FinancialAccount) -> dict[str, Any]:
                 "require_review": True,
             },
         )
-        record_event(
-            action=SUGGESTED_ACTION,
-            actor=None,
-            organization=account.organization,
-            target=rule,
-            metadata={
-                "decision": "D-391",
-                "financial_account_id": str(account.pk),
-                "level": suggestion.level,
-                "label": suggestion.label,
-                "direction": suggestion.direction,
-                "support": suggestion.support,
-                "months": suggestion.months,
-                "movement_ids": [str(e.movement.pk) for e in suggestion.examples][:200],
-                "in_sample_false_positives": 0,
-                "source": source,
-                **({"confirmed_by_files": True} if suggestion.confirmed_by_files else {}),
-            },
-        )
+        _record_suggestion(account, rule, suggestion)
         created.append(rule)
     valid_names = {_rule_name(suggestion) for suggestion in result["suggestions"]}
     retired = 0
@@ -469,6 +472,63 @@ def create_drafts(account: FinancialAccount) -> dict[str, Any]:
         withdraw_rule_entries(rule)  # D-396
         retired += 1
     return {**result, "created": len(created), "existing": existing, "retired": retired}
+
+
+def _record_suggestion(
+    account: FinancialAccount, rule: ReconciliationRule, suggestion: Suggestion
+) -> None:
+    # D-483: com um só exemplo, aceita porque os arquivos do mês deram a mesma conta.
+    source = "razao_e_arquivos" if suggestion.confirmed_by_files else "razao_confirmado"
+    record_event(
+        action=SUGGESTED_ACTION,
+        actor=None,
+        organization=account.organization,
+        target=rule,
+        metadata={
+            "decision": "D-391",
+            "financial_account_id": str(account.pk),
+            "level": suggestion.level,
+            "label": suggestion.label,
+            "direction": suggestion.direction,
+            "support": suggestion.support,
+            "months": suggestion.months,
+            "movement_ids": [str(e.movement.pk) for e in suggestion.examples][:200],
+            "in_sample_false_positives": 0,
+            "source": source,
+            **({"confirmed_by_files": True} if suggestion.confirmed_by_files else {}),
+        },
+    )
+
+
+def _revive(rule: ReconciliationRule, account: FinancialAccount) -> bool:
+    """D-486 item 2: a rule the routine retired (D-392) returns to draft when its suggestion is
+    valid again; one a person discarded or disabled never comes back by itself."""
+    if rule.state != ReconciliationRule.State.DISABLED:
+        return False
+    last = (
+        AuditEvent.objects.filter(
+            organization_id=rule.organization_id,
+            action="hub.reconciliation.rule.state_changed",
+            target_type="hub.reconciliationrule",
+            target_id=str(rule.pk),
+        )
+        .order_by("-occurred_at")
+        .first()
+    )
+    if last is None or last.actor_id is not None:
+        return False
+    if (last.metadata or {}).get("reason") != "sem_evidencia_atual":
+        return False
+    rule.state = ReconciliationRule.State.DRAFT
+    rule.save(update_fields=["state", "updated_at"])
+    record_event(
+        action="hub.reconciliation.rule.state_changed",
+        actor=None,
+        organization=account.organization,
+        target=rule,
+        metadata={"state": "draft", "reason": "evidencia_de_volta", "decision": "D-486"},
+    )
+    return True
 
 
 def refresh_now(account_id: Any) -> None:

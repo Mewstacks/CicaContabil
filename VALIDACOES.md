@@ -15773,3 +15773,16 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
 - **Achado (sem mudança):** as regras por favorecido de PIX (MAREE, PULZE, RIBACKI, RICARDO SAVIO) estão todas
   desativadas e só a regra geral “PAGAMENTO PIX, exceto …” as cobre, em rascunho (D-481 item 3). Até a contadora
   ativá-la, esses PIX não são lançados pela regra e vão para “Para você decidir”.
+
+## V-557 — D-486: regra geral em rascunho não derruba as regras por favorecido (10/12/2026)
+
+- **Motivo:** na conferência da V-556, as regras de PIX por favorecido da SURIA (MAREE, PULZE, RIBACKI, RICARDO
+  SAVIO) estavam desativadas porque a regra geral “PAGAMENTO PIX, exceto …”, ainda em rascunho, as cobria (D-391).
+- **Código:** `depara_ledger.propose_from(active_names=...)` — a regra geral só tira a regra coberta quando está
+  ativa; `create_drafts` devolve a rascunho a regra que a própria rotina retirou (`sem_evidencia_atual`, sem pessoa)
+  quando a sugestão reaparece, com a evidência atual (`_revive`, `_record_suggestion`).
+- **Teste:** `tests/test_depara_ledger_general.py::test_payee_rules_live_while_the_general_rule_is_a_draft` — geral
+  em rascunho e regra por favorecido ativa; geral ativada pela contadora retira a por favorecido; geral fora de uso
+  devolve a por favorecido, que a rotina ativa de novo; desativada por pessoa não volta. Regressão (mês, multifontes,
+  DE-PARA, Razão, uso direto, regras, revisão, isolamento, migrações, regra D-277, ciclo do extrato): 1.671 aprovados,
+  30 pulados (PostgreSQL); `ruff check .` limpo. CI da D-483 (`0f9e97f1`) verde.

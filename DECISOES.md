@@ -8120,3 +8120,22 @@ ativação), a D-464 (sugestões “DE-PARA Arquivos”), a D-481 (troca das reg
 4. Nada muda nas regras, na ativação, no lançamento ou no arquivo do Domínio.
 
 Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.
+
+## D-486 — PC-33: a regra geral em rascunho não derruba as regras por favorecido (10/12/2026)
+
+Origem: responsável, 10/12/2026, “Sim, mude”, depois da conferência da D-485 na SURIA: com a regra geral “PAGAMENTO
+PIX, exceto …” em rascunho (D-481 item 3), as regras por favorecido da mesma conta (MAREE, PULZE, RIBACKI, RICARDO
+SAVIO) estavam desativadas, e esses PIX iam para “Para você decidir”. Executor Claude Code. Ajusta a D-391/D-392
+(regra mais ampla substitui a coberta) e a D-481.
+
+1. **Regra geral só substitui quando ativa:** a regra mais ampla continua tirando a regra menor que ela cobre com as
+   mesmas contas (D-391), exceto a regra geral com exceções (D-481): esta só tira as regras por favorecido depois que
+   uma pessoa a ativar. Em rascunho, as duas convivem (mesmas contas, sem conflito).
+2. **Volta da regra retirada pela rotina:** uma regra do Razão que a própria rotina desativou por falta de evidência
+   (D-392, “sem_evidencia_atual”) volta a rascunho quando a mesma sugestão reaparece; no uso direto, a rotina a ativa
+   de novo (D-393). Regra descartada ou desativada por uma pessoa nunca volta sozinha.
+3. Quando a contadora ativar a regra geral, a passagem seguinte retira as regras por favorecido cobertas por ela, como
+   antes (D-392/D-396).
+4. As medições que chamam `propose_from` sem a lista de regras ativas continuam tratando a regra geral como ativa.
+
+Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.

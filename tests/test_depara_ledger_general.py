@@ -81,3 +81,52 @@ def test_general_rule_stays_draft_while_the_others_activate(setup, settings):  #
         for rule, evidence in ledger_rules(setup["account"])
     }
     assert states == {GENERAL: "draft", "palavras": "active"}
+
+
+# D-486: a regra geral em rascunho não derruba as regras por favorecido que cobre.
+MAREE = [
+    ("PAGAMENTO PIX MAREE INSTITUICAO D", -300, "4.1"),
+    ("PAGAMENTO PIX MAREE INSTITUICAO D", -450, "4.1"),
+]
+
+
+def _states(account):
+    return {(evidence or {}).get("level"): rule.state for rule, evidence in ledger_rules(account)}
+
+
+def test_payee_rules_live_while_the_general_rule_is_a_draft(setup, settings):  # noqa: F811
+    from apps.audit.services import record_event
+    from apps.hub.models import ReconciliationRule
+
+    settings.CICA_DIRECT_USE_ORGANIZATION_IDS = [str(setup["org"].pk)]
+    account = setup["account"]
+    _load(setup, [*PIX, *MAREE])
+    create_drafts(account)
+    activate_ledger_rules(account)
+    assert _states(account) == {GENERAL: "draft", "palavras": "active"}
+
+    # A contadora ativa a regra geral: a passagem seguinte retira a regra coberta (D-392).
+    general = next(r for r, e in ledger_rules(account) if e.get("level") == GENERAL)
+    ReconciliationRule.objects.filter(pk=general.pk).update(state="active")
+    assert create_drafts(account)["retired"] == 1
+    assert _states(account) == {GENERAL: "active", "palavras": "disabled"}
+
+    # A regra geral sai de uso: a regra retirada pela rotina volta e é ativada de novo.
+    ReconciliationRule.objects.filter(pk=general.pk).update(state="disabled")
+    create_drafts(account)
+    assert _states(account) == {GENERAL: "disabled", "palavras": "draft"}
+    activate_ledger_rules(account)
+    assert _states(account)["palavras"] == "active"
+
+    # Desativada por uma pessoa, não volta sozinha.
+    payee = next(r for r, e in ledger_rules(account) if e.get("level") == "palavras")
+    ReconciliationRule.objects.filter(pk=payee.pk).update(state="disabled")
+    record_event(
+        action="hub.reconciliation.rule.state_changed",
+        actor=setup["user"],
+        organization=setup["org"],
+        target=payee,
+        metadata={"state": "disabled", "decision": "D-406"},
+    )
+    create_drafts(account)
+    assert _states(account)["palavras"] == "disabled"

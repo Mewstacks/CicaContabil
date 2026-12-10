@@ -1,3 +1,9 @@
+<!-- D486-2026-12-10 -->
+## 10/12/2026 — D-486: regra geral em rascunho não derruba as regras por favorecido (PC-33)
+
+- [x] D-486 registrada; regra geral só substitui quando ativa; regra retirada pela rotina volta; testes (V-557).
+- [ ] Publicação e conferência na SURIA depois da próxima passagem da conta.
+
 <!-- D485-2026-12-10 -->
 ## 10/12/2026 — D-485: painel de regras DE-PARA com a origem e sem as trocadas (PC-33)
 
@@ -5,7 +11,7 @@
   testes (V-556).
 - [x] Publicação na v200 (`42191dca`), saúde 200 (V-556).
 - [x] Conferência na tela da SURIA; correção das repetidas na v201 (`e6c13654`), 22 regras sem repetição (V-556).
-- [ ] Regras de PIX por favorecido desativadas enquanto a regra geral está em rascunho: decidir (V-556, achado).
+- [x] Regras de PIX por favorecido desativadas enquanto a regra geral está em rascunho: D-486 (V-557).
 
 <!-- D484-2026-12-10 -->
 ## 10/12/2026 — D-484: SURIA de volta ao ciclo do extrato do Domínio, desde novembro (PC-33)
