@@ -15897,4 +15897,6 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   dois movimentos iguais; os testes das regras passam a rodar sem Razão (fixture `no_rules`). Conciliação, DE-PARA,
   passo 3, fontes múltiplas e limite de texto: 641 aprovados, 7 pulados (PostgreSQL). Regressão completa não rodada (o
   responsável pediu para publicar sem mais validações).
+- **Publicação (10/12/2026, autorizada pelo responsável):** `main` em `ac816e71` publicado com `fly deploy
+  --remote-only` na release **v208**; saúde live/ready 200.
 - **Não verificado:** a tela em produção e a contagem da SURIA de outubro depois da publicação.

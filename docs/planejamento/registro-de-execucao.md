@@ -3,7 +3,7 @@
 
 - [x] D-490 registrada (responsável: “se o lançamento já está no Razão, não precisa ser validado pela cliente de novo”).
 - [x] Grupo “Já no Razão” no passo 3, contado entre os explicados; testes das telas afetadas (V-561).
-- [x] Enviado à `main` e publicado a pedido do responsável (V-561).
+- [x] Enviado à `main` e publicado na v208 a pedido do responsável; saúde 200 (V-561).
 - [ ] Contagem da SURIA de outubro conferida em produção.
 
 <!-- D489-2026-12-10 -->
