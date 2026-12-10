@@ -15881,5 +15881,8 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   regra, contas, “Aprovar regra” e “Abrir movimento”; clique aprovou e a linha passou a “Pela regra DE-PARA”; a ficha
   abre com “Voltar ao resultado”; sem rolagem lateral no celular; DE-PARA com o botão igual ao resumo (2), clique levou
   “A aprovar” a 0 e “Com regra ativa” a 2.
+- **Publicação (10/12/2026, autorizada pelo responsável: “pode mandar para a main e produção já, sem mais
+  validações”):** `main` em `cde8c721` publicado com `fly deploy --remote-only` na release **v207** (web, worker e o
+  worker reserva parado); saúde live/ready 200.
 - **Não verificado:** as telas em produção depois da publicação (o responsável pediu para publicar sem mais
   validações) e o uso pela contadora.

@@ -8,6 +8,7 @@
   “A aprovar”/“Aprovar”/“Reativar” em todas as seções; explicação em “Sem linha ainda” (V-560).
 - [x] Testes, regressão e conferência das telas num servidor de teste local (V-560); enviado à `main` a pedido do
   responsável (“pode mandar para a main e produção já”).
+- [x] Publicado na v207; saúde 200 (V-560). Telas não conferidas em produção, a pedido do responsável.
 - [ ] Uso pela contadora no mês de outubro da SURIA.
 
 <!-- D488-2026-12-10 -->
