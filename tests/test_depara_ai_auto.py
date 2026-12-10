@@ -202,3 +202,29 @@ def test_payload_masks_documents_and_never_sends_the_company(ai_on):
     assert "Empresa" not in body and "748:123" not in body
     assert payload["thinking"] == {"type": "disabled"}
     assert payload["output_config"]["effort"] == "low"
+
+
+def test_large_chart_keeps_the_accounts_already_used_and_asks_again_when_it_changes(
+    ai_on, monkeypatch, django_capture_on_commit_callbacks
+):
+    from apps.hub.models import LedgerAccount
+
+    # Contas que, na ordem do código, viriam antes das usadas no Razão.
+    for code in ("0.1", "0.2", "0.3"):
+        LedgerAccount.objects.create(
+            organization=ai_on["org"], company=ai_on["company"], code=code, name=f"Conta {code}"
+        )
+    monkeypatch.setattr(complete, "MAX_CHART", 3)
+    calls = _run(ai_on, monkeypatch, GOOD, django_capture_on_commit_callbacks)
+    codes = [row["code"] for row in complete.chart_accounts(ai_on["account"], {"3.1", "4.1"})]
+    assert codes[:2] == ["3.1", "4.1"] and "1.1" not in codes
+    assert "3.1: Conta 3.1" in json.dumps(calls[-1], ensure_ascii=False)
+    asked = len(calls)
+    # Mesmo plano: não pergunta de novo; plano diferente: pergunta uma vez.
+    from apps.hub.direct_use import run_for_account
+
+    run_for_account(ai_on["account"])
+    assert len(calls) == asked
+    monkeypatch.setattr(complete, "MAX_CHART", 4)
+    run_for_account(ai_on["account"])
+    assert len(calls) == asked + 1

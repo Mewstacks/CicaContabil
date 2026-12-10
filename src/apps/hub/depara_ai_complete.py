@@ -8,6 +8,7 @@ data como evidência. Toda linha da IA nasce em rascunho e só lança depois de 
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from dataclasses import dataclass, field
@@ -148,8 +149,13 @@ def coverage(account: FinancialAccount) -> dict[str, Any]:
 # --- o que vai para a IA ------------------------------------------------------------------
 
 
-def chart_accounts(account: FinancialAccount) -> list[dict[str, str]]:
-    """Plano de contas inteiro da empresa: contas analíticas e ativas, menos o próprio banco."""
+def chart_accounts(
+    account: FinancialAccount, first: set[str] | frozenset[str] = frozenset()
+) -> list[dict[str, str]]:
+    """Plano de contas inteiro da empresa: contas analíticas e ativas, menos o próprio banco.
+
+    Acima do limite, as contas que o Razão, os arquivos e as regras já usam (``first``) vêm
+    antes; depois, as demais pela ordem numérica do código."""
     from apps.hub.account_discovery import discovery_company_facts, latest_consistent_discovery
     from apps.hub.postable_accounts import INACTIVE_STATUS, SYNTHETIC_TYPE
 
@@ -186,16 +192,39 @@ def chart_accounts(account: FinancialAccount) -> list[dict[str, str]]:
             classification = str(row.get("classification_raw") or "").strip()
             chart.setdefault(str(code), f"{name} [{classification}]".strip())
     chart.pop(str(account.ledger_code), None)
-    return [{"code": code, "name": chart[code][:80]} for code in sorted(chart)[:MAX_CHART]]
+
+    def order(code: str) -> tuple[int, int, str]:
+        return (code not in first, int(code) if code.isdecimal() else 10**12, code)
+
+    return [{"code": code, "name": chart[code][:80]} for code in sorted(chart, key=order)][
+        :MAX_CHART
+    ]
 
 
-def _asked(account: FinancialAccount) -> set[str]:
+def _used_codes(account: FinancialAccount, examples: list[Any], files: dict[str, str]) -> set[str]:
+    """Contas que esta conta bancária já usa: Razão, arquivos do mês e regras."""
+    used = {_contra(example, account) for example in examples} | set(files.values())
+    for rule in account_rules(account):
+        used |= {
+            str(rule.actions.get(key) or "")
+            for key in ("debit_account_code", "credit_account_code")
+        }
+    return used - {"", str(account.ledger_code)}
+
+
+def _chart_version(chart: list[dict[str, str]]) -> str:
+    return hashlib.sha256("|".join(row["code"] for row in chart).encode()).hexdigest()[:16]
+
+
+def _asked(account: FinancialAccount, chart: str) -> set[str]:
+    """Tipos de histórico já perguntados com este mesmo plano de contas."""
     return {
         fingerprint
         for metadata in AuditEvent.objects.filter(
             action=ASKED_ACTION,
             metadata__financial_account_id=str(account.pk),
             metadata__decision=DECISION,
+            metadata__chart=chart,
         ).values_list("metadata", flat=True)
         for fingerprint in (metadata or {}).get("patterns", [])
     }
@@ -302,17 +331,19 @@ def build(account: FinancialAccount) -> dict[str, int]:
 
     if not ai_enabled(account.organization) or not account.ledger_code:
         return {}
-    asked = _asked(account)
-    targets = [
-        p for p in patterns(account) if p.rule is None and _fingerprint(account, p.key) not in asked
-    ][:BATCH]
-    if not targets:
+    missing = [p for p in patterns(account) if p.rule is None]
+    if not missing:
         return {"complete_targets": 0}
-    chart = chart_accounts(account)
-    if len(chart) < 2:
-        return {"complete_targets": len(targets), "complete_sem_plano": 1}
     groups, examples = _examples_by_pattern(account)
     files = stored_file_contras(account)
+    chart = chart_accounts(account, _used_codes(account, examples, files))
+    if len(chart) < 2:
+        return {"complete_targets": len(missing), "complete_sem_plano": 1}
+    version = _chart_version(chart)
+    asked = _asked(account, version)
+    targets = [p for p in missing if _fingerprint(account, p.key) not in asked][:BATCH]
+    if not targets:
+        return {"complete_targets": 0}
     items, by_id = [], {}
     for index, pattern in enumerate(targets, 1):
         item_id = f"p{index}"
@@ -353,6 +384,8 @@ def build(account: FinancialAccount) -> dict[str, int]:
             "decision": DECISION,
             "financial_account_id": str(account.pk),
             "patterns": [_fingerprint(account, p.key) for p in by_id.values()],
+            "chart": version,
+            "chart_size": len(chart),
             "answered": len(answers),
         },
     )
