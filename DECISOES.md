@@ -7990,3 +7990,25 @@ resultado do passo 3 só existia na tela.
 4. A lista guardada é conferida com as baixas do mês antes de montar o relatório, como ao abrir o passo 3 (D-477).
 
 Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.
+
+## D-480 — PC-33: o passo 3 conta as regras DE-PARA ativas (R-19) (09/12/2026)
+
+Origem: responsável, 09/12/2026, “é possivel procuramos maneiras de fazer chegar mais perto dos 100%” e “Sim, faça
+aqui” para a proposta de o passo 3 contar as regras DE-PARA e medir com novembro. Executor Claude Code. Medição só
+leitura em produção (V-551): na SURIA 10/2026, 90 dos 104 movimentos de “Para você decidir” tinham regra DE-PARA ativa,
+e a conta da regra era a mesma da contadora no Razão nos 90; o passo 3 olhava só os arquivos do mês.
+
+1. Ao mostrar o passo 3 e o relatório (D-479), cada movimento do extrato que os arquivos não explicaram passa pelas
+   regras DE-PARA **ativas** da empresa, com a mesma condição do lançamento automático (`apply_rules`), sem gravar
+   nada. Com uma única ação, sem conflito e sem “ignorar”, ele sai de “Para você decidir” e aparece como
+   **“Pela regra DE-PARA”**, com o nome da regra e as contas de débito e crédito.
+2. A situação do mês passa a ter quatro grupos: automático, identificado pelo caixa, pela regra DE-PARA e sinalizado.
+   O texto do passo 3 na linha do tempo conta os três primeiros como explicados.
+3. É calculado na hora de mostrar, não guardado: regra ativada ou desativada depois muda o resultado sem ler os
+   arquivos de novo. Movimento com regra em conflito ou de outra aba do caixa continua para decidir.
+4. Não muda o que vai ao arquivo do Domínio: o lançamento pela regra já é feito no passo 2 quando falta no Razão
+   (D-393/D-397), e a baixa de títulos continua com os arquivos.
+5. Medir com novembro da SURIA, com as regras aprendidas até outubro, e registrar o número real; os 92% de outubro são
+   otimistas porque as regras foram aprendidas do próprio outubro.
+
+Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.

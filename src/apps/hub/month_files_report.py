@@ -35,12 +35,17 @@ def _text(value: Any) -> str:
 
 
 def report_context(
-    source: ReconciliationSourceFile, summary: MonthSourcesSummary, missing: dict[str, Any] | None
+    source: ReconciliationSourceFile,
+    summary: MonthSourcesSummary,
+    missing: dict[str, Any] | None,
+    *,
+    data: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """`missing` é a lista preparada para a tela (`_missing_view`), com datas e nomes de conta."""
+    """`missing` é a lista preparada para a tela (`_missing_view`), com datas e nomes de conta;
+    `data`, o resumo com as regras DE-PARA ativas aplicadas (D-480)."""
     from apps.hub.month_missing import posted_state
 
-    data = summary.summary or {}
+    data = data if data is not None else (summary.summary or {})
     stored = data.get("missing") or {}
     user = summary.created_by
     movements = list(data.get("movements") or [])
@@ -63,6 +68,7 @@ def report_context(
         "month_report_posted": posted_state(stored),
         "month_report_flagged": list(data.get("flagged") or []),
         "month_report_explained": [row for row in movements if row.get("filter") in EXPLAINED],
+        "month_report_rules": [row for row in movements if row.get("filter") == "rule"],
         "month_report_warnings": list(data.get("warnings") or []),
         "month_report_generated": timezone.localtime(),
     }
@@ -118,6 +124,17 @@ def render_csv(context: dict[str, Any]) -> bytes:
         writer.writerow(
             [
                 "Explicado pelos arquivos",
+                row.get("date_label", ""),
+                _text(row.get("description", "")),
+                row.get("amount", ""),
+                _text(row.get("status", "")),
+                _text(" | ".join(_part(part) for part in row.get("parts") or [])),
+            ]
+        )
+    for row in context["month_report_rules"]:  # D-480
+        writer.writerow(
+            [
+                "Pela regra DE-PARA",
                 row.get("date_label", ""),
                 _text(row.get("description", "")),
                 row.get("amount", ""),

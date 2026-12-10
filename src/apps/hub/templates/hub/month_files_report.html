@@ -74,7 +74,7 @@
   </section>{% endif %}
 
   <section class="report-section" aria-labelledby="month-report-flagged">
-    <div class="report-section-heading"><h2 id="month-report-flagged">Para você decidir ({{ month_report_flagged|length }})</h2><span>Movimentos que os arquivos não explicaram, com o motivo</span></div>
+    <div class="report-section-heading"><h2 id="month-report-flagged">Para você decidir ({{ month_report_flagged|length }})</h2><span>Movimentos que nem os arquivos nem as regras DE-PARA explicaram, com o motivo</span></div>
     {% if month_report_flagged %}<table class="report-table month-report-table--flagged"><caption class="report-sr-only">Movimentos sinalizados e o motivo</caption><thead><tr><th scope="col">Data</th><th scope="col" class="report-number">Valor</th><th scope="col">Histórico</th><th scope="col">Motivo</th></tr></thead><tbody>
       {% for row in month_report_flagged %}<tr><td data-label="Data">{{ row.date_label }}{% if row.account != 'extrato' %}<span class="report-subline">{{ row.account }}</span>{% endif %}</td><td data-label="Valor" class="report-number">R$ {{ row.amount }}</td><td data-label="Histórico" class="report-history">{{ row.description }}</td><td data-label="Motivo" class="report-history">{% for reason in row.reasons %}<span class="month-report-reason">{{ reason }}</span>{% endfor %}</td></tr>{% endfor %}
     </tbody></table>{% else %}<div class="report-empty">Nenhuma sinalização: todos os movimentos foram explicados.</div>{% endif %}
@@ -86,6 +86,13 @@
       {% for row in month_report_explained %}<tr><td data-label="Data">{{ row.date_label }}{% if row.account != 'extrato' %}<span class="report-subline">{{ row.account }}</span>{% endif %}</td><td data-label="Valor" class="report-number">R$ {{ row.amount }}</td><td data-label="Histórico" class="report-history">{{ row.description }}</td><td data-label="Situação">{{ row.status }}</td><td data-label="Como foi explicado" class="report-history">{% for part in row.parts %}<span class="month-report-reason">{{ part.kind }}: {{ part.label }} · R$ {{ part.amount }}{% if part.source %} <span class="report-subline">{{ part.source }}</span>{% endif %}</span>{% endfor %}</td></tr>{% endfor %}
     </tbody></table>{% else %}<div class="report-empty">Nenhum movimento explicado pelos arquivos.</div>{% endif %}
   </section>
+
+  {% if month_report_rules %}<section class="report-section" aria-labelledby="month-report-rules">
+    <div class="report-section-heading"><h2 id="month-report-rules">Pela regra DE-PARA ({{ month_report_rules|length }})</h2><span>Os arquivos não explicaram; uma regra ativa dá a conta</span></div>
+    <table class="report-table month-report-table--explained"><caption class="report-sr-only">Movimentos cobertos por regra DE-PARA ativa</caption><thead><tr><th scope="col">Data</th><th scope="col" class="report-number">Valor</th><th scope="col">Histórico</th><th scope="col">Situação</th><th scope="col">Regra e contas</th></tr></thead><tbody>
+      {% for row in month_report_rules %}<tr><td data-label="Data">{{ row.date_label }}</td><td data-label="Valor" class="report-number">R$ {{ row.amount }}</td><td data-label="Histórico" class="report-history">{{ row.description }}</td><td data-label="Situação">{{ row.status }}</td><td data-label="Regra e contas" class="report-history">{% for part in row.parts %}<span class="month-report-reason">{{ part.label }}</span>{% endfor %}</td></tr>{% endfor %}
+    </tbody></table>
+  </section>{% endif %}
 
   <aside class="report-notice" aria-labelledby="month-report-notes">
     <h2 id="month-report-notes">Observações</h2>

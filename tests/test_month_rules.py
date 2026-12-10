@@ -1,0 +1,157 @@
+"""D-480: o passo 3 conta as regras DE-PARA ativas, sem gravar nada. Dados fictícios."""
+
+from __future__ import annotations
+
+import pytest
+from django.urls import reverse
+from tests.test_depara_ledger import setup  # noqa: F401  (fixture reuse)
+from tests.test_month_close import OCT, office  # noqa: F401
+from tests.test_month_missing import ready  # noqa: F401
+
+import apps.hub.month_sources_step  # noqa: F401
+from apps.hub.models import MonthSourcesSummary, NormalizedMovement, ReconciliationRule
+from apps.hub.month_rules import with_rules
+from apps.hub.month_sources_step import step_detail
+
+pytestmark = pytest.mark.django_db
+FEE = {
+    "account": "extrato",
+    "date": "2026-10-15",
+    "date_label": "15/10/2026",
+    "amount": "-43,22",
+    "description": "TARIFA",
+    "reasons": ["sem caixa do cliente e sem título de valor exato para identificar o movimento"],
+}
+RECEIPT = {**FEE, "amount": "50,00", "description": "LIQ COBRANCA"}
+
+
+def _row(flagged, status="Sinalizado", key="flagged"):
+    return {
+        **flagged,
+        "status": status,
+        "filter": key,
+        "tone": "is-warning",
+        "parts": [],
+        "links": [],
+    }
+
+
+def _summary(ready):  # noqa: F811
+    return MonthSourcesSummary.objects.create(
+        organization=ready["org"],
+        source_file=ready["source"],
+        company=ready["company"],
+        month=OCT,
+        summary={
+            "period": "10/2026",
+            "total": 2,
+            "statuses": [
+                {"label": "Automático", "count": 0, "share": "0,0", "amount": "0,00"},
+                {"label": "Identificado pelo caixa", "count": 0, "share": "0,0", "amount": "0,00"},
+                {
+                    "label": "Sinalizado para a contadora",
+                    "count": 2,
+                    "share": "100,0",
+                    "amount": "93,22",
+                },
+            ],
+            "flagged": [FEE, RECEIPT],
+            "movements": [_row(FEE), _row(RECEIPT)],
+            "filters": [
+                {"key": "automatic", "label": "Automáticos", "count": 0},
+                {"key": "identified", "label": "Identificados", "count": 0},
+                {"key": "flagged", "label": "Sinalizados", "count": 2},
+            ],
+            "parts": {},
+        },
+    )
+
+
+def _rule(ready, name, description, debit="227", credit="8", state="active", **extra):  # noqa: F811
+    return ReconciliationRule.objects.create(
+        organization=ready["org"],
+        company=ready["company"],
+        name=name,
+        state=state,
+        all_conditions=[
+            {"field": "description", "operator": "regex", "value": description},
+            {"field": "direction", "operator": "equals", "value": "outflow"},
+        ],
+        actions={"debit_account_code": debit, "credit_account_code": credit, **extra},
+    )
+
+
+@pytest.fixture
+def no_rules(ready):  # noqa: F811
+    ReconciliationRule.objects.filter(company=ready["company"]).delete()
+    return ready
+
+
+def test_active_rule_takes_the_movement_out_of_to_decide(no_rules):
+    ready = no_rules  # noqa: F811
+    summary = _summary(ready)
+    _rule(ready, "Tarifas", r"^\W*TARIFA\b")
+    before = NormalizedMovement.objects.filter(source_file=ready["source"]).values_list(
+        "applied_rule_id", "review_state", "revision"
+    )
+    before = sorted(before, key=str)
+
+    data = with_rules(ready["source"], summary.summary)
+    assert [row["description"] for row in data["flagged"]] == ["LIQ COBRANCA"]
+    assert [(s["label"], s["count"], s["share"], s["amount"]) for s in data["statuses"][2:]] == [
+        ("Pela regra DE-PARA", 1, "50,0", "43,22"),
+        ("Sinalizado para a contadora", 1, "50,0", "50,00"),
+    ]
+    row = next(r for r in data["movements"] if r["description"] == "TARIFA")
+    assert row["filter"] == "rule" and row["status"] == "Pela regra DE-PARA"
+    assert "débito 227 Conta 227 · crédito 8 Conta 8" in row["parts"][0]["label"]
+    assert {f["key"]: f["count"] for f in data["filters"]} == {
+        "automatic": 0,
+        "identified": 0,
+        "rule": 1,
+        "flagged": 1,
+    }
+    assert step_detail(summary)[0] == "1 de 2 explicados · 1 para decidir"
+    # nada foi gravado: nem o resumo guardado nem o movimento
+    summary.refresh_from_db()
+    assert len(summary.summary["flagged"]) == 2 and len(summary.summary["statuses"]) == 3
+    after = NormalizedMovement.objects.filter(source_file=ready["source"]).values_list(
+        "applied_rule_id", "review_state", "revision"
+    )
+    assert sorted(after, key=str) == before
+
+
+@pytest.mark.parametrize(
+    "variant",
+    ["draft", "conflict", "ignore", "inflow"],
+)
+def test_rule_that_cannot_post_keeps_the_movement_to_decide(no_rules, variant):
+    ready = no_rules  # noqa: F811
+    summary = _summary(ready)
+    if variant == "draft":
+        _rule(ready, "Tarifas", r"TARIFA", state="draft")
+    elif variant == "conflict":
+        _rule(ready, "Tarifas", r"TARIFA")
+        _rule(ready, "Outra", r"TARIFA", debit="1")
+    elif variant == "ignore":
+        _rule(ready, "Ignorar", r"TARIFA", ignore=True)
+    else:
+        _rule(ready, "Recebimentos", r"LIQ COBRANCA")  # exige saída; o recebimento é entrada
+    assert with_rules(ready["source"], summary.summary) == summary.summary
+
+
+def test_step_and_report_show_the_rule(no_rules):
+    ready = no_rules  # noqa: F811
+    _summary(ready)
+    _rule(ready, "Tarifas", r"^\W*TARIFA\b")
+    client, source = ready["client"], ready["source"]
+    html = client.get(
+        reverse("hub:reconciliation-source-review", args=[source.pk])
+    ).content.decode()
+    assert "Pela regra DE-PARA" in html and "Para você decidir (1)" in html
+    assert "1 movimento saiu daqui porque uma regra DE-PARA ativa dá a conta" in html
+    url = reverse("hub:reconciliation-source-month-report", args=[source.pk])
+    report = client.get(url).content.decode()
+    assert "Pela regra DE-PARA (1)" in report and "Para você decidir (1)" in report
+    rows = client.get(url + "?format=csv").content.decode("utf-8-sig").splitlines()
+    assert any(r.startswith("Pela regra DE-PARA;15/10/2026;TARIFA;-43,22;") for r in rows)

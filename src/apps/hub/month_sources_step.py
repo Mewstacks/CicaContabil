@@ -308,7 +308,7 @@ def step_context(
         "multisource_classify_url": reverse("hub:reconciliation-multisource-classify"),
         "multisource_reread_url": reverse("hub:reconciliation-multisource-reread"),
         "month_files_summary": summary,
-        "month_files": summary.summary if summary else None,
+        "month_files": summary_with_rules(summary) if summary else None,
         "month_files_form": form,
         "month_files_ai": ai_enabled(source.organization),
         "month_files_depara": depara_rows(
@@ -329,26 +329,33 @@ def step_context(
     }
 
 
-def _missing_view(
-    source: ReconciliationSourceFile, missing: dict[str, Any] | None
-) -> dict[str, Any] | None:
-    """D-471: a lista guardada, com datas e o nome de cada conta do plano."""
-    if not missing:
-        return None
+def account_names(source: ReconciliationSourceFile, codes: set[str]) -> dict[str, str]:
+    """Nome de cada conta: plano guardado na CICA e, para as demais, o plano do Domínio (D-373)."""
     from apps.hub.models import LedgerAccount
 
-    entries = list(missing.get("entries") or [])
-    codes = {str(code) for entry in entries for line in entry["lines"] for code in line[:2]}
     names = dict(
         LedgerAccount.objects.filter(
             organization_id=source.organization_id, company_id=source.company_id, code__in=codes
         ).values_list("code", "name")
     )
     chart = chart_for_company(source.company) if codes - set(names) else None
-    for code in codes - set(names):  # o plano do Domínio (D-373) dá o nome das demais
+    for code in codes - set(names):
         account = chart.by_code.get(code) if chart is not None else None
         if account is not None:
             names[code] = account.name
+    return names
+
+
+def _missing_view(
+    source: ReconciliationSourceFile, missing: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """D-471: a lista guardada, com datas e o nome de cada conta do plano."""
+    if not missing:
+        return None
+
+    entries = list(missing.get("entries") or [])
+    codes = {str(code) for entry in entries for line in entry["lines"] for code in line[:2]}
+    names = account_names(source, codes)
 
     def label(code: Any) -> str:
         name = names.get(str(code), "")
@@ -380,15 +387,28 @@ def _money(cents: int) -> str:
     return money(cents)
 
 
+def summary_with_rules(summary: MonthSourcesSummary) -> dict[str, Any]:
+    """D-480: o resumo guardado com as regras DE-PARA ativas aplicadas, sem gravar."""
+    from apps.hub.month_rules import with_rules
+
+    data = summary.summary or {}
+    try:
+        return with_rules(summary.source_file, data) or data
+    except Exception:
+        logger.exception("Passo 3 sem conferir as regras DE-PARA (%s)", summary.source_file_id)
+        return data
+
+
 def step_detail(summary: MonthSourcesSummary | None) -> tuple[str, bool]:
     """Texto e situação do passo 3 da linha do tempo."""
     if summary is None:
         return "Falta anexar: francesinha, planilhas, escaneados", False
-    data = summary.summary or {}
+    data = summary_with_rules(summary)
     statuses = data.get("statuses") or []
     total = int(data.get("total") or 0)
-    explained = sum(int(item.get("count") or 0) for item in statuses[:2])
-    flagged = int(statuses[2].get("count") or 0) if len(statuses) > 2 else 0
+    # D-480: o último grupo é sempre o sinalizado; antes dele, os explicados (arquivos e regra)
+    explained = sum(int(item.get("count") or 0) for item in statuses[:-1])
+    flagged = int(statuses[-1].get("count") or 0) if statuses else 0
     text = f"{explained} de {total} explicados"
     if flagged:
         text += f" · {flagged} para decidir"
@@ -442,7 +462,9 @@ def reconciliation_source_month_report(request: HttpRequest, source_id: str) -> 
     if report_format not in {"print", "csv"}:
         raise Http404
     missing = (summary.summary or {}).get("missing") or None
-    data = report_context(source, summary, _missing_view(source, missing))
+    data = report_context(
+        source, summary, _missing_view(source, missing), data=summary_with_rules(summary)
+    )
     if report_format == "csv":
         response = HttpResponse(render_csv(data), content_type="text/csv; charset=utf-8")
         response["Content-Disposition"] = (

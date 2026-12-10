@@ -907,6 +907,45 @@ def _matches_condition(condition: dict[str, Any], movement: NormalizedMovement) 
     return False
 
 
+RULE_ACTION_KEYS = (
+    "debit_account_code",
+    "credit_account_code",
+    "cost_center_code",
+    "accounting_history",
+    "review",
+    "ignore",
+)
+
+
+def matching_rules(
+    movement: NormalizedMovement, rules: Iterable[ReconciliationRule]
+) -> list[ReconciliationRule]:
+    """Regras cujas condições o movimento atende, na ordem recebida (prioridade)."""
+    matching: list[ReconciliationRule] = []
+    for rule in rules:
+        all_conditions = [item for item in rule.all_conditions if isinstance(item, dict)]
+        any_conditions = [item for item in rule.any_conditions if isinstance(item, dict)]
+        if all(_matches_condition(item, movement) for item in all_conditions) and (
+            not any_conditions or any(_matches_condition(item, movement) for item in any_conditions)
+        ):
+            matching.append(rule)
+    return matching
+
+
+def rule_conflicts(actions: list[dict[str, Any]]) -> set[str]:
+    """Campos em que as regras que casaram discordam (o movimento vai para conflito)."""
+    conflicts = {
+        key
+        for key in RULE_ACTION_KEYS
+        if len({str(action.get(key, "")) for action in actions if action.get(key, "")}) > 1
+    }
+    if any(action.get("ignore") for action in actions) and any(
+        not action.get("ignore") for action in actions
+    ):
+        conflicts.add("ignore")
+    return conflicts
+
+
 @transaction.atomic
 def apply_rules(movement: NormalizedMovement, *, actor: object = None) -> NormalizedMovement:
     ClientCompany.objects.select_for_update().get(
@@ -925,34 +964,11 @@ def apply_rules(movement: NormalizedMovement, *, actor: object = None) -> Normal
         company=movement.company,
         state=ReconciliationRule.State.ACTIVE,
     ).order_by("priority", "created_at", "id")
-    matching: list[ReconciliationRule] = []
-    for rule in rules:
-        all_conditions = [item for item in rule.all_conditions if isinstance(item, dict)]
-        any_conditions = [item for item in rule.any_conditions if isinstance(item, dict)]
-        if all(_matches_condition(item, movement) for item in all_conditions) and (
-            not any_conditions or any(_matches_condition(item, movement) for item in any_conditions)
-        ):
-            matching.append(rule)
+    matching = matching_rules(movement, rules)
     if not matching:
         return movement
     actions = [rule.actions for rule in matching]
-    keys = (
-        "debit_account_code",
-        "credit_account_code",
-        "cost_center_code",
-        "accounting_history",
-        "review",
-        "ignore",
-    )
-    conflicts = {
-        key
-        for key in keys
-        if len({str(action.get(key, "")) for action in actions if action.get(key, "")}) > 1
-    }
-    if any(action.get("ignore") for action in actions) and any(
-        not action.get("ignore") for action in actions
-    ):
-        conflicts.add("ignore")
+    conflicts = rule_conflicts(actions)
     if conflicts:
         movement.review_state = NormalizedMovement.ReviewState.CONFLICT
         movement.confidence_details = {

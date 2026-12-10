@@ -1,5 +1,6 @@
 /* D-479: relatório do processamento do passo 3, sobre o relatório da conferência */
 .month-report .report-overview { margin-top: 24px; }
+.month-report .report-totals { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .month-report .report-totals .report-subline { margin-top: 4px; }
 .month-report-parts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 20px; margin: 0 0 18px; }
 .month-report-parts dt { font-size: 11px; color: var(--muted, #6d6861); }
