@@ -15720,4 +15720,9 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
 - **Regressão:** mês, multifontes, fontes, conciliação, DE-PARA, Razão, uso direto, regras, isolamento e migrações:
   1.395 aprovados, 22 pulados (exigem PostgreSQL), 24 subtestes; `ruff check .` e `manage.py check` limpos.
 - **Limites:** sem medição em produção nem com novembro; tela não aberta no navegador (só um motivo a mais na lista
-  “Para você decidir”); não publicado.
+  “Para você decidir”).
+- **Publicação (10/12/2026, autorizada pelo responsável: “Pode publicar” e “pode mandar para a main já e para a
+  produção”):** `main` em `0f9e97f1` publicado com `fly deploy --remote-only` na release **v199** (web, worker e o
+  worker reserva parado), sobre a v198 das D-481/D-482 publicadas por outra sessão; a v199 contém as três. Saúde
+  live/ready 200. Publicado antes do fim do CI do GitHub, a pedido do responsável (regressão local acima verde).
+  Medir novembro quando for lido com os arquivos segue pendente.

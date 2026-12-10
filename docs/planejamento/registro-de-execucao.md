@@ -5,8 +5,8 @@
   certos, sem erro; 0 avisos falsos (V-554).
 - [x] D-483 registrada; regra pelo favorecido com 1 exemplo quando os arquivos confirmam; aviso no passo 3 quando a
   regra ativa lança em outra conta; testes (V-554).
-- [ ] Publicação (junto das D-481 e D-482, ainda não publicadas) depende de autorização; medir novembro quando for lido com os
-  arquivos (risco da TED e da parcela de empréstimo, V-554).
+- [x] Publicação na v199 (`0f9e97f1`, com as D-481 e D-482), saúde 200 (V-554).
+- [ ] Medir novembro quando for lido com os arquivos (risco da TED e da parcela de empréstimo, V-554).
 
 <!-- D482-2026-12-10 -->
 ## 10/12/2026 — D-482: passo 3 sem o “Relatório do processamento” (PC-33)
