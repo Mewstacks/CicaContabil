@@ -19,7 +19,8 @@
 
 - [x] Medição fora da amostra com 09, 10 e 11/2026 do Domínio (V-552).
 - [x] D-481 registrada; última palavra pelo começo; regra geral com exceções em rascunho; testes (V-552).
-- [ ] Publicação; trazer mais meses da SURIA para a CICA depende de pedido (D-481 item 2).
+- [x] Publicação na v198, junto da D-482 e da D-483, conferida nas três máquinas (V-552).
+- [ ] Trazer mais meses da SURIA para a CICA depende de pedido (D-481 item 2).
 
 <!-- D480-2026-12-09 -->
 ## 09/12/2026 — D-480: o passo 3 conta as regras DE-PARA ativas (R-19, PC-33)

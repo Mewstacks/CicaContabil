@@ -15651,6 +15651,12 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
   geral fica em rascunho e as outras ativam). Regressão de mês, fontes, conciliação, DE-PARA, Razão, uso direto e
   regras: 912 aprovados, 12 pulados; `ruff check .` e `manage.py check` limpos. O texto do passo 3 deixa de repetir
   “Regra DE-PARA: Regra pelo Razão”: a regra vai como fonte da explicação.
+- **Publicação:** autorizada pelo responsável (“publica agora”) antes do fim do CI do commit `3ee61166`. Na hora, a
+  produção estava misturada: a v195 (D-482) e a v196 (sem a D-482) saíram juntas de outra sessão, e a máquina web
+  ficou na v195 enquanto o worker ficou na v196. Publicada a v198 a partir de `86376fd7` (D-481, D-482 e D-483
+  juntas); a v197 falhou e não ficou em uso. Conferido nas três máquinas (web e os dois workers) com a mesma imagem,
+  `GENERAL_MINIMUM` presente e sem o relatório do passo 3; `/api/v1/health/ready/` ok. As regras já aprendidas mudam
+  na próxima atualização das sugestões de cada conta; não foi forçada atualização na SURIA.
 
 
 ## V-553 — D-482: passo 3 sem o “Relatório do processamento” (10/12/2026)
