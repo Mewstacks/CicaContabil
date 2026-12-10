@@ -3,7 +3,8 @@
 
 - [x] D-485 registrada; origem em cada regra, sugestões dos arquivos no painel, desativadas trocadas escondidas;
   testes (V-556).
-- [ ] Publicação e conferência na tela da SURIA.
+- [x] Publicação na v200 (`42191dca`), saúde 200 (V-556).
+- [ ] Conferência na tela da SURIA (exige login do responsável).
 
 <!-- D484-2026-12-10 -->
 ## 10/12/2026 — D-484: SURIA de volta ao ciclo do extrato do Domínio, desde novembro (PC-33)

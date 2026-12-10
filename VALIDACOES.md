@@ -15757,3 +15757,6 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   arquivos do mês”; desativada com substituta igual some, sem substituta ou com outra conta fica). Regressão de mês,
   multifontes, fontes, conciliação, DE-PARA, Razão, uso direto, regras, revisão, isolamento e migrações: 1.644
   aprovados, 30 pulados (PostgreSQL); a regra D-277 recusou o subtítulo novo e ele saiu; `ruff check .` limpo.
+- **Publicação (10/12/2026, autorizada pelo responsável: “Pode publicar”):** `main` em `42191dca` publicado com
+  `fly deploy --remote-only` na release **v200** (web, worker e o worker reserva parado); saúde live/ready 200. A tela
+  não foi aberta: o navegador da sessão pede login e a senha fica com o responsável.
