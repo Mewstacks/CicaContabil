@@ -4,7 +4,8 @@
 - [x] D-488 registrada; 20 telas percorridas em produção (1366 e 390 px); margens, filtros, cabeçalhos e espaçamentos
   corrigidos; empresa sem extrato numa linha; legendas que repetiam títulos e botões retiradas (V-559).
 - [x] Testes das telas afetadas e regressão completa aprovados (V-559); enviado à `main`.
-- [ ] Publicação em produção (`fly deploy`) aguardando autorização do responsável.
+- [x] Publicado na v206; saúde 200; telas conferidas em produção (V-559).
+- [ ] Retorno da cliente sobre as telas.
 
 <!-- D487-2026-12-10 -->
 ## 10/12/2026 — D-487: a IA monta o DE-PARA completo e a contadora aprova (PC-33)

@@ -15855,3 +15855,10 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
 - **Regressão completa:** 6.516 aprovados, 60 pulados (PostgreSQL), 208 subtestes. Duas falhas da primeira rodada
   vieram dos textos novos: o aviso “os escaneados não saem deste computador” do fechamento voltou com essas palavras
   (garantia de privacidade) e `test_month_rules` passou a esperar “1 já resolvido pelas regras DE-PARA”.
+- **Publicação (10/12/2026, autorizada pelo responsável: “Sim, publicar”):** `main` em `7b9c0f61` publicado com
+  `fly deploy --remote-only` na release **v206** (web, worker e o worker reserva parado); saúde live/ready 200.
+  Conferido logado em 1366 px: `simplicidade.css` carregado; por empresa com 25 empresas em linha e nenhum cartão vazio;
+  menu sem descrições; configuração com título, campo, aviso e resumo a 23 px da borda e botão dentro do painel;
+  resultado do extrato com “Situação do mês” só com título e botão, nenhum dos textos retirados e os novos presentes;
+  DE-PARA com o painel “Contas”; Empresas sem “A coleta automática ainda não está pronta”.
+- **Não verificado:** o uso pela cliente e as telas publicadas no celular (só a prévia foi vista em 390 px).
