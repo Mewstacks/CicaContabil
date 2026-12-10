@@ -4,7 +4,7 @@
 - [x] Medição: outubro 90 de 104 sinalizados com regra certa; fora da amostra, novembro 77,9% e setembro 74,8% pela
   regra, sem erro (V-551).
 - [x] D-480 registrada; passo 3, linha do tempo, relatório e CSV com “Pela regra DE-PARA”; testes (V-551).
-- [ ] Publicação e conferência com a SURIA de outubro.
+- [x] Publicação (v194) e conferência com a SURIA de outubro: 152 de 166 explicados (V-551).
 
 <!-- D479-2026-12-09 -->
 ## 09/12/2026 — D-479: relatório do processamento do passo 3 (R-16, PC-33)

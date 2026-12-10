@@ -15614,4 +15614,11 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
   Testes: `tests/test_month_rules.py` (6: regra ativa tira o movimento e nada é gravado; rascunho, conflito,
   “ignorar” e direção diferente mantêm; tela, relatório e CSV). Regressão de mês, fontes, conciliação, DE-PARA, uso
   direto e regras: 755 aprovados, 11 pulados; `ruff check .` e `manage.py check` limpos.
+- **Publicação e conferência (09/12/2026):** CI de `ae032249` verde na segunda rodada (a primeira falhou só em
+  `test_mfa.py::test_guessing_the_code_runs_out_of_attempts`, instabilidade de tempo; 13/13 locais); SQLite 6499,
+  PostgreSQL 6557. Release v194 com autorização do responsável. SURIA 10/2026 em produção: situação com 46
+  automáticos, 16 pelo caixa, **90 pela regra DE-PARA (54,2%)** e 14 sinalizados (8,4%); linha do tempo “152 de 166
+  explicados · 14 para decidir · 2 faltam no Domínio”; filtro “Pela regra (90)”; relatório com “Pela regra DE-PARA
+  (90)” e CSV com 90 linhas dessa seção. Celular (375 px) sem rolagem lateral. Ajuste de texto pendente: a explicação
+  repete “Regra DE-PARA: Regra pelo Razão: …”.
 
