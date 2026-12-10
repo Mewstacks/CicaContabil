@@ -8260,3 +8260,24 @@ lançado no Razão” na linha) e complementa a D-480 (contagem do passo 3 na ho
 5. Não muda: “O que falta no Domínio”, o arquivo do Domínio, as regras, a ficha do movimento.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-491 — PC-33: conta Sicredi da SURIA com a identificação do OFX do banco (10/12/2026)
+
+Origem: responsável, 10/12/2026, “Sim, ajustar”, depois de a cliente importar um OFX do Sicredi da SURIA e receber “A
+conta informada pelo OFX não corresponde à conta financeira selecionada”, sem outra conta Sicredi para escolher.
+Executor Claude Code. Corrige o dado criado pela D-473 (conta cadastrada pelo PDF de outubro em 09/12).
+
+1. **Causa:** a conta 8 (`BANCO SICREDI`) nasceu do PDF com a identificação `748:0101:43407-3`; o OFX do banco traz
+   `748:1010000000434073` (a mesma identificação que a SURIA teve até a D-472, conforme os backups locais). A
+   conferência da conta do OFX (`validate_ofx_account`) compara o texto exato e recusa.
+2. **Ajuste só de dado, em produção, numa transação:** a identificação passa para `748:1010000000434073` na conta e
+   em todos os registros da SURIA que guardam a antiga: 316 lançamentos do Razão (`AccountingEntry`), 149
+   identidades dos movimentos de novembro vindos do Domínio (`OfxTransactionIdentity`) e a própria conta. Ensaio em
+   transação desfeita antes. Nenhum outro dado nem outra empresa.
+3. **Efeito:** o OFX do Sicredi da SURIA passa a ser aceito na conta 8 para meses **antes de novembro/2026**; de
+   novembro em diante continua recusado, porque vem do extrato do Domínio (D-484), e a mensagem passa a ser a dessa
+   trava. O próximo extrato do Domínio é montado com a identificação nova (`ofx_identity`).
+4. Não resolve o caso geral (conta criada por PDF com formato diferente do OFX do mesmo banco); fica para decisão
+   posterior, se o responsável pedir.
+
+Sem código, migração, custo, IA, mensagem externa nem escrita no Domínio.
