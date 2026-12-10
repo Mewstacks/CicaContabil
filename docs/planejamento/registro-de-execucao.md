@@ -1,3 +1,11 @@
+<!-- D480-2026-12-09 -->
+## 09/12/2026 — D-480: o passo 3 conta as regras DE-PARA ativas (R-19, PC-33)
+
+- [x] Medição: outubro 90 de 104 sinalizados com regra certa; fora da amostra, novembro 77,9% e setembro 74,8% pela
+  regra, sem erro (V-551).
+- [x] D-480 registrada; passo 3, linha do tempo, relatório e CSV com “Pela regra DE-PARA”; testes (V-551).
+- [ ] Publicação e conferência com a SURIA de outubro.
+
 <!-- D479-2026-12-09 -->
 ## 09/12/2026 — D-479: relatório do processamento do passo 3 (R-16, PC-33)
 

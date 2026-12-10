@@ -15591,3 +15591,27 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
   estilo global de tabela, legenda da posição espremida no celular e “itemns”. Corrigido em `2c3ce706` (CI verde,
   release v193); conferido de novo em 1280 px e 375 px: nenhuma célula cortada, sem rolagem lateral, “7 itens”.
 
+## V-551 — D-480: o passo 3 conta as regras DE-PARA ativas; medição em setembro e novembro (09/12/2026)
+
+- **Medição antes da mudança (produção, só leitura):** SURIA 10/2026 (extrato Sicredi em PDF, 166 movimentos):
+  62 explicados pelos arquivos e 104 em “Para você decidir”. Dos 104, 90 tinham regra DE-PARA ativa (13 regras,
+  aprendidas do Razão de outubro em 09/12) e a conta da regra era a mesma da contadora no Razão nos 90; 14 sem regra
+  (7 PIX/folha na conta 4, 1 “TARIFA BAIXA DE TITULOS”, 2 PIX à CEF em contas 75/78, 2 PIX à Receita Federal em 100
+  e em 74/82/85, 1 parcela de empréstimo em 117, 1 TED para a conta da Caixa). Outubro com as regras: 152/166
+  (91,6%), otimista porque as regras vêm do próprio outubro.
+- **Fora da amostra (Domínio da CONTAD pelo SSH, só leitura; extrato importado da conta 8 e Razão do lote da conta
+  8):** as 13 regras ativas, avaliadas com `matching_rules`/`rule_conflicts` sobre o histórico do extrato do
+  Domínio. **Novembro: 116 de 149 itens (77,9%) cobertos por regra, 116 na mesma conta da contadora, 0 errados.
+  Setembro: 122 de 163 (74,8%), 122 certos, 0 errados.** Sem regra em novembro (33): 22 “PAGAMENTO PIX” (todos na
+  conta 4), 6 saques (“SAQUE DIN AG RECIBO”, “SAQUE PESSOAL”, conta 1; a regra aprendida exige “CHEQUE”), 2 folha
+  (4), 1 fatura (4), 1 parcela de empréstimo (4) e 1 TED para a SURIA (4). Em setembro, 23 dos 34 PIX sem regra
+  foram para a 4, 5 desdobrados, 2 para a 1 e 4 para contas próprias (CEF/Receita: 75, 78, 83, 100).
+- **Achado:** regras por nome aprendidas do extrato em PDF guardam a palavra cortada pela largura da coluna
+  (“MAREE INSTITUICAO D”, “PULZE INDUSTRIA E C”) e não casam o histórico completo do Domínio (“MAREE INSTITUICAO DE
+  PA”, “PULZE INDUSTRIA E COMER”): 5 PIX de novembro ficaram sem regra por isso.
+- **Entrega:** `apps/hub/month_rules.py` (`with_rules`), regra compartilhada com `apply_rules`
+  (`matching_rules`, `rule_conflicts`), passo 3, linha do tempo e relatório (D-479) com o grupo “Pela regra DE-PARA”.
+  Testes: `tests/test_month_rules.py` (6: regra ativa tira o movimento e nada é gravado; rascunho, conflito,
+  “ignorar” e direção diferente mantêm; tela, relatório e CSV). Regressão de mês, fontes, conciliação, DE-PARA, uso
+  direto e regras: 755 aprovados, 11 pulados; `ruff check .` e `manage.py check` limpos.
+
