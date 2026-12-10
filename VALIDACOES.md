@@ -15674,8 +15674,12 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   --remote-only` de `ab776b8a` (D-481 + D-482, sem a D-483 que entrou na `main` durante a publicação). Saúde live/ready
   200; a antiga rota do relatório responde 404. **Achado:** outra sessão publicou `3ee61166` (só D-481) no mesmo
   minuto. Ficaram a v195 (`ab776b8a`) na máquina web e a v196 (`3ee61166`) nos workers, conferido por hash dos
-  arquivos nas máquinas; a v196 é a release mais recente, então uma máquina recriada volta sem a D-482. Falta
-  alinhar as três máquinas numa única release.
+  arquivos nas máquinas; a v196 é a release mais recente, então uma máquina recriada volta sem a D-482.
+- **Alinhamento (10/12/2026, responsável: “tu que sabe”):** a republicação da imagem da v195 (v197) falhou no comando
+  de release (código 143), porque a outra sessão publicou a `0f9e97f1` (D-483) no mesmo instante; não houve nova
+  tentativa. A **v198** ficou nas três máquinas (web e os dois workers), com `month_rules.py`, `month_sources_step.py`
+  e `depara_ledger.py` iguais aos da `0f9e97f1` por hash e sem `month_files_report.py`; saúde live/ready 200; a
+  antiga rota do relatório responde 404. A D-482 está no ar junto com a D-481 e a D-483.
 
 ## V-554 — D-483: o DE-PARA aprende também com os outros arquivos do mês, medido com setembro e outubro (10/12/2026)
 
