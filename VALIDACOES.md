@@ -15582,4 +15582,12 @@ Executor Claude Code, pedido do responsável no chat. D-473 registrada antes do 
   cabeçalho, linha da contadora e fórmula neutralizada, formato desconhecido 404). Regressão de mês, fontes,
   multifontes, conciliação, revisão, migrações e acesso: 624 aprovados, 4 pulados; matriz de isolamento entre
   escritórios: 337 aprovados; `ruff check .` e `manage.py check` limpos.
+- **Publicação e conferência em produção (09/12/2026):** CI de `ce739482` verde (SQLite 6493, PostgreSQL 6551),
+  publicado na release v192 com autorização do responsável. Na SURIA 10/2026 (logado como CONTAD) o link do passo 3
+  abriu o relatório com os dados do resumo: 166 movimentos (46 automáticos, 16 pelo caixa, 104 sinalizados), 7 itens
+  lidos, posição de títulos, 2 lançamentos faltando (R$ 3.327,41) com contas, 280 já no Domínio, 2 PIX de R$ 912,00
+  para a contadora, 104 para decidir com motivo, 62 explicados e os avisos; o CSV baixou como
+  `processamento-2026-10.csv` (cabeçalho e 176 linhas). Achado em produção: histórico e motivo cortados com “…” pelo
+  estilo global de tabela, legenda da posição espremida no celular e “itemns”. Corrigido em `2c3ce706` (CI verde,
+  release v193); conferido de novo em 1280 px e 375 px: nenhuma célula cortada, sem rolagem lateral, “7 itens”.
 
