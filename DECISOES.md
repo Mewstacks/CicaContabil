@@ -8115,8 +8115,8 @@ ativação), a D-464 (sugestões “DE-PARA Arquivos”), a D-481 (troca das reg
    entram no painel do extrato como “Outros arquivos do mês”, com o histórico e a quantidade de movimentos. Elas
    continuam sendo ativadas ou descartadas no passo 3 (o painel avisa); as descartadas não aparecem. A página
    “Ativar ou desativar regras” continua só com as do Razão.
-3. **Sem repetição:** uma regra desativada some da lista quando outra regra não desativada tem o mesmo histórico,
-   sentido e contas (caso da troca da D-481). Regras desativadas sem substituta continuam listadas.
+3. **Sem repetição:** regras com o mesmo histórico, sentido e contas aparecem uma vez só — a não desativada, se
+   houver; senão, uma das desativadas (casos da troca da D-392/D-481). Desativada sem igual continua listada.
 4. Nada muda nas regras, na ativação, no lançamento ou no arquivo do Domínio.
 
 Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.

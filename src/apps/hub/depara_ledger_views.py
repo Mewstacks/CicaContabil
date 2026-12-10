@@ -82,15 +82,22 @@ def depara_ledger_review(request: HttpRequest, account_id: str) -> HttpResponse:
 
 
 def _without_replaced(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """D-485 item 3: a disabled rule disappears when a live rule has the same pattern and accounts
-    (D-481 replaced the rules learned from words cut by the PDF column)."""
+    """D-485 item 3: equal rules (same pattern, direction and accounts) appear once — the live one
+    when there is one (D-481/D-392 replaced rules with the same text)."""
 
     def key(row: dict[str, Any]) -> tuple[str, str, str, str]:
         return (row["pattern"], row["direction"], str(row["debit"]), str(row["credit"]))
 
     disabled = ReconciliationRule.State.DISABLED
     live = {key(row) for row in rows if row["rule"].state != disabled}
-    return [row for row in rows if row["rule"].state != disabled or key(row) not in live]
+    shown: set[tuple[str, str, str, str]] = set()
+    result = []
+    for row in rows:
+        if row["rule"].state == disabled and key(row) in live | shown:
+            continue
+        shown.add(key(row))
+        result.append(row)
+    return result
 
 
 def ledger_rule_rows(account: Any, rows: list[Any] | None = None) -> list[dict[str, Any]]:

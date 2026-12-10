@@ -15759,4 +15759,14 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   aprovados, 30 pulados (PostgreSQL); a regra D-277 recusou o subtítulo novo e ele saiu; `ruff check .` limpo.
 - **Publicação (10/12/2026, autorizada pelo responsável: “Pode publicar”):** `main` em `42191dca` publicado com
   `fly deploy --remote-only` na release **v200** (web, worker e o worker reserva parado); saúde live/ready 200. A tela
-  não foi aberta: o navegador da sessão pede login e a senha fica com o responsável.
+  não foi aberta naquele momento: o navegador da sessão pedia login.
+- **Conferência na tela (10/12/2026, logado pelo responsável):** a página “Ativar ou desativar regras” da conta 8 da
+  SURIA ainda repetia 7 regras (MAREE, PULZE, SAQUE DIN AG CHEQUE, TARIFA e CUSTAS DE PROTESTO, RIBACKI, RICARDO
+  SAVIO): depois da D-484, as **duas** cópias ficaram desativadas, e a v200 só escondia a desativada com igual ativa.
+  Correção: entre iguais fica uma (a não desativada, se houver); teste com duas desativadas iguais. No painel do
+  extrato (outubro e novembro): sem o subtítulo, origem “Razão · N movimentos · meses” em cada regra, nenhuma regra
+  “Razão e arquivos do mês” nem sugestão dos arquivos ainda (os arquivos não foram lidos de novo); 375 px sem rolagem
+  lateral. A correção ficou em commit local, sem envio nem publicação (permissão automática da sessão).
+- **Achado (sem mudança):** as regras por favorecido de PIX (MAREE, PULZE, RIBACKI, RICARDO SAVIO) estão todas
+  desativadas e só a regra geral “PAGAMENTO PIX, exceto …” as cobre, em rascunho (D-481 item 3). Até a contadora
+  ativá-la, esses PIX não são lançados pela regra e vão para “Para você decidir”.

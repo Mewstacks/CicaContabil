@@ -278,5 +278,7 @@ def test_disabled_rule_replaced_by_an_equal_one_is_hidden():
 
     old, new = row("disabled"), row("active")
     alone = row("disabled", pattern="Histórico com as palavras “PIX OUTRO”")
+    alone_again = row("disabled", pattern="Histórico com as palavras “PIX OUTRO”")
     other_account = row("disabled", credit="3")
-    assert _without_replaced([old, new, alone, other_account]) == [new, alone, other_account]
+    rows = [old, new, alone, alone_again, other_account]
+    assert _without_replaced(rows) == [new, alone, other_account]
