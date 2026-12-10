@@ -113,7 +113,7 @@ def test_accountant_approves_the_table_and_it_posts(
     url = reverse("hub:reconciliation-depara-ledger", args=[ai_on["account"].pk])
     html = ai_on["client"].get(url).content.decode()
     assert "DE-PARA da conta" in html and "Linhas novas" in html
-    assert "Aprovar as linhas novas (1)" in html and "palavra 3.1" in html
+    assert "Aprovar tudo o que está a aprovar (1)" in html and "palavra 3.1" in html
     assert "Sem linha ainda" in html and "TARIFA BANCARIA" in html
     ai_on["client"].post(url, {"action": "approve_ai"})
     rule = _deposit_rule()

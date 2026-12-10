@@ -70,27 +70,35 @@ def depara_ledger_review(request: HttpRequest, account_id: str) -> HttpResponse:
                     discard_suggestion(rule=rule, actor=cast(User, request.user), request=request)
                     messages.success(request, "Sugestão descartada.")
                 else:
+                    expected = request.POST.get("expected_state", "")
                     updated = set_reconciliation_rule_state(
                         rule=rule,
                         actor=cast(User, request.user),
-                        expected_state=request.POST.get("expected_state", ""),
+                        expected_state=expected,
                         request=request,
                     )
                     messages.success(
                         request,
-                        "Regra ativada." if updated.state == "active" else "Regra desativada.",
+                        # D-489 item 3: a draft is approved; a discarded rule is reactivated.
+                        ("Regra aprovada." if expected == "draft" else "Regra reativada.")
+                        if updated.state == "active"
+                        else "Regra desativada.",
                     )
         except (ValueError, PermissionDenied) as exc:
             messages.error(request, str(exc))
         return redirect(back)
+    from apps.hub.depara_approval import pending_table_rules
+
     rows = ledger_rules(account)
     ai_rows = ai_complete.ai_rule_rows(account)
+    _pending, pending_types = pending_table_rules(account)
     context.update(
         page_title="DE-PARA da conta",
         depara_ledger_account=account,
         depara_ledger_rows=ledger_rule_rows(account, rows),
         depara_ai_rows=ai_rows,
         depara_ai_drafts=sum(row["rule"].state == "draft" for row in ai_rows),
+        depara_pending=pending_types,
         depara_coverage=ai_complete.coverage(account),
         depara_ai_on=ai_enabled(account.organization),
         depara_ledger_back=reverse("hub:reconciliation-depara"),
@@ -99,7 +107,7 @@ def depara_ledger_review(request: HttpRequest, account_id: str) -> HttpResponse:
 
 
 def _table_action(request: HttpRequest, account: Any, action: str, back: str) -> HttpResponse:
-    """D-487 item 6: approve every AI line at once, or queue the account's pass now."""
+    """D-487 item 6 / D-489 item 2: approve everything pending at once, or queue the pass now."""
     if action == "build":
         from apps.hub.depara_ledger import refresh_ledger_suggestions
 
@@ -107,9 +115,10 @@ def _table_action(request: HttpRequest, account: Any, action: str, back: str) ->
             refresh_ledger_suggestions(account.pk)
         messages.success(request, "A IA vai montar o que falta. Atualize a página em instantes.")
         return redirect(back)
-    approved, refused = ai_complete.approve_all(
-        account, actor=cast(User, request.user), request=request
-    )
+    from apps.hub.depara_approval import approve_table
+
+    # D-489 item 2: one approval for everything the page shows as “A aprovar”.
+    approved, refused = approve_table(account, actor=cast(User, request.user), request=request)
     if approved:
         messages.success(
             request,
@@ -118,7 +127,7 @@ def _table_action(request: HttpRequest, account: Any, action: str, back: str) ->
     if refused:
         messages.error(
             request,
-            f"Linhas não aprovadas: {refused}. Confira a conta ou a regra conflitante.",
+            f"Não aprovadas: {refused}. Confira a conta ou a regra conflitante na linha.",
         )
     return redirect(back)
 

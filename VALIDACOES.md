@@ -15862,3 +15862,24 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   resultado do extrato com “Situação do mês” só com título e botão, nenhum dos textos retirados e os novos presentes;
   DE-PARA com o painel “Contas”; Empresas sem “A coleta automática ainda não está pronta”.
 - **Não verificado:** o uso pela cliente e as telas publicadas no celular (só a prévia foi vista em 390 px).
+
+## V-560 — D-489: ação em cada linha de “Para você decidir” e uma aprovação só no DE-PARA (10/12/2026)
+
+- **Código:** `depara_approval.py` (novo: aprovar rascunho pelo caminho de cada origem; aprovar tudo da tela);
+  `month_rules.flagged_actions`/`with_actions`/`pending_rule_ids` (regra em rascunho com uma única ação, sem conflito,
+  movimento achado pela data, valor e histórico, “já está no Razão” pela mesma conferência da D-471); passo 3 com a
+  coluna “O que fazer” e a ação `approve_pending_rule` (só aceita a regra que a linha oferece; lança em seguida pelo uso
+  direto); DE-PARA com “Aprovar tudo o que está a aprovar (N)” sem depender da IA ligada, “A aprovar”/“Aprovar”/
+  “Reativar” e a frase de “Sem linha ainda” (`data-copy="required"`, pedida pelo responsável). `approve_all` da D-487
+  saiu (substituído).
+- **Testes novos:** regra em rascunho e link da ficha em cada linha, sem gravar o resumo; linha em conflito sem
+  “Aprovar regra”; aprovar pela linha ativa só a regra oferecida e tira a linha da lista; botão único aprova as regras
+  do Razão em rascunho com a IA desligada. Testes da conciliação, DE-PARA, passo 3 e fontes múltiplas: 637 aprovados.
+- **Regressão completa:** 6.519 aprovados, 60 pulados (PostgreSQL), 208 subtestes; a única falha (limite de texto
+  explicativo da D-277 no DE-PARA) foi resolvida marcando a frase pedida como obrigatória.
+- **Telas:** conferidas num servidor de teste local com dados fictícios (1366 e 375 px): coluna “O que fazer” com
+  regra, contas, “Aprovar regra” e “Abrir movimento”; clique aprovou e a linha passou a “Pela regra DE-PARA”; a ficha
+  abre com “Voltar ao resultado”; sem rolagem lateral no celular; DE-PARA com o botão igual ao resumo (2), clique levou
+  “A aprovar” a 0 e “Com regra ativa” a 2.
+- **Não verificado:** as telas em produção depois da publicação (o responsável pediu para publicar sem mais
+  validações) e o uso pela contadora.

@@ -14,7 +14,6 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from django.core.exceptions import PermissionDenied
 from django.db import transaction
 
 from apps.audit.models import AuditEvent
@@ -521,21 +520,6 @@ def approve(*, rule: ReconciliationRule, actor: Any, request: Any = None) -> Rec
     return set_reconciliation_rule_state(
         rule=current, actor=actor, expected_state="draft", request=request
     )
-
-
-def approve_all(account: FinancialAccount, *, actor: Any, request: Any = None) -> tuple[int, int]:
-    """Aprova todas as linhas da IA a revisar; as que não passam na conferência ficam."""
-    approved = refused = 0
-    for rule in _ai_rules(account):
-        if rule.state != ReconciliationRule.State.DRAFT:
-            continue
-        try:
-            with transaction.atomic():
-                approve(rule=rule, actor=actor, request=request)
-            approved += 1
-        except (ValueError, PermissionDenied):
-            refused += 1
-    return approved, refused
 
 
 def discard(*, rule: ReconciliationRule, actor: Any, request: Any = None) -> None:

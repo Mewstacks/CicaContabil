@@ -1,3 +1,15 @@
+<!-- D489-2026-12-10 -->
+## 10/12/2026 — D-489: decidir “Para você decidir” na linha e uma aprovação só no DE-PARA (PC-33)
+
+- [x] D-489 registrada (pedido do responsável: “a tela não tem nada” e “não está claro como aprova”; “Sim, faça aqui”).
+- [x] Passo 3: coluna “O que fazer” com “Aprovar regra” (regra em rascunho que resolve a linha), “Já lançado no Razão”
+  e “Abrir movimento” (ficha com volta ao resultado) (V-560).
+- [x] DE-PARA da conta: “Aprovar tudo o que está a aprovar (N)” com N igual ao resumo, inclusive a regra geral de PIX;
+  “A aprovar”/“Aprovar”/“Reativar” em todas as seções; explicação em “Sem linha ainda” (V-560).
+- [x] Testes, regressão e conferência das telas num servidor de teste local (V-560); enviado à `main` a pedido do
+  responsável (“pode mandar para a main e produção já”).
+- [ ] Uso pela contadora no mês de outubro da SURIA.
+
 <!-- D488-2026-12-10 -->
 ## 10/12/2026 — D-488: margens alinhadas e menos legendas nas telas em produção (PC-33)
 

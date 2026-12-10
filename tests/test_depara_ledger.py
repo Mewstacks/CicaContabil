@@ -172,11 +172,11 @@ def test_drafts_review_activation_and_classification_of_a_new_statement(setup):
     url = reverse("hub:reconciliation-depara-ledger", args=[setup["account"].pk])
     page = setup["client"].get(url).content.decode()
     assert "Histórico começa com “LIQUIDACAO BOLETO”" in page and "Conta 4.1" in page
-    assert "A revisar" in page
+    assert "A aprovar" in page  # D-489 item 3
     response = setup["client"].post(
         url, {"rule_id": str(rule.pk), "expected_state": "draft"}, follow=True
     )
-    assert "Regra ativada." in response.content.decode()
+    assert "Regra aprovada." in response.content.decode()
     rule.refresh_from_db()
     assert rule.state == "active"
 
@@ -327,3 +327,18 @@ def test_create_all_covers_every_active_account(setup):
     call_command("depara_razao", "create-all", organization=str(setup["org"].pk), stdout=output)
     totals = _json.loads(output.getvalue())
     assert totals == {"accounts": 2, "created": 2, "retired": 0, "failed": 0}
+
+
+def test_one_button_approves_every_draft_of_the_page(setup):
+    """D-489 item 2: the top button approves the Razão drafts too, with the IA off."""
+    _load(setup, BASE)
+    create_drafts(setup["account"])
+    url = reverse("hub:reconciliation-depara-ledger", args=[setup["account"].pk])
+    page = setup["client"].get(url).content.decode()
+    assert "Aprovar tudo o que está a aprovar (2)" in page and ">Aprovar<" in page
+    assert "por isso não viram regra" in page
+    response = setup["client"].post(url, {"action": "approve_ai"}, follow=True)
+    assert "Linhas aprovadas: 2." in response.content.decode()
+    assert {rule.state for rule, _ in ledger_rules(setup["account"])} == {"active"}
+    page = setup["client"].get(url).content.decode()
+    assert "Aprovar tudo o que está a aprovar" not in page

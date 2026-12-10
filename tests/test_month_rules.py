@@ -204,3 +204,70 @@ def test_rule_with_the_same_account_as_the_files_keeps_the_movement_explained(no
     summary = _explained(ready, "227")
     _rule(ready, "Tarifas", r"^\W*TARIFA\b")
     assert with_rules(ready["source"], summary.summary) == summary.summary
+
+
+# D-489: o que fazer em cada linha de “Para você decidir”.
+def test_draft_rule_and_movement_link_on_each_row(no_rules):
+    from apps.hub.month_rules import pending_rule_ids, with_actions
+
+    ready = no_rules  # noqa: F811
+    summary = _summary(ready)
+    draft = _rule(ready, "DE-PARA Razão tarifa", r"^\W*TARIFA\b", state="draft")
+    _rule(ready, "Manual em rascunho", r"LIQ", state="draft")  # outra origem: não oferecida
+
+    data = with_actions(
+        ready["source"], with_rules(ready["source"], summary.summary), return_to="/x"
+    )
+    assert data["flagged_actions"] is True
+    fee, receipt = data["flagged"]
+    assert fee["action"]["rule_id"] == str(draft.pk)
+    assert fee["action"]["accounts"] == "débito 227 Conta 227 · crédito 8 Conta 8"
+    assert "rule_id" not in receipt["action"]
+    for row in (fee, receipt):
+        movement = NormalizedMovement.objects.get(
+            source_file=ready["source"], description=row["description"]
+        )
+        assert row["action"]["movement_url"] == (
+            reverse("hub:reconciliation-movement", args=[movement.pk]) + "?return_to=%2Fx"
+        )
+    assert pending_rule_ids(ready["source"], summary.summary) == {str(draft.pk)}
+    # nada gravado
+    summary.refresh_from_db()
+    assert "flagged_actions" not in summary.summary
+
+
+def test_conflicting_row_gets_no_rule_to_approve(no_rules):
+    from apps.hub.month_rules import with_actions
+
+    ready = no_rules  # noqa: F811
+    summary = _explained(ready, "99")
+    _rule(ready, "Tarifas", r"^\W*TARIFA\b")
+    _rule(ready, "DE-PARA Razão tarifa", r"^\W*TARIFA\b", state="draft")
+    data = with_actions(
+        ready["source"], with_rules(ready["source"], summary.summary), return_to="/"
+    )
+    fee = next(r for r in data["flagged"] if r["description"] == "TARIFA")
+    assert "rule_id" not in fee["action"] and fee["action"]["movement_url"]
+
+
+def test_step_approves_the_rule_from_the_row(no_rules):
+    ready = no_rules  # noqa: F811
+    _summary(ready)
+    draft = _rule(ready, "DE-PARA Razão tarifa", r"^\W*TARIFA\b", state="draft")
+    client, source = ready["client"], ready["source"]
+    review = reverse("hub:reconciliation-source-review", args=[source.pk])
+    html = client.get(review).content.decode()
+    assert "Aprovar regra" in html and "Abrir movimento" in html and "O que fazer" in html
+
+    url = reverse("hub:reconciliation-source-month-files", args=[source.pk])
+    other = _rule(ready, "DE-PARA Razão outra", r"NADA", state="draft")
+    client.post(url, {"action": "approve_pending_rule", "rule_id": str(other.pk)})
+    other.refresh_from_db()
+    assert other.state == "draft"  # só a regra que a linha oferece
+
+    response = client.post(url, {"action": "approve_pending_rule", "rule_id": str(draft.pk)})
+    assert response.status_code == 302
+    draft.refresh_from_db()
+    assert draft.state == "active"
+    html = client.get(review).content.decode()
+    assert "Para você decidir (1)" in html and "Aprovar regra" not in html

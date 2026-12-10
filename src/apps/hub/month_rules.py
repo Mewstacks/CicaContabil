@@ -149,6 +149,123 @@ def covered_by_rules(
     return covered
 
 
+def _draft_rules(source: ReconciliationSourceFile) -> list[ReconciliationRule]:
+    from apps.hub.depara_approval import STEP3_PREFIXES
+
+    return [
+        rule
+        for rule in ReconciliationRule.objects.filter(
+            organization_id=source.organization_id,
+            company_id=source.company_id,
+            state=ReconciliationRule.State.DRAFT,
+        ).order_by("priority", "created_at", "id")
+        if rule.name.startswith(STEP3_PREFIXES)
+    ]
+
+
+def flagged_actions(
+    source: ReconciliationSourceFile, flagged: list[dict[str, Any]]
+) -> dict[tuple[str, str, str, str], dict[str, Any]]:
+    """D-489: o que a contadora pode fazer em cada linha de “Para você decidir”.
+
+    Chave da linha → movimento (para a ficha), se já está no Razão e a regra em rascunho que o
+    resolveria (mesma condição da D-480: uma única ação, sem conflito e sem “ignorar”)."""
+    rows = [row for row in flagged if row.get("account") == BANK]
+    if not rows:
+        return {}
+    from apps.hub.month_missing import _in_domain
+
+    account = source.financial_account
+    index = None
+    if account is not None:
+        from apps.hub.double_booking import ledger_index
+
+        index = ledger_index(account)
+    drafts = _draft_rules(source)
+    pool = _pool(source)
+    actions: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+    for row in rows:
+        movement = _take(pool, row)
+        if movement is None:
+            continue
+        item: dict[str, Any] = {
+            "movement": movement,
+            "in_ledger": index is not None and _in_domain(movement, index),
+        }
+        found = None if row.get(CONFLICT_KEY) or not drafts else _single_action(movement, drafts)
+        if found is not None:
+            rule, action = found
+            item.update(
+                rule=rule,
+                debit=str(action["debit_account_code"]),
+                credit=str(action["credit_account_code"]),
+            )
+        actions[_row_key(row)] = item
+    return actions
+
+
+def with_actions(
+    source: ReconciliationSourceFile, data: dict[str, Any] | None, *, return_to: str
+) -> dict[str, Any] | None:
+    """D-489: “Para você decidir” com a ação de cada linha (regra a aprovar e ficha)."""
+    if not data or not data.get("flagged"):
+        return data
+    from django.urls import reverse
+
+    actions = flagged_actions(source, list(data.get("flagged") or []))
+    if not actions:
+        return data
+    from urllib.parse import urlencode
+
+    from apps.hub.direct_use_ui import rule_label
+    from apps.hub.month_sources_step import account_names
+
+    codes = {
+        code
+        for item in actions.values()
+        if "rule" in item
+        for code in (item["debit"], item["credit"])
+    }
+    names = account_names(source, codes) if codes else {}
+
+    def account(code: str) -> str:
+        return f"{code} {names.get(code, '')}".strip()
+
+    result = dict(data)
+    rows = []
+    for row in data["flagged"]:
+        item = actions.get(_row_key(row))
+        if item is None:
+            rows.append(row)
+            continue
+        url = reverse("hub:reconciliation-movement", args=[item["movement"].pk])
+        action: dict[str, Any] = {
+            "movement_url": f"{url}?{urlencode({'return_to': return_to})}",
+            "in_ledger": item["in_ledger"],
+        }
+        if "rule" in item:
+            action.update(
+                rule_id=str(item["rule"].pk),
+                rule_label=rule_label(item["rule"]),
+                accounts=f"débito {account(item['debit'])} · crédito {account(item['credit'])}",
+            )
+        rows.append({**row, "action": action})
+    result["flagged"] = rows
+    result["flagged_actions"] = True
+    return result
+
+
+def pending_rule_ids(source: ReconciliationSourceFile, data: dict[str, Any] | None) -> set[str]:
+    """D-489: as regras que o passo 3 oferece aprovar agora (para validar o pedido)."""
+    if not data or not data.get("flagged"):
+        return set()
+    return {
+        str(item["rule"].pk)
+        for item in flagged_actions(source, list(data["flagged"])).values()
+        if "rule" in item
+    }
+
+
 def _share(value: int, total: int) -> str:
     return f"{(value / total * 100 if total else 0):.1f}".replace(".", ",")
 

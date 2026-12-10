@@ -8204,3 +8204,39 @@ passos. Achados e correções:
    aviso da IA no envio de arquivos.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-489 — PC-33: decidir “Para você decidir” na própria linha e uma aprovação só no DE-PARA (10/12/2026)
+
+Origem: responsável, 10/12/2026, sobre os 13 movimentos de “Para você decidir” da SURIA (outubro): “como que ela ajusta
+isso no sistema? a tela não tem nada, e o DE-PARA também não está claro como aprova as contas”, e “Sim, faça aqui” para
+a proposta de dar ação a cada linha e unificar a aprovação. Executor Claude Code. Conferido em produção (sessão da
+cliente, somente leitura, nada clicado): o passo 3 lista data, valor, histórico e motivo sem botão nem link; o DE-PARA
+da SURIA mostra “A aprovar 16”, mas o botão “Aprovar as linhas novas (2)” aprova só as linhas da IA/Razão; as outras 14
+são a regra geral de PIX (D-481), em “Aprendidas do Razão”, com o selo “A revisar” e o botão “Ativar”; “Sem linha
+ainda” não tem ação. Complementa a D-480 (passo 3 com as regras ativas), a D-481 item 3 e a D-487 item 3.
+
+1. **Ação em cada linha de “Para você decidir”** (só movimento do extrato, achado pela data, valor e histórico, como
+   na D-480):
+   - **regra a aprovar:** quando uma regra DE-PARA em rascunho da empresa casa o movimento com uma única ação (mesma
+     condição da D-480), a linha mostra a regra e as contas e o botão **“Aprovar regra”**. Aprovar é o mesmo ato da
+     tela do DE-PARA (linha da IA pela D-487; regra do Razão pela ativação de sempre) e, como na D-463 item 7, o uso
+     direto lança em seguida o que falta no Razão. A linha sai da lista na próxima abertura (D-480);
+   - **já está no Razão:** o movimento que a contadora já lançou (conferido com o Razão ou parecido, mesma regra do
+     “já está no Domínio” da D-471) mostra **“Já lançado no Razão”**, para não parecer pendência de outubro;
+   - **sempre:** link **“Abrir movimento”** para a ficha do movimento, com volta ao resultado do extrato. É ali que a
+     contadora informa débito e crédito e aprova o lançamento, ou ignora o movimento com o motivo.
+   Movimento de outra aba do caixa e linha em conflito com regra ativa (D-483) não ganham “Aprovar regra”.
+2. **Uma aprovação só no DE-PARA da conta:** o botão do topo passa a **“Aprovar tudo o que está a aprovar (N)”**, com N
+   igual ao número “A aprovar” do resumo, e aprova as linhas novas (IA e Razão, D-487) e as regras do Razão em rascunho
+   (inclusive a regra geral da D-481), cada uma pelo seu caminho; a que não passar na conferência fica e é contada no
+   aviso. O botão deixa de depender da IA ligada (aprovar não chama a IA); “Montar agora” continua dependendo.
+   **Muda a D-481 item 3 só nisto:** a regra geral continua nascendo em rascunho e só lança depois da contadora, mas
+   passa a entrar na aprovação de tudo, porque aparece na mesma tela, com as contas e a quantidade de movimentos.
+3. **Mesmas palavras:** em “Aprendidas do Razão”, rascunho passa a “A aprovar” com o botão “Aprovar”; regra descartada
+   mostra “Reativar”. “Ativa”/“Desativar” não mudam.
+4. **“Sem linha ainda”** ganha uma frase: são históricos que a contadora lança em contas diferentes conforme o caso, por
+   isso não viram regra; cada movimento é decidido no passo 3 do mês, em “Abrir movimento”.
+5. Não muda: o que vai ao arquivo do Domínio, as regras de criação de sugestões, a contagem da D-480, “Fica para a
+   contadora”, os nomes dos grupos do passo 3 e as permissões (só quem pode alterar a conciliação vê os botões).
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

@@ -63,3 +63,10 @@
 .month-files-positions-form{margin:0 22px 16px}
 .month-files-positions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .month-files-positions p{margin:0}
+/* D-489: o que fazer em cada linha de “Para você decidir” */
+.flagged-actions-table td{white-space:normal}
+.flagged-action-cell{display:grid;gap:6px;justify-items:start;min-width:12rem}
+.flagged-action-rule{margin:0;line-height:1.35}
+.flagged-action-rule small{display:block;color:var(--muted)}
+.flagged-action-form{margin:0}
+.flagged-action-link{font-weight:650}

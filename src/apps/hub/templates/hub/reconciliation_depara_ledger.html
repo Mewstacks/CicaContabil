@@ -11,9 +11,9 @@
     <article><span>A aprovar</span><strong>{{ depara_coverage.draft }}</strong></article>
     <article><span>Sem linha</span><strong>{{ depara_coverage.missing }}</strong></article>
   </div>
-  {% if title_can_write and depara_ai_on %}<div class="depara-table-actions">
-    {% if depara_ai_drafts %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="approve_ai"><button class="button" type="submit" data-busy-label="Aprovando…">Aprovar as linhas novas ({{ depara_ai_drafts }})</button></form>{% endif %}
-    {% if depara_coverage.missing %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="build"><button class="button button-quiet" type="submit" data-busy-label="Pedindo…">Montar agora</button></form>{% endif %}
+  {% if title_can_write and depara_pending or title_can_write and depara_ai_on and depara_coverage.missing %}<div class="depara-table-actions">
+    {% if depara_pending %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="approve_ai"><button class="button" type="submit" data-busy-label="Aprovando…">Aprovar tudo o que está a aprovar ({{ depara_pending }})</button></form>{% endif %}
+    {% if depara_ai_on and depara_coverage.missing %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="build"><button class="button button-quiet" type="submit" data-busy-label="Pedindo…">Montar agora</button></form>{% endif %}
   </div>{% endif %}
 </section>
 
@@ -48,9 +48,9 @@
     <td data-label="Débito"><span class="source-code">{{ row.debit }}</span>{% if row.debit_name %}<small>{{ row.debit_name }}</small>{% endif %}</td>
     <td data-label="Crédito"><span class="source-code">{{ row.credit }}</span>{% if row.credit_name %}<small>{{ row.credit_name }}</small>{% endif %}</td>
     <td data-label="Evidência no Razão">{{ row.support }} movimento{{ row.support|pluralize }}<small>{{ row.months|join:', ' }}{% if row.origin != 'Razão' %}{% if row.months %} · {% endif %}{{ row.origin }}{% endif %}</small></td>
-    <td data-label="Situação"><span class="status-badge {% if row.rule.state == 'active' %}is-active{% elif row.rule.state == 'draft' %}is-warning{% else %}is-muted{% endif %}">{% if row.rule.state == 'active' %}Ativa{% elif row.rule.state == 'draft' %}A revisar{% else %}Descartada{% endif %}</span></td>
+    <td data-label="Situação"><span class="status-badge {% if row.rule.state == 'active' %}is-active{% elif row.rule.state == 'draft' %}is-warning{% else %}is-muted{% endif %}">{% if row.rule.state == 'active' %}Ativa{% elif row.rule.state == 'draft' %}A aprovar{% else %}Descartada{% endif %}</span></td>
     {% if title_can_write %}<td class="table-action-cell"><div class="depara-ledger-actions">
-      <form method="post">{% csrf_token %}<input type="hidden" name="rule_id" value="{{ row.rule.id }}"><input type="hidden" name="expected_state" value="{{ row.rule.state }}"><button class="row-action-button" type="submit" data-busy-label="Salvando…">{% if row.rule.state == 'active' %}Desativar{% else %}Ativar{% endif %}<span class="sr-only"> {{ row.pattern }}</span></button></form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="rule_id" value="{{ row.rule.id }}"><input type="hidden" name="expected_state" value="{{ row.rule.state }}"><button class="row-action-button" type="submit" data-busy-label="Salvando…">{% if row.rule.state == 'active' %}Desativar{% elif row.rule.state == 'draft' %}Aprovar{% else %}Reativar{% endif %}<span class="sr-only"> {{ row.pattern }}</span></button></form>
       {% if row.rule.state == 'draft' %}<form method="post">{% csrf_token %}<input type="hidden" name="rule_id" value="{{ row.rule.id }}"><input type="hidden" name="action" value="discard"><button class="row-action-button button-quiet" type="submit" data-busy-label="Salvando…">Descartar<span class="sr-only"> {{ row.pattern }}</span></button></form>{% endif %}
     </div></td>{% endif %}
   </tr>{% endfor %}
@@ -60,7 +60,7 @@
 
 {% if depara_coverage.missing_rows %}
 <section class="workspace-panel setup-account-panel depara-ledger-panel" aria-labelledby="depara-missing-heading">
-  <header class="workspace-panel-head"><div><h2 id="depara-missing-heading">Sem linha ainda</h2></div></header>
+  <header class="workspace-panel-head"><div><h2 id="depara-missing-heading">Sem linha ainda</h2><p data-copy="required">A contadora lança estes históricos em contas diferentes conforme o caso, por isso não viram regra. Cada movimento é decidido no passo 3 do mês, em “Abrir movimento”.</p></div></header>
   <div class="data-table-wrap"><table class="operational-table depara-ledger-table"><caption class="sr-only">Tipos de histórico do extrato sem linha no DE-PARA</caption><thead><tr><th scope="col">Histórico do extrato</th><th scope="col">Direção</th><th scope="col">Movimentos</th></tr></thead><tbody>
   {% for row in depara_coverage.missing_rows %}<tr>
     <td data-label="Histórico do extrato"><strong>{{ row.description }}</strong></td>

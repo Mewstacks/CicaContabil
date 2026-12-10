@@ -310,7 +310,7 @@ def step_context(
         "multisource_classify_url": reverse("hub:reconciliation-multisource-classify"),
         "multisource_reread_url": reverse("hub:reconciliation-multisource-reread"),
         "month_files_summary": summary,
-        "month_files": summary_with_rules(summary) if summary else None,
+        "month_files": _with_actions(source, summary_with_rules(summary)) if summary else None,
         "month_files_form": form,
         "month_files_ai": ai_enabled(source.organization),
         "month_files_depara": depara_rows(
@@ -396,6 +396,18 @@ def summary_with_rules(summary: MonthSourcesSummary) -> dict[str, Any]:
         return data
 
 
+def _with_actions(source: ReconciliationSourceFile, data: dict[str, Any]) -> dict[str, Any]:
+    """D-489: cada linha de “Para você decidir” com a regra a aprovar e o link para a ficha."""
+    from apps.hub.month_rules import with_actions
+
+    return_to = reverse("hub:reconciliation-source-review", kwargs={"source_id": source.pk})
+    try:
+        return with_actions(source, data, return_to=return_to) or data
+    except Exception:
+        logger.exception("Passo 3 sem as ações de “Para você decidir” (%s)", source.pk)
+        return data
+
+
 def step_detail(summary: MonthSourcesSummary | None) -> tuple[str, bool]:
     """Texto e situação do passo 3 da linha do tempo."""
     if summary is None:
@@ -458,6 +470,9 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
     back = _back(request, source)
     if request.POST.get("action") in {"activate_rule", "discard_rule"}:
         _rule_action(request, source)
+        return redirect(back)
+    if request.POST.get("action") == "approve_pending_rule":
+        _pending_rule_action(request, source)
         return redirect(back)
     if request.POST.get("action") in {"post_missing", "undo_missing"}:
         _missing_action(request, source)
@@ -652,6 +667,51 @@ def _rule_action(request: HttpRequest, source: ReconciliationSourceFile) -> None
     messages.success(
         request,
         "Regra ativada."
+        + (
+            f" {posted} lançamento{'s' if posted != 1 else ''} pronto"
+            f"{'s' if posted != 1 else ''} para o arquivo do Domínio."
+            if posted
+            else ""
+        ),
+    )
+
+
+def _pending_rule_action(request: HttpRequest, source: ReconciliationSourceFile) -> None:
+    """D-489 item 1: aprovar, na linha de “Para você decidir”, a regra em rascunho que a resolve."""
+    from apps.hub.depara_approval import approve_draft
+    from apps.hub.models import ReconciliationRule
+    from apps.hub.month_rules import pending_rule_ids
+
+    summary = MonthSourcesSummary.objects.filter(source_file=source).first()
+    rule_id = str(request.POST.get("rule_id", ""))
+    allowed = pending_rule_ids(source, summary_with_rules(summary)) if summary else set()
+    rule = (
+        ReconciliationRule.objects.filter(
+            pk=rule_id, organization=source.organization, company=source.company
+        ).first()
+        if rule_id in allowed
+        else None
+    )
+    if rule is None:
+        messages.error(request, "Esta regra já foi aprovada ou mudou. Recarregue a página.")
+        return
+    try:
+        with transaction.atomic():
+            approve_draft(rule=rule, actor=cast(User, request.user), request=request)
+    except (ValueError, PermissionDenied) as exc:
+        messages.error(request, str(exc))
+        return
+    posted = 0
+    if source.financial_account is not None:
+        from apps.hub.direct_use import post_unbooked
+
+        try:  # D-463 item 7: o que falta no Razão já sai lançado pela regra aprovada
+            posted = post_unbooked(source.financial_account)["posted"]
+        except Exception:
+            logger.exception("Lançamento após aprovar a regra %s não gerado", rule.pk)
+    messages.success(
+        request,
+        "Regra aprovada."
         + (
             f" {posted} lançamento{'s' if posted != 1 else ''} pronto"
             f"{'s' if posted != 1 else ''} para o arquivo do Domínio."
