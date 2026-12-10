@@ -51,6 +51,9 @@ GENERAL = "geral"
 GENERAL_MINIMUM = 8
 GENERAL_SHARE = 0.8
 GENERAL_EXCEPTIONS = 6
+# D-483: com um só exemplo, a regra por favorecido nasce quando os outros arquivos do mês, por conta
+# própria, chegaram à mesma conta que a contadora usou no Razão (duas fontes concordando).
+CONFIRMED_LEVELS = ("exato", "palavras")
 
 
 @dataclass(frozen=True)
@@ -76,6 +79,7 @@ class Suggestion:
     credit: str
     history: str
     examples: list[LedgerExample] = field(default_factory=list)
+    confirmed_by_files: bool = False  # D-483: abaixo do mínimo, aceita pelos arquivos do mês
 
     @property
     def support(self) -> int:
@@ -199,14 +203,24 @@ def _history(group: list[LedgerExample], label: str) -> str:
 
 def propose(account: FinancialAccount) -> dict[str, Any]:
     """Validated suggestions for one bank account; read only."""
+    from apps.hub.month_files_depara import confirmed_examples
+
     examples, others = ledger_examples(account)
-    return propose_from(examples, others, account.account_reference)
+    return propose_from(
+        examples, others, account.account_reference, confirmed_examples(account, examples)
+    )
 
 
 def propose_from(
-    examples: list[LedgerExample], others: list[NormalizedMovement], reference: str
+    examples: list[LedgerExample],
+    others: list[NormalizedMovement],
+    reference: str,
+    confirmed: frozenset[Any] = frozenset(),
 ) -> dict[str, Any]:
-    """`propose` sobre exemplos já lidos (também usado para medir fora da amostra)."""
+    """`propose` sobre exemplos já lidos (também usado para medir fora da amostra).
+
+    ``confirmed``: movimentos cujo exemplo do Razão os outros arquivos do mês confirmaram
+    (D-483)."""
     candidates: list[Suggestion] = []
     rejected: Counter[str] = Counter()
     for level, minimum in LEVELS:
@@ -216,7 +230,12 @@ def propose_from(
             if key:
                 groups[(key, example.movement.direction)].append(example)
         for (_key, direction), group in groups.items():
-            if len(group) < minimum:
+            by_files = (
+                len(group) < minimum
+                and level in CONFIRMED_LEVELS
+                and all(example.movement.pk in confirmed for example in group)
+            )
+            if len(group) < minimum and not by_files:
                 continue
             actions = {example.action for example in group}
             if len(actions) != 1:
@@ -254,6 +273,7 @@ def propose_from(
                     credit=action[1],
                     history=_history(group, label),
                     examples=covered,
+                    confirmed_by_files=by_files,
                 )
             )
     # Keep the broadest validated rule; drop a narrower one fully covered with the same action.
@@ -390,6 +410,8 @@ def create_drafts(account: FinancialAccount) -> dict[str, Any]:
         ).exists():
             existing += 1
             continue
+        # D-483: com um só exemplo, aceita porque os arquivos do mês deram a mesma conta.
+        source = "razao_e_arquivos" if suggestion.confirmed_by_files else "razao_confirmado"
         rule = ReconciliationRule.objects.create(
             organization_id=account.organization_id,
             company_id=account.company_id,
@@ -420,7 +442,8 @@ def create_drafts(account: FinancialAccount) -> dict[str, Any]:
                 "months": suggestion.months,
                 "movement_ids": [str(e.movement.pk) for e in suggestion.examples][:200],
                 "in_sample_false_positives": 0,
-                "source": "razao_confirmado",
+                "source": source,
+                **({"confirmed_by_files": True} if suggestion.confirmed_by_files else {}),
             },
         )
         created.append(rule)

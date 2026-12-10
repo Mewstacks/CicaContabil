@@ -5,6 +5,9 @@ para decidir passa pelas regras DE-PARA ativas da empresa, com a mesma condiçã
 automático (`apply_rules`). Com uma única ação, sem conflito e sem "ignorar", ele aparece como
 "Pela regra DE-PARA", com a regra e as contas. É calculado ao mostrar: ativar ou desativar uma
 regra muda o resultado sem ler os arquivos de novo.
+
+D-483: o movimento que os arquivos explicaram com uma conta e que uma regra ativa lança em outra
+volta para "Para você decidir", com as duas contas no motivo.
 """
 
 from __future__ import annotations
@@ -21,6 +24,9 @@ RULE_STATUS = "Pela regra DE-PARA"
 RULE_FILTER = "Pela regra"
 RULE_PART = "Regra DE-PARA"
 BANK = "extrato"
+# D-483: grupos do que os arquivos explicaram e marca da linha em conflito com uma regra ativa.
+EXPLAINED = ("automatic", "identified")
+CONFLICT_KEY = "rule_conflict"
 
 
 def _cents(text: Any) -> int | None:
@@ -68,45 +74,68 @@ def _row_key(row: dict[str, Any]) -> tuple[str, str, str, str]:
     )
 
 
-def covered_by_rules(
-    source: ReconciliationSourceFile, flagged: list[dict[str, Any]]
-) -> dict[tuple[str, str, str, str], dict[str, Any]]:
-    """Para cada movimento sinalizado do extrato coberto por uma regra ativa: regra e contas."""
-    from datetime import datetime
-
-    candidates = [row for row in flagged if row.get("account") == BANK]
-    if not candidates:
-        return {}
-    rules = list(
+def _active_rules(source: ReconciliationSourceFile) -> list[ReconciliationRule]:
+    return list(
         ReconciliationRule.objects.filter(
             organization_id=source.organization_id,
             company_id=source.company_id,
             state=ReconciliationRule.State.ACTIVE,
         ).order_by("priority", "created_at", "id")
     )
-    if not rules:
-        return {}
+
+
+def _pool(source: ReconciliationSourceFile) -> dict[tuple[Any, int], list[NormalizedMovement]]:
     pool: dict[tuple[Any, int], list[NormalizedMovement]] = defaultdict(list)
     for movement in NormalizedMovement.objects.filter(source_file=source).select_related(
         "financial_account"
     ):
         pool[(movement.occurred_on, _signed(movement))].append(movement)
+    return pool
+
+
+def _take(
+    pool: dict[tuple[Any, int], list[NormalizedMovement]], row: dict[str, Any]
+) -> NormalizedMovement | None:
+    """O movimento importado da linha do resumo (mesmo dia, valor e, se houver, histórico)."""
+    from datetime import datetime
+
+    cents = _cents(row.get("amount"))
+    try:
+        day = datetime.strptime(str(row.get("date_label", "")), "%d/%m/%Y").date()
+    except ValueError:
+        return None
+    options = pool.get((day, cents)) if cents is not None else None
+    if not options:
+        return None
+    description = str(row.get("description", "")).strip().casefold()
+    movement = next(
+        (m for m in options if (m.description or "").strip().casefold() == description),
+        options[0],
+    )
+    options.remove(movement)  # dois movimentos iguais no mesmo dia: um para cada linha
+    return movement
+
+
+def covered_by_rules(
+    source: ReconciliationSourceFile, flagged: list[dict[str, Any]]
+) -> dict[tuple[str, str, str, str], dict[str, Any]]:
+    """Para cada movimento sinalizado do extrato coberto por uma regra ativa: regra e contas."""
+    # D-483: o que os arquivos dizem que vai para outra conta continua para decidir.
+    candidates = [
+        row for row in flagged if row.get("account") == BANK and not row.get(CONFLICT_KEY)
+    ]
+    if not candidates:
+        return {}
+    rules = _active_rules(source)
+    if not rules:
+        return {}
+    pool = _pool(source)
     covered: dict[tuple[str, str, str, str], dict[str, Any]] = {}
     for row in candidates:
         cents = _cents(row.get("amount"))
-        try:
-            day = datetime.strptime(str(row.get("date_label", "")), "%d/%m/%Y").date()
-        except ValueError:
+        movement = _take(pool, row)
+        if movement is None:
             continue
-        options = pool.get((day, cents)) if cents is not None else None
-        if not options:
-            continue
-        description = str(row.get("description", "")).strip().casefold()
-        movement = next(
-            (m for m in options if (m.description or "").strip().casefold() == description),
-            options[0],
-        )
-        options.remove(movement)  # dois movimentos iguais no mesmo dia: um para cada linha
         found = _single_action(movement, rules)
         if found is None:
             continue
@@ -120,11 +149,136 @@ def covered_by_rules(
     return covered
 
 
+def _share(value: int, total: int) -> str:
+    return f"{(value / total * 100 if total else 0):.1f}".replace(".", ",")
+
+
+def rule_conflicts(source: ReconciliationSourceFile, data: dict[str, Any]) -> dict[Any, Any]:
+    """D-483: movimentos que os arquivos explicaram com uma conta e uma regra ativa lança em outra.
+
+    Chave da linha do resumo → (regra, conta dos arquivos, conta da regra, centavos)."""
+    from apps.hub.month_files_depara import FILE_CONTRA_KEY
+
+    contras = data.get(FILE_CONTRA_KEY) or {}
+    account = source.financial_account
+    if not isinstance(contras, dict) or not contras or account is None or not account.ledger_code:
+        return {}
+    explained = [
+        row
+        for row in data.get("movements") or []
+        if row.get("account") == BANK and row.get("filter") in EXPLAINED
+    ]
+    rules = _active_rules(source) if explained else []
+    if not rules:
+        return {}
+    bank = str(account.ledger_code)
+    pool = _pool(source)
+    conflicts: dict[Any, Any] = {}
+    for row in explained:
+        movement = _take(pool, row)
+        file_code = str(contras.get(str(movement.pk)) or "") if movement is not None else ""
+        found = _single_action(movement, rules) if movement is not None and file_code else None
+        if found is None:
+            continue
+        rule, action = found
+        debit, credit = str(action["debit_account_code"]), str(action["credit_account_code"])
+        rule_code = credit if debit == bank else debit
+        if rule_code != file_code:
+            conflicts[_row_key(row)] = (rule, file_code, rule_code, abs(_cents(row["amount"]) or 0))
+    return conflicts
+
+
+def with_conflicts(source: ReconciliationSourceFile, data: dict[str, Any]) -> dict[str, Any]:
+    """D-483 (R-12, R-13): o explicado pelos arquivos que uma regra ativa lança em outra conta
+    volta para “Para você decidir”, com as duas contas no motivo."""
+    conflicts = rule_conflicts(source, data)
+    if not conflicts:
+        return data
+    from apps.hub.direct_use_ui import rule_label
+    from apps.hub.month_sources_step import account_names
+
+    names = account_names(
+        source, {code for item in conflicts.values() for code in (item[1], item[2])}
+    )
+
+    def account(code: str) -> str:
+        return f"{code} {names.get(code, '')}".strip()
+
+    result = copy.deepcopy(data)
+    statuses = result["statuses"]
+    index = {key: position for position, key in enumerate(EXPLAINED)}
+    total = int(data.get("total") or 0)
+    moved: dict[str, list[int]] = defaultdict(list)
+    for row in result.get("movements") or []:
+        item = conflicts.get(_row_key(row))
+        if item is None or row.get("filter") not in EXPLAINED:
+            continue
+        rule, file_code, rule_code, cents = item
+        reason = (
+            f"os arquivos do mês indicam a conta {account(file_code)}, mas a regra "
+            f"“{rule_label(rule)}” lança na conta {account(rule_code)}: confira antes de enviar"
+        )
+        moved[row["filter"]].append(cents)
+        row.update(
+            {
+                "status": "Sinalizado",
+                "filter": "flagged",
+                "tone": "is-warning",
+                "reasons": [*(row.get("reasons") or []), reason],
+                CONFLICT_KEY: True,
+            }
+        )
+        result.setdefault("flagged", []).append(
+            {
+                "account": row.get("account"),
+                "date": row.get("date"),
+                "date_label": row.get("date_label"),
+                "amount": row.get("amount"),
+                "description": row.get("description"),
+                "reasons": [reason],
+                CONFLICT_KEY: True,
+            }
+        )
+    count = sum(len(items) for items in moved.values())
+    for key, items in moved.items():
+        status = statuses[index[key]]
+        left = max(int(status.get("count") or 0) - len(items), 0)
+        status.update(
+            {
+                "count": left,
+                "share": _share(left, total),
+                "amount": _money(max((_cents(status.get("amount")) or 0) - sum(items), 0)),
+            }
+        )
+    flagged_status = statuses[-1]
+    now = int(flagged_status.get("count") or 0) + count
+    flagged_status.update(
+        {
+            "count": now,
+            "share": _share(now, total),
+            "amount": _money(
+                (_cents(flagged_status.get("amount")) or 0)
+                + sum(cents for items in moved.values() for cents in items)
+            ),
+        }
+    )
+    for item in result.get("filters") or []:
+        if item.get("key") in moved:
+            item["count"] = max(int(item.get("count") or 0) - len(moved[item["key"]]), 0)
+        elif item.get("key") == "flagged":
+            item["count"] = int(item.get("count") or 0) + count
+    result["rule_conflicts"] = count
+    return result
+
+
 def with_rules(
     source: ReconciliationSourceFile, data: dict[str, Any] | None
 ) -> dict[str, Any] | None:
     """O resumo do passo 3 com os movimentos cobertos por regra fora de “Para você decidir”."""
-    if not data or not data.get("statuses") or not data.get("flagged"):
+    if not data or not data.get("statuses"):
+        return data
+    data = with_conflicts(source, data)  # D-483
+    if not data.get("flagged"):
         return data
     covered = covered_by_rules(source, list(data.get("flagged") or []))
     if not covered:
@@ -169,7 +323,7 @@ def with_rules(
     total = int(data.get("total") or 0)
 
     def share(value: int) -> str:
-        return f"{(value / total * 100 if total else 0):.1f}".replace(".", ",")
+        return _share(value, total)
 
     statuses = result["statuses"]
     flagged_status = statuses[-1]

@@ -119,3 +119,90 @@ def test_activating_on_the_page_posts_and_discarding_disables(
     other.refresh_from_db()
     assert other.state == "draft"
     assert "Ativa" in client.get(review).content.decode()
+
+
+# D-483: a conta dos arquivos do mês confirma o exemplo do Razão.
+CLARO = ("PAGAMENTO PIX CLARO", -501, "6.1")  # um só exemplo no Razão: sozinho, não vira regra
+
+
+def _claro_rule(account):
+    from apps.hub.depara_ledger import ledger_rules
+
+    return [
+        (rule, evidence)
+        for rule, evidence in ledger_rules(account)
+        if "CLARO" in str(rule.all_conditions)
+    ]
+
+
+def _confirm(movement, code):
+    return MonthSourcesSummary.objects.create(
+        organization=movement.organization,
+        company=movement.company,
+        source_file=movement.source_file,
+        month=date(2026, 9, 1),
+        summary={"statuses": [], "total": 0, "file_contra": {str(movement.pk): code}},
+        files=[],
+    )
+
+
+def test_file_contras_cover_booked_movements_and_skip_the_bank(
+    enabled,  # noqa: F811
+    django_capture_on_commit_callbacks,
+):
+    from apps.hub.month_files_depara import file_contras
+
+    source = _source(enabled, django_capture_on_commit_callbacks)
+    movements = month_movements(source, MONTH)
+    output = _output(
+        movements,
+        {"LIQUIDACAO BOLETO 778": "4.1", "DEPOSITO QUALQUER": "1.1"},  # 1.1 é o próprio banco
+    )
+    booked = next(m for m in movements.values() if m.description == "LIQUIDACAO BOLETO 778")
+    assert file_contras(source=source, movements=movements, output=output) == {
+        str(booked.pk): "4.1"
+    }
+
+
+def test_one_razao_example_confirmed_by_the_files_becomes_an_active_rule(
+    enabled,  # noqa: F811
+    django_capture_on_commit_callbacks,
+):
+    from apps.hub.depara_ledger import refresh_now
+    from apps.hub.models import NormalizedMovement
+
+    with django_capture_on_commit_callbacks(execute=True):
+        _load(enabled, [*BASE, CLARO])
+    account = enabled["account"]
+    assert _claro_rule(account) == []
+    claro = NormalizedMovement.objects.get(description="PAGAMENTO PIX CLARO")
+
+    _confirm(claro, "5.1")  # os arquivos deram outra conta: não confirma
+    refresh_now(account.pk)
+    assert _claro_rule(account) == []
+
+    MonthSourcesSummary.objects.filter(source_file=claro.source_file).update(
+        summary={"statuses": [], "total": 0, "file_contra": {str(claro.pk): "6.1"}}
+    )
+    refresh_now(account.pk)
+    [(rule, evidence)] = _claro_rule(account)
+    assert rule.state == "active"  # D-393: ativa como as demais regras do Razão
+    assert (rule.actions["debit_account_code"], rule.actions["credit_account_code"]) == (
+        "6.1",
+        "1.1",
+    )
+    assert evidence["support"] == 1 and evidence["confirmed_by_files"] is True
+    assert evidence["source"] == "razao_e_arquivos"
+
+
+def test_files_do_not_lower_the_minimum_of_the_beginning_rule(setup):  # noqa: F811
+    """Só as regras pelo favorecido (histórico igual ou palavras) aceitam um exemplo."""
+    from apps.hub.depara_ledger import ledger_examples, propose_from
+
+    _load(setup, [("TED ENVIADA FULANO", -700, "6.1"), ("TED ENVIADA BELTRANO", -701, "6.1")])
+    examples, others = ledger_examples(setup["account"])
+    confirmed = frozenset(e.movement.pk for e in examples)
+    result = propose_from(examples, others, setup["account"].account_reference, confirmed)
+    assert {s.level for s in result["suggestions"]} <= {"exato", "palavras"}
+    assert all(s.confirmed_by_files for s in result["suggestions"])
+    assert propose_from(examples, others, setup["account"].account_reference)["suggestions"] == []

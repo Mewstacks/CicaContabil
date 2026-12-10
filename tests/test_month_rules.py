@@ -150,3 +150,57 @@ def test_step_shows_the_rule(no_rules):
     ).content.decode()
     assert "Pela regra DE-PARA" in html and "Para você decidir (1)" in html
     assert "1 movimento saiu daqui porque uma regra DE-PARA ativa dá a conta" in html
+
+
+# D-483: explicado pelos arquivos com uma conta, lançado pela regra em outra → para decidir.
+def _explained(ready, file_code):  # noqa: F811
+    summary = _summary(ready)
+    data = summary.summary
+    fee = NormalizedMovement.objects.get(source_file=ready["source"], description="TARIFA")
+    data["movements"][0] = _row(FEE, status="Identificado pelo caixa", key="identified")
+    data["flagged"] = [RECEIPT]
+    data["statuses"][1].update(count=1, share="50,0", amount="43,22")
+    data["statuses"][2].update(count=1, share="50,0", amount="50,00")
+    data["filters"][1]["count"] = 1
+    data["filters"][2]["count"] = 1
+    data["file_contra"] = {str(fee.pk): file_code}
+    summary.save(update_fields=["summary"])
+    return summary
+
+
+def test_rule_posting_to_another_account_than_the_files_goes_back_to_decide(no_rules):
+    ready = no_rules  # noqa: F811
+    summary = _explained(ready, "99")
+    _rule(ready, "Tarifas", r"^\W*TARIFA\b")
+
+    data = with_rules(ready["source"], summary.summary)
+    fee = next(r for r in data["movements"] if r["description"] == "TARIFA")
+    assert fee["filter"] == "flagged" and fee["rule_conflict"] is True
+    assert "os arquivos do mês indicam a conta 99" in fee["reasons"][-1]
+    assert "lança na conta 227" in fee["reasons"][-1]
+    assert [row["description"] for row in data["flagged"]] == ["LIQ COBRANCA", "TARIFA"]
+    # a regra não tira de novo o movimento de “Para você decidir”
+    assert [(s["count"], s["amount"]) for s in data["statuses"]] == [
+        (0, "0,00"),
+        (0, "0,00"),
+        (2, "93,22"),
+    ]
+    assert {f["key"]: f["count"] for f in data["filters"]} == {
+        "automatic": 0,
+        "identified": 0,
+        "flagged": 2,
+    }
+    assert data["rule_conflicts"] == 1
+    assert step_detail(summary)[0] == "0 de 2 explicados · 2 para decidir"
+    client, source = ready["client"], ready["source"]
+    html = client.get(
+        reverse("hub:reconciliation-source-review", args=[source.pk])
+    ).content.decode()
+    assert "Para você decidir (2)" in html and "os arquivos do mês indicam a conta 99" in html
+
+
+def test_rule_with_the_same_account_as_the_files_keeps_the_movement_explained(no_rules):
+    ready = no_rules  # noqa: F811
+    summary = _explained(ready, "227")
+    _rule(ready, "Tarifas", r"^\W*TARIFA\b")
+    assert with_rules(ready["source"], summary.summary) == summary.summary

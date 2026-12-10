@@ -1,5 +1,8 @@
 """D-463 item 7: o que os outros arquivos do mês explicam vira sugestão DE-PARA a aprovar.
 
+D-483: a conta a que os arquivos chegam também fica guardada para os movimentos já lançados no
+Razão; quando ela é a mesma da contadora, o aprendizado do Razão aceita a regra com um só exemplo.
+
 Só para movimentos do extrato ainda sem lançamento (fora do Razão, sem regra e sem lançamento da
 CICA). Cada sugestão é uma regra em rascunho com prefixo próprio: a rotina do uso direto (D-393)
 não a ativa nem a retira. Uma pessoa ativa ou descarta no passo 3; ativa, o lançamento do que
@@ -31,6 +34,7 @@ RULE_PREFIX = "DE-PARA Arquivos"
 SUGGESTED_ACTION = "hub.reconciliation.depara_month_files_suggested"
 DECISION = "D-463"
 MAX_RULES = 60
+FILE_CONTRA_KEY = "file_contra"  # D-483: movimento → conta única dada pelos arquivos do mês
 
 
 def _fingerprint(
@@ -255,6 +259,56 @@ def discard(*, rule: ReconciliationRule, actor: Any, request: Any = None) -> Non
         request=request,
         metadata={"state": "disabled", "reason": "sugestao_descartada", "decision": DECISION},
     )
+
+
+def file_contras(
+    *, source: ReconciliationSourceFile, movements: dict[int, NormalizedMovement], output: Any
+) -> dict[str, str]:
+    """D-483: a conta de contrapartida única a que os arquivos do mês chegaram, por movimento.
+
+    Vale para todo movimento do extrato, lançado ou não. Guardado no resumo do passo 3, serve para
+    confirmar o exemplo do Razão (aprendizado com um só exemplo) e para avisar quando uma regra
+    DE-PARA ativa lança em outra conta."""
+    account = source.financial_account
+    suggestions = getattr(output, "suggestions", None)
+    if account is None or not account.ledger_code or suggestions is None:
+        return {}
+    found: dict[str, str] = {}
+    for line in output.result.lines:
+        if line.bank.account != "extrato" or not line.parts:
+            continue
+        movement = movements.get(line.bank.index)
+        contra = _contra(line, suggestions) if movement is not None else None
+        if movement is None or contra is None or contra[0] == str(account.ledger_code):
+            continue
+        found[str(movement.pk)] = contra[0]
+    return found
+
+
+def confirmed_examples(account: FinancialAccount, examples: list[Any]) -> frozenset[Any]:
+    """D-483: movimentos cujo exemplo do Razão tem a mesma conta que os arquivos do mês deram."""
+    from apps.hub.models import MonthSourcesSummary
+
+    if not examples or not account.ledger_code:
+        return frozenset()
+    stored: dict[str, str] = {}
+    for summary in MonthSourcesSummary.objects.filter(
+        organization_id=account.organization_id,
+        company_id=account.company_id,
+        source_file__financial_account=account,
+    ).only("summary"):
+        contras = (summary.summary or {}).get(FILE_CONTRA_KEY)
+        if isinstance(contras, dict):
+            stored.update({str(key): str(value) for key, value in contras.items()})
+    if not stored:
+        return frozenset()
+    bank = str(account.ledger_code)
+    confirmed = set()
+    for example in examples:
+        contra = example.credit if str(example.debit) == bank else example.debit
+        if stored.get(str(example.movement.pk)) == str(contra):
+            confirmed.add(example.movement.pk)
+    return frozenset(confirmed)
 
 
 def month_movements(source: ReconciliationSourceFile, month: date) -> dict[int, NormalizedMovement]:

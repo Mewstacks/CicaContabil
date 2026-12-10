@@ -1,3 +1,13 @@
+<!-- D483-2026-12-10 -->
+## 10/12/2026 — D-483: o DE-PARA aprende também com os outros arquivos do mês (R-01, R-12, R-13, R-19, PC-33)
+
+- [x] Medição local com setembro e outubro da SURIA: arquivos e Razão iguais em 154 de 154; setembro de 127 para 135
+  certos, sem erro; 0 avisos falsos (V-554).
+- [x] D-483 registrada; regra pelo favorecido com 1 exemplo quando os arquivos confirmam; aviso no passo 3 quando a
+  regra ativa lança em outra conta; testes (V-554).
+- [ ] Publicação (junto das D-481 e D-482, ainda não publicadas) depende de autorização; medir novembro quando for lido com os
+  arquivos (risco da TED e da parcela de empréstimo, V-554).
+
 <!-- D482-2026-12-10 -->
 ## 10/12/2026 — D-482: passo 3 sem o “Relatório do processamento” (PC-33)
 

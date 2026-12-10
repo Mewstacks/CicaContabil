@@ -40,9 +40,11 @@ from apps.hub.models import (
 )
 from apps.hub.module_catalog import definition
 from apps.hub.month_files_depara import (
+    FILE_CONTRA_KEY,
     RULE_PREFIX,
     create_suggestions,
     discard,
+    file_contras,
     month_movements,
 )
 from apps.hub.month_files_depara import rows as depara_rows
@@ -502,10 +504,11 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
         return redirect(back)
     view = _view_model(output)
     view.pop("suggestions", None)
+    movements = month_movements(source, month)
     try:  # D-463 item 7: o que os arquivos explicam vira sugestão DE-PARA a aprovar
         view["depara_rule_ids"] = create_suggestions(
             source=source,
-            movements=month_movements(source, month),
+            movements=movements,
             output=output,
             actor=request.user,
             request=request,
@@ -513,6 +516,11 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
     except Exception:
         logger.exception("Sugestões DE-PARA dos outros arquivos não criadas (%s)", source.pk)
         view["depara_rule_ids"] = []
+    try:  # D-483: a conta dos arquivos confirma o Razão e confere as regras ativas
+        view[FILE_CONTRA_KEY] = file_contras(source=source, movements=movements, output=output)
+    except Exception:
+        logger.exception("Contas dos outros arquivos não guardadas (%s)", source.pk)
+        view[FILE_CONTRA_KEY] = {}
     try:  # D-471: o que falta no Domínio, com as travas contra lançamento em dobro
         view["missing"] = build_missing(output, source, has_reference=_has_reference(sources))
     except Exception:
@@ -530,6 +538,11 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
             "summary": view,
         },
     )
+    if view[FILE_CONTRA_KEY] and source.financial_account_id:
+        from apps.hub.depara_ledger import refresh_ledger_suggestions
+
+        # D-483: o aprendizado do Razão roda de novo no worker com as contas dos arquivos.
+        refresh_ledger_suggestions(source.financial_account_id)
     record_event(
         action=SUMMARY_ACTION,
         actor=request.user,

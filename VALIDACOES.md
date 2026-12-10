@@ -15669,3 +15669,38 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   isolamento entre escritórios, acesso e migrações: 999 aprovados, 7 pulados, 24 subtestes. `ruff check .` e
   `manage.py check` limpos.
 - **Limites:** tela não aberta no navegador (só a remoção de um parágrafo do passo 3); não publicado.
+
+## V-554 — D-483: o DE-PARA aprende também com os outros arquivos do mês, medido com setembro e outubro (10/12/2026)
+
+- **Dados (só local, só leitura):** arquivos reais da SURIA na pasta da cliente (outubro: extrato Sicredi em PDF,
+  francesinha, posições a receber e a pagar de 09 e 10 em `.xls`, caixa do cliente, aplicação, empréstimo, fatura e
+  Razão em PDF; setembro: OFX e Razão em PDF). Plano de contas da empresa 212 montado do relatório de padrões de 13
+  meses (D-438, 1.802 contas com nome e classificação). Simulação pelo mesmo `run_simulation` do passo 3, conta do
+  banco 8. Verdade: lançamento do Razão de mesmo valor com uma única contrapartida (`compare_with_ledger`). Nada
+  gravado; a consulta à produção foi recusada pela permissão automática da sessão e não foi feita.
+- **Arquivos × Razão em outubro (166 movimentos do extrato):** 154 com conta única pelos arquivos e pelo Razão —
+  **154 iguais, 0 diferentes**; 7 com Razão de conta única e arquivos sem conta única; 5 desdobrados ou fora do Razão.
+- **Aprendizado (aprende em outubro, testa em setembro, 157 exemplos):** regras do Razão sozinho 13, setembro
+  **127 certos, 0 errados, 30 sem regra**; com a D-483 26 regras (13 pelo Razão e arquivos), setembro **135 certos,
+  0 errados, 22 sem regra**. Na própria amostra de outubro, cobertura de 145 para 158 de 161. Das 13 regras novas, 7
+  casaram em setembro (8 movimentos, todos na conta da contadora): folha (2), PIX a três favorecidos, PIX Claro, fatura do
+  cartão e TED para a SURIA na conta 3.
+- **Risco conhecido fora desta medição:** a V-551/V-552 registraram que em novembro a contadora lançou a TED para a
+  própria SURIA e uma parcela de empréstimo na conta 4 (em outubro, 3 e 117). As regras novas “DEBITO TED IB SURIA →
+  3” e “LIQUIDACAO DE PARCELA → 117” errariam esses 2 em novembro, como a regra do Razão já errava a TED com 09+10.
+  Novembro não está na máquina local; medir quando o mês for lido com os arquivos.
+- **Arquivos contra regra ativa (item 4), fora da amostra:** com as 14 regras aprendidas só de setembro, 122
+  movimentos de outubro explicados pelos arquivos casam uma regra; em todos a conta da regra é a dos arquivos — **0
+  avisos falsos**. O aviso vale para regra que diverge do que os arquivos indicam num mês novo.
+- **Código:** `depara_ledger.propose_from(..., confirmed)` e `Suggestion.confirmed_by_files` (evidência
+  `razao_e_arquivos`); `month_files_depara.file_contras` e `confirmed_examples` (resumo do passo 3 com
+  `file_contra`); `month_sources_step` guarda as contas e agenda o aprendizado no worker; `month_rules.with_conflicts`
+  (passo 3 e linha do tempo).
+- **Testes:** `tests/test_month_files_depara.py` (+3: contas dos arquivos incluem o já lançado e excluem o banco; um
+  exemplo do Razão confirmado pelos arquivos vira regra ativa, e conta diferente não; os arquivos não baixam o mínimo
+  de “Histórico começa com”); `tests/test_month_rules.py` (+2: regra que lança em outra conta volta o movimento para
+  decidir, com motivo na tela; mesma conta não muda nada).
+- **Regressão:** mês, multifontes, fontes, conciliação, DE-PARA, Razão, uso direto, regras, isolamento e migrações:
+  1.395 aprovados, 22 pulados (exigem PostgreSQL), 24 subtestes; `ruff check .` e `manage.py check` limpos.
+- **Limites:** sem medição em produção nem com novembro; tela não aberta no navegador (só um motivo a mais na lista
+  “Para você decidir”); não publicado.

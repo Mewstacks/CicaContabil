@@ -8050,3 +8050,33 @@ passo 3 (situação do mês, “O que falta no Domínio”, “Fica para a conta
    regras DE-PARA contadas na tela (D-480), no arquivo do Domínio nem no relatório da conferência do passo 2.
 
 Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.
+
+## D-483 — PC-33: o DE-PARA aprende também com os outros arquivos do mês (R-01, R-12, R-13, R-19) (10/12/2026)
+
+Origem: responsável, 10/12/2026, “O DexPara … não deveria ser criado com base em todos os arquivos anexados?
+Relatórios, francesinha etc? Hoje o sistema só faz pelo razão”, e “Sim, registrar e fazer” para ampliar o DE-PARA
+com os arquivos do mês. Executor Claude Code. Complementa a D-391 (aprendizado pelo Razão), a D-464 (sugestões
+“DE-PARA Arquivos”) e a D-480 (passo 3 com as regras ativas). Medição antes do registro, com os arquivos reais de
+setembro e outubro da SURIA, só local e só leitura (V-554).
+
+1. **O que vira regra e o que não vira:** a regra DE-PARA diz “histórico do extrato → conta” e vale todo mês. A
+   francesinha e as posições de títulos dizem o que houve naquele mês (qual cliente, qual NF, quanto de juros) e
+   continuam como cruzamento mensal do passo 3 (D-409 a D-439), nunca como regra. O que os arquivos acrescentam ao
+   DE-PARA é a **conta** a que chegam para cada movimento.
+2. **Guardar a conta dos arquivos:** ao ler os outros arquivos do mês, a conta de contrapartida única a que os
+   arquivos chegam para cada movimento do extrato (a mesma da D-464) fica guardada no resumo do passo 3 — agora
+   também para os movimentos já lançados no Razão. Em seguida, o aprendizado do Razão da conta roda de novo no worker.
+3. **Duas fontes concordando:** a regra pelo favorecido (“Histórico igual a” e “Histórico com as palavras”), que pelo
+   Razão sozinho exige 2 exemplos, nasce com **1 exemplo** quando a conta dos arquivos do mês é a mesma que a
+   contadora usou no Razão para aquele movimento. As demais validações da D-391 não mudam (casaria outra conta,
+   padrão inválido). “Histórico começa com” e a regra geral (D-481) continuam com os mínimos de antes. A regra
+   nasce e é ativada como as demais regras do Razão (D-393), com a evidência “Razão e arquivos”.
+4. **Arquivos contra regra ativa (R-12, R-13):** no passo 3, o movimento que os arquivos explicaram com uma conta e
+   que uma regra DE-PARA ativa lança em **outra** conta volta para “Para você decidir”, com as duas contas e o nome da
+   regra no motivo (“confira antes de enviar”). Calculado ao mostrar, como a D-480; nada é gravado nem desfeito.
+   Vale no passo 3 e na linha do tempo.
+5. **Sem mudança:** sugestões “DE-PARA Arquivos” para o que falta no Razão (D-464), lançamento e arquivo do Domínio,
+   regras ativas existentes. A R-12 completa (regra condicionada à descrição do caixa) não entra: a regra roda no
+   passo 2, antes de o caixa chegar; o item 4 é a sinalização pedida quando a natureza diverge.
+
+Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.
