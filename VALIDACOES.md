@@ -15742,3 +15742,18 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
 - **Não verificado:** a cobertura em dezembro (o ciclo traz dezembro em janeiro); setembro continua fora da CICA
   (D-484 item 3); a tela do passo 3 na sessão da cliente.
 
+
+## V-556 — D-485: painel de regras DE-PARA com a origem de cada regra e sem as trocadas (10/12/2026)
+
+- **Motivo:** no painel da SURIA (colado pelo responsável) todas as regras diziam “Aprendidas do Razão do Domínio”,
+  cada regra de favorecido aparecia duas vezes (a desativada pela troca da D-481 e a nova ativa, com o mesmo texto) e
+  as sugestões dos arquivos (D-464) não apareciam.
+- **Código:** `depara_ledger_views.ledger_rule_rows` com `origin` (“Razão” ou “Razão e arquivos do mês”, pela
+  evidência `confirmed_by_files` da D-483) e `_without_replaced`; `month_file_rule_rows` para as regras “DE-PARA
+  Arquivos” da conta (rascunho ou ativa, pela evidência de auditoria com a conta); painel do extrato com as duas
+  listas; página “Ativar ou desativar regras” com a origem na evidência. Sai o subtítulo fixo (D-277).
+- **Testes:** `tests/test_month_files_depara.py` (+3: sugestão dos arquivos no painel com histórico, sentido, contas e
+  “ative ou descarte no passo 3”, e some ao ser descartada; regra confirmada pelos arquivos aparece como “Razão e
+  arquivos do mês”; desativada com substituta igual some, sem substituta ou com outra conta fica). Regressão de mês,
+  multifontes, fontes, conciliação, DE-PARA, Razão, uso direto, regras, revisão, isolamento e migrações: 1.644
+  aprovados, 30 pulados (PostgreSQL); a regra D-277 recusou o subtítulo novo e ele saiu; `ruff check .` limpo.

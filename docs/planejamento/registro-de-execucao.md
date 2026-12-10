@@ -1,3 +1,10 @@
+<!-- D485-2026-12-10 -->
+## 10/12/2026 — D-485: painel de regras DE-PARA com a origem e sem as trocadas (PC-33)
+
+- [x] D-485 registrada; origem em cada regra, sugestões dos arquivos no painel, desativadas trocadas escondidas;
+  testes (V-556).
+- [ ] Publicação e conferência na tela da SURIA.
+
 <!-- D484-2026-12-10 -->
 ## 10/12/2026 — D-484: SURIA de volta ao ciclo do extrato do Domínio, desde novembro (PC-33)
 

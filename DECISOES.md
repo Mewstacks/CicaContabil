@@ -8100,3 +8100,23 @@ meses?” (D-481 item 2). Executor Claude Code. Repete a D-450 depois da D-472 (
    na fila do worker, sem processo extra.
 
 Sem custo, IA, migração ou mensagem externa; nada escrito no Domínio.
+
+## D-485 — PC-33: o painel de regras DE-PARA mostra a origem de cada regra e não repete as trocadas (10/12/2026)
+
+Origem: responsável, 10/12/2026, depois de ver o painel “Regras DE-PARA desta conta” da SURIA (“ta mas no sistema
+ainda so possui contas vindas do razao, ne?”) e “Sim, corrija” para mostrar a origem, incluir as sugestões dos
+arquivos e esconder as duplicadas. Executor Claude Code. Só tela; complementa a D-391/D-406 (painel e página de
+ativação), a D-464 (sugestões “DE-PARA Arquivos”), a D-481 (troca das regras de palavra cortada) e a D-483.
+
+1. **Origem:** cada regra diz de onde veio, na linha de evidência: “Razão” (D-391), “Razão e arquivos do mês” (um
+   exemplo confirmado pelos arquivos, D-483). Sai o subtítulo fixo “Aprendidas do Razão do Domínio”, que deixou de ser
+   verdade; a origem fica em cada regra (sem texto explicativo novo sob o título, D-277).
+2. **Sugestões dos arquivos no painel:** as regras “DE-PARA Arquivos” desta conta (D-464), em rascunho ou ativas,
+   entram no painel do extrato como “Outros arquivos do mês”, com o histórico e a quantidade de movimentos. Elas
+   continuam sendo ativadas ou descartadas no passo 3 (o painel avisa); as descartadas não aparecem. A página
+   “Ativar ou desativar regras” continua só com as do Razão.
+3. **Sem repetição:** uma regra desativada some da lista quando outra regra não desativada tem o mesmo histórico,
+   sentido e contas (caso da troca da D-481). Regras desativadas sem substituta continuam listadas.
+4. Nada muda nas regras, na ativação, no lançamento ou no arquivo do Domínio.
+
+Sem custo, IA, migração ou mensagem externa; nenhuma escrita no Domínio.

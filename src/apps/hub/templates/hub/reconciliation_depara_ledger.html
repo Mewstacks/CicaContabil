@@ -16,7 +16,7 @@
     <td data-label="Direção">{{ row.direction }}</td>
     <td data-label="Débito"><span class="source-code">{{ row.debit }}</span>{% if row.debit_name %}<small>{{ row.debit_name }}</small>{% endif %}</td>
     <td data-label="Crédito"><span class="source-code">{{ row.credit }}</span>{% if row.credit_name %}<small>{{ row.credit_name }}</small>{% endif %}</td>
-    <td data-label="Evidência no Razão">{{ row.support }} movimento{{ row.support|pluralize }}<small>{{ row.months|join:', ' }}</small></td>
+    <td data-label="Evidência no Razão">{{ row.support }} movimento{{ row.support|pluralize }}<small>{{ row.months|join:', ' }}{% if row.origin != 'Razão' %}{% if row.months %} · {% endif %}{{ row.origin }}{% endif %}</small></td>
     <td data-label="Situação"><span class="status-badge {% if row.rule.state == 'active' %}is-active{% elif row.rule.state == 'draft' %}is-warning{% else %}is-muted{% endif %}">{% if row.rule.state == 'active' %}Ativa{% elif row.rule.state == 'draft' %}A revisar{% else %}Descartada{% endif %}</span></td>
     {% if title_can_write %}<td class="table-action-cell"><div class="depara-ledger-actions">
       <form method="post">{% csrf_token %}<input type="hidden" name="rule_id" value="{{ row.rule.id }}"><input type="hidden" name="expected_state" value="{{ row.rule.state }}"><button class="row-action-button" type="submit" data-busy-label="Salvando…">{% if row.rule.state == 'active' %}Desativar{% else %}Ativar{% endif %}<span class="sr-only"> {{ row.pattern }}</span></button></form>

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from types import SimpleNamespace
 
@@ -206,3 +207,76 @@ def test_files_do_not_lower_the_minimum_of_the_beginning_rule(setup):  # noqa: F
     assert {s.level for s in result["suggestions"]} <= {"exato", "palavras"}
     assert all(s.confirmed_by_files for s in result["suggestions"])
     assert propose_from(examples, others, setup["account"].account_reference)["suggestions"] == []
+
+
+# D-485: o painel de regras mostra a origem, as sugestões dos arquivos e não repete as trocadas.
+def test_panel_shows_the_origin_and_the_month_file_suggestions(
+    enabled,  # noqa: F811
+    django_capture_on_commit_callbacks,
+):
+    from apps.hub.depara_ledger_views import ledger_rule_rows, month_file_rule_rows
+
+    source = _source(enabled, django_capture_on_commit_callbacks)
+    movements = month_movements(source, MONTH)
+    [rule_id] = create_suggestions(
+        source=source,
+        movements=movements,
+        output=_output(movements, {"DEPOSITO QUALQUER": "4.1"}),
+        actor=enabled["user"],
+    )
+    [row] = month_file_rule_rows(enabled["account"])
+    assert (row["pattern"], row["direction"], row["debit"], row["credit"]) == (
+        "Histórico com as palavras “DEPOSITO QUALQUER”",
+        "Entrada",
+        "1.1",
+        "4.1",
+    )
+    assert row["origin"] == "Outros arquivos do mês" and row["support"] == 1
+    assert {r["origin"] for r in ledger_rule_rows(enabled["account"])} == {"Razão"}
+    html = (
+        enabled["client"]
+        .get(reverse("hub:reconciliation-source-review", args=[source.pk]))
+        .content.decode()
+    )
+    assert "Aprendidas do Razão do Domínio" not in html  # a origem vai em cada regra (D-277)
+    assert "Outros arquivos do mês · 1 movimento · ative ou descarte no passo 3" in html
+    assert re.search(r"<small>Razão · \d+ movimentos", html)
+    # Descartada no passo 3, a sugestão sai do painel.
+    ReconciliationRule.objects.filter(pk=rule_id).update(state="disabled")
+    assert month_file_rule_rows(enabled["account"]) == []
+
+
+def test_panel_marks_rules_confirmed_by_the_files(
+    enabled,  # noqa: F811
+    django_capture_on_commit_callbacks,
+):
+    from apps.hub.depara_ledger import refresh_now
+    from apps.hub.depara_ledger_views import ledger_rule_rows
+    from apps.hub.models import NormalizedMovement
+
+    with django_capture_on_commit_callbacks(execute=True):
+        _load(enabled, [*BASE, CLARO])
+    claro = NormalizedMovement.objects.get(description="PAGAMENTO PIX CLARO")
+    _confirm(claro, "6.1")
+    refresh_now(enabled["account"].pk)
+    rows = {row["pattern"]: row["origin"] for row in ledger_rule_rows(enabled["account"])}
+    assert rows["Histórico com as palavras “PAGAMENTO PIX CLARO”"] == "Razão e arquivos do mês"
+    assert rows["Histórico começa com “LIQUIDACAO BOLETO”"] == "Razão"
+
+
+def test_disabled_rule_replaced_by_an_equal_one_is_hidden():
+    from apps.hub.depara_ledger_views import _without_replaced
+
+    def row(state, pattern="Histórico com as palavras “PIX MAREE”", credit="8"):
+        return {
+            "rule": SimpleNamespace(state=state),
+            "pattern": pattern,
+            "direction": "Saída",
+            "debit": "4",
+            "credit": credit,
+        }
+
+    old, new = row("disabled"), row("active")
+    alone = row("disabled", pattern="Histórico com as palavras “PIX OUTRO”")
+    other_account = row("disabled", credit="3")
+    assert _without_replaced([old, new, alone, other_account]) == [new, alone, other_account]
