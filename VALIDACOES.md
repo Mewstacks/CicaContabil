@@ -15957,4 +15957,6 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
 - **Não verificado:** o fluxo com o banco e o Domínio reais (envio do OFX de novembro pela tela, substituição dos 149
   itens, arquivo importado no Domínio); o seletor “Leiaute” na tela de exportação (coberto por teste, sem
   conferência visual); a leitura do OFX da CEF com data errada (o arquivo não veio no pacote).
-
+- **Publicado na v210 (10/12/2026, commit 8cceacbb, junto com a D-492):** três máquinas saudáveis; `/` 200 e `/app/`
+  302 para o login; código novo presente na máquina; a configuração do uso direto da CONTAD continuou nos secrets.
+  A tela com a sessão da cliente não foi aberta.
