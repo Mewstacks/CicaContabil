@@ -11539,27 +11539,19 @@ def _direct_use_source_summary(
         # D-469: o Razão de antes de setembro de 2026 não pode ser pedido; não prometer a espera.
         state, title = "old", "Extrato de antes de setembro de 2026"
         text = (
-            f"Este extrato é de {period}. A CICA só confere com o Razão do Domínio a partir de "
-            "setembro de 2026, então nada será conferido nem lançado aqui. Confira no banco o "
-            "período exportado e importe o extrato do mês certo."
+            f"Este extrato é de {period}; o Razão só existe a partir de setembro de 2026. "
+            "Importe o extrato do mês certo."
         )
         action, href = "Importar extrato", reverse("hub:reconciliation") + "?open_upload=1"
     elif counts["no_razao"]:
         state, title = "waiting", "Aguardando o Razão do Domínio"
-        text = (
-            f"A CICA pediu ao Domínio o Razão de {period}. Quando ele chegar, ela confere os "
-            "movimentos e lança o que faltar; esta tela se atualiza sozinha."
-        )
+        text = f"A CICA pediu ao Domínio o Razão de {period}. Esta tela se atualiza sozinha."
         action, href = "Atualizar Razão", "#passo-razao"  # D-474: step 2, on this page
     elif posted:
         state = "send"
         plural = "s" if posted != 1 else ""
         title = f"{posted} lançamento{plural} da CICA pronto{plural} para enviar ao Domínio"
-        text = (
-            "É o que faltava no Razão: movimentos que uma regra reconheceu e o que os outros "
-            "arquivos do mês mostraram. "
-            "Gere o arquivo em Exportações e importe no Domínio."
-        )
+        text = "Gere o arquivo em Exportações e importe no Domínio."
         action, href = "Enviar ao Domínio", exports_url
     elif pending_missing:
         # D-471: os outros arquivos mostraram o que falta no Domínio; esse é o próximo passo.
@@ -11569,36 +11561,24 @@ def _direct_use_source_summary(
             f"{pending_missing} lançamento{'s' if many else ''} falta{'m' if many else ''} no "
             "Domínio"
         )
-        text = (
-            "Os outros arquivos do mês mostraram o que ainda não está no Razão do Domínio. "
-            "Confira a lista e ponha os lançamentos no arquivo do Domínio."
-        )
+        text = ""
         action, href = "Ver o que falta no Domínio", "#falta-no-dominio"
     elif attention:
         state = "attention"
         title = f"{attention} movimento{'s' if attention != 1 else ''} sem lançamento"
-        text = (
-            "A CICA não lançou esses movimentos para não duplicar ou por não reconhecer o "
-            "histórico. Veja cada um e, se precisar, lance no Domínio."
-        )
+        text = "Veja cada um e, se precisar, lance no Domínio."
         action, href = (
             "Ver esses movimentos",
             review_url + "?state=pending#conference-movements-heading",
         )
     elif counts["statement_only"] and counts["statement_only"] == total:
         state, title = "consult", "Extrato só para consulta"
-        text = (
-            "Esta conta não tem conta contábil no Domínio, então não há Razão para comparar nem "
-            "arquivo para enviar."
-        )
+        text = "Sem conta contábil no Domínio: não há Razão para comparar."
         action, href = "Relatório (imprimir ou PDF)", report_url
     elif not files_done and counts["statement_only"] != total:
         # D-463: o mês não aparece concluído antes dos outros arquivos (opcional, mas é o caminho).
         state, title = "files", "Falta anexar os outros arquivos do mês"
-        text = (
-            "O extrato já foi conferido com o Razão. Anexe abaixo, num só lugar, a francesinha, "
-            "as planilhas e os documentos escaneados do mês."
-        )
+        text = "Anexe a francesinha, as planilhas e os escaneados do mês."
         action, href = "Anexar os outros arquivos", "#outros-arquivos"
     else:
         state = "done"
@@ -11609,11 +11589,7 @@ def _direct_use_source_summary(
             if total == 1
             else f"Os {total} movimentos do extrato estão"
         )
-        text = (
-            f"{subject} no Razão do Domínio.{sent} O arquivo do "
-            "Domínio só é gerado quando a CICA lança algo que falta no Razão; aqui, baixe o "
-            "relatório para guardar a conciliação."
-        )
+        text = f"{subject} no Razão do Domínio.{sent}"
         action, href = "Baixar relatório (PDF)", report_url
     step2 = (
         "Antes de setembro de 2026"
@@ -12666,7 +12642,7 @@ _DIRECT_USE_MOVEMENT_NEXT: dict[str, dict[str, str]] = {
         "href": "#allocation-heading",
     },
     "no_rule": {
-        "hint": "Se quiser lançar agora, informe as contas de débito e crédito abaixo.",
+        "hint": "Para lançar, informe débito e crédito abaixo.",
         "action": "Classificar à mão",
         "href": "#movement-review-form",
     },

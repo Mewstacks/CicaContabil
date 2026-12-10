@@ -1,3 +1,10 @@
+<!-- D488-2026-12-10 -->
+## 10/12/2026 — D-488: margens alinhadas e menos legendas nas telas em produção (PC-33)
+
+- [x] D-488 registrada; 20 telas percorridas em produção (1366 e 390 px); margens, filtros, cabeçalhos e espaçamentos
+  corrigidos; empresa sem extrato numa linha; legendas que repetiam títulos e botões retiradas (V-559).
+- [x] Testes das telas afetadas aprovados (V-559).
+
 <!-- D487-2026-12-10 -->
 ## 10/12/2026 — D-487: a IA monta o DE-PARA completo e a contadora aprova (PC-33)
 

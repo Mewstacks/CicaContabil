@@ -15832,3 +15832,26 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   - Tela “DE-PARA da conta” conferida logado em 1366 e 375 px: sem rolagem lateral, botões com 44 px.
 - **Não verificado:** a aprovação pela contadora e o lançamento das linhas aprovadas. A chave da IA vence em
   13/12/2026.
+
+## V-559 — D-488: margens alinhadas e menos legendas nas telas em produção (10/12/2026)
+
+- **Levantamento:** 20 telas abertas em produção na sessão da cliente (somente leitura, 1366 px e 390 px), com medição
+  das bordas por script no navegador e leitura dos textos com 50+ caracteres de cada página.
+- **Código:** `hub/simplicidade.css` (novo, carregado depois do `theme.css`, só dentro de `.workspace-shell`): cabeçalho
+  de painel centralizado; selo sem quebra; empresa sem extrato numa linha; aviso vazio do campo de empresa sem altura;
+  configuração da conciliação no recuo de 22 px (16 px no celular) e sem o vão de 170 px no celular; filtros do DE-PARA
+  e de títulos com botão na altura do campo; cartões das integrações com 16 px; passo 3 com recuos iguais. Templates:
+  menu sem descrições; por empresa com o estado vazio no cabeçalho; textos encurtados ou retirados no resultado do
+  extrato, passo 3, ficha do movimento, títulos, buscar títulos, contas do Domínio, fechamento, empresas; títulos de
+  painel que repetiam o da página trocados; “Conexões” antes do Domínio. `views.py`: frases da situação do mês com no
+  máximo uma frase curta; sem frase quando o botão já diz o que fazer.
+- **Conferência antes de publicar:** o CSS novo e a mudança do estado vazio foram aplicados temporariamente no
+  navegador sobre as telas reais (sem gravar nada): por empresa de ~180 px para ~60 px por empresa sem extrato;
+  configuração com campo, botão, aviso, abas e resumo alinhados ao título (antes 6 px para fora e botão além da borda);
+  títulos com botão “Consultar” de 44 px (antes ~350 px de largura e 73 px de altura); integrações com 16 px entre os
+  cartões; no celular sem rolagem lateral e todos os recuos em 17 px na lista por empresa.
+- **Testes:** telas do uso direto, fontes múltiplas, passo 3, o que falta no Domínio, revisão do DE-PARA, contas do
+  Domínio, configuração da carteira e empresas: 231 aprovados, 5 pulados (PostgreSQL).
+- **Regressão completa:** 6.516 aprovados, 60 pulados (PostgreSQL), 208 subtestes. Duas falhas da primeira rodada
+  vieram dos textos novos: o aviso “os escaneados não saem deste computador” do fechamento voltou com essas palavras
+  (garantia de privacidade) e `test_month_rules` passou a esperar “1 já resolvido pelas regras DE-PARA”.

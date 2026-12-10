@@ -149,7 +149,7 @@ def test_step_shows_the_rule(no_rules):
         reverse("hub:reconciliation-source-review", args=[source.pk])
     ).content.decode()
     assert "Pela regra DE-PARA" in html and "Para você decidir (1)" in html
-    assert "1 movimento saiu daqui porque uma regra DE-PARA ativa dá a conta" in html
+    assert "1 já resolvido pelas regras DE-PARA" in html
 
 
 # D-483: explicado pelos arquivos com uma conta, lançado pela regra em outra → para decidir.

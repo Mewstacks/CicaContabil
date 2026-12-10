@@ -8175,3 +8175,32 @@ no repositório e vale pela palavra do responsável.
 
 Sem migração. Custo limitado ao teto da D-395; dados enviados conforme autorizado acima, sem nome da empresa nem dados
 bancários; nenhuma escrita no Domínio.
+
+## D-488 — PC-33: margens alinhadas e menos legendas nas telas em produção (10/12/2026)
+
+Origem: responsável, 10/12/2026: “analise todas as telas em producao e ajuste as margens tortas, o excesso de legendas
+explicativas, etc (o sistema precisa ser intuitivamente simples para ela entender)”. Executor Claude Code. Continua a
+D-466 (margens) e a regra de linguagem da D-277; só apresentação e texto: nenhuma regra, fluxo, permissão ou dado muda.
+
+Percorridas em produção (sessão da cliente, somente leitura, 1366 px): visão geral, conciliação, por empresa, resultado
+do extrato, ficha do movimento, títulos, buscar títulos, extrato e Razão, fechamento, DE-PARA, contas do Domínio,
+configuração da conciliação, atividades, modelos, empresas, certificados, NFS-e, integrações, equipe e primeiros
+passos. Achados e correções:
+
+1. **Margens:** cabeçalho dos painéis com título e botões na mesma linha (o título ficava no alto); configuração da
+   conciliação com campo, aviso, abas e resumo no recuo de 22 px do título (saíam 6 px para fora e o botão passava da
+   borda); filtro do DE-PARA e de títulos com o botão na altura do campo (o de títulos esticava até 350 px); passo 3 do
+   resultado com “Para você decidir” e “Fica para a contadora” no mesmo recuo do resto; cartões das integrações com
+   16 px entre si (estavam colados) e “Conexões” acima do Domínio, não do Consumo; selos de situação sem quebrar
+   (“Desativ/ada”).
+2. **Por empresa:** empresa sem extrato ocupa só a linha do nome, com “Sem extrato importado” e “Importar extrato”
+   (era um cartão vazio de 220 px para cada uma das 146 empresas).
+3. **Menos legendas:** o menu principal mostra só o nome de cada área; saem as frases que repetem o título ou o botão
+   (situação do mês, passo 3 “O que falta no Domínio”, “Antes de lançar…”, “saíram daqui porque…”, “Nenhum arquivo
+   neste mês: …”, “Veja abaixo…”, rodapé da carteira, nota das contas do Domínio, ajuda da busca de títulos, textos
+   longos do fechamento, “A coleta automática ainda não está pronta” em cada empresa, ajudas da ficha do movimento);
+   a nota “posição de títulos já está aqui” só aparece quando falta buscar. Títulos repetidos (página e painel com o
+   mesmo nome) passam a dizer o que o painel tem. Ficam os motivos de cada movimento não lançado, avisos de erro e o
+   aviso da IA no envio de arquivos.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

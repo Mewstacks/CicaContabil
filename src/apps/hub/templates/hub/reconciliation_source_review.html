@@ -9,7 +9,7 @@
   </header>
   {% if direct_use_summary %}
   <div class="reconciliation-movement-next" data-workflow-state="month-{{ direct_use_summary.state }}" role="region" aria-labelledby="direct-use-summary-title">
-    <div><p class="section-kicker">SITUAÇÃO DO MÊS</p><h3 id="direct-use-summary-title">{{ direct_use_summary.title }}</h3><p>{{ direct_use_summary.text }}</p></div>
+    <div><p class="section-kicker">SITUAÇÃO DO MÊS</p><h3 id="direct-use-summary-title">{{ direct_use_summary.title }}</h3>{% if direct_use_summary.text %}<p>{{ direct_use_summary.text }}</p>{% endif %}</div>
     {% if direct_use_summary.export_form %}{% with f=direct_use_summary.export_form %}<form method="post" action="{% url 'hub:reconciliation-export-create' %}" class="direct-use-export-action">{% csrf_token %}<input type="hidden" name="company_id" value="{{ f.company_id }}"><input type="hidden" name="period_start" value="{{ f.start }}"><input type="hidden" name="period_end" value="{{ f.end }}"><input type="hidden" name="next" value="{{ f.next }}"><button class="button" type="submit" data-busy-label="Gerando…">{{ direct_use_summary.action }}</button></form>{% endwith %}{% else %}<a class="button" href="{{ direct_use_summary.href }}">{{ direct_use_summary.action }}</a>{% endif %}
   </div>
 </section>
@@ -26,7 +26,7 @@
     <article><span>Movimentos do extrato</span><strong>{{ conference_report.bank_count }}</strong><small>Variação: R$ {{ conference_bank_net_brl|floatformat:2 }}</small></article>
     <article><span>Registros do Razão</span><strong>{{ conference_report.ledger_count }}</strong><small>{% if conference_report.ledger_count %}Variação: R$ {{ conference_ledger_net_brl|floatformat:2 }}{% else %}Sem registros no período{% endif %}</small></article>
     <article><span>Movimentos conferidos</span><strong>{{ conference_confirmed_count }}</strong><small>{% if direct_use %}{{ direct_use_unconferred }} não conferido{{ direct_use_unconferred|pluralize }}{% if direct_use_ignored %} · {{ direct_use_ignored }} ignorado{{ direct_use_ignored|pluralize }}{% endif %}{% else %}{{ conference_report.bank_unmatched_count }} com valor a confirmar{% endif %}</small></article>
-    <article><span>Diferença nas variações</span>{% if conference_report.ledger_count %}<strong>R$ {{ conference_difference_brl|floatformat:2 }}</strong>{% else %}<strong class="metric-text">Não comparável</strong>{% endif %}{% if direct_use %}<small>Veja abaixo o que a CICA fez com cada movimento.</small>{% elif conference_report.bank_unmatched_count %}<small>Diferença zero não dispensa conferir os {{ conference_report.bank_unmatched_count }} restantes.</small>{% else %}<small>Todos os movimentos conferidos.</small>{% endif %}</article>
+    <article><span>Diferença nas variações</span>{% if conference_report.ledger_count %}<strong>R$ {{ conference_difference_brl|floatformat:2 }}</strong>{% else %}<strong class="metric-text">Não comparável</strong>{% endif %}{% if direct_use %}{% elif conference_report.bank_unmatched_count %}<small>Diferença zero não dispensa conferir os {{ conference_report.bank_unmatched_count }} restantes.</small>{% else %}<small>Todos os movimentos conferidos.</small>{% endif %}</article>
   </div>
   {% if direct_use and direct_use_outcomes %}<ul class="conference-outcomes" aria-label="O que a CICA fez com os movimentos">{% for item in direct_use_outcomes %}<li class="conference-outcome conference-outcome--{{ item.key }}"><a href="?state={% if item.key == 'confirmed' %}confirmed{% else %}pending{% endif %}{% if conference_report_querystring %}&amp;{{ conference_report_querystring }}{% endif %}#conference-movements-heading"><strong>{{ item.count }}</strong> <span>{{ item.label }}</span><small>{{ item.help }}</small></a></li>{% endfor %}</ul>{% endif %}
   {% if can_review_conference and conference_exact_count %}
@@ -36,7 +36,7 @@
     <input type="hidden" name="expected_count" value="{{ conference_exact_count }}">
     <p id="conference-exact-title"><strong>{{ conference_exact_count }} movimento{{ conference_exact_count|pluralize }}</strong> com data, valor e direção iguais a um único registro do Razão.</p>
     <button class="button" type="submit">Confirmar {{ conference_exact_count }} coincidência{{ conference_exact_count|pluralize:"s" }}</button>
-    <small>Casos com mais de uma possibilidade continuam abaixo para revisão. Cada confirmação pode ser desfeita na ficha do movimento.</small>
+    <small>Dá para desfazer na ficha do movimento.</small>
   </form>
   {% endif %}
   {% if auto_review.total %}{% if direct_use %}<details class="direct-use-more-block"><summary class="button button-quiet">Mais opções</summary>{% endif %}
@@ -63,21 +63,21 @@
 {% if not direct_use_summary %}</section>{% endif %}
 {% if direct_use_summary %}</div></li>
   {% with step=direct_use_summary.steps.2 %}{% include 'hub/partials/month_timeline_head.html' with number=3 %}{% endwith %}
-{% if direct_use_summary.state == 'old' %}<section class="workspace-panel titles-panel month-files month-timeline-body" aria-labelledby="month-step-3-title"><p class="direct-use-file-empty">Não se aplica: os outros arquivos do mês (francesinha, planilhas e escaneados) só valem para extratos a partir de setembro de 2026.</p></section>{% else %}{% include 'hub/partials/month_files_step.html' with in_timeline=True %}{% endif %}
+{% if direct_use_summary.state == 'old' %}<section class="workspace-panel titles-panel month-files month-timeline-body" aria-labelledby="month-step-3-title"><p class="direct-use-file-empty">Não se aplica a extratos de antes de setembro de 2026.</p></section>{% else %}{% include 'hub/partials/month_files_step.html' with in_timeline=True %}{% endif %}
   </li>
   {% with step=direct_use_summary.steps.3 %}{% include 'hub/partials/month_timeline_head.html' with number=4 %}{% endwith %}
 <section class="workspace-panel direct-use-file month-timeline-body" id="arquivo-dominio" tabindex="-1" aria-labelledby="month-step-4-title">
   {% if direct_use_exports %}<div class="data-table-wrap"><table class="operational-table direct-use-file-table"><thead><tr><th>Gerado em</th><th>Período</th><th>Lançamentos</th><th>Situação</th><th><span class="sr-only">Ação</span></th></tr></thead><tbody>{% for row in direct_use_exports %}<tr><td data-label="Gerado em">{{ row.export.created_at|date:'d/m/Y H:i' }}</td><td data-label="Período">{{ row.export.period_start|date:'d/m/Y' }} a {{ row.export.period_end|date:'d/m/Y' }}</td><td data-label="Lançamentos">{{ row.count }}</td><td data-label="Situação"><span class="status-badge {% if row.export.state == 'confirmed' %}is-active{% else %}is-muted{% endif %}">{% if row.export.state == 'confirmed' %}Importado no Domínio{% else %}Pronto para importar{% endif %}</span></td><td class="table-action-cell" data-label="Ação"><a class="button button-small" href="{{ row.url }}">Baixar arquivo</a></td></tr>{% endfor %}</tbody></table></div>
   {% elif direct_use_summary.export_form %}<p class="direct-use-file-empty">Nenhum arquivo gerado ainda. Use “{{ direct_use_summary.action }}” acima.</p>
   {% elif direct_use_summary.state == 'send' %}<p class="direct-use-file-empty">Há lançamentos prontos, mas seu acesso permite só consultar. Peça ao responsável para gerar o arquivo.</p>
-  {% else %}<p class="direct-use-file-empty">Nenhum arquivo neste mês: o arquivo do Domínio só existe quando a CICA lança algo que falta no Razão.</p>{% endif %}
+  {% else %}<p class="direct-use-file-empty">Nada a enviar neste mês.</p>{% endif %}
 </section>
   </li>
 </ol>
 <section class="workspace-panel direct-use-rules" id="regras-depara" tabindex="-1" aria-labelledby="direct-use-rules-title">
   <header class="workspace-panel-head"><div><h2 id="direct-use-rules-title">Regras DE-PARA desta conta</h2></div>{% if direct_use_rules_url %}<a class="button button-quiet" href="{{ direct_use_rules_url }}">Abrir o DE-PARA da conta</a>{% endif %}</header>
   {% if direct_use_rules %}<div class="data-table-wrap"><table class="operational-table direct-use-rules-table"><thead><tr><th>Histórico do extrato (DE)</th><th>Entrada ou saída</th><th>Débito (PARA)</th><th>Crédito (PARA)</th><th>Situação</th></tr></thead><tbody>{% for row in direct_use_rules %}<tr><td data-label="Histórico do extrato (DE)"><strong>{{ row.pattern }}</strong><small>{{ row.origin }} · {{ row.support }} movimento{{ row.support|pluralize }}{% if row.months %} · {{ row.months|join:', ' }}{% endif %}{% if row.in_step3 %} · ative ou descarte no passo 3{% endif %}</small></td><td data-label="Entrada ou saída">{{ row.direction }}</td><td data-label="Débito (PARA)"><span class="source-code">{{ row.debit }}</span>{% if row.debit_name %}<small>{{ row.debit_name }}</small>{% endif %}</td><td data-label="Crédito (PARA)"><span class="source-code">{{ row.credit }}</span>{% if row.credit_name %}<small>{{ row.credit_name }}</small>{% endif %}</td><td data-label="Situação"><span class="status-badge {% if row.rule.state == 'active' %}is-active{% elif row.rule.state == 'draft' %}is-warning{% else %}is-muted{% endif %}">{% if row.rule.state == 'active' %}Ativa{% elif row.rule.state == 'draft' %}A revisar{% else %}Desativada{% endif %}</span></td></tr>{% endfor %}</tbody></table></div>
-  {% else %}<p class="direct-use-file-empty">Ainda não há regras para esta conta. Elas nascem sozinhas quando o Razão do Domínio chega.</p>{% endif %}
+  {% else %}<p class="direct-use-file-empty">Ainda não há regras para esta conta.</p>{% endif %}
 </section>
 {% endif %}
 <section class="workspace-panel" aria-labelledby="conference-movements-heading">

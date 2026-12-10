@@ -3,7 +3,7 @@
 {% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-titles.css' %}"><link rel="stylesheet" href="{% static 'hub/title-requests.css' %}"><script src="{% static 'hub/title-requests.js' %}" defer></script>{% endblock %}
 {% block workspace_content %}
 <section class="workspace-panel titles-panel" aria-labelledby="collection-heading">
-  <header class="workspace-panel-head"><div><h2 id="collection-heading">Buscar títulos e baixas</h2></div><a class="button button-quiet" href="{{ collection_back_url }}">Títulos e baixas</a></header>
+  <header class="workspace-panel-head"><div><h2 id="collection-heading">Empresas e período</h2></div><a class="button button-quiet" href="{{ collection_back_url }}">Títulos e baixas</a></header>
   {% for error in collection_errors %}<div class="form-errors" role="alert">{{ error }}</div>{% endfor %}
   {% if collection_can_write %}
   <form method="post" action="{{ collection_url }}" class="titles-form collection-form" data-collection-form>
@@ -17,7 +17,6 @@
       <p class="field-help" hidden data-no-companies>Nenhuma empresa corresponde à busca.</p>
     </fieldset>
     <div class="titles-fields"><div class="field">{{ collection_form.start_month.label_tag }}{{ collection_form.start_month }}{{ collection_form.start_month.errors }}</div><div class="field">{{ collection_form.end_month.label_tag }}{{ collection_form.end_month }}{{ collection_form.end_month.errors }}</div></div>
-    <p class="field-help">A busca inclui os meses inicial e final. Você confere as empresas e o intervalo antes de solicitar.</p>
     <div class="titles-actions"><button class="button" type="submit" name="action" value="preview" data-busy-label="Conferindo…">Conferir lote</button></div>
   </form>
   {% else %}<div class="empty-block"><strong>Acesso de consulta</strong><span>Você pode acompanhar as buscas e abrir as fontes das empresas autorizadas.</span></div>{% endif %}

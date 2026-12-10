@@ -1,0 +1,55 @@
+/* D-488: margens alinhadas e telas mais simples na área do escritório. Carregado por último. */
+
+/* Cabeçalho de painel: título e botões na mesma linha, com respiro igual em cima e embaixo. */
+@media (min-width: 761px) {
+  .workspace-shell .workspace-panel-head { align-items: center; padding-top: 20px; padding-bottom: 20px; }
+}
+
+/* Selos de situação não quebram no meio da palavra (“Desativ/ada”). */
+.workspace-shell .status-badge { white-space: nowrap; }
+
+/* Menu principal: só o nome de cada área. */
+.workspace-shell .topnav-panel a { padding-block: 10px; }
+
+/* Por empresa: empresa sem extrato ocupa só a linha do nome (D-488). */
+.workspace-shell .portfolio-company { margin-top: 10px; }
+.workspace-shell .portfolio-empty-inline { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 14px; }
+.workspace-shell .portfolio-empty-inline > span { color: var(--muted); font-size: 13px; font-weight: 600; }
+@media (max-width: 760px) {
+  .workspace-shell .portfolio-empty-inline { justify-content: space-between; }
+  .workspace-shell .portfolio-controls > :is(.portfolio-filters, .portfolio-context) { padding-inline: 16px; }
+}
+
+/* Campo de empresa com busca: o aviso vazio não empurra o botão vizinho para baixo. */
+.workspace-shell .company-picker-status:empty { height: 0; min-height: 0; margin: 0; overflow: hidden; }
+
+/* Configuração da conciliação: tudo no mesmo recuo de 22 px do título do painel. */
+.workspace-shell #configuracao > .reconciliation-company-select { padding-inline: 22px; }
+.workspace-shell #configuracao > .reconciliation-setup-next { margin-inline: 22px; }
+.workspace-shell #configuracao > .reconciliation-local-nav { padding-inline: 12px; }
+.workspace-shell #configuracao > .reconciliation-setup-status { margin-inline: 22px; margin-bottom: 22px; }
+@media (max-width: 760px) {
+  .workspace-shell #configuracao > .reconciliation-company-select { padding-inline: 16px; }
+  .workspace-shell .reconciliation-company-select > .company-picker { flex-basis: auto; }
+  .workspace-shell #configuracao > .reconciliation-setup-next,
+  .workspace-shell #configuracao > .reconciliation-setup-status { margin-inline: 16px; }
+  .workspace-shell #configuracao > .reconciliation-local-nav { padding-inline: 6px; }
+}
+
+/* Filtro de uma linha (DE-PARA, títulos): botão na mesma altura do campo, sem esticar. */
+.workspace-shell .setup-account-fields:has(#depara-account) { align-items: end; }
+.workspace-shell .setup-account-fields:has(#depara-account) .setup-account-actions { margin-top: 0; }
+.workspace-shell .titles-panel > form.titles-fields:has(> .button) { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.workspace-shell .titles-panel > form.titles-fields > .button { align-self: end; justify-self: start; }
+@media (max-width: 760px) {
+  .workspace-shell .titles-panel > form.titles-fields:has(> .button) { grid-template-columns: 1fr; }
+}
+
+/* Integrações: cartões com respiro entre si; “Conexões” separa o bloco das integrações. */
+.workspace-shell :is(#meu-plano:not(.cica-plan), #consumo, #dominio, #conexoes, #ecnpj) { margin-top: 16px; }
+.workspace-shell .section-links + :is(#meu-plano, #ecnpj) { margin-top: 0; }
+.workspace-shell .settings-intro-compact { margin-top: 32px; margin-bottom: 0; }
+
+/* Resultado do extrato, passo 3: títulos e listas no mesmo recuo do restante (22 px). */
+.workspace-shell .month-files > .month-files-subtitle { margin-inline: 22px; }
+.workspace-shell .month-missing > .titles-source-details { margin-inline: 0; }

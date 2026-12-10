@@ -8,7 +8,7 @@
     <button class="button" type="submit">Consultar</button>
   </form>
   {% if titles_period_form.non_field_errors %}<div class="form-errors" role="alert">{{ titles_period_form.non_field_errors }}</div>{% endif %}
-  {% if not title_account %}<div class="empty-block operational-empty"><strong>Escolha uma conta para começar</strong><span>Os títulos disponíveis respeitam seu acesso às empresas.</span>{% if not title_accounts %}<a class="button button-quiet" href="{% url 'hub:reconciliation-configuration' %}">Consultar cadastro de contas</a>{% endif %}</div>{% endif %}
+  {% if not title_account %}<div class="empty-block operational-empty"><strong>Escolha uma conta para começar</strong>{% if not title_accounts %}<a class="button button-quiet" href="{% url 'hub:reconciliation-configuration' %}">Consultar cadastro de contas</a>{% endif %}</div>{% endif %}
 </section>
 {% if title_account and title_data %}
 {% if title_data.snapshot %}

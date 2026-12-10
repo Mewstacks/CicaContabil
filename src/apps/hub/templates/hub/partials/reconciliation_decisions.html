@@ -22,5 +22,5 @@
     {% if reconciliation_decision_page.has_next %}<a class="button button-quiet" href="?{% if reconciliation_decision_querystring %}{{ reconciliation_decision_querystring }}&amp;{% endif %}decision_page={{ reconciliation_decision_page.next_page_number }}#decisoes">Decisões anteriores</a>{% endif %}
   </nav>
   {% endif %}
-  {% else %}<p>Nenhuma decisão preservada nesta trilha. Relações anteriores à implantação do histórico aparecem aqui quando forem alteradas.</p>{% endif %}
+  {% else %}<p>Nenhuma decisão registrada.</p>{% endif %}
 </section>

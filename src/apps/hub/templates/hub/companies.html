@@ -57,7 +57,7 @@
             {% elif company.open_review_total %}<strong>Classificar {{ company.open_review_total }} NFS-e</strong><small>Há nota aguardando decisão contábil.</small>
             {% elif pm %}{% procuracao_state company as ps %}{% if ps.status == 'missing' %}<strong>Pedir procuração</strong><small>A coleta de NFS-e espera a procuração do cliente.</small>{% elif ps.status == 'error' %}<strong>Conferir coleta</strong><small>A última verificação falhou.</small>{% elif not company.dominio_code %}<strong>Conferir vínculo no Domínio</strong><small>A empresa ainda não tem código associado.</small>{% else %}<strong>Cadastro pronto</strong><small>Nenhuma pendência cadastral encontrada.</small>{% endif %}
             {% elif company.certificate_expiring %}<strong>Renovar certificado A1</strong><small>Evite interromper a coleta automática.</small>
-            {% elif not company.has_certificate %}<strong>Enviar certificado A1</strong><small>A coleta automática ainda não está pronta.</small>
+            {% elif not company.has_certificate %}<strong>Enviar certificado A1</strong>
             {% elif not company.dominio_code %}<strong>Conferir vínculo no Domínio</strong><small>A empresa ainda não tem código associado.</small>
             {% else %}<strong>Cadastro pronto</strong><small>Nenhuma pendência cadastral encontrada.</small>{% endif %}
           </td>
