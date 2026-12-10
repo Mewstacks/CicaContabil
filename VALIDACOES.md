@@ -15910,3 +15910,18 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   apagado. Responsável escolheu então “Só DE-PARA e passo 3”.
 - **Apagado em produção:** 1 resumo do passo 3 (outubro) e as 32 regras DE-PARA da SURIA; conferido 0 e 0 depois.
   Extratos, Razão, pares e evidências ficam. Scripts temporários removidos da máquina.
+
+## V-563 — D-491: conta Sicredi da SURIA com a identificação do OFX do banco (10/12/2026)
+
+- **Causa:** a cliente importou um OFX do Sicredi da SURIA às 14h39 e às 14h40 (dois envios sem arquivo gravado). A
+  identificação da conta 8 vinha do PDF (D-473) e não era igual, texto a texto, à que o OFX do banco traz (conferida
+  nos backups locais da SURIA). A mensagem exata que ela viu não foi registrada.
+- **Ajuste em produção (v208), cada passo ensaiado antes numa transação desfeita:** 316 lançamentos do Razão, 149
+  identidades de movimentos de novembro e a conta passaram para a identificação do OFX; depois, nenhum com a antiga.
+- **Efeito colateral achado e corrigido:** a página do extrato de novembro passou a dizer “A identificação da conta
+  mudou. Confira o vínculo novamente.” (o vínculo com o Razão deixa de estar pronto e a busca do Razão pararia). O
+  vínculo foi recalculado e voltou a ficar pronto, sem erros.
+- **Conferido nas telas (sessão da cliente, só leitura):** a conta aparece em Importar extrato com a identificação
+  nova; novembro 149 de 149 e outubro 166 de 166 conferidos, sem o aviso.
+- **Não verificado:** a importação de um OFX real do Sicredi (o arquivo dela não ficou guardado) e a próxima passagem
+  do ciclo do Domínio com a identificação nova.

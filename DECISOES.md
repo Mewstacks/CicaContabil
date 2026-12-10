@@ -8272,8 +8272,10 @@ Executor Claude Code. Corrige o dado criado pela D-473 (conta cadastrada pelo PD
    conferência da conta do OFX (`validate_ofx_account`) compara o texto exato e recusa.
 2. **Ajuste só de dado, em produção, numa transação:** a identificação passa para `748:1010000000434073` na conta e
    em todos os registros da SURIA que guardam a antiga: 316 lançamentos do Razão (`AccountingEntry`), 149
-   identidades dos movimentos de novembro vindos do Domínio (`OfxTransactionIdentity`) e a própria conta. Ensaio em
-   transação desfeita antes. Nenhum outro dado nem outra empresa.
+   identidades dos movimentos de novembro vindos do Domínio (`OfxTransactionIdentity`) e a própria conta. O vínculo
+   revisado da conta com o Razão (`ReconciliationLedgerMapping`) guarda a identificação num hash; ele é recalculado
+   com as funções do próprio sistema (`_identity`, `_stored_revision`), sem trocar quem revisou nem quando. Ensaio em
+   transação desfeita antes de cada passo. Nenhum outro dado nem outra empresa.
 3. **Efeito:** o OFX do Sicredi da SURIA passa a ser aceito na conta 8 para meses **antes de novembro/2026**; de
    novembro em diante continua recusado, porque vem do extrato do Domínio (D-484), e a mensagem passa a ser a dessa
    trava. O próximo extrato do Domínio é montado com a identificação nova (`ofx_identity`).
