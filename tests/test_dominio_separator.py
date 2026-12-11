@@ -36,7 +36,7 @@ def company():
         organization=organization,
         name="Empresa sintética",
         dominio_code="212",
-        dominio_registration_raw="12.345.678/0001-90",
+        dominio_registration_raw="12345678000190",
     )
 
 
