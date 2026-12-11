@@ -871,4 +871,4 @@ continua com lacunas bancárias e de vínculo, sem aceite contábil presumido.
 
 | ID | Pendência | Quem decide / bloqueio |
 | --- | --- | --- |
-| P-493 | Posição de títulos gerada pelo sistema mês a mês (posição inicial pela busca no Domínio só no primeiro mês; + notas do mês − baixas = posição final) e conciliação de clientes e fornecedores (títulos em aberto no fim do mês). | Responsável; fora da entrega das fases 1 a 4 da D-493. Depende de definir a fonte das notas do mês sem o módulo fiscal. |
+| P-493 | Posição de títulos gerada pelo sistema mês a mês (posição inicial pela busca no Domínio só no primeiro mês; + notas do mês − baixas = posição final) e conciliação de clientes e fornecedores (títulos em aberto no fim do mês). | **Resolvida pela D-500 (11/12/2026):** as notas do mês vêm do Domínio pelo agente 1.0.16, e a conciliação compara título a título com a posição do Domínio do fim do mês. Depende de instalar o agente 1.0.16 no SVAPL02. |

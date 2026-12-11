@@ -116,6 +116,12 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   aplicação Sicredi como extrato da conta; anexos do passo 3 guardados neste navegador ao recarregar; busca da posição
   de títulos sem recarregar a página (V-569).
 - [ ] D-498 item 5: anexos guardados no servidor exigem nova decisão (D-462 e D-434).
+- [x] D-500 (P-493, fase 5): o passo 3 grava a posição de títulos gerada pela CICA (abertura + notas do mês − baixas) e
+  mostra a conciliação de clientes e fornecedores contra a posição do Domínio (V-571).
+- [x] D-500: agente 1.0.16 com o contrato `contracts/notes/` (notas emitidas no mês); o 1.0.14 e o 1.0.15 não recebem a
+  busca nova (V-571).
+- [ ] D-500: instalar o agente 1.0.16 no SVAPL02 (precisa de autorização) e provar a leitura das notas no Domínio
+  real.
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

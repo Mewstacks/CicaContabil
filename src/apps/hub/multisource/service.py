@@ -112,6 +112,7 @@ class SimulationOutput:
     suggestions: Any = None  # D-420
     planned: Any = None  # D-421: prévia das baixas (usada pela fase C, D-445)
     other_accounts: Sequence[OtherAccount] = ()  # D-493 item 2
+    positions: dict[str, Any] = field(default_factory=dict)  # D-500: as posições usadas
 
     @property
     def period_label(self) -> str:
@@ -295,7 +296,9 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
         other_accounts=other_accounts,
     )
     result.warnings.extend(cash_notes + ai_notes)
-    output = SimulationOutput(period_start, result, None, other_accounts=sources.other_accounts)
+    output = SimulationOutput(
+        period_start, result, None, other_accounts=sources.other_accounts, positions=positions
+    )
     if sources.chart is not None:
         from apps.hub.multisource.suggested_accounts import suggest_accounts
 

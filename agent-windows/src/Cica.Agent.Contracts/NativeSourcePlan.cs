@@ -8,12 +8,14 @@ namespace Cica.Agent.Service;
 // D-432: closing-month sources (imported statement, title position) read from the Domínio.
 // D-476: the month settlements (payments dated in the month, with the note number) have their own
 // contract, so the D-432 manifest and the 1.0.14 agents stay unchanged.
+// D-500: the notes posted in the month (installments, party, dates) have a third contract.
 // Same discipline as the ledger and title families: hashed SQL, scope revision, strict types.
 internal sealed class NativeSourcePlan
 {
     internal const string Version = "dominio-sources-snapshot-v1";
     internal const string SettlementsVersion = "dominio-settlements-snapshot-v1";
-    internal const string ProtocolVersion = "1.0.15";
+    internal const string NotesVersion = "dominio-notes-snapshot-v1";
+    internal const string ProtocolVersion = "1.0.16";
     internal const int MaxBytes = 6_000_000;
     internal static readonly string[] StatementQueries = ["statement_headers", "statement_items"];
     internal static readonly string[] PositionQueries = [
@@ -21,8 +23,10 @@ internal sealed class NativeSourcePlan
         "payable_installments", "payable_payments", "payable_notes", "payable_parties",
     ];
     internal static readonly string[] SettlementQueries = ["receivable_settlements", "payable_settlements"];
+    internal static readonly string[] NoteQueries = ["receivable_issued", "payable_issued"];
     private const string Sources = "Cica.Sources.";
     private const string Settlements = "Cica.Settlements.";
+    private const string Notes = "Cica.Notes.";
     internal string Id { get; }
     internal string SnapshotVersion { get; }
     private string Family { get; }
@@ -37,6 +41,7 @@ internal sealed class NativeSourcePlan
     internal string[] Queries => Kind switch {
         "statement" => StatementQueries,
         "settlements" => SettlementQueries,
+        "issued_notes" => NoteQueries,
         _ => PositionQueries,
     };
 
@@ -53,6 +58,7 @@ internal sealed class NativeSourcePlan
     internal static string Digest(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
     internal static string LocalContractHash => Digest(Resource("manifest.json"));
     internal static string SettlementsContractHash => Digest(Resource(Settlements, "manifest.json"));
+    internal static string NotesContractHash => Digest(Resource(Notes, "manifest.json"));
     internal static InvalidDataException Invalid() => new("Fonte do Domínio fora do contrato; confira a coleta no CICA.");
 
     internal static void SelfVerify()
@@ -74,6 +80,14 @@ internal sealed class NativeSourcePlan
         if (!otherKinds.GetProperty("settlements").EnumerateArray().Select(e => e.GetString()).SequenceEqual(SettlementQueries)
             || otherKinds.EnumerateObject().Count() != 1) throw Invalid();
         VerifyQueries(Settlements, other.GetProperty("queries"), SettlementQueries);
+        using JsonDocument notes = JsonDocument.Parse(Resource(Notes, "manifest.json"));
+        var third = notes.RootElement;
+        if (third.GetProperty("version").GetString() != NotesVersion || third.GetProperty("maximum_bytes").GetInt32() != MaxBytes)
+            throw Invalid();
+        var thirdKinds = third.GetProperty("kinds");
+        if (!thirdKinds.GetProperty("issued_notes").EnumerateArray().Select(e => e.GetString()).SequenceEqual(NoteQueries)
+            || thirdKinds.EnumerateObject().Count() != 1) throw Invalid();
+        VerifyQueries(Notes, third.GetProperty("queries"), NoteQueries);
     }
 
     private static void VerifyQueries(string family, JsonElement queries, string[] names)
@@ -121,6 +135,7 @@ internal sealed class NativeSourcePlan
             Family = SnapshotVersion switch {
                 Version => Sources,
                 SettlementsVersion => Settlements,
+                NotesVersion => Notes,
                 _ => throw Invalid(),
             };
             string local = Digest(Resource(Family, "manifest.json"));
@@ -131,9 +146,10 @@ internal sealed class NativeSourcePlan
             ContractHash = local;
             var scope = job.GetProperty("scope");
             Kind = scope.GetProperty("kind").GetString() ?? throw Invalid();
-            if ((Kind == "settlements") != (Family == Settlements)) throw Invalid();
+            if ((Kind == "settlements") != (Family == Settlements)
+                || (Kind == "issued_notes") != (Family == Notes)) throw Invalid();
             var expected = new SortedDictionary<string, object>(StringComparer.Ordinal) { ["kind"] = Kind };
-            if (Kind is "statement" or "settlements")
+            if (Kind is "statement" or "settlements" or "issued_notes")
             {
                 Fields(scope, "capture_id", "company_code", "kind", "period_start", "period_end_exclusive");
                 Start = Month(scope.GetProperty("period_start"));
@@ -169,8 +185,8 @@ internal sealed class NativeSourcePlan
     internal object[] Parameters(string name) => Specification(name).GetProperty("parameters")
         .EnumerateArray().Select(p => p.GetString() switch {
             "company" => (object)Company,
-            "start" when Kind is "statement" or "settlements" => Start,
-            "end" when Kind is "statement" or "settlements" => End,
+            "start" when Kind is "statement" or "settlements" or "issued_notes" => Start,
+            "end" when Kind is "statement" or "settlements" or "issued_notes" => End,
             "cut" when Kind == "title_position" => Cut,
             _ => throw Invalid(),
         }).ToArray();

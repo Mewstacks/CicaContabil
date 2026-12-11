@@ -74,6 +74,10 @@ REVIEWED_EXCEPTIONS["hub.0097_alter_productmodule_code"] = (
 REVIEWED_EXCEPTIONS["intelligence.0043_dominio_source_settlements"] = (
     "só `choices` de dominiosourcecollection.kind; sem SQL (baixas do mês, D-476)"
 )
+# D-500: nova opção em `DominioSourceCollection.kind` (mesmo max_length); `sqlmigrate` = no-op.
+REVIEWED_EXCEPTIONS["intelligence.0044_dominio_source_issued_notes"] = (
+    "só `choices` de dominiosourcecollection.kind; sem SQL (notas do mês, D-500)"
+)
 
 ALWAYS_ALLOWED = {
     "CreateModel",

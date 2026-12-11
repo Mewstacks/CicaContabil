@@ -162,3 +162,40 @@ def position_from_snapshot(
         reported_balance_cents=sum(i.balance_cents for i in items),
         warnings=tuple(warnings),
     )
+
+
+def issued_from_snapshot(snapshot: dict[str, Any], kind: str) -> list[PositionInstallment]:
+    """D-500: parcelas das notas com saída/entrada no mês, todas em aberto (saldo = valor).
+
+    O cruzamento do mês baixa as que a CICA identificar pagas; a ordem da parcela é a do
+    vencimento dentro da nota."""
+    items: list[PositionInstallment] = []
+    for row_number, row in enumerate(snapshot["queries"][f"{SIDES[kind]}_issued"], 1):
+        net = _cents(row["net_amount"]) or _cents(row["gross_amount"])
+        if net <= 0:
+            continue
+        items.append(
+            PositionInstallment(
+                kind=kind,
+                party_code=str(row["party_code"] or ""),
+                party_name=_text(row["party_name"]),
+                document=_text(row["number"]),
+                ordinal=0,
+                count=0,
+                issued_on=_day(row["issued_on"]),
+                moved_on=_day(row["posted_on"]),
+                due_on=date.fromisoformat(row["due_date"]),
+                amount_cents=net,
+                paid_cents=0,
+                interest_cents=0,
+                penalty_cents=0,
+                other_cents=0,
+                discount_cents=0,
+                returned_cents=0,
+                balance_cents=net,
+                status="Aberta",
+                row=row_number,
+                gross_cents=_cents(row["gross_amount"]),
+            )
+        )
+    return _with_ordinals(items)

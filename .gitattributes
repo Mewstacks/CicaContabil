@@ -18,6 +18,8 @@ contracts/titles/** text eol=lf
 contracts/sources/** text eol=lf
 # D-476: baixas do mês lidas pelo agente, conferidas pelo hash dos bytes.
 contracts/settlements/** text eol=lf
+# D-500: notas emitidas no mês lidas pelo agente, conferidas pelo hash dos bytes.
+contracts/notes/** text eol=lf
 agent-windows/upgrade-titles.ps1 text eol=lf
 agent-windows/test-title-upgrade.ps1 text eol=lf
 

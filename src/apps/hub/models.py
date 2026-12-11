@@ -3825,6 +3825,38 @@ class MonthCloseSource(OrganizationScopedModel):
         indexes = [models.Index(fields=("organization", "retain_until"))]
 
 
+class TitlePositionMonth(OrganizationScopedModel):
+    """D-500: posição de títulos que a CICA gerou no fim do mês de uma empresa.
+
+    Abertura (a do mês anterior gravada aqui, ou a do Domínio no primeiro mês) + notas emitidas no
+    mês - baixas identificadas pela CICA. Vira a abertura do mês seguinte; nada vai ao Domínio."""
+
+    class Opening(models.TextChoices):
+        CICA = "cica", "Posição gerada pela CICA no mês anterior"
+        DOMINIO = "dominio", "Posição do Domínio no início do mês"
+        FILE = "file", "Posição enviada em arquivo"
+        NONE = "none", "Sem posição de abertura"
+
+    company = models.ForeignKey("ClientCompany", on_delete=models.CASCADE, related_name="+")
+    month = models.DateField()
+    source_file = models.ForeignKey(
+        ReconciliationSourceFile, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    opening = models.CharField(max_length=16, choices=Opening.choices)
+    issued_read = models.BooleanField(default=False)
+    installments = models.JSONField(default=list, encoder=DjangoJSONEncoder)
+    created_by = models.ForeignKey(
+        "accounts.User", null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("organization", "company", "month"), name="hub_unique_title_position_month"
+            )
+        ]
+
+
 class MonthSourcesSummary(OrganizationScopedModel):
     """D-462: resumo do passo “Outros arquivos do mês” de um extrato (só mostrar, D-452).
 

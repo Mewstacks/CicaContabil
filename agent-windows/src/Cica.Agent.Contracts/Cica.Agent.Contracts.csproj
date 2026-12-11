@@ -12,6 +12,7 @@
     <EmbeddedResource Include="../../../contracts/ledger/*" LogicalName="Cica.Ledger.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../../contracts/sources/*" LogicalName="Cica.Sources.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../../contracts/settlements/*" LogicalName="Cica.Settlements.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../../contracts/notes/*" LogicalName="Cica.Notes.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../../contracts/datasets/manifest.json" LogicalName="Cica.Datasets.manifest.json" />
     <EmbeddedResource Include="../../../contracts/datasets/*.sql">
       <LogicalName>Cica.Datasets.%(Filename)%(Extension)</LogicalName>

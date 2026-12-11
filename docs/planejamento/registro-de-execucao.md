@@ -5633,3 +5633,17 @@ na execução. Só teste; sem deploy.
 - [x] Testes do leiaute; arquivo sem centro de custo igual ao de antes.
 - [ ] Importação de um arquivo com 6110 no Domínio pela contadora.
 
+## 11/12/2026 — D-500/V-571: fase 5, posição de títulos gerada pela CICA e conciliação de clientes e fornecedores
+
+- [x] D-500 registrada antes do código. Fecha a P-493 com as escolhas do responsável:
+  - notas do mês pelo agente;
+  - conciliação título a título com o Domínio.
+- [x] Contrato `contracts/notes/` e agente 1.0.16. A fila só entrega as notas a quem anuncia 1.0.16.
+- [x] O passo 3 usa:
+  - abertura gerada pela CICA no mês anterior, ou a do Domínio no primeiro mês;
+  - as notas do mês;
+  - gravação da posição final.
+- [x] Quadro "Clientes e fornecedores no fim do mês" conferido no computador e no celular.
+- [ ] Publicar a release `agent-v1.0.16` depois do CI.
+- [ ] Instalar o 1.0.16 no SVAPL02 (precisa de autorização) e provar a leitura das notas no Domínio real.
+

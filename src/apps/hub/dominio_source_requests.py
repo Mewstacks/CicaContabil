@@ -15,6 +15,7 @@ from apps.accounts.models import User
 from apps.audit.services import record_event
 from apps.hub.models import ClientCompany
 from apps.hub.title_requests import authorize_title_company
+from apps.intelligence import dominio_notes_contract as notes_contract
 from apps.intelligence import dominio_settlements_contract as settlements_contract
 from apps.intelligence.agent_scope import ACTIVE_PORTFOLIO_VERSION
 from apps.intelligence.dominio_sources import contract_for
@@ -58,6 +59,7 @@ def planned_jobs(month: date) -> list[tuple[str, date, date]]:
     The opening position is the one at the end of the previous month (cut = first day of the
     month); the reference position closes the month (cut = first day of the next month).
     D-476: the settlements of the month come with the title positions.
+    D-500: so do the notes posted in the month (agent 1.0.16).
     """
     month = date(month.year, month.month, 1)
     return [
@@ -65,12 +67,17 @@ def planned_jobs(month: date) -> list[tuple[str, date, date]]:
         (Kind.TITLE_POSITION, month, month),
         (Kind.TITLE_POSITION, _next_month(month), _next_month(month)),
         (Kind.SETTLEMENTS, month, month),
+        (Kind.ISSUED_NOTES, month, month),
     ]
 
 
 def _scope(*, capture_id: str, company_code: int, kind: str, month: date) -> dict[str, Any]:
     if kind == Kind.SETTLEMENTS:
         return settlements_contract.build_scope(
+            capture_id=capture_id, company_code=company_code, month=month
+        )
+    if kind == Kind.ISSUED_NOTES:
+        return notes_contract.build_scope(
             capture_id=capture_id, company_code=company_code, month=month
         )
     return build_scope(capture_id=capture_id, company_code=company_code, kind=kind, month=month)
@@ -201,11 +208,20 @@ def month_sources(company: ClientCompany, month: date) -> dict[str, DominioSourc
 
 def month_settlements(company: ClientCompany, month: date) -> DominioSourceCollection | None:
     """Latest settlements collection of the month (D-476), any state."""
+    return _latest(company, month, Kind.SETTLEMENTS)
+
+
+def month_issued_notes(company: ClientCompany, month: date) -> DominioSourceCollection | None:
+    """Latest collection of the notes posted in the month (D-500), any state."""
+    return _latest(company, month, Kind.ISSUED_NOTES)
+
+
+def _latest(company: ClientCompany, month: date, kind: str) -> DominioSourceCollection | None:
     return (
         DominioSourceCollection.objects.filter(
             organization=company.organization,
             company=company,
-            kind=Kind.SETTLEMENTS,
+            kind=kind,
             reference_month=date(month.year, month.month, 1),
         )
         .order_by("-created_at")

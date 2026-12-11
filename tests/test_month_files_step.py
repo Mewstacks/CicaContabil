@@ -128,3 +128,58 @@ def test_summary_goes_away_with_the_statement(enabled, django_capture_on_commit_
     assert MonthSourcesSummary.objects.filter(source_file=source).exists()
     field = MonthSourcesSummary._meta.get_field("source_file")
     assert field.remote_field.on_delete.__name__ == "CASCADE"
+
+
+def test_step_three_chains_the_cica_title_position(enabled, django_capture_on_commit_callbacks):  # noqa: F811
+    """D-500: a posição gravada em setembro abre outubro; outubro grava a sua e mostra o quadro."""
+    from apps.hub.models import TitlePositionMonth
+
+    source = _source(enabled, django_capture_on_commit_callbacks)
+    client = enabled["client"]
+    TitlePositionMonth.objects.create(
+        organization=source.organization,
+        company=source.company,
+        month=date(2026, 9, 1),
+        opening="dominio",
+        installments=[
+            {
+                "kind": "receivable",
+                "party_code": "501",
+                "party_name": "CLIENTE FICTICIO",
+                "document": "9001",
+                "ordinal": 1,
+                "count": 1,
+                "issued_on": "2026-09-02",
+                "moved_on": "2026-09-02",
+                "due_on": "2026-10-30",
+                "amount_cents": 12345,
+                "paid_cents": 0,
+                "interest_cents": 0,
+                "penalty_cents": 0,
+                "other_cents": 0,
+                "discount_cents": 0,
+                "returned_cents": 0,
+                "balance_cents": 12345,
+                "status": "Aberta",
+                "row": 1,
+                "gross_cents": 0,
+            }
+        ],
+    )
+    response = _post(
+        client,
+        source,
+        cashbook=SimpleUploadedFile("caixa-ficticio.xlsx", _cashbook()),
+        cashbook_sheet="SICREDI",
+    )
+    assert response.status_code == 302
+    october = TitlePositionMonth.objects.get(company=source.company, month=date(2026, 10, 1))
+    assert october.opening == "cica" and october.source_file_id == source.pk
+    assert [item["document"] for item in october.installments] == ["9001"]
+    titles = MonthSourcesSummary.objects.get(source_file=source).summary["titles"]
+    assert titles["kinds"][0]["cica"] == "123,45" and not titles["has_reference"]
+    html = _review(client, source)
+    assert "Clientes e fornecedores no fim do mês" in html
+    assert "abertura: posição gerada pela CICA no mês anterior" in html
+    assert "As notas emitidas no mês ainda não chegaram do Domínio" in html
+    assert "CLIENTE FICTICIO" in html

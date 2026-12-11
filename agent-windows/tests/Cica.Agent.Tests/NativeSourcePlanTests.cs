@@ -17,12 +17,19 @@ public class NativeSourcePlanTests
         ["capture_id"] = Capture, ["company_code"] = 37, ["kind"] = "settlements",
         ["period_start"] = "2026-10-01", ["period_end_exclusive"] = "2026-11-01",
     };
+    private static SortedDictionary<string, object> Notes() => new(StringComparer.Ordinal) {
+        ["capture_id"] = Capture, ["company_code"] = 37, ["kind"] = "issued_notes",
+        ["period_start"] = "2026-10-01", ["period_end_exclusive"] = "2026-11-01",
+    };
     private static JsonElement Job(SortedDictionary<string, object> scope, string? revision = null, string? hash = null,
         string? version = null) =>
         JsonSerializer.SerializeToElement(new {
             id = Capture, version = version ?? NativeSourcePlan.Version,
-            contract_hash = hash ?? (version == NativeSourcePlan.SettlementsVersion
-                ? NativeSourcePlan.SettlementsContractHash : NativeSourcePlan.LocalContractHash),
+            contract_hash = hash ?? (version switch {
+                NativeSourcePlan.SettlementsVersion => NativeSourcePlan.SettlementsContractHash,
+                NativeSourcePlan.NotesVersion => NativeSourcePlan.NotesContractHash,
+                _ => NativeSourcePlan.LocalContractHash,
+            }),
             scope_revision = revision ?? NativeSourcePlan.Digest(JsonSerializer.SerializeToUtf8Bytes(scope)), scope,
         });
 
@@ -81,7 +88,8 @@ public class NativeSourcePlanTests
         var plan = new NativeSourcePlan(Job(Position()));
         var settlements = new NativeSourcePlan(Job(Settlements(), version: NativeSourcePlan.SettlementsVersion));
         foreach (var (current, query) in NativeSourcePlan.StatementQueries.Concat(NativeSourcePlan.PositionQueries)
-            .Select(q => (plan, q)).Concat(NativeSourcePlan.SettlementQueries.Select(q => (settlements, q))))
+            .Select(q => (plan, q)).Concat(NativeSourcePlan.SettlementQueries.Select(q => (settlements, q)))
+            .Concat(NativeSourcePlan.NoteQueries.Select(q => (new NativeSourcePlan(Job(Notes(), version: NativeSourcePlan.NotesVersion)), q))))
         {
             string sql = current.Query(query).ToUpperInvariant();
             Assert.Matches(@"^(WITH|SELECT)\b", sql.TrimStart());
@@ -116,5 +124,34 @@ public class NativeSourcePlanTests
         Assert.Throws<InvalidDataException>(() => new NativeSourcePlan(Job(Settlements(), version: "dominio-settlements-snapshot-v2")));
         var wrongMonth = Settlements(); wrongMonth["period_end_exclusive"] = "2026-12-01";
         Assert.Throws<InvalidDataException>(() => new NativeSourcePlan(Job(wrongMonth, version: NativeSourcePlan.SettlementsVersion)));
+    }
+
+    [Fact]
+    public void NotesUseTheirOwnContractAndBindCompanyAndMonth()
+    {
+        Assert.Equal("1.0.16", NativeSourcePlan.ProtocolVersion);
+        var plan = new NativeSourcePlan(Job(Notes(), version: NativeSourcePlan.NotesVersion));
+        Assert.Equal("issued_notes", plan.Kind);
+        Assert.Equal(NativeSourcePlan.NotesVersion, plan.SnapshotVersion);
+        Assert.Equal(NativeSourcePlan.NotesContractHash, plan.ContractHash);
+        Assert.NotEqual(NativeSourcePlan.SettlementsContractHash, plan.ContractHash);
+        Assert.Equal(NativeSourcePlan.NoteQueries, plan.Queries);
+        foreach (string query in plan.Queries)
+        {
+            Assert.Contains("PAR I", plan.Query(query).ToUpperInvariant());
+            Assert.Equal(new object[] { 37, new DateTime(2026, 10, 1), new DateTime(2026, 11, 1) }, plan.Parameters(query));
+        }
+    }
+
+    [Fact]
+    public void NotesScopeNeverRunsUnderAnotherContractOrTheReverse()
+    {
+        Assert.Throws<InvalidDataException>(() => new NativeSourcePlan(Job(Notes())));
+        Assert.Throws<InvalidDataException>(() => new NativeSourcePlan(Job(Notes(), version: NativeSourcePlan.SettlementsVersion)));
+        Assert.Throws<InvalidDataException>(() => new NativeSourcePlan(Job(Settlements(), version: NativeSourcePlan.NotesVersion)));
+        Assert.Throws<InvalidDataException>(() => new NativeSourcePlan(Job(Notes(), version: NativeSourcePlan.NotesVersion,
+            hash: NativeSourcePlan.SettlementsContractHash)));
+        var wrongMonth = Notes(); wrongMonth["period_end_exclusive"] = "2026-12-01";
+        Assert.Throws<InvalidDataException>(() => new NativeSourcePlan(Job(wrongMonth, version: NativeSourcePlan.NotesVersion)));
     }
 }

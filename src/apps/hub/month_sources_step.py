@@ -27,6 +27,7 @@ from apps.hub.dominio_source_requests import (
     Kind,
     SourceRequestError,
     load_snapshot,
+    month_issued_notes,
     month_settlements,
     month_sources,
     request_month_sources,
@@ -268,9 +269,15 @@ def position_status(company: ClientCompany, month: date) -> dict[str, Any]:
     # D-477: as baixas do mês (D-476) também; posição pedida antes delas mostra o botão de novo
     states = [jobs[label] for label in DOMINIO_POSITIONS] + [month_settlements(company, month)]
     if all(job is not None and job.state == "captured" for job in states):
+        notes = month_issued_notes(company, month)  # D-500: só o agente 1.0.16 lê as notas
         return {
             "state": "ready",
-            "text": "A posição de títulos e as baixas do mês do Domínio já estão aqui.",
+            "text": "A posição de títulos e as baixas do mês do Domínio já estão aqui."
+            + (
+                ""
+                if notes is not None and notes.state == "captured"
+                else " As notas emitidas no mês chegam com o agente 1.0.16."
+            ),
         }
     if any(job is not None and job.state == "queued" for job in states):
         return {
@@ -287,12 +294,15 @@ def position_status(company: ClientCompany, month: date) -> dict[str, Any]:
 
 def _sources(
     form: MonthStepForm, source: ReconciliationSourceFile, month: date
-) -> SimulationSources:
+) -> tuple[SimulationSources, Any]:
+    from apps.hub.month_title_position import month_positions
+
     data = form.cleaned_data
     company = source.company
     uploaded = {name for name in STEP_FIELDS if data.get(name)}
-    positions, _missing = dominio_positions(company, month, uploaded)
-    return SimulationSources(
+    # D-500: abertura gerada pela CICA (no primeiro mês, a do Domínio) + notas do mês.
+    positions, plan = month_positions(company, month, uploaded)
+    sources = SimulationSources(
         statement=b"",
         bank_lines=bank_lines(source, month),
         period_start=month,
@@ -313,6 +323,7 @@ def _sources(
         image_reader=_image_reader(source),
         other_accounts=other_accounts(source, month),  # D-493 item 2
     )
+    return sources, plan
 
 
 def _image_reader(source: ReconciliationSourceFile) -> Any:
@@ -566,7 +577,8 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
                 actor=cast(User, request.user),
                 month=month,
                 request=request,
-                kinds=frozenset({Kind.TITLE_POSITION, Kind.SETTLEMENTS}),  # D-476
+                # D-476 e D-500: as baixas e as notas do mês vêm com a posição
+                kinds=frozenset({Kind.TITLE_POSITION, Kind.SETTLEMENTS, Kind.ISSUED_NOTES}),
             )
         except (SourceRequestError, forms.ValidationError) as exc:
             if background:
@@ -603,7 +615,7 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
         return redirect(back)
     month = form.cleaned_data["month"]
     try:
-        sources = _sources(form, source, month)
+        sources, title_plan = _sources(form, source, month)
         output = run_simulation(sources)
     except MultisourceError as exc:
         messages.error(request, str(exc))
@@ -632,6 +644,15 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
     except Exception:
         logger.exception("Lista do que falta no Domínio não montada (%s)", source.pk)
         view["missing"] = {"error": "Não foi possível montar a lista do que falta no Domínio."}
+    try:  # D-500: posição gerada pela CICA e conciliação de clientes e fornecedores
+        from apps.hub.month_title_position import record_month_position
+
+        view["titles"] = record_month_position(
+            source=source, month=month, actor=request.user, output=output, plan=title_plan
+        )
+    except Exception:
+        logger.exception("Posição de títulos do mês não gravada (%s)", source.pk)
+        view["titles"] = {"error": "Não foi possível gerar a posição de títulos do mês."}
     files = _files(form)
     summary, _created = MonthSourcesSummary.objects.update_or_create(
         source_file=source,

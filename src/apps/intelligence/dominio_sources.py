@@ -16,6 +16,7 @@ from django.views.decorators.http import require_POST
 
 from apps.audit.services import record_event
 from apps.hub.models import ClientCompany
+from apps.intelligence import dominio_notes_contract as notes_contract
 from apps.intelligence import dominio_settlements_contract as settlements_contract
 from apps.intelligence import dominio_sources_contract as sources_contract
 from apps.intelligence.agent_scope import ACTIVE_PORTFOLIO_VERSION
@@ -26,14 +27,18 @@ from apps.intelligence.models import DominioSourceCollection, EdgeAgent
 AGENT_PROTOCOL_VERSION = "1.0.14"
 # D-476: 1.0.15 also reads the month settlements; 1.0.14 keeps getting statement and position.
 SETTLEMENTS_PROTOCOL_VERSION = "1.0.15"
-PROTOCOL_VERSIONS = {AGENT_PROTOCOL_VERSION, SETTLEMENTS_PROTOCOL_VERSION}
+# D-500: 1.0.16 also reads the notes posted in the month.
+NOTES_PROTOCOL_VERSION = "1.0.16"
+PROTOCOL_VERSIONS = {AGENT_PROTOCOL_VERSION, SETTLEMENTS_PROTOCOL_VERSION, NOTES_PROTOCOL_VERSION}
 FAILURE_CODES = {"source_changed", "source_contract", "source_unavailable"}
 
 
 def contract_for(kind: str) -> Any:
-    """Contract module of a source kind: the D-432 sources or the D-476 settlements."""
+    """Contract module of a source kind: D-432 sources, D-476 settlements or D-500 notes."""
     if kind == DominioSourceCollection.Kind.SETTLEMENTS:
         return settlements_contract
+    if kind == DominioSourceCollection.Kind.ISSUED_NOTES:
+        return notes_contract
     return sources_contract
 
 
@@ -117,13 +122,16 @@ def next_job(request: HttpRequest) -> JsonResponse:
         or payload["version"] not in PROTOCOL_VERSIONS
     ):
         return agent_error("Versão de coleta de fontes incompatível.", 400)
-    reads_settlements = payload["version"] == SETTLEMENTS_PROTOCOL_VERSION
+    reads_settlements = payload["version"] in {SETTLEMENTS_PROTOCOL_VERSION, NOTES_PROTOCOL_VERSION}
+    reads_notes = payload["version"] == NOTES_PROTOCOL_VERSION
     result: dict[str, Any] = {"job": None}
     queued = DominioSourceCollection.objects.filter(
         agent=agent, organization=agent.organization, state=DominioSourceCollection.State.QUEUED
     ).order_by("created_at", "id")
     if not reads_settlements:
         queued = queued.exclude(kind=DominioSourceCollection.Kind.SETTLEMENTS)
+    if not reads_notes:
+        queued = queued.exclude(kind=DominioSourceCollection.Kind.ISSUED_NOTES)
     for candidate in queued.iterator():
         job = _locked_job(str(candidate.pk), agent)
         if job is None or job.state != DominioSourceCollection.State.QUEUED:

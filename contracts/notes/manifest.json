@@ -1,0 +1,202 @@
+{
+  "version": "dominio-notes-snapshot-v1",
+  "maximum_bytes": 6000000,
+  "kinds": {
+    "issued_notes": [
+      "receivable_issued",
+      "payable_issued"
+    ]
+  },
+  "coverage": {
+    "issued_notes": "installments_of_notes_posted_in_period",
+    "normalization": "none"
+  },
+  "queries": {
+    "receivable_issued": {
+      "file": "receivable_issued.sql",
+      "sha256": "f16248010b828e93e8d945c7de9f27677aa6a2a50a661d53beb3cb02ea3896c0",
+      "parameters": [
+        "company",
+        "start",
+        "end"
+      ],
+      "row_limit": 20000,
+      "columns": [
+        {
+          "name": "company_code",
+          "nullable": false,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "note_id",
+          "nullable": false,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "installment",
+          "nullable": false,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "due_date",
+          "nullable": false,
+          "type": "date"
+        },
+        {
+          "name": "net_amount",
+          "nullable": true,
+          "type": "decimal",
+          "integer_digits": 11,
+          "scale": 2
+        },
+        {
+          "name": "gross_amount",
+          "nullable": true,
+          "type": "decimal",
+          "integer_digits": 11,
+          "scale": 2
+        },
+        {
+          "name": "number",
+          "nullable": true,
+          "type": "text",
+          "maximum_length": 20
+        },
+        {
+          "name": "posted_on",
+          "nullable": false,
+          "type": "date"
+        },
+        {
+          "name": "issued_on",
+          "nullable": true,
+          "type": "date"
+        },
+        {
+          "name": "party_code",
+          "nullable": true,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "party_name",
+          "nullable": true,
+          "type": "text",
+          "maximum_length": 150
+        },
+        {
+          "name": "party_document",
+          "nullable": true,
+          "type": "text",
+          "maximum_length": 20
+        },
+        {
+          "name": "situation",
+          "nullable": true,
+          "type": "text",
+          "maximum_length": 10
+        }
+      ]
+    },
+    "payable_issued": {
+      "file": "payable_issued.sql",
+      "sha256": "076b43733512cd96a40e91c194efdb4198c3ea630951fe3942ae28aaaed1e39e",
+      "parameters": [
+        "company",
+        "start",
+        "end"
+      ],
+      "row_limit": 20000,
+      "columns": [
+        {
+          "name": "company_code",
+          "nullable": false,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "note_id",
+          "nullable": false,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "installment",
+          "nullable": false,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "due_date",
+          "nullable": false,
+          "type": "date"
+        },
+        {
+          "name": "net_amount",
+          "nullable": true,
+          "type": "decimal",
+          "integer_digits": 11,
+          "scale": 2
+        },
+        {
+          "name": "gross_amount",
+          "nullable": true,
+          "type": "decimal",
+          "integer_digits": 11,
+          "scale": 2
+        },
+        {
+          "name": "number",
+          "nullable": true,
+          "type": "text",
+          "maximum_length": 20
+        },
+        {
+          "name": "posted_on",
+          "nullable": false,
+          "type": "date"
+        },
+        {
+          "name": "issued_on",
+          "nullable": true,
+          "type": "date"
+        },
+        {
+          "name": "party_code",
+          "nullable": true,
+          "type": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "party_name",
+          "nullable": true,
+          "type": "text",
+          "maximum_length": 150
+        },
+        {
+          "name": "party_document",
+          "nullable": true,
+          "type": "text",
+          "maximum_length": 20
+        },
+        {
+          "name": "situation",
+          "nullable": true,
+          "type": "text",
+          "maximum_length": 10
+        }
+      ]
+    }
+  }
+}

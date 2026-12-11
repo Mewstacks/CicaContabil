@@ -6,6 +6,7 @@ namespace Cica.Agent.Service;
 
 // D-432: one queued source per cycle, read twice and sent only if both reads are identical.
 // D-476: announcing protocol 1.0.15 also brings the month settlements (own contract).
+// D-500: announcing 1.0.16 also brings the notes posted in the month (own contract).
 internal sealed class NativeSourceProcessor(AgentConfig config, AgentClient client)
 {
     internal async Task RunOnce(CancellationToken token)

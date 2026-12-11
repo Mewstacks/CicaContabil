@@ -16085,3 +16085,34 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   mudam; o 6110 aparece quando a contadora cadastrar um centro de custo e usá-lo numa regra ou na revisão.
 - **Não verificado:** a importação de um arquivo com 6110 no Domínio. Fica com a contadora.
 - **Publicação:** v213, em 11/12/2026; `/` 200 e `/app/` 302.
+
+## V-571 — Fase 5: posição de títulos gerada pela CICA e conciliação de clientes e fornecedores (D-500) (11/12/2026)
+
+- **Servidor:**
+  - a suíte inteira passou: 6.578 testes e 60 pulados, depois de corrigir dois que falharam na primeira rodada:
+    - o rótulo da abertura mudou com a suíte em andamento;
+    - a migração de `choices` precisava ser registrada como exceção revisada; o `sqlmigrate` dela é no-op;
+  - ruff limpo nos arquivos mudados;
+  - `makemigrations --check` sem pendência.
+- **Testes novos:**
+  - `tests/test_month_title_position.py` (7):
+    - o contrato das notas e a fila por versão: 1.0.14 e 1.0.15 não recebem, 1.0.16 recebe;
+    - recusa fora do mês e nota com dois números;
+    - parcelas abertas e numeradas pelo vencimento;
+    - nota já presente na abertura não entra de novo;
+    - primeiro mês com a abertura do Domínio e o mês seguinte com a posição da CICA;
+    - gravação da posição final;
+    - conciliação por parte;
+    - nada gravado sem posição.
+  - `test_month_files_step.py`: o passo 3 de ponta a ponta encadeia a posição de setembro em outubro e mostra o
+    quadro.
+- **Agente:**
+  - `dotnet test` com 233 passando e 4 pulados, incluindo os 2 testes novos do contrato das notas;
+  - o MSI e o teste de atualização do 1.0.15 para o 1.0.16 rodam no CI Windows.
+- **Tela:** o quadro "Clientes e fornecedores no fim do mês" foi conferido com dados sintéticos no navegador:
+  - no computador, com os títulos diferentes abertos;
+  - no celular (375 px), sem rolagem lateral; a tabela empilha os valores com rótulo depois de um ajuste de CSS.
+- **Não verificado:**
+  - a consulta das notas no Domínio real: depende de instalar o agente 1.0.16 no SVAPL02;
+  - o significado da situação da nota, que não é usada para filtrar;
+  - o resultado da conciliação com os dados reais da SURIA.

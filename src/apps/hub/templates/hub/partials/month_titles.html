@@ -1,0 +1,23 @@
+{# D-500: posição de títulos gerada pela CICA e conciliação de clientes e fornecedores. #}
+<section class="month-titles" id="clientes-fornecedores" tabindex="-1" aria-labelledby="month-titles-title">
+  <h3 class="month-files-subtitle" id="month-titles-title">Clientes e fornecedores no fim do mês</h3>
+  {% if titles.error %}<p class="titles-notice">{{ titles.error }}</p>{% else %}
+  <p class="field-help">Posição gerada pela CICA: abertura + notas do mês − baixas identificadas nos extratos e documentos. Vira a abertura do mês seguinte.</p>
+  {% if not titles.issued_read %}<p class="titles-notice">As notas emitidas no mês ainda não chegaram do Domínio: títulos novos do mês ficam fora desta posição. Elas chegam com a busca da posição de títulos, pelo agente 1.0.16.</p>{% elif titles.issued_notes %}<p class="field-help">{{ titles.issued_notes }} nota{{ titles.issued_notes|pluralize }} emitida{{ titles.issued_notes|pluralize }} no mês entr{{ titles.issued_notes|pluralize:"ou,aram" }} na posição.</p>{% endif %}
+  {% if not titles.has_reference %}<p class="titles-notice">Sem a posição do Domínio do fim do mês, não há com o que comparar. Busque a posição de títulos do Domínio e leia os arquivos de novo.</p>{% endif %}
+  {% for side in titles.kinds %}
+  <div class="month-titles-side">
+    <h4>{{ side.label }} <small>· abertura: {{ side.opening }}</small></h4>
+    <dl class="titles-data month-titles-totals">
+      <div><dt>Na CICA</dt><dd>R$ {{ side.cica }}</dd></div>
+      {% if titles.has_reference %}<div><dt>No Domínio</dt><dd>R$ {{ side.dominio }}</dd></div>
+      <div><dt>Diferença</dt><dd>{% if side.matches %}<span class="status-badge is-active">Confere</span>{% else %}R$ {{ side.difference }}{% endif %}</dd></div>{% endif %}
+    </dl>
+    {% if side.parties %}<div class="data-table-wrap"><table class="operational-table month-titles-table"><thead><tr><th>{{ side.party_label }}</th><th>Na CICA</th>{% if titles.has_reference %}<th>No Domínio</th><th>Diferença</th>{% endif %}</tr></thead><tbody>
+      {% for party in side.parties %}<tr><td data-label="{{ side.party_label }}"><strong>{{ party.name }}</strong>{% if party.titles %}<details class="month-titles-detail"><summary>{{ party.titles|length }} título{{ party.titles|length|pluralize }} diferente{{ party.titles|length|pluralize }}</summary><ul class="multisource-list">{% for title in party.titles %}<li>{{ title.label }} — {{ title.outcome }} (CICA R$ {{ title.cica }}; Domínio R$ {{ title.dominio }})</li>{% endfor %}</ul></details>{% endif %}</td><td data-label="Na CICA">R$ {{ party.cica }}</td>{% if titles.has_reference %}<td data-label="No Domínio">R$ {{ party.dominio }}</td><td data-label="Diferença">R$ {{ party.difference }}</td>{% endif %}</tr>{% endfor %}
+    </tbody></table></div>{% if side.more %}<p class="field-help">E mais {{ side.more }}.</p>{% endif %}
+    {% elif titles.has_reference %}<p class="direct-use-file-empty">Todos conferem com o Domínio.</p>{% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+</section>

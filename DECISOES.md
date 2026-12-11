@@ -8492,3 +8492,47 @@ solução 672). Executor Claude Code.
 4. O leiaute 19 (largura fixa, D-380) continua sem centro de custo.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-500 — PC-33: posição de títulos gerada pela CICA mês a mês e conciliação de clientes e fornecedores; fecha a P-493 (11/12/2026)
+
+Origem: responsável, 11/12/2026: "faz a fase 5" (fase 5 do plano de 10/12, deixada como P-493). Escolhas do
+responsável nesta data:
+- as notas do mês vêm do Domínio, lidas pelo agente;
+- a conciliação compara título a título com a posição do Domínio.
+
+Executor Claude Code.
+
+1. **Notas emitidas no mês, lidas pelo agente.** Contrato novo `contracts/notes/` (`dominio-notes-snapshot-v1`,
+   tipo `issued_notes`), ao lado dos contratos das D-432 e D-476, que não mudam. Ele traz, de saídas e de
+   entradas, cada parcela de nota com data de saída ou de entrada no mês:
+   - nota, parcela, vencimento, valor líquido e valor bruto;
+   - número, datas, cliente ou fornecedor, documento do cliente ou fornecedor e situação.
+   O agente 1.0.16 anuncia essa leitura na mesma fila. O 1.0.15 continua recebendo extrato, posição e baixas, e o
+   1.0.14 só extrato e posição. A instalação no SVAPL02 depende de autorização à parte.
+2. **Posição gerada pela CICA:** abertura + notas do mês − baixas que a CICA identificou nos extratos e documentos
+   do mês = posição final.
+   - **Abertura:**
+     - é a posição final que a CICA guardou no mês anterior;
+     - sem ela, é a posição do Domínio do início do mês, só no primeiro mês;
+     - o passo 3 diz qual das duas foi usada.
+   - **Notas do mês:** entram como títulos em aberto e podem ser baixados no próprio mês pelo cruzamento de
+     sempre. Uma nota já presente na abertura não entra de novo.
+   - **Sem a leitura das notas:** o passo 3 avisa que os títulos emitidos no mês não estão na posição. A regra da
+     D-439/D-476 para as notas do mês continua valendo.
+   - **Gravação:** a cada leitura dos outros arquivos do mês (passo 3), a CICA grava a posição final da empresa no
+     mês e substitui a anterior do mesmo mês. A gravação diz de onde veio a abertura. Nada vai para o Domínio por
+     esta regra.
+3. **Conciliação de clientes e fornecedores no fim do mês.** A posição gerada é comparada título a título com a
+   posição do Domínio do fim do mês, pela parte, NF, vencimento e valor da parcela, com o comparador já existente.
+   - **O quadro do passo 3 mostra:**
+     - totais a receber e a pagar dos dois lados;
+     - por cliente e fornecedor, o saldo de cada lado e a diferença;
+     - os títulos divergentes: baixado só num lado, saldo diferente, ou título só no Domínio.
+   - **Sem a posição do Domínio do fim do mês:** o quadro mostra só a posição gerada e pede a busca.
+4. **Fora desta decisão:**
+   - baixa automática de título no Domínio;
+   - usar a conciliação para mudar o arquivo do mês;
+   - títulos de notas sem parcela (à vista), que o Domínio também não põe na posição;
+   - filtrar notas canceladas pela situação: o valor fica guardado, mas sem significado confirmado.
+
+Sem custo, IA nova nem mensagem externa.
