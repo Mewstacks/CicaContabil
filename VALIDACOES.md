@@ -16084,3 +16084,4 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
 - **Produção:** nenhum centro de custo cadastrado e nenhum lançamento com centro de custo. Os arquivos gerados hoje não
   mudam; o 6110 aparece quando a contadora cadastrar um centro de custo e usá-lo numa regra ou na revisão.
 - **Não verificado:** a importação de um arquivo com 6110 no Domínio. Fica com a contadora.
+- **Publicação:** v213, em 11/12/2026; `/` 200 e `/app/` 302.
