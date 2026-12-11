@@ -50,13 +50,16 @@
 /* D-465: a leitura dos escaneados só aparece enquanto há andamento para mostrar */
 .month-files .multisource-group[data-scans]:not(:has(.multisource-scans-status:not([hidden]))){display:none}
 /* D-471: o que falta no Domínio, no passo 3 */
-.month-missing{display:grid;gap:12px;margin:16px 22px}
+.month-missing{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:16px 22px}
 .month-missing .month-files-subtitle,.month-missing .field-help,.month-missing .titles-notice{margin:0;padding:0}
 .month-missing-posted{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .month-missing-posted .status-badge{margin-left:0}
 .month-missing-posted form{margin:0 0 0 auto}
 .month-missing-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.month-missing-include{display:flex;align-items:center;gap:8px;flex-basis:100%;font-size:.9rem}
+.month-missing-include input{width:18px;height:18px;margin:0}
 .month-missing-table td{white-space:normal}
+.month-missing-table td[data-label="Data"]{white-space:nowrap}
 .month-missing-table tfoot th,.month-missing-table tfoot td{font-weight:750}
 .month-missing .direct-use-file-empty{margin:0}
 /* D-478: situação das fontes do Domínio e o pedido, fora de “Enviar os arquivos de novo” */

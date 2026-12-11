@@ -218,6 +218,39 @@ def test_post_undo_and_post_again_from_the_result_page(ready, monkeypatch):
     assert "estorne no Domínio" in str(list(get_messages(response.wsgi_request))[-1])
 
 
+def test_what_the_razao_has_stays_marked_and_goes_to_the_file_when_chosen(ready, monkeypatch):
+    """D-493 item 3: o que o Razão já tem fica à vista, marcado, e vai ao arquivo se escolhido."""
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
+    source, client = ready["source"], ready["client"]
+    data = build_missing(_output(), source, has_reference=True)
+    already = data["already_entries"]
+    assert [entry["history"] for entry in already] == ["TARIFA", "Natureza — TARIFA"]
+    assert already[0]["movement"] and already[0]["lines"] == [["227", "8", 4322]]
+    assert data["already_total"] == "86,44"
+    _summary(ready, data)
+    html = _review(ready)
+    assert "Já no Domínio (2)" in html and 'name="include_already"' in html
+
+    response = client.post(
+        reverse("hub:reconciliation-source-month-files", args=[source.pk]),
+        {"action": "post_missing", "include_already": "1"},
+    )
+    text = str(list(get_messages(response.wsgi_request))[-1])
+    assert "5 lançamentos no arquivo do Domínio" in text and "2 já estão no Domínio" in text
+    ids = MonthSourcesSummary.objects.get(source_file=source).summary["missing"]["posted"]
+    assert ids["already_included"] == 2 and len(ids["entry_ids"]) == 5
+    tariff = JournalEntry.objects.get(purpose="month_close", history="TARIFA")
+    assert tariff.movement is not None and tariff.state == JournalEntry.State.APPROVED
+
+
+def test_without_the_choice_what_the_razao_has_stays_out(ready, monkeypatch):
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
+    source = ready["source"]
+    _summary(ready, build_missing(_output(), source, has_reference=True))
+    _post(ready["client"], source, "post_missing")
+    assert not JournalEntry.objects.filter(purpose="month_close", history="TARIFA").exists()
+
+
 def test_post_checks_again_and_skips_what_was_booked_meanwhile(ready, monkeypatch):
     monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
     source, client = ready["source"], ready["client"]
@@ -629,3 +662,22 @@ def test_step_has_no_processing_report(ready, monkeypatch):
         client.get(f"/app/conciliacao/arquivos/{source.pk}/outros-arquivos/relatorio/").status_code
         == 404
     )
+
+
+def test_step_says_which_statements_were_crossed(ready):
+    """D-493 item 2: o passo 3 diz com quais extratos cruzou e o que vai por outra página."""
+    _summary(
+        ready,
+        {
+            "error": "",
+            "entries": [],
+            "left_out": [],
+            "already": 0,
+            "other_accounts": ["Caixa", "CEF"],
+            "elsewhere": 3,
+            "coverage": {"covered": 0, "total": 0, "pending": 0, "bank_pending": 0},
+        },
+    )
+    html = _review(ready)
+    assert "Cruzado na mesma rodada com os extratos de Caixa, CEF." in html
+    assert "3 movimentos dessas contas entram pelo passo 3 do extrato de cada uma." in html

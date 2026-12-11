@@ -661,8 +661,13 @@ def cashbook_tab_for(account_name: str, sheet_names: Iterable[str]) -> str:
     return found[0] if len(found) == 1 else ""
 
 
-def _records_from_cashbook_tab(source: ReconciliationSourceFile) -> list[ExtractedRecord] | None:
-    """Planilha no formato DATA, HISTÓRICO, ENTRADA e SAÍDA (D-409) com uma aba da conta."""
+def _records_from_cashbook_tab(
+    source: ReconciliationSourceFile,
+) -> tuple[list[ExtractedRecord], list[str]] | None:
+    """Planilha no formato DATA, HISTÓRICO, ENTRADA e SAÍDA (D-409) com uma aba da conta.
+
+    Devolve também a conferência do saldo linha a linha (D-495 item 1): cada linha em que o
+    saldo da planilha difere do saldo anterior mais entradas menos saídas."""
     from apps.hub.multisource.client_cashbook import read_client_cashbook_xlsx
     from apps.hub.multisource.common import MultisourceError
 
@@ -678,6 +683,7 @@ def _records_from_cashbook_tab(source: ReconciliationSourceFile) -> list[Extract
     if " ".join(tab.upper().split()) != "CAIXA":
         return None
     sheet = cashbook.sheet(tab)
+    alerts = [warning for warning in sheet.warnings if "saldo" in warning.lower()]
     return [
         ExtractedRecord(
             source_key=f"{CASHBOOK_TAB_LAYOUT}:{sheet.name}:{line.row}",
@@ -692,7 +698,7 @@ def _records_from_cashbook_tab(source: ReconciliationSourceFile) -> list[Extract
         )
         for line in sheet.lines
         if line.amount_cents
-    ]
+    ], alerts
 
 
 def _records_from_ofx(source: ReconciliationSourceFile) -> list[ExtractedRecord]:
@@ -1458,6 +1464,7 @@ def process_run(
                 ignored=result["ignored"],
             )
             return {"state": "review", **result}
+        balance_alerts: list[str] = []
         if source.kind == ReconciliationSourceFile.Kind.OFX:
             records = _records_from_ofx(source)
             financial_account = source.financial_account
@@ -1500,9 +1507,9 @@ def process_run(
         elif (
             source.kind == ReconciliationSourceFile.Kind.XLSX
             and run.layout_version_id is None
-            and (cash_records := _records_from_cashbook_tab(source)) is not None
+            and (cash_read := _records_from_cashbook_tab(source)) is not None
         ):
-            records = cash_records  # D-495: aba da planilha da cliente como extrato da conta
+            records, balance_alerts = cash_read  # D-495: aba da planilha como extrato da conta
         elif source.kind in {ReconciliationSourceFile.Kind.CSV, ReconciliationSourceFile.Kind.XLSX}:
             if run.layout_version_id is None:
                 _finish_run(
@@ -1554,7 +1561,9 @@ def process_run(
             return {"state": "review", "created": 0}
         created = 0
         ignored = 0
-        errors: list[dict[str, str]] = []
+        errors: list[dict[str, str]] = [
+            {"code": "balance_mismatch", "message": alert[:240]} for alert in balance_alerts
+        ]
         auto_reconciliation_candidates: list[uuid.UUID] = []
         already_imported = _movements_from_other_files(source)
         for index, record in enumerate(records, start=1):

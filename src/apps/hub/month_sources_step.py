@@ -51,7 +51,7 @@ from apps.hub.month_files_depara import rows as depara_rows
 from apps.hub.multisource.browser_ocr import parse_scans
 from apps.hub.multisource.common import MAX_SOURCE_BYTES, MultisourceError
 from apps.hub.multisource.matching import BankLine
-from apps.hub.multisource.service import SimulationSources, run_simulation
+from apps.hub.multisource.service import OtherAccount, SimulationSources, run_simulation
 from apps.hub.multisource.suggested_accounts import chart_for_company
 from apps.hub.multisource_views import (
     DOMINIO_POSITIONS,
@@ -163,6 +163,68 @@ def bank_lines(source: ReconciliationSourceFile, month: date) -> list[BankLine]:
     return lines
 
 
+def is_cash_account(name: str) -> bool:
+    """Caixa físico (D-495): o nome começa por “Caixa” e não é a Caixa Econômica."""
+    from apps.hub.multisource.client_cashbook import plain
+
+    words = plain(name).upper().split()
+    return words[:1] == ["CAIXA"] and "ECONOMICA" not in words
+
+
+def other_accounts(source: ReconciliationSourceFile, month: date) -> list[OtherAccount]:
+    """D-493 item 2: os extratos importados das outras contas da empresa no mês, por conta.
+
+    Valem os movimentos ainda válidos (os substituídos pelo arquivo do banco e os repetidos ficam
+    de fora), com o nome da conta como identificação na rodada."""
+    if source.financial_account_id is None:
+        return []
+    movements = (
+        NormalizedMovement.objects.filter(
+            organization_id=source.organization_id,
+            company_id=source.company_id,
+            source_file__origin=ReconciliationSourceFile.Origin.BANK_STATEMENT,
+            financial_account__isnull=False,
+            financial_account__active=True,
+            occurred_on__gte=month,
+            occurred_on__lte=_month_end(month),
+        )
+        .exclude(financial_account_id=source.financial_account_id)
+        .exclude(review_state=NormalizedMovement.ReviewState.IGNORED)
+        .exclude(amount_cents=0)
+        .select_related("financial_account")
+        .order_by(
+            "financial_account__name", "financial_account_id", "occurred_on", "created_at", "pk"
+        )
+    )
+    grouped: dict[Any, list[NormalizedMovement]] = {}
+    for movement in movements:
+        grouped.setdefault(movement.financial_account, []).append(movement)
+    result: list[OtherAccount] = []
+    used = {"EXTRATO"}
+    for account, items in grouped.items():
+        name = " ".join(account.name.split()) or f"Conta {account.pk}"
+        if name.upper() in used:
+            name = f"{name} ({str(account.pk)[:6]})"
+        used.add(name.upper())
+        code = str(account.ledger_code or "").strip()
+        lines = [
+            BankLine(
+                index,
+                cast(date, movement.occurred_on),
+                (-1 if movement.direction == NormalizedMovement.Direction.OUTFLOW else 1)
+                * abs(movement.amount_cents),
+                movement.original_description or movement.description,
+                movement.document_number,
+                account=name,
+            )
+            for index, movement in enumerate(items, 1)
+        ]
+        result.append(
+            OtherAccount(name, int(code) if code.isdigit() else None, lines, is_cash_account(name))
+        )
+    return result
+
+
 def dominio_positions(
     company: ClientCompany, month: date, skip: set[str]
 ) -> tuple[dict[str, Any], list[str]]:
@@ -249,6 +311,7 @@ def _sources(
         chart=chart_for_company(company),
         scanned_pages=data.get("scans", []),
         image_reader=_image_reader(source),
+        other_accounts=other_accounts(source, month),  # D-493 item 2
     )
 
 
@@ -351,16 +414,18 @@ def _missing_view(
         return None
 
     entries = list(missing.get("entries") or [])
-    codes = {str(code) for entry in entries for line in entry["lines"] for code in line[:2]}
+    already = list(missing.get("already_entries") or [])
+    codes = {
+        str(code) for entry in entries + already for line in entry["lines"] for code in line[:2]
+    }
     names = account_names(source, codes)
 
     def label(code: Any) -> str:
         name = names.get(str(code), "")
         return f"{code} {name}".strip()
 
-    return {
-        **missing,
-        "entries": [
+    def shown(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [
             {
                 **entry,
                 "date": date.fromisoformat(entry["date"]),
@@ -369,8 +434,14 @@ def _missing_view(
                     for d, c, cents in entry["lines"]
                 ],
             }
-            for entry in entries
-        ],
+            for entry in rows
+        ]
+
+    return {
+        **missing,
+        "entries": shown(entries),
+        "already_entries": shown(already),
+        "with_already": len(entries) + len(already),
         "left_out": [
             {**row, "date": date.fromisoformat(row["date"])}
             for row in missing.get("left_out") or []
@@ -594,7 +665,12 @@ def _missing_action(request: HttpRequest, source: ReconciliationSourceFile) -> N
 
     try:
         if request.POST["action"] == "post_missing":
-            done = post_missing(source=source, actor=request.user, request=request)
+            done = post_missing(
+                source=source,
+                actor=request.user,
+                request=request,
+                include_already=request.POST.get("include_already") == "1",  # D-493 item 3
+            )
         else:
             count = undo_missing(source=source, actor=request.user, request=request)
     except MissingError as exc:
@@ -612,6 +688,12 @@ def _missing_action(request: HttpRequest, source: ReconciliationSourceFile) -> N
         f"{posted} lançamento{'s' if posted != 1 else ''} no arquivo do Domínio. Gere o arquivo "
         "no passo 4 e importe no Domínio."
     )
+    if done.get("already_included"):
+        count = done["already_included"]
+        text += (
+            f" {count} já est{'ão' if count != 1 else 'á'} no Domínio: confira antes de importar "
+            "para não lançar duas vezes."
+        )
     if skipped:
         text += (
             f" {skipped} ficou{'aram' if skipped != 1 else ''} fora porque já entr"

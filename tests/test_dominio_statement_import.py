@@ -390,6 +390,50 @@ def test_caixa_tab_becomes_the_statement_of_the_caixa_account(ofx_account):
     assert movements[1].document_number == "NF 123"
 
 
+def test_caixa_tab_balance_is_checked_line_by_line(ofx_account):
+    """D-495 item 1: saldo da aba diferente do calculado vira alerta do processamento."""
+    import io
+
+    from openpyxl import Workbook
+
+    from apps.hub.models import ReconciliationRun
+    from apps.hub.reconciliation_service import create_source_file, process_run
+
+    _job, bank, user = ofx_account
+    caixa = FinancialAccount.objects.create(
+        organization=bank.organization,
+        company=bank.company,
+        name="Caixa",
+        bank_code="CAIXA",
+        account_reference="caixa",
+        ledger_code="5",
+    )
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "CAIXA"
+    sheet.append(["DATA", "HISTÓRICO", "ENTRADA", "SAÍDA", "SALDO"])
+    sheet.append([None, "SALDO ANTERIOR", None, None, 100.0])
+    sheet.append([date(2026, 11, 3), "RECEBIDO SICREDI", 300.0, None, 400.0])
+    sheet.append([date(2026, 11, 5), "PGTO NF 123 FORNECEDOR", None, 120.5, 289.5])
+    buffer = io.BytesIO()
+    book.save(buffer)
+    source, run, _created = create_source_file(
+        organization=caixa.organization,
+        company=caixa.company,
+        financial_account=caixa,
+        filename="Caixa saldo.xlsx",
+        content=buffer.getvalue(),
+        origin="bank_statement",
+        actor=user,
+    )
+    process_run(str(run.pk))
+    run.refresh_from_db()
+    assert run.state == ReconciliationRun.State.COMPLETED_ALERTS
+    [alert] = [error for error in run.errors if error["code"] == "balance_mismatch"]
+    assert "289.50 vs. 279.50" in alert["message"]
+    assert NormalizedMovement.objects.filter(source_file=source).count() == 2
+
+
 def test_each_ofx_of_one_upload_goes_to_the_account_it_identifies(ofx_account):
     """D-493: vários extratos num envio, cada um na sua conta."""
     from apps.hub.views import _account_for_upload

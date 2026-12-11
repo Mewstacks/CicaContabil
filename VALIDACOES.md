@@ -15975,3 +15975,23 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   “Extratos importados no mês” lista o OFX como arquivo do banco e a parte do Domínio como substituída.
 - **Não verificado:** as telas com a sessão da cliente; o passo 3 de novembro (“O que falta no Domínio”) gerado de
   novo sobre o OFX; a conferência automática com o Razão devolveu 0 (nenhuma coleta do Razão pendente para a conta).
+
+## V-567 — D-493 item 3, cruzamento entre extratos e saldo do Caixa (10/12/2026)
+
+- **Pedido:** “faz os itens que ficaram pendentes” (os itens não entregues da V-565). O 6110 (D-496) segue à espera do
+  leiaute oficial e a fase 5 (P-493) é outra etapa; nenhum dos dois entrou.
+- **Testes novos:** `tests/test_month_missing.py` (“Já no Domínio” com os lançamentos, levado ao arquivo só quando
+  marcado; sem a escolha fica de fora; o passo diz com quais extratos cruzou), `tests/test_month_all_statements.py`
+  (o extrato de outra conta entra no lugar da aba dela e casa o saque com a entrada do Caixa; sem outro extrato, as
+  abas como antes; movimento de outra conta vai pelo passo 3 dela; leitura dos movimentos válidos das outras contas;
+  contagem na lista) e `tests/test_dominio_statement_import.py` (saldo da aba CAIXA divergente vira alerta).
+- **Suíte completa:** 6.550 aprovados, 60 pulados, sem falha; `makemigrations --check` limpo; ruff limpo. Depois dela, só o
+  texto da caixa e o CSS do celular mudaram; os conjuntos afetados (35 testes) passaram de novo.
+- **Tela (página renderizada pelo Django com dados sintéticos, desktop e 375 px):** “Já no Domínio (2)”, a caixa
+  “Levar também os 2 já no Domínio (o arquivo fica com 5)” e a linha “Cruzado na mesma rodada com os extratos de…”.
+  Achado e corrigido na conferência: no celular a seção “O que falta no Domínio” ficava mais larga que a tela (a
+  tabela empurrava a grade) e cortava textos e o botão; a data quebrava em duas linhas.
+- **Com o arquivo real, só localmente:** a aba CAIXA de novembro da SURIA fecha o saldo linha a linha (sem alerta) e
+  traz “RECEBIDO SICREDI” nas entradas que casam com os saques do Sicredi.
+- **Não verificado:** o passo 3 de novembro da SURIA em produção com os extratos de todas as contas (CEF e Caixa ainda
+  não foram importados como extratos); o arquivo com os “já no Domínio” importado no Domínio.

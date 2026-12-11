@@ -90,6 +90,17 @@ class SimulationSources:
     # D-445 fase C: posição de fechamento do CICA no mês anterior (carteira própria, R-07),
     # chave da parcela -> saldo em centavos. Substitui o saldo de abertura vindo do Domínio.
     carried: dict[tuple[str, str, str, int], int] | None = None
+    # D-493 item 2: extratos importados das outras contas da empresa no mês (o passo 3 cruza
+    # todos na mesma rodada); a aba da planilha de cada conta passa a explicar o extrato dela.
+    other_accounts: Sequence[OtherAccount] = ()
+
+
+@dataclass(frozen=True)
+class OtherAccount:
+    name: str
+    ledger_code: int | None
+    lines: Sequence[Any]  # BankLine com `account=name`
+    is_cash: bool = False
 
 
 @dataclass
@@ -100,6 +111,7 @@ class SimulationOutput:
     reports: dict[str, str | bytes] = field(default_factory=dict)
     suggestions: Any = None  # D-420
     planned: Any = None  # D-421: prévia das baixas (usada pela fase C, D-445)
+    other_accounts: Sequence[OtherAccount] = ()  # D-493 item 2
 
     @property
     def period_label(self) -> str:
@@ -222,6 +234,18 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
             cash_notes.extend(notes)
     elif sources.cash_sheets:
         raise MultisourceError("Abas sem extrato exigem o caixa do cliente.")
+    other_accounts = []
+    for other in sources.other_accounts:  # D-493 item 2: a aba da conta explica o extrato dela
+        from apps.hub.reconciliation_service import cashbook_tab_for
+
+        tab = cashbook_tab_for(other.name, [sheet.name for sheet in cash_accounts])
+        sheet = next((s for s in cash_accounts if tab and s.name == tab), None)
+        if sheet is not None:
+            cash_accounts = [s for s in cash_accounts if s is not sheet]
+            cash_notes.append(
+                f"Conta {other.name}: extrato importado; a aba {sheet.name} explica os movimentos."
+            )
+        other_accounts.append((list(other.lines), sheet))
     if sources.ledger_pdf and sources.ledger_csv:
         raise MultisourceError("Envie o Razão em PDF ou em CSV, não os dois.")
     investment = read_investment_pdf(sources.investment) if sources.investment else None
@@ -268,9 +292,10 @@ def run_simulation(sources: SimulationSources) -> SimulationOutput:
         own_tax_id=sources.tax_id,
         loans=loans,
         cards=cards,
+        other_accounts=other_accounts,
     )
     result.warnings.extend(cash_notes + ai_notes)
-    output = SimulationOutput(period_start, result, None)
+    output = SimulationOutput(period_start, result, None, other_accounts=sources.other_accounts)
     if sources.chart is not None:
         from apps.hub.multisource.suggested_accounts import suggest_accounts
 

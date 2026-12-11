@@ -8338,6 +8338,17 @@ identifica. **Não entregue:** item 3 (manter no arquivo, marcado “já no Dom�
 fora quando o Razão existe, pela trava contra lançamento em dobro da D-416/D-397) e o cruzamento numa única rodada com
 os extratos de todas as contas (o passo 3 continua por extrato; as outras contas entram pelas abas da planilha, D-467).
 
+**Execução em 10/12/2026 (complemento, pedido do responsável “faz os itens que ficaram pendentes”):**
+- **Item 3:** o passo 3 mostra “Já no Domínio (N)” com os lançamentos que o Razão já tem (data, histórico, débito,
+  crédito). A caixa “Levar também os N já no Domínio” vem marcada, como diz o item 3; desmarcada, ficam de fora. Só
+  não entra o que a própria CICA já lançou. A trava da exportação (D-397) só retira lançamentos automáticos do uso
+  direto, então não tira esses.
+- **Cruzamento:** o passo 3 de um extrato cruza na mesma rodada os extratos importados das outras contas da empresa no
+  mês (títulos, documentos e transferências). A aba da planilha de cada conta explica o extrato dela, em vez de virar
+  conta sem extrato. Para nada ir ao arquivo duas vezes, o movimento de outra conta com extrato entra pelo passo 3 do
+  extrato daquela conta. Esta página mostra quantos são e com quais extratos cruzou. As contas sem extrato importado
+  continuam entrando pelas abas (D-467).
+
 ## D-494 — PC-33: o extrato enviado pela cliente sempre é aceito e prevalece sobre o extrato do Domínio (10/12/2026)
 
 Origem: responsável, 10/12/2026, “Arquivo do banco manda”, depois de a contadora não conseguir importar o OFX de
@@ -8373,6 +8384,11 @@ Sem custo, IA nova, mensagem externa nem escrita no Domínio.
 Caixa Econômica) lê a aba `CAIXA` no formato DATA/HISTÓRICO/ENTRADA/SAÍDA (`planilha-caixa-aba-v1`); as abas de banco
 não viram extrato. No arquivo real de novembro da SURIA: 14 lançamentos. **Não entregue:** conferência do saldo
 linha a linha e o casamento automático saque do banco × entrada do Caixa entre dois extratos importados (item 2).
+
+**Execução em 10/12/2026 (complemento):** a linha da aba CAIXA cujo saldo difere do saldo anterior mais entradas menos
+saídas vira alerta do processamento (`balance_mismatch`); os movimentos entram assim mesmo. O saque do banco casa com a
+entrada do Caixa pelo cruzamento da D-493: a conta com aba usa o nome da aba (“SICREDI”), que a planilha cita no
+histórico (“RECEBIDO SICREDI”).
 
 ## D-496 — PC-33: arquivo do Domínio no leiaute de lote com separador, igual ao modelo da CONTAD (10/12/2026)
 

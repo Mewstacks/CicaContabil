@@ -58,10 +58,18 @@ def _single(accounts: tuple[Any, ...] | list[Any]) -> int | None:
     return int(accounts[0].code) if len(accounts) == 1 else None
 
 
-def _own_account(line_account: str, bank_account: int, chart: Chart) -> int | None:
-    """Conta do extrato pelo código informado; aba do caixa pelo nome da aba (D-415)."""
+def _own_account(
+    line_account: str,
+    bank_account: int,
+    chart: Chart,
+    own_accounts: dict[str, tuple[int | None, bool]] | None = None,
+) -> int | None:
+    """Conta do extrato pelo código informado; aba do caixa pelo nome da aba (D-415); extrato de
+    outra conta da empresa pela conta contábil dela (D-493 item 2)."""
     if line_account == "extrato":
         return bank_account
+    if own_accounts and line_account in own_accounts and own_accounts[line_account][0]:
+        return own_accounts[line_account][0]
     name = TAB_ACCOUNTS.get(line_account.upper(), line_account.upper())
     return _single(chart.named(name))
 
@@ -74,12 +82,22 @@ def _code(text: str) -> int | None:
     return int(head) if head.isdigit() else None
 
 
-def _part_account(line: Any, part: Any, suggestions: Any) -> tuple[int | None, str]:
+def _part_account(
+    line: Any,
+    part: Any,
+    suggestions: Any,
+    own_accounts: dict[str, tuple[int | None, bool]] | None = None,
+) -> tuple[int | None, str]:
     """Conta do lado do banco da parte. Nas abas sem extrato (dinheiro), título vai direto contra o
     cliente/fornecedor: COBRANÇA e PAGAMENTO DE FORNECEDORES são passagem só do banco (D-443)."""
     found = suggestions.for_part(part)
     role = "banco"
-    if line.bank.account != "extrato" and part.kind in ("receivable", "payable", "interest"):
+    other_bank = bool(own_accounts) and not own_accounts.get(line.bank.account, (None, True))[1]
+    if (
+        line.bank.account != "extrato"
+        and not other_bank
+        and part.kind in ("receivable", "payable", "interest")
+    ):
         role = "baixa"
     chosen = [s for s in found if s.role == role]
     account = _single(chosen[0].accounts) if chosen else None
@@ -98,6 +116,7 @@ def build_month_file(
     *,
     bank_account: int,
     include_already: bool = True,
+    own_accounts: dict[str, tuple[int | None, bool]] | None = None,
 ) -> MonthFile:
     """`include_already`: na empresa de teste (fase B) entram também as baixas que a contadora já
     fez à mão na real; no lançamento real (fase C) elas ficam fora, para não baixar duas vezes."""
@@ -119,7 +138,7 @@ def build_month_file(
         if line.status == FLAGGED:
             out("movimento sinalizado para a contadora")
             continue
-        own = _own_account(bank.account, bank_account, chart)
+        own = _own_account(bank.account, bank_account, chart, own_accounts)
         if own is None:
             out("conta da aba do caixa não achada no plano")
             continue
@@ -131,7 +150,7 @@ def build_month_file(
             if part.kind == "transfer" and bank.amount_cents > 0:
                 skipped_transfer = True  # sai pelo lado que paga (D-443 item 1)
                 continue
-            account, missing = _part_account(line, part, suggestions)
+            account, missing = _part_account(line, part, suggestions, own_accounts)
             if account is None:
                 break
             by_account[account] += part.amount_cents
@@ -181,7 +200,11 @@ def build_month_file(
         rows.extend(other_sides)
         launched.add((bank.account, bank.index))
     for entry in planned:
-        if entry.line_key[0] != "extrato" and entry.line_key in launched:
+        bank_page = (
+            entry.line_key[0] == "extrato"
+            or not (own_accounts or {}).get(entry.line_key[0], (None, True))[1]
+        )
+        if not bank_page and entry.line_key in launched:
             continue  # dinheiro: o título já foi direto contra o cliente/fornecedor
         debit, credit = _code(entry.debit), _code(entry.credit)
         reason = entry.situation

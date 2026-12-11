@@ -318,9 +318,12 @@ def simulate(
     own_tax_id: str = "",
     loans: Sequence[LoanSchedule] = (),
     cards: Sequence[CardInvoice] = (),
+    other_accounts: Sequence[tuple[Sequence[BankLine], CashbookSheet | None]] = (),
 ) -> SimulationResult:
     """Simula o mês. `cash_accounts` são abas do caixa sem extrato (ex.: dinheiro em espécie):
-    cada linha da aba é o próprio movimento e baixa títulos com a mesma carteira do extrato."""
+    cada linha da aba é o próprio movimento e baixa títulos com a mesma carteira do extrato.
+    `other_accounts` (D-493 item 2): extratos importados das outras contas da empresa no mês, cada
+    um com a aba da planilha que o explica; entram na mesma rodada (títulos e transferências)."""
     titles = OpenTitles([receivables, payables])
     main = _run_account(bank_lines, collection, cashbook, titles)
     results = list(main.results)
@@ -332,10 +335,24 @@ def simulate(
             for c in sheet.lines
         ]
         results.extend(_run_account(own, None, sheet, titles).results)
+    for lines, sheet in other_accounts:
+        results.extend(_run_account(lines, None, sheet, titles).results)
     warnings: list[str] = []
     names = {"extrato": cashbook.name if cashbook else "extrato"}
     names.update({sheet.name: sheet.name for sheet in cash_accounts})
-    transfers = _pair_transfers(results, names, own_tax_id, warnings) if cash_accounts else []
+    # O nome da aba (SICREDI) é o que a planilha cita nos históricos (“RECEBIDO SICREDI”).
+    names.update(
+        {
+            lines[0].account: sheet.name if sheet else lines[0].account
+            for lines, sheet in other_accounts
+            if lines
+        }
+    )
+    transfers = (
+        _pair_transfers(results, names, own_tax_id, warnings)
+        if cash_accounts or other_accounts
+        else []
+    )
     loan_unmatched, cards_unmatched = _apply_credit(main.results, loans, cards, warnings)
     document_matches = _match_documents(results, documents, titles)
     differences = _compare(titles, [reference_receivables, reference_payables])

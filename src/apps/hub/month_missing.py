@@ -143,6 +143,8 @@ def build_missing(
             held.append(row)
         else:
             planned.append(item)
+    others = list(getattr(output, "other_accounts", None) or ())  # D-493 item 2
+    own_accounts = {other.name: (other.ledger_code, other.is_cash) for other in others}
     month_file = build_month_file(
         output.result,
         output.suggestions,
@@ -150,6 +152,7 @@ def build_missing(
         planned,
         bank_account=code,
         include_already=False,
+        **({"own_accounts": own_accounts} if own_accounts else {}),
     )
     try:
         plan = plan_posting(
@@ -161,6 +164,8 @@ def build_missing(
             keep_settlements=True,
             hold_other_accounts=True,
             require_ledger=False,
+            keep_already=True,
+            own_pages=frozenset(own_accounts),
         )
     except MonthCloseError as exc:
         return {"error": str(exc)}
@@ -177,7 +182,11 @@ def build_missing(
     for day, history, cents, code in plan.held:
         name = getattr(chart.by_code.get(code), "name", "") if hasattr(chart, "by_code") else ""
         left.append(_left(day, history, cents, OTHER_ACCOUNT.format(f"{code} {name}".strip())))
+    elsewhere = len(plan.elsewhere)
     for item in month_file.left_out:
+        if any(item.origin.startswith(f"{name} ") for name in own_accounts):
+            elsewhere += 1  # vai pelo passo 3 do extrato da outra conta
+            continue
         if item.reason == ALREADY:
             already += 1
             continue
@@ -190,16 +199,8 @@ def build_missing(
         left.append(_left(item.occurred_on, item.history, item.amount_cents, item.reason))
     left.extend(held)
     left.sort(key=lambda row: (row["date"], row["history"]))
-    entries = [
-        {
-            "date": day.isoformat(),
-            "history": history[:1000],
-            "lines": [[str(debit), str(credit), int(cents)] for debit, credit, cents in lines],
-            "movement": str(movement.pk) if movement is not None else "",
-            "amount": _money(sum(int(cents) for _d, _c, cents in lines)),
-        }
-        for day, history, lines, movement in plan.entries
-    ]
+    entries = [_entry(*item) for item in plan.entries]
+    already_entries = [_entry(*item) for item in plan.already]  # D-493 item 3
     total = sum(int(cents) for entry in entries for _d, _c, cents in entry["lines"])
     bank_left = sum(1 for row in left if not row.get("side"))
     return {
@@ -214,11 +215,30 @@ def build_missing(
         "without_ledger": without_ledger,
         "entries": entries,
         "total": _money(total),
+        "already_entries": already_entries,
+        # D-493 item 2: movimentos das outras contas com extrato no mês, cruzados nesta rodada.
+        "other_accounts": sorted(own_accounts),
+        "elsewhere": elsewhere,
+        "already_total": _money(
+            sum(int(c) for entry in already_entries for _d, _c, c in entry["lines"])
+        ),
         "left_out": left,
         "already": already,
         "has_reference": has_reference,
         "posted": None,
         "settlements_read": settled_read(source.company, output.period_start),
+    }
+
+
+def _entry(
+    day: date, history: str, lines: list[tuple[str, str, int]], movement: Any
+) -> dict[str, Any]:
+    return {
+        "date": day.isoformat(),
+        "history": history[:1000],
+        "lines": [[str(debit), str(credit), int(cents)] for debit, credit, cents in lines],
+        "movement": str(movement.pk) if movement is not None else "",
+        "amount": _money(sum(int(cents) for _d, _c, cents in lines)),
     }
 
 
@@ -361,9 +381,16 @@ def _still_missing(movement_id: str, source: ReconciliationSourceFile, index: An
 
 @transaction.atomic
 def post_missing(
-    *, source: ReconciliationSourceFile, actor: Any, request: Any = None
+    *,
+    source: ReconciliationSourceFile,
+    actor: Any,
+    request: Any = None,
+    include_already: bool = False,
 ) -> dict[str, int]:
-    """Cria os lançamentos da lista (tudo ou nada) para o arquivo do Domínio."""
+    """Cria os lançamentos da lista (tudo ou nada) para o arquivo do Domínio.
+
+    `include_already` (D-493 item 3): a contadora escolheu levar também o que o Razão já tem,
+    marcado “já no Domínio”; só não entra o que a própria CICA já lançou."""
     from apps.hub.double_booking import ledger_index
     from apps.hub.reconciliation_service import ReconciliationError, approve_journal_entry
 
@@ -372,7 +399,8 @@ def post_missing(
         raise MissingError(
             "Estes lançamentos já estão no arquivo do Domínio; desfaça para refazer."
         )
-    if not data.get("entries"):
+    already_rows = list(data.get("already_entries") or []) if include_already else []
+    if not data.get("entries") and not already_rows:
         raise MissingError("Não há nada a pôr no arquivo do Domínio.")
     if source.financial_account is None:
         raise MissingError("Ligue a conta do banco antes de pôr algo no arquivo.")
@@ -380,14 +408,29 @@ def post_missing(
     movements = {
         str(m.pk): m
         for m in NormalizedMovement.objects.filter(
-            pk__in=[e["movement"] for e in data["entries"] if e.get("movement")],
+            pk__in=[
+                e["movement"]
+                for e in [*(data.get("entries") or []), *already_rows]
+                if e.get("movement")
+            ],
             organization_id=source.organization_id,
         )
     }
     ids: list[str] = []
     skipped = 0
-    for item in data["entries"]:
-        if not _still_missing(item.get("movement") or "", source, index):
+    included = 0
+    rows = [(item, False) for item in data.get("entries") or []]
+    rows += [(item, True) for item in already_rows]
+    for item, already in rows:
+        if already:
+            found = movements.get(item.get("movement") or "")
+            if found is not None and (
+                found.journal_entries.exclude(state=JournalEntry.State.INVALID).exists()
+            ):
+                skipped += 1  # a CICA já lançou este movimento
+                continue
+            included += 1
+        elif not _still_missing(item.get("movement") or "", source, index):
             skipped += 1
             continue
         movement = movements.get(item.get("movement") or "")
@@ -432,6 +475,7 @@ def post_missing(
         "at": timezone.now().isoformat(),
         "by": name,
         "skipped": skipped,
+        "already_included": included,
     }
     summary.summary = {**(summary.summary or {}), "missing": data}
     summary.save(update_fields=["summary", "updated_at"])
@@ -446,9 +490,10 @@ def post_missing(
             "month": summary.month.isoformat(),
             "entries": len(ids),
             "skipped": skipped,
+            "already_included": included,
         },
     )
-    return {"posted": len(ids), "skipped": skipped}
+    return {"posted": len(ids), "skipped": skipped, "already_included": included}
 
 
 @transaction.atomic

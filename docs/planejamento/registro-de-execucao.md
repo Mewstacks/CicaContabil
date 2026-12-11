@@ -5608,3 +5608,9 @@ na execução. Só teste; sem deploy.
 - [x] Publicado na v210; novembro da SURIA refeito em produção pelo OFX do Sicredi, com ensaio desfeito antes
   (149 itens do Domínio substituídos, V-566).
 
+## 10/12/2026 — V-567: itens pendentes da nova ordem do mês (D-493, D-495)
+
+- [x] “Já no Domínio” no passo 3, levado ao arquivo por escolha da contadora.
+- [x] Passo 3 cruza os extratos importados de todas as contas do mês; cada conta põe no arquivo pela própria página.
+- [x] Saldo da aba CAIXA conferido linha a linha; saque do banco × entrada do Caixa como transferência.
+- [ ] D-496 (6110) à espera do leiaute oficial; fase 5 (P-493) fora desta entrega.

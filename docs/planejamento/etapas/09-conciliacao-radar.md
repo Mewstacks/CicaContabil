@@ -95,13 +95,16 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-482: publicada; as três máquinas na v198 (V-553).
 - [x] D-493: passo 1 lista todos os extratos da empresa no mês; arquivo do passo 3 sai sem o Razão; cobertura “X de Y”
   e estado “ficam para a contadora” no lugar do “nada a enviar” falso; vários OFX num envio, cada um na sua conta (V-565).
-- [ ] D-493 item 3: manter no arquivo, marcado “já no Domínio”, o que o Razão já tem.
-- [ ] D-493: cruzamento numa só rodada com os extratos de todas as contas do mês.
+- [x] D-493 item 3: o que o Razão já tem aparece no passo 3 em “Já no Domínio”, com os lançamentos, e vai ao
+  arquivo se a contadora deixar marcado (V-567).
+- [x] D-493: cruzamento numa só rodada com os extratos importados de todas as contas do mês; cada conta põe no
+  arquivo pelo passo 3 do próprio extrato (V-567).
 - [x] D-494: extrato do banco aceito depois do ciclo do Domínio; itens do Domínio do período ficam ignorados; o ciclo
   não importa mês que já tem arquivo do banco; rótulo “Movimentos lidos do Domínio” (V-565).
 - [ ] D-494: SURIA de novembro com o OFX do Sicredi enviado pela tela (149 itens do Domínio substituídos).
 - [x] D-495: aba CAIXA da planilha como extrato da conta Caixa (V-565).
-- [ ] D-495: saldo linha a linha e casamento saque × entrada entre extratos.
+- [x] D-495: saldo da aba CAIXA conferido linha a linha (alerta no processamento) e saque do banco × entrada do
+  Caixa casados como transferência entre os extratos (V-567).
 - [x] D-496: leiaute de lote com separador, igual byte a byte ao modelo da CONTAD, marcado de início na tela (V-565).
 - [ ] D-496: centro de custo (6110) depois do leiaute oficial que a contadora vai mandar.
 - [x] D-497: PDF “Extrato por Período” da CEF lido; OFX com movimentos fora do período declarado recusado (V-565).

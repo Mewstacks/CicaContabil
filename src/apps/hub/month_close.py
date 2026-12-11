@@ -107,6 +107,13 @@ class PostingPlan:
     # D-471: lançamentos de outra conta do mês (caixa, outro banco), sem Razão para conferir:
     # (data, histórico, valor, conta).
     held: list[tuple[date, str, int, str]] = field(default_factory=list)
+    # D-493 item 3: o que o Razão já tem, com os lançamentos, para a contadora decidir se importa.
+    already: list[tuple[date, str, list[tuple[str, str, int]], NormalizedMovement | None]] = field(
+        default_factory=list
+    )
+    # D-493 item 2: movimento de outra conta com extrato importado; entra pelo passo 3 do extrato
+    # dela: (data, histórico, valor, nome da conta).
+    elsewhere: list[tuple[date, str, int, str]] = field(default_factory=list)
 
 
 def _bank_financial_account(company: ClientCompany, bank_account: int) -> FinancialAccount:
@@ -133,11 +140,17 @@ def plan_posting(
     keep_settlements: bool = False,
     hold_other_accounts: bool = False,
     require_ledger: bool = True,
+    keep_already: bool = False,
+    own_pages: frozenset[str] = frozenset(),
 ) -> PostingPlan:
     """Agrupa o arquivo do mês em lançamentos e aplica as travas 1 e 2.
 
     `keep_settlements` (D-471): a baixa do título fica mesmo quando o movimento do banco já está
     no Razão; o Razão tem o banco, a baixa por NF é o que falta no Domínio.
+    `keep_already` (D-493 item 3): o que o Razão já tem continua fora de `entries`, mas os
+    lançamentos ficam em `already`, marcados, para a contadora decidir se vão ao arquivo.
+    `own_pages` (D-493 item 2): contas com extrato importado no mês; o que é delas fica em
+    `elsewhere` e vai ao arquivo pelo passo 3 do extrato de cada uma, nunca por duas páginas.
     `hold_other_accounts` (D-471): o movimento de outra conta (caixa, outro banco) não tem o Razão
     dela para conferir; fica de fora, com o que depende dele, em `held`."""
     from apps.hub.direct_use import _ledger_months
@@ -180,9 +193,15 @@ def plan_posting(
             others.append(row)
     plan = PostingPlan(entries=[])
     skipped_origins: set[Any] = set()
+    in_razao: set[Any] = set()  # grupos fora só porque o Razão já os tem (D-493 item 3)
     taken: set[Any] = set()
     for group, rows in groups.items():
         origin = rows[0].origin
+        page = getattr(rows[0], "line", ("", -1))[0]
+        if page in own_pages:
+            total = sum(r.amount_cents for r in rows)
+            plan.elsewhere.append((rows[0].occurred_on, rows[0].history, total, page))
+            continue
         own = str(bank_account)
         inflow = all(str(r.debit) == own for r in rows)
         outflow = all(str(r.credit) == own for r in rows)
@@ -199,6 +218,12 @@ def plan_posting(
             if in_ledger(day, direction, total):
                 plan.skipped.append((origin, "parecido com um lançamento do Razão"))
                 skipped_origins.add(group)
+                if keep_already:
+                    found = _movement(account, day, total, direction, taken=taken)
+                    if found is not None:
+                        taken.add(found.pk)
+                    in_razao.add(group)
+                    plan.already.append((day, rows[0].history, [_line(r) for r in rows], found))
                 continue
             movement = _movement(account, day, total, direction, taken=taken)
             if movement is not None:
@@ -214,12 +239,19 @@ def plan_posting(
             if reason:
                 plan.skipped.append((origin, reason))
                 skipped_origins.add(group)
+                if keep_already and reason == "conferido com o Razão":
+                    in_razao.add(group)
+                    plan.already.append((day, rows[0].history, [_line(r) for r in rows], movement))
                 continue
-        lines = [(str(r.debit), str(r.credit), r.amount_cents) for r in rows]
+        lines = [_line(r) for r in rows]
         plan.entries.append((day, rows[0].history, lines, movement))
     for row in others:
+        if getattr(row, "line", ("", -1))[0] in own_pages:
+            continue  # vai com o movimento da outra conta, no passo 3 do extrato dela
         if key(row) in skipped_origins and not (keep_settlements and row.kind == SETTLEMENT):
             plan.skipped.append((row.origin, SKIPPED_WITH_BANK))
+            if key(row) in in_razao:
+                plan.already.append((row.occurred_on, row.history, [_line(row)], None))
             continue
         plan.entries.append(
             (
@@ -230,6 +262,10 @@ def plan_posting(
             )
         )
     return plan
+
+
+def _line(row: Any) -> tuple[str, str, int]:
+    return (str(row.debit), str(row.credit), row.amount_cents)
 
 
 def _movement(
