@@ -5625,3 +5625,11 @@ na execução. Só teste; sem deploy.
 - [x] Publicado na v212; aplicação de novembro da SURIA importada em produção, com ensaio antes (39 movimentos, V-569).
 - [ ] D-496 (6110) à espera do leiaute oficial; fase 5 (P-493) fora desta entrega; passo 3 de novembro pela tela
   com a sessão da contadora.
+
+## 11/12/2026 — D-499/V-570: centro de custo (6110) pelo leiaute oficial do Domínio
+
+- [x] Ler o leiaute oficial (Central de Soluções do Domínio, solução 672): 6000, 6100 e 6110.
+- [x] Registrar a D-499 e emitir o 6110 depois do 6100 quando o lançamento tem centro de custo.
+- [x] Testes do leiaute; arquivo sem centro de custo igual ao de antes.
+- [ ] Importação de um arquivo com 6110 no Domínio pela contadora.
+

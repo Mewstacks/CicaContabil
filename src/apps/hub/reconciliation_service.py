@@ -2257,8 +2257,11 @@ def _dominio_record(kind: str, body: str) -> str:
     return record
 
 
-def _lote19_pairs(parts: list[JournalLine]) -> list[tuple[str, str, int]]:
-    """Pares (débito, crédito, valor) do tipo "X", o único emitido até a importação real (V-428).
+def _lote19_line_pairs(
+    parts: list[JournalLine],
+) -> list[tuple[JournalLine, JournalLine, int]]:
+    """Pares (partida a débito, partida a crédito, valor) do tipo "X", o único emitido até a
+    importação real (V-428).
 
     Pares iguais viram um lote X cada. D-421: um lado único contra várias partidas do outro (ex.:
     principal + juros contra o banco) vira um par X por partida, repetindo a conta do lado único;
@@ -2270,18 +2273,22 @@ def _lote19_pairs(parts: list[JournalLine]) -> list[tuple[str, str, int]]:
         debit.amount_cents == credit.amount_cents
         for debit, credit in zip(debits, credits, strict=True)
     ):
-        pairs = zip(debits, credits, strict=True)
-        return [(d.account_code, c.account_code, d.amount_cents) for d, c in pairs]
+        return [(d, c, d.amount_cents) for d, c in zip(debits, credits, strict=True)]
     debit_total = sum(d.amount_cents for d in debits)
     credit_total = sum(c.amount_cents for c in credits)
     if len(debits) == 1 and credits and credit_total == debit_total:
-        return [(debits[0].account_code, c.account_code, c.amount_cents) for c in credits]
+        return [(debits[0], c, c.amount_cents) for c in credits]
     if len(credits) == 1 and debits and debit_total == credit_total:
-        return [(d.account_code, credits[0].account_code, d.amount_cents) for d in debits]
+        return [(d, credits[0], d.amount_cents) for d in debits]
     raise ReconciliationError(
         "Partidas compostas com vários débitos e vários créditos de valores diferentes ainda não "
         "são aceitas no arquivo Domínio; divida o lançamento em pares de débito e crédito."
     )
+
+
+def _lote19_pairs(parts: list[JournalLine]) -> list[tuple[str, str, int]]:
+    """Pares (débito, crédito, valor) do tipo "X"; ver `_lote19_line_pairs`."""
+    return [(d.account_code, c.account_code, amount) for d, c, amount in _lote19_line_pairs(parts)]
 
 
 def render_lote19_rows(
@@ -2347,6 +2354,21 @@ def _dominio_rows(
 ) -> tuple[Any, str, list[tuple[date, str, str, str, int]]]:
     """Empresa, CNPJ e pares X (data, histórico, débito, crédito, valor) dos lançamentos aprovados
     de uma empresa, na ordem do arquivo — comum aos dois leiautes do Domínio."""
+    company, cnpj, rows, _centers = _dominio_pairs(entries)
+    return company, cnpj, rows
+
+
+def _bank_ledger_code(entry: JournalEntry) -> str:
+    movement = getattr(entry, "movement", None)
+    account = getattr(movement, "financial_account", None) if movement is not None else None
+    return str(getattr(account, "ledger_code", "") or "").strip()
+
+
+def _dominio_pairs(
+    entries: Iterable[JournalEntry],
+) -> tuple[Any, str, list[tuple[date, str, str, str, int]], list[tuple[str, str]]]:
+    """Como `_dominio_rows`, e o centro de custo (débito, crédito) de cada par (D-499). O lado da
+    conta do banco do movimento fica sem centro de custo: só a contrapartida o recebe."""
     entries = list(entries)
     if not entries:
         raise ReconciliationError("Não há lançamentos para o arquivo Domínio.")
@@ -2357,6 +2379,7 @@ def _dominio_rows(
     registration = "".join(ch for ch in str(company.dominio_registration_raw or "") if ch.isdigit())
     cnpj = registration if len(registration) == 14 else ""
     rows: list[tuple[date, str, str, str, int]] = []
+    centers: list[tuple[str, str]] = []
     for entry in sorted(entries, key=lambda item: (item.occurred_on, str(item.pk))):
         # Ordem do banco não é contrato: sem ORDER BY o Postgres devolve as linhas na ordem
         # física, que muda com o estado da tabela. Ordenar pelo valor e pela conta faz pares
@@ -2365,9 +2388,20 @@ def _dominio_rows(
             entry.lines.all(),
             key=lambda line: (line.amount_cents, line.account_code, str(line.pk)),
         )
-        for debit_code, credit_code, amount in _lote19_pairs(parts):
-            rows.append((entry.occurred_on, entry.history, debit_code, credit_code, amount))
-    return company, cnpj, rows
+        bank = _bank_ledger_code(entry)
+        for debit, credit, amount in _lote19_line_pairs(parts):
+            rows.append(
+                (entry.occurred_on, entry.history, debit.account_code, credit.account_code, amount)
+            )
+            centers.append(
+                tuple(  # type: ignore[arg-type]
+                    ""
+                    if bank and line.account_code.strip() == bank
+                    else (line.cost_center_code or "").strip()
+                    for line in (debit, credit)
+                )
+            )
+    return company, cnpj, rows, centers
 
 
 def render_dominio_lote19(entries: Iterable[JournalEntry]) -> bytes:
@@ -2400,9 +2434,19 @@ def _separator_code(value: int | str, label: str) -> str:
     return text.lstrip("0")
 
 
-def render_separator_rows(cnpj: str, rows: Iterable[tuple[date, str, str, str, int]]) -> bytes:
-    """Núcleo do leiaute com separador: linhas (data, histórico, débito, crédito, valor)."""
+def render_separator_rows(
+    cnpj: str,
+    rows: Iterable[tuple[date, str, str, str, int]],
+    centers: list[tuple[str, str]] | None = None,
+) -> bytes:
+    """Núcleo do leiaute com separador: linhas (data, histórico, débito, crédito, valor).
+
+    D-499: com `centers` (centro de custo a débito e a crédito de cada linha), o par que tem
+    centro de custo ganha o registro filho |6110|<c.c. débito>|<c.c. crédito>|<valor>| do leiaute
+    oficial do Domínio, com o valor inteiro do par como rateio."""
     rows = list(rows)
+    if centers is not None and len(centers) != len(rows):
+        raise ReconciliationError("Centros de custo não correspondem aos lançamentos.")
     if not rows:
         raise ReconciliationError("Não há lançamentos para o arquivo Domínio.")
     if len(cnpj) != 14 or not cnpj.isdecimal():
@@ -2410,7 +2454,7 @@ def render_separator_rows(cnpj: str, rows: Iterable[tuple[date, str, str, str, i
             "A empresa precisa do CNPJ no cadastro para o arquivo do Domínio."
         )
     lines = [f"|0000|{cnpj}|"]
-    for occurred_on, history, debit_code, credit_code, amount in rows:
+    for index, (occurred_on, history, debit_code, credit_code, amount) in enumerate(rows):
         if amount <= 0:
             raise ReconciliationError("O valor do lançamento deve ser maior que zero.")
         text = _separator_text(history)
@@ -2425,13 +2469,23 @@ def render_separator_rows(cnpj: str, rows: Iterable[tuple[date, str, str, str, i
             + f"|{amount // 100},{amount % 100:02d}"
             + f"||{text}||||"
         )
+        debit_center, credit_center = centers[index] if centers is not None else ("", "")
+        if debit_center or credit_center:
+            lines.append(
+                "|6110|"
+                + (_separator_code(debit_center, "Centro de custo") if debit_center else "")
+                + "|"
+                + (_separator_code(credit_center, "Centro de custo") if credit_center else "")
+                + f"|{amount // 100},{amount % 100:02d}|"
+            )
     return ("\r\n".join(lines) + "\r\n").encode("ascii")
 
 
 def render_dominio_separator(entries: Iterable[JournalEntry]) -> bytes:
-    """Lançamentos aprovados de uma empresa no leiaute de lote com separador (D-496)."""
-    _company, cnpj, rows = _dominio_rows(entries)
-    return render_separator_rows(cnpj, rows)
+    """Lançamentos aprovados de uma empresa no leiaute de lote com separador (D-496), com o
+    centro de custo no registro 6110 (D-499)."""
+    _company, cnpj, rows, centers = _dominio_pairs(entries)
+    return render_separator_rows(cnpj, rows, centers)
 
 
 @dataclass(frozen=True)

@@ -106,7 +106,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-495: saldo da aba CAIXA conferido linha a linha (alerta no processamento) e saque do banco × entrada do
   Caixa casados como transferência entre os extratos (V-567).
 - [x] D-496: leiaute de lote com separador, igual byte a byte ao modelo da CONTAD, marcado de início na tela (V-565).
-- [ ] D-496: centro de custo (6110) depois do leiaute oficial que a contadora vai mandar.
+- [x] D-496 item 3 / D-499: centro de custo no registro 6110, conforme o leiaute oficial do Domínio (V-570).
 - [x] D-497: PDF “Extrato por Período” da CEF lido; OFX com movimentos fora do período declarado recusado (V-565).
 - [x] Anexos do passo 3: nova seleção soma à lista, arrastar e soltar, aviso antes de recarregar, busca da posição
   em formulário próprio (V-565).

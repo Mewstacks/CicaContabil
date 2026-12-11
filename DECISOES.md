@@ -8464,3 +8464,31 @@ Code. Completa a D-493, a D-495 e a D-497; não muda a D-462 nem a D-434.
    ficam onde estão. A página consulta a cada 20 s, por até 20 min, e avisa quando a posição chega.
 
 Sem migração, custo, IA nova, mensagem externa nem escrita no Domínio.
+
+## D-499 — PC-33: centro de custo no arquivo do Domínio pelo registro 6110 do leiaute oficial; fecha a D-496 item 3 (11/12/2026)
+
+Origem: o responsável enviou em 11/12/2026 o leiaute oficial de importação do Domínio (Central de Soluções,
+solução 672). Executor Claude Code.
+
+1. **O leiaute confirma o que já é gerado:**
+   - **6000:** identificador, tipo (X, D, C ou V), código do lançamento padrão, localizador e RTT do FCONT.
+   - **6100 (filho do 6000):** identificador, data, conta a débito, conta a crédito, valor, código do histórico,
+     descrição do histórico, usuário, filial e SCP.
+   Os campos que o arquivo deixa vazios ficam como estão:
+   - código do histórico: o histórico vai por extenso;
+   - usuário: vazio usa quem importa;
+   - filial: a CICA ainda não guarda a filial do lançamento;
+   - SCP.
+2. **6110 (filho do 6100):** identificador, centro de custo a débito, centro de custo a crédito e valor do rateio, com
+   duas casas decimais. O par que tem centro de custo ganha, logo depois do 6100:
+   `|6110|<c.c. débito>|<c.c. crédito>|<valor>|`
+   O rateio é o valor inteiro do par, com vírgula.
+3. **De onde vem o centro de custo:** do lançamento da CICA, que o recebe do movimento (regra ou revisão). Na CICA o
+   lançamento põe o mesmo centro de custo nos dois lados. No arquivo:
+   - o lado da conta do banco do movimento fica vazio, e só a contrapartida o leva;
+   - um código que não é número recusa o arquivo, com mensagem.
+   Sem centro de custo, o arquivo sai igual byte a byte ao de antes, e a versão do adaptador continua
+   `dominio-lote-separador-v1`.
+4. O leiaute 19 (largura fixa, D-380) continua sem centro de custo.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

@@ -141,3 +141,76 @@ def test_separator_is_chosen_by_layout_and_lote19_stays_for_internal_calls(setti
     for version in ("dominio-lote-separador-v1", "dominio-lote19-v1"):
         assert export_allowed(company.organization, AccountingExport.Target.DOMINIO, version)
     assert not export_allowed(company.organization, AccountingExport.Target.DOMINIO, "x-v1")
+
+
+# D-499: centro de custo no registro 6110 do leiaute oficial do Domínio.
+
+
+def _with_centers(company, debit_center, credit_center, *, on=date(2026, 11, 5)):
+    item = JournalEntry.objects.create(
+        organization=company.organization,
+        company=company,
+        occurred_on=on,
+        history="TARIFA",
+        state=JournalEntry.State.APPROVED,
+    )
+    JournalLine.objects.bulk_create(
+        [
+            JournalLine(
+                organization=company.organization,
+                entry=item,
+                account_code="227",
+                side="debit",
+                amount_cents=4322,
+                cost_center_code=debit_center,
+            ),
+            JournalLine(
+                organization=company.organization,
+                entry=item,
+                account_code="8",
+                side="credit",
+                amount_cents=4322,
+                cost_center_code=credit_center,
+            ),
+        ]
+    )
+    return item
+
+
+def test_rows_with_cost_center_get_the_6110_child_record():
+    rows = [
+        (date(2026, 11, 1), "TARIFA", "227", "8", 899),
+        (date(2026, 11, 2), "PAGTO", "520266", "8", 137019),
+    ]
+    assert render_separator_rows("12345678000190", rows, [("12", ""), ("", "")]) == (
+        b"|0000|12345678000190|\r\n"
+        b"|6000|X||||\r\n"
+        b"|6100|01/11/2026|227|8|8,99||TARIFA||||\r\n"
+        b"|6110|12||8,99|\r\n"
+        b"|6000|X||||\r\n"
+        b"|6100|02/11/2026|520266|8|1370,19||PAGTO||||\r\n"
+    )
+
+
+def test_without_cost_center_the_file_is_unchanged():
+    rows = [
+        (date(2026, 11, 1), "TARIFA DE MANUTENCAO - FULANO DE TAL", "520266", "69853", 899),
+        (date(2026, 11, 30), "PAGTO AGUA/LUZ OUTUBRO", "520266", "201842", 137019),
+    ]
+    assert render_separator_rows("12345678000190", rows, [("", ""), ("", "")]) == MODEL
+
+
+def test_entry_cost_center_goes_to_the_counterpart_only(company, monkeypatch):
+    monkeypatch.setattr("apps.hub.reconciliation_service._bank_ledger_code", lambda entry: "8")
+    content = render_dominio_separator([_with_centers(company, "12", "12")])
+    assert content.endswith(b"|6100|05/11/2026|227|8|43,22||TARIFA||||\r\n|6110|12||43,22|\r\n")
+
+
+def test_entry_without_bank_keeps_both_centers(company):
+    content = render_dominio_separator([_with_centers(company, "12", "7")])
+    assert b"|6110|12|7|43,22|\r\n" in content
+
+
+def test_non_numeric_cost_center_is_refused(company):
+    with pytest.raises(ReconciliationError, match="Centro de custo"):
+        render_dominio_separator([_with_centers(company, "ADM", "")])

@@ -16069,3 +16069,18 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   - **Cruzamento:** o passo 3 do Sicredi passa a cruzar com a aplicação, a CEF e o Caixa.
 - **Não verificado:** o passo 3 de novembro lido de novo pela tela com os documentos do mês; as telas com a sessão da
   contadora.
+
+## V-570 — Centro de custo (6110) no arquivo do Domínio pelo leiaute oficial (D-499) (11/12/2026)
+
+- **Fonte:** leiaute oficial de importação do Domínio, na Central de Soluções, solução 672, enviado pelo responsável
+  e lido no navegador. Os registros 6000, 6100 e 6110 conferem campo a campo com o modelo
+  `Tarifas_EXTRATTA_11.2026.txt` da contadora.
+- **Testes:** suíte inteira com 6.570 passando e 60 pulados; ruff limpo. 5 testes novos em `tests/test_dominio_separator.py`:
+  - par com centro de custo ganha `|6110|12||8,99|` logo depois do 6100;
+  - sem centro de custo, o arquivo é igual byte a byte ao modelo;
+  - o lado da conta do banco fica vazio;
+  - lançamento sem banco leva os dois centros;
+  - código que não é número é recusado.
+- **Produção:** nenhum centro de custo cadastrado e nenhum lançamento com centro de custo. Os arquivos gerados hoje não
+  mudam; o 6110 aparece quando a contadora cadastrar um centro de custo e usá-lo numa regra ou na revisão.
+- **Não verificado:** a importação de um arquivo com 6110 no Domínio. Fica com a contadora.
