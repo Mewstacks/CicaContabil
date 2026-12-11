@@ -5622,6 +5622,6 @@ na execução. Só teste; sem deploy.
 - [x] Quadro do mês com saldos e ações (retirar, voltar, substituir); conta nova pelo OFX na tela; aplicação como
   extrato; anexos do passo 3 guardados no navegador; busca da posição em segundo plano.
 - [x] Testes novos e telas conferidas no navegador em desktop e celular, com recarga no meio do anexo.
-- [ ] Publicar, importar a aplicação de novembro da SURIA em produção e registrar na V-569.
+- [x] Publicado na v212; aplicação de novembro da SURIA importada em produção, com ensaio antes (39 movimentos, V-569).
 - [ ] D-496 (6110) à espera do leiaute oficial; fase 5 (P-493) fora desta entrega; passo 3 de novembro pela tela
   com a sessão da contadora.

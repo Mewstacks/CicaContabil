@@ -16049,3 +16049,23 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
     arquivo;
   - a lista vale só no mesmo navegador e computador (D-498 item 5);
   - a busca da posição não foi exercitada contra o agente real.
+- **Produção (v212, publicada em 11/12/2026):** `/` 200 e `/app/` 302.
+  - **Aplicação da SURIA:** a empresa ganhou a conta “Aplicação Sicredinvest Automático”, ligada à conta contábil 13
+    (“APLICAÇÃO SICREDINVEST AUTOMATICO”), sem vínculo com o Razão. O PDF de novembro virou o extrato dela: 39
+    movimentos (9 aplicações, 10 resgates, 10 rendimentos e 10 IRRF), em revisão e sem erros.
+  - **Ensaio e execução:** primeiro numa transação desfeita, com o arquivo gravado apagado em seguida; depois a
+    execução real, com o mesmo resultado.
+  - **Quadro de novembro (saldo inicial → saldo final, todos com “Movimentos fecham”):**
+
+    | Extrato   | Saldo inicial | Saldo final   |
+    |-----------|---------------|---------------|
+    | Aplicação | R$ 187.469,40 | R$ 94.010,87  |
+    | Sicredi   | R$ 0,00       | R$ 0,00       |
+    | CEF       | R$ 4.482,94   | R$ 5.260,53   |
+    | Caixa     | R$ 3.837,91   | R$ 22.938,88  |
+
+    O saldo do Sicredi é zero de fato: o OFX informa saldo final 0,00 e os movimentos do mês somam zero, porque a
+    aplicação automática zera a conta corrente.
+  - **Cruzamento:** o passo 3 do Sicredi passa a cruzar com a aplicação, a CEF e o Caixa.
+- **Não verificado:** o passo 3 de novembro lido de novo pela tela com os documentos do mês; as telas com a sessão da
+  contadora.
