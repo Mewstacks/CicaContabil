@@ -5644,6 +5644,6 @@ na execução. Só teste; sem deploy.
   - as notas do mês;
   - gravação da posição final.
 - [x] Quadro "Clientes e fornecedores no fim do mês" conferido no computador e no celular.
-- [ ] Publicar a release `agent-v1.0.16` depois do CI.
+- [x] Servidor v214; CI 48839081384 verde; release `agent-v1.0.16` publicada (V-571).
 - [ ] Instalar o 1.0.16 no SVAPL02 (precisa de autorização) e provar a leitura das notas no Domínio real.
 

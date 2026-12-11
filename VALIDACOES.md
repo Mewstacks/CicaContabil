@@ -16116,3 +16116,14 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   - a consulta das notas no Domínio real: depende de instalar o agente 1.0.16 no SVAPL02;
   - o significado da situação da nota, que não é usada para filtrar;
   - o resultado da conciliação com os dados reais da SURIA.
+- **Publicação:**
+  - servidor na v214 em 11/12/2026; `/` 200 e `/app/` 302.
+  - **CI 48839081384, verde nos três jobs** (`verify`, `agent`, `agent-package`), a partir da fonte 8abbdf69. Dois
+    CIs falharam antes disso:
+    - o 48826970938 falhou porque a troca de versão também tirou o 1.0.15 das origens aceitas pelo script de
+      atualização e pelo teste dele;
+    - os dois CIs anteriores falharam no PostgreSQL por um CNPJ com pontuação no teste do leiaute com separador.
+  - **Release `agent-v1.0.16`** com o pacote `CICA-Agent-1.0.16-atualizacao.zip`; MSI SHA-256
+    f0e81406260898e92918aa13a136e7df8b075c1928676c73c13d1f1beaac6349.
+  - **Agente no SVAPL02:** continua no 1.0.15 e não foi instalado.
+
