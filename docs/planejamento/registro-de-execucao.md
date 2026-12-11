@@ -5615,3 +5615,13 @@ na execução. Só teste; sem deploy.
 - [x] Saldo da aba CAIXA conferido linha a linha; saque do banco × entrada do Caixa como transferência.
 - [ ] D-496 (6110) à espera do leiaute oficial; fase 5 (P-493) fora desta entrega.
 - [x] Extratos da CEF (3) e do Caixa (14) de novembro da SURIA importados em produção, com ensaio antes (V-568).
+
+## 11/12/2026 — D-498/V-569: o que faltava das fases 1 a 4
+
+- [x] Registrar a D-498 antes do código.
+- [x] Quadro do mês com saldos e ações (retirar, voltar, substituir); conta nova pelo OFX na tela; aplicação como
+  extrato; anexos do passo 3 guardados no navegador; busca da posição em segundo plano.
+- [x] Testes novos e telas conferidas no navegador em desktop e celular, com recarga no meio do anexo.
+- [ ] Publicar, importar a aplicação de novembro da SURIA em produção e registrar na V-569.
+- [ ] D-496 (6110) à espera do leiaute oficial; fase 5 (P-493) fora desta entrega; passo 3 de novembro pela tela
+  com a sessão da contadora.

@@ -16017,3 +16017,35 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   (3) e o Caixa (13 em novembro). O passo 3 do Sicredi passa a cruzar com a CEF e o Caixa (D-493 item 2).
 - **Não verificado:** o passo 3 de novembro lido de novo pela tela com os documentos do mês; as telas com a sessão da
   cliente.
+
+## V-569 — O que faltava das fases 1 a 4 do plano de 10/12 (D-498) (11/12/2026)
+
+- **Pedido:** “Sim, faz” para os itens das fases 1 a 4 que dependiam só da execução.
+- **Testes:** 15 testes novos em `tests/test_month_statements_actions.py`:
+  - saldos do quadro: aba de caixa, OFX com saldo final e arquivo sem saldo;
+  - retirar e voltar: estado anterior restaurado, recusa com lançamento da CICA, itens do Domínio que voltam e saem
+    de novo, recusa da volta com outro extrato nos mesmos dias;
+  - aplicação como extrato, cadeia que não fecha recusada, PDF comum não confundido com a aplicação;
+  - ações pela página e empresa alheia recusada;
+  - pedido da posição e consulta de andamento em JSON.
+- **Suíte inteira:** 6.564 passaram, 60 pulados e 1 falha. A falha era um teste antigo que proíbe o nome `statement`
+  no passo 3; o campo oculto novo passou a `statement_id`, e os 71 testes dos arquivos afetados passaram depois.
+  Ruff limpo; sem migração.
+- **Aplicação real de novembro da SURIA** (`extrato aplicação.pdf`, produto Sicredinvest Automático), lida
+  localmente: 39 movimentos de 03/11 a 30/11, cadeia de saldos fechada.
+- **Telas no navegador:** páginas montadas com os dados de teste e servidas localmente, em 1366 px e no celular
+  (375 px).
+  - **Quadro:** saldo do Caixa “R$ 1.500,00 → R$ 4.379,50 · Movimentos fecham”; o estado “Retirado do mês” e
+    “Voltar ao mês” aparecem.
+  - **Celular:** a coluna de ações apertava os botões letra por letra e foi corrigida. Sem rolagem lateral.
+  - **Confirmação:** o aviso de “Retirar do mês” cita o arquivo; recusado, nada é enviado.
+  - **Envio:** um OFX escolhido preenche banco, agência, conta e mês, com o aviso “Não precisa digitar”.
+  - **Anexos:** a lista volta depois de recarregar, nas mesmas vagas. Um destino que não serve ao arquivo volta como
+    “Não usar”. “Tirar” e “Limpar a lista” valem depois de recarregar.
+  - **Posição de títulos:** o botão pede sem recarregar a página e passa para “chegaram” quando a consulta responde
+    (resposta do servidor simulada no navegador).
+- **Limites:**
+  - a gravação da lista leva uma fração de segundo: recarregar no mesmo instante do clique em “Tirar” pode manter o
+    arquivo;
+  - a lista vale só no mesmo navegador e computador (D-498 item 5);
+  - a busca da posição não foi exercitada contra o agente real.

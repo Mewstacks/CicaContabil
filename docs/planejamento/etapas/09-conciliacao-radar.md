@@ -111,6 +111,11 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] Anexos do passo 3: nova seleção soma à lista, arrastar e soltar, aviso antes de recarregar, busca da posição
   em formulário próprio (V-565).
 - [x] D-492 a D-497: publicadas na v210 (V-565).
+- [x] D-498: quadro do mês com saldo inicial e final de cada extrato (quando o arquivo informa) e “Movimentos
+  fecham”; “Retirar do mês”, “Voltar ao mês” e “Substituir”; conta nova preenchida pelo OFX na tela; extrato da
+  aplicação Sicredi como extrato da conta; anexos do passo 3 guardados neste navegador ao recarregar; busca da posição
+  de títulos sem recarregar a página (V-569).
+- [ ] D-498 item 5: anexos guardados no servidor exigem nova decisão (D-462 e D-434).
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

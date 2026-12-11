@@ -1546,6 +1546,16 @@ document.querySelectorAll('[data-movement-bulk-form]').forEach((form) => {
   update();
 });
 
+// D-498: a button with data-confirm asks before submitting (capture runs before the busy state).
+document.addEventListener('submit', (event) => {
+  const button = event.submitter;
+  if (!(button instanceof HTMLButtonElement) || !button.dataset.confirm) return;
+  if (!window.confirm(button.dataset.confirm)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, true);
+
 // Busy state for single-action forms: stop double submission of paid or long requests.
 document.querySelectorAll(
   'button[data-busy-label], .reconciliation-export-form button[type="submit"], .reconciliation-export-confirm button[type="submit"]',

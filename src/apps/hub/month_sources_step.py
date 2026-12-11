@@ -15,7 +15,7 @@ from django import forms
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -548,7 +548,16 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
     if request.POST.get("action") in {"post_missing", "undo_missing"}:
         _missing_action(request, source)
         return redirect(back)
+    if request.POST.get("action") in STATEMENT_ACTIONS:
+        return _statement_action(request, source, back)
     form = MonthStepForm(request.POST, request.FILES)
+    background = request.headers.get("X-CICA-Background") == "1"  # D-498: sem recarregar
+    if request.POST.get("action") == "position_status":
+        try:
+            month = form.fields["month"].clean(request.POST.get("month", ""))
+        except forms.ValidationError:
+            return JsonResponse({"detail": "Competência inválida."}, status=400)
+        return JsonResponse(position_status(source.company, month))
     if request.POST.get("action") == "request_positions":
         try:
             month = form.fields["month"].clean(request.POST.get("month", ""))
@@ -560,8 +569,19 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
                 kinds=frozenset({Kind.TITLE_POSITION, Kind.SETTLEMENTS}),  # D-476
             )
         except (SourceRequestError, forms.ValidationError) as exc:
+            if background:
+                return JsonResponse({"detail": _message(exc)}, status=400)
             messages.error(request, _message(exc))
         else:
+            if background:
+                return JsonResponse(
+                    {
+                        **position_status(source.company, month),
+                        "text": "Pedido enviado ao agente. A posição de títulos e as baixas do "
+                        "mês chegam em alguns minutos; esta página avisa aqui, e os anexos "
+                        "continuam liberados.",
+                    }
+                )
             messages.success(
                 request,
                 "Pedido enviado ao agente: a posição de títulos e as baixas do mês do Domínio "
@@ -647,6 +667,59 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
     if suggested:
         detail += f"; {suggested} sugest{'ões' if suggested != 1 else 'ão'} para o DE-PARA"
     messages.success(request, f"Outros arquivos de {view['period']} lidos: {detail}.")
+    return redirect(back)
+
+
+STATEMENT_ACTIONS = {"remove_statement", "restore_statement", "replace_statement"}
+
+
+def _statement_action(
+    request: HttpRequest, source: ReconciliationSourceFile, back: str
+) -> HttpResponse:
+    """D-498: retirar, voltar ou substituir um extrato do quadro “Extratos importados no mês”."""
+    from apps.hub.month_statements import (
+        StatementActionError,
+        remove_from_month,
+        restore_to_month,
+    )
+
+    action = request.POST["action"]
+    back = back.replace(ANCHOR, "#month-statements-title")
+    try:
+        month = forms.DateField(input_formats=["%Y-%m"]).clean(request.POST.get("month", ""))
+        if action == "restore_statement":
+            item, count = restore_to_month(source, request.POST.get("statement_id", ""), month)
+        else:
+            item, count = remove_from_month(source, request.POST.get("statement_id", ""), month)
+    except (StatementActionError, forms.ValidationError, ValueError) as exc:
+        messages.error(request, _message(exc))
+        return redirect(back)
+    record_event(
+        action=f"hub.reconciliation.month_statement_{action.split('_')[0]}",
+        actor=request.user,
+        organization=source.organization,
+        target=item,
+        request=request,
+        metadata={"decision": "D-498", "month": month.isoformat(), "movements": count},
+    )
+    label = f"{count} movimento{'s' if count != 1 else ''}"
+    if action == "restore_statement":
+        messages.success(request, f"{item.original_filename} voltou ao mês: {label}.")
+        return redirect(back)
+    if action == "replace_statement":
+        messages.success(
+            request,
+            f"{item.original_filename} saiu do mês ({label}). Envie o arquivo novo desta conta.",
+        )
+        params = {"open_upload": "1", "upload_company": str(item.company_id)}
+        if item.financial_account_id:
+            params["upload_account"] = str(item.financial_account_id)
+        return redirect(reverse("hub:reconciliation") + "?" + urlencode(params))
+    messages.success(
+        request,
+        f"{item.original_filename} saiu do mês: {label} ignorado"
+        f"{'s' if count != 1 else ''}. Dá para voltar pelo mesmo quadro.",
+    )
     return redirect(back)
 
 

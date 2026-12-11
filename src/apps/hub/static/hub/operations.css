@@ -1031,3 +1031,4 @@ html[data-theme="dark"] .dashboard-intro .text-action{color:var(--green)}
 .upload-new-account-grid .field{margin:0;min-width:0}
 .upload-new-account-grid [hidden]{display:none}
 @media(max-width:560px){.upload-timeline-step{padding-left:0}.upload-timeline-step::before{display:none}.upload-timeline-head{margin-left:0}.upload-new-account-grid{grid-template-columns:1fr}}
+.upload-new-account-read{margin:0 0 8px;color:var(--ink);font-weight:600}

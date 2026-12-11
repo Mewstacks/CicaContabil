@@ -226,6 +226,44 @@
         if (!finished) current = true;
       });
     };
+    // D-498: the OFX chosen in step 3 fills the new account in step 2 (bank, branch and
+    // account from BANKACCTFROM, month from DTSTART); the server reads the same file (D-473).
+    const bankField = form.querySelector('input[name="new_bank_code"]');
+    const referenceField = form.querySelector('input[name="new_account_reference"]');
+    const monthField = form.querySelector('input[name="statement_month"]');
+    const readNote = document.createElement('p');
+    readNote.className = 'field-help upload-new-account-read';
+    readNote.setAttribute('role', 'status');
+    readNote.hidden = true;
+    newAccount?.querySelector('.upload-new-account-grid')?.before(readNote);
+    const ofxTag = (text, tag) => {
+      const match = text.match(new RegExp(`<${tag}>\\s*([^<\\r\\n]+)`, 'i'));
+      return match ? match[1].trim() : '';
+    };
+    const fillFromOfx = async () => {
+      const ofx = [...(files?.files || [])].find(file => /\.(ofx|qfx)$/i.test(file.name));
+      readNote.hidden = true;
+      if (!ofx || ofx.size > 26214400) return;
+      let text = '';
+      try {
+        text = await ofx.text();
+      } catch (error) {
+        return;
+      }
+      const bank = ofxTag(text, 'BANKID');
+      const branch = ofxTag(text, 'BRANCHID');
+      const number = ofxTag(text, 'ACCTID');
+      if (!bank || !number) return;
+      if (bankField instanceof HTMLInputElement) bankField.value = bank;
+      if (referenceField instanceof HTMLInputElement) referenceField.value = [branch, number].filter(Boolean).join(' ');
+      const start = ofxTag(text, 'DTSTART');
+      if (monthField instanceof HTMLInputElement && /^\d{6}/.test(start)) {
+        monthField.value = `${start.slice(0, 4)}-${start.slice(4, 6)}`;
+      }
+      readNote.textContent = `Lido de ${ofx.name}: banco ${bank}${branch ? `, agência ${branch}` : ''}, conta ${number}. Não precisa digitar.`;
+      readNote.hidden = false;
+    };
+    files?.addEventListener('change', fillFromOfx);
     account.addEventListener('change', () => { updateNewAccount(); updateSteps(); });
     company.addEventListener('change', () => { updateNewAccount(); updateSteps(); });
     files?.addEventListener('change', updateSteps);

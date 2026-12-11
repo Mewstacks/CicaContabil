@@ -719,6 +719,58 @@ def _records_from_ofx(source: ReconciliationSourceFile) -> list[ExtractedRecord]
     ]
 
 
+INVESTMENT_HISTORY = {
+    "application": "APLICACAO",
+    "redemption": "RESGATE",
+    "income": "RENDIMENTOS",
+    "income_tax": "IRRF SOBRE RENDIMENTOS",
+    "iof": "IOF SOBRE RESGATE",
+}
+
+
+def _records_from_investment_pdf(content: bytes) -> list[ExtractedRecord] | None:
+    """D-498 item 4: Extrato de Aplicação do Sicredi (D-411) enviado como extrato da conta da
+    aplicação. A aplicação entra positiva e o resgate negativo, vistos pela aplicação; a cadeia
+    de saldos do leitor já foi conferida. None quando o PDF não é esse extrato."""
+    from apps.hub.multisource.common import MultisourceError
+    from apps.hub.multisource.investment import LAYOUT, SIGN, read_investment_pdf
+
+    try:
+        statement = read_investment_pdf(content)
+    except MultisourceError as exc:
+        if "não é o Extrato de Aplicação" in str(exc) or "ilegível" in str(exc):
+            return None
+        raise ReconciliationError(str(exc)) from exc
+    balance = statement.opening_cents
+    records: list[ExtractedRecord] = []
+    for item in statement.movements:
+        amount = SIGN[item.kind] * item.amount_cents
+        balance += amount
+        records.append(
+            ExtractedRecord(
+                source_key=f"{LAYOUT}:{item.line}",
+                occurred_on=item.occurred_on,
+                original_date=item.occurred_on.isoformat(),
+                amount_cents=amount,
+                original_amount=str(Decimal(amount) / 100),
+                description=INVESTMENT_HISTORY[item.kind],
+                source_reference={
+                    "line": item.line,
+                    "layout": LAYOUT,
+                    "kind": item.kind,
+                    "reported_balance_cents": balance,
+                },
+                confidence=100,
+                confidence_details={
+                    "method": "native_pdf_text",
+                    "layout": LAYOUT,
+                    "running_balances_valid": True,
+                },
+            )
+        )
+    return records
+
+
 def _records_from_pdf(source: ReconciliationSourceFile) -> list[ExtractedRecord]:
     content = _source_bytes(source)
     if source.origin == ReconciliationSourceFile.Origin.BANK_STATEMENT:
@@ -751,6 +803,9 @@ def _records_from_pdf(source: ReconciliationSourceFile) -> list[ExtractedRecord]
                 )
                 for line in statement.lines
             ]
+        investment = _records_from_investment_pdf(content)
+        if investment is not None:
+            return investment
     try:
         import pdfplumber
 

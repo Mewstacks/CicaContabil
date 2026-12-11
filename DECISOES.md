@@ -8428,3 +8428,39 @@ Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
 não tem competência escolhida no envio, então não há outra referência segura. Os OFX reais do Sicredi de setembro e
 novembro passam. O item 4 já existia pela D-473 e foi mantido; a CEF por PDF não traz agência e conta, então o
 cadastro dela segue digitado.
+
+## D-498 — PC-33: o que faltava das fases 1 a 4 do plano de 10/12 (11/12/2026)
+
+Origem: responsável, 11/12/2026, “Sim, faz” para os itens das fases 1 a 4 que dependiam só da execução. Executor Claude
+Code. Completa a D-493, a D-495 e a D-497; não muda a D-462 nem a D-434.
+
+1. **Quadro “Extratos importados no mês”:** cada extrato mostra o saldo inicial e final do mês quando o próprio arquivo
+   informa (OFX pelo saldo final e pelos movimentos do arquivo, D-389; PDF do Sicredi, da CEF e da aplicação pelo
+   saldo de cada linha; aba de caixa pelo saldo anterior) e diz se os movimentos do mês fecham essa diferença.
+2. **Ações no quadro:**
+   - “Retirar do mês” ignora os movimentos do extrato no mês, com o estado anterior guardado; nada é apagado. É recusado
+     se algum já tem lançamento da CICA. Os itens do extrato do Domínio que ele tinha substituído (D-494) voltam.
+   - “Voltar ao mês” desfaz. É recusado se outro extrato do banco da mesma conta já cobre aqueles dias. Os itens do
+     Domínio desses dias saem de novo.
+   - “Substituir” retira e abre o envio na mesma empresa e conta.
+   - “Ver” é o link do arquivo.
+3. **Conta nova pelo OFX na tela:** ao escolher um OFX no passo 3 do envio, o passo 2 é preenchido com banco, agência e
+   conta (`BANKACCTFROM`) e mês (`DTSTART`) lidos no navegador, com o aviso “Não precisa digitar”. O servidor continua
+   usando a identificação do próprio arquivo (D-473).
+4. **Aplicação como extrato:** o “Extrato de Aplicação” do Sicredi (leitor da D-411, cadeia de saldos conferida)
+   enviado como extrato de uma conta vira os movimentos dela:
+   - aplicação e rendimento entram positivos; resgate, IRRF e IOF entram negativos;
+   - a cadeia que não fecha recusa o arquivo;
+   - as transferências com a conta corrente se casam pelo cruzamento da D-493.
+5. **Anexos do passo 3 ao recarregar:**
+   - a lista de arquivos escolhidos fica guardada **neste navegador** (IndexedDB), por página e competência, por até
+     3 dias, e volta ao abrir a página;
+   - cada arquivo tem “Tirar”, e a lista tem “Limpar a lista”;
+   - os escaneados são lidos de novo no computador.
+   O plano dizia “estado no servidor”. Não foi feito assim porque guardar os arquivos no servidor antes da leitura
+   contraria a D-462 (os arquivos são lidos e descartados) e a D-434 (o escaneado não sai do computador). Guardar no
+   servidor exige nova decisão.
+6. **Busca da posição de títulos em segundo plano:** o botão pede ao agente sem recarregar a página, então os anexos
+   ficam onde estão. A página consulta a cada 20 s, por até 20 min, e avisa quando a posição chega.
+
+Sem migração, custo, IA nova, mensagem externa nem escrita no Domínio.

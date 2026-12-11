@@ -51,6 +51,50 @@
   });
   const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
+  // D-498: a lista fica guardada neste navegador (IndexedDB) e volta ao recarregar a página.
+  // Nada vai ao servidor antes de “Ler os arquivos do mês” (D-462); o escaneado continua sem
+  // sair deste computador (D-434). A lista expira em 3 dias.
+  const KEEP_MS = 3 * 24 * 3600 * 1000;
+  const monthInput = form.querySelector('[name="month"]');
+  const storeKey = `${location.pathname}|${monthInput ? monthInput.value : ""}`;
+  const openDb = () => new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error("sem IndexedDB")); return; }
+    const request = indexedDB.open("cica-month-files", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("lists");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const withStore = async (mode, work) => {
+    const db = await openDb();
+    try {
+      return await new Promise((resolve, reject) => {
+        const transaction = db.transaction("lists", mode);
+        const request = work(transaction.objectStore("lists"));
+        transaction.oncomplete = () => resolve(request ? request.result : undefined);
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+    } finally {
+      db.close();
+    }
+  };
+  const save = () => {
+    const kept = items.map(({ file, field, note }) => ({ file, field, note }));
+    const work = kept.length
+      ? (store) => store.put({ savedAt: Date.now(), items: kept }, storeKey)
+      : (store) => store.delete(storeKey);
+    withStore("readwrite", work).catch(() => {});
+  };
+  const load = async () => {
+    try {
+      const saved = await withStore("readonly", (store) => store.get(storeKey));
+      if (!saved || !Array.isArray(saved.items) || Date.now() - saved.savedAt > KEEP_MS) return [];
+      return saved.items.filter((item) => item && item.file instanceof Blob);
+    } catch (error) {
+      return [];
+    }
+  };
+
   // PDFium no worker (o mesmo dos escaneados), com pedidos numerados.
   const startPdfium = () => {
     const thread = new Worker(scans.dataset.pdfiumWorkerUrl, { type: "module" });
@@ -133,7 +177,7 @@
     const left = items.length - placed;
     const parts = [`${plural(placed, "arquivo reconhecido", "arquivos reconhecidos")}`];
     if (left) parts.push(`${plural(left, "ficou", "ficaram")} de fora`);
-    say(`${parts.join("; ")}. Confira a lista e troque o destino se precisar.`);
+    say(`${parts.join("; ")}. Confira a lista e troque o destino se precisar. A lista fica guardada neste navegador se a página recarregar.`);
   };
 
   const choose = (item, field) => {
@@ -169,11 +213,40 @@
       });
       select.value = item.field;
       select.addEventListener("change", () => choose(item, select.value));
+      const drop = document.createElement("button");
+      drop.type = "button";
+      drop.className = "button button-quiet button-small";
+      drop.textContent = "Tirar";
+      drop.setAttribute("aria-label", `Tirar ${item.file.name} da lista`);
+      drop.addEventListener("click", () => {
+        items = items.filter((other) => other !== item);
+        render();
+        apply();
+        if (items.length) summary();
+        else say("");
+      });
       row.className = item.field ? "" : "is-unplaced";
-      row.append(name, note, select);
+      row.append(name, note, select, drop);
       list.append(row);
     });
+    if (items.length) {
+      const last = document.createElement("li");
+      last.className = "multisource-bulk-clear";
+      const clear = document.createElement("button");
+      clear.type = "button";
+      clear.className = "button button-quiet button-small";
+      clear.textContent = "Limpar a lista";
+      clear.addEventListener("click", () => {
+        items = [];
+        render();
+        apply();
+        say("");
+      });
+      last.append(clear);
+      list.append(last);
+    }
     list.hidden = !items.length;
+    save();
   };
 
   // D-493: uma nova seleção (ou outro arraste) soma à lista; o mesmo arquivo não entra duas vezes.
@@ -274,12 +347,16 @@
     box.classList.remove("is-dragging");
     classify(Array.from((event.dataTransfer && event.dataTransfer.files) || []));
   });
-  // Recarregar perde os arquivos escolhidos (o navegador não guarda arquivos); avisa antes.
-  let sending = false;
-  form.addEventListener("submit", () => { sending = true; });
-  window.addEventListener("beforeunload", (event) => {
-    if (sending || !items.length) return;
-    event.preventDefault();
-    event.returnValue = "";
+  // D-498: ao abrir a página, a lista guardada volta (os escaneados são lidos de novo aqui).
+  load().then((saved) => {
+    if (!saved.length || items.length) return;
+    items = saved.map((item) => {
+      const field = item.field && fits(item.field, item.file) ? item.field : "";
+      return { file: item.file, field, note: item.note || "" };
+    });
+    render();
+    apply();
+    summary();
+    say(`A lista guardada neste navegador voltou: ${plural(items.length, "arquivo", "arquivos")}. Confira a lista e troque o destino se precisar.`);
   });
 })();
