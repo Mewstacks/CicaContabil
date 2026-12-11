@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$BaselineMsi,
-    [Parameter(Mandatory=$true)][ValidateSet('1.0.10','1.0.11','1.0.12','1.0.13','1.0.14','1.0.16')][string]$BaselineVersion
+    [Parameter(Mandatory=$true)][ValidateSet('1.0.10','1.0.11','1.0.12','1.0.13','1.0.14','1.0.15')][string]$BaselineVersion
 )
 $baselineSource=switch($BaselineVersion) {
     '1.0.10' { '57bcfe26065b800336ccb23e90ad0c2d0ed3b9b5' }
@@ -11,7 +11,7 @@ $baselineSource=switch($BaselineVersion) {
     '1.0.12' { '7d075261c88408ec3ef5b93ba1c276478dc33971' }
     '1.0.13' { '1c9935745b45855c8c13e63e38d038a52a3beafa' }
     '1.0.14' { '981939f593348df9dc304cf14fa23497bf35045c' }
-    '1.0.16' { '45c63f288d88161da104a1097c1bf8767d1ad144' }
+    '1.0.15' { '45c63f288d88161da104a1097c1bf8767d1ad144' }
 }
 $ErrorActionPreference='Stop'
 if($env:GITHUB_ACTIONS -ne 'true') { throw 'Ensaio exclusivo do CI descartável.' }
