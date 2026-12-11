@@ -8388,7 +8388,8 @@ linha a linha e o casamento automático saque do banco × entrada do Caixa entre
 **Execução em 10/12/2026 (complemento):** a linha da aba CAIXA cujo saldo difere do saldo anterior mais entradas menos
 saídas vira alerta do processamento (`balance_mismatch`); os movimentos entram assim mesmo. O saque do banco casa com a
 entrada do Caixa pelo cruzamento da D-493: a conta com aba usa o nome da aba (“SICREDI”), que a planilha cita no
-histórico (“RECEBIDO SICREDI”).
+histórico (“RECEBIDO SICREDI”). Na SURIA, a conta “Caixa” foi criada ligada à conta contábil 1 (“CAIXA”), sem vínculo
+com o Razão (V-568).
 
 ## D-496 — PC-33: arquivo do Domínio no leiaute de lote com separador, igual ao modelo da CONTAD (10/12/2026)
 

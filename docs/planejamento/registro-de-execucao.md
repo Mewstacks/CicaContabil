@@ -5614,3 +5614,4 @@ na execução. Só teste; sem deploy.
 - [x] Passo 3 cruza os extratos importados de todas as contas do mês; cada conta põe no arquivo pela própria página.
 - [x] Saldo da aba CAIXA conferido linha a linha; saque do banco × entrada do Caixa como transferência.
 - [ ] D-496 (6110) à espera do leiaute oficial; fase 5 (P-493) fora desta entrega.
+- [x] Extratos da CEF (3) e do Caixa (14) de novembro da SURIA importados em produção, com ensaio antes (V-568).

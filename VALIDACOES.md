@@ -15997,3 +15997,23 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   não foram importados como extratos); o arquivo com os “já no Domínio” importado no Domínio.
 - **Publicado na v211 (10/12/2026, commit 14973717):** `/` 200 e `/app/` 302 para o login; código novo presente na
   máquina; a configuração do uso direto da CONTAD continuou nos secrets. A tela com a sessão da cliente não foi aberta.
+
+## V-568 — Extratos da CEF e do Caixa de novembro da SURIA importados em produção (10/12/2026)
+
+- **Pedido:** “importa os extratos da CEF e do Caixa da SURIA”.
+- **CEF:** o PDF `extrato caixa.pdf` já estava na conta CAIXA ECONOMICA FEDERAL (conta contábil 3): a cliente o enviou
+  na reunião, e a leitura antiga parou em “PDF sem texto extraível”. Foi lido de novo pelo mesmo caminho do “retry”
+  da tela, agora com o leitor da D-497: 3 movimentos (tarifa de 75,00, TED recebida de 5.000,00 e débito de 4.147,41).
+- **Caixa:** a empresa não tinha conta Caixa. Foi criada a conta “Caixa” ligada à conta contábil 1 (“CAIXA” no plano do
+  Domínio; a 2 é “CAIXA - FILIAL”), sem vínculo com o Razão. A aba CAIXA de `Caixa NOVEMBRO 2026.xlsx` virou o extrato
+  dela: 14 movimentos, sem alerta de saldo. Um deles tem data de 09/10/2026 na planilha (“PAGTO SAND ACESS NF 1120”) e
+  fica fora de novembro.
+- **Ensaio numa transação desfeita, depois a execução real, com o mesmo resultado.** Todos os processamentos ficaram em
+  revisão, sem erros.
+- **Incidente no ensaio, corrigido:** a limpeza do primeiro ensaio apagou do armazenamento o arquivo do PDF da CEF que
+  já existia (a linha no banco ficou). O arquivo foi gravado de novo no mesmo caminho, com os mesmos bytes, conferidos
+  pelo hash. O script passou a apagar só o que ele mesmo gravou.
+- **Conferido depois:** os três arquivos guardados. O quadro “Extratos importados no mês” lista o Sicredi (149), a CEF
+  (3) e o Caixa (13 em novembro). O passo 3 do Sicredi passa a cruzar com a CEF e o Caixa (D-493 item 2).
+- **Não verificado:** o passo 3 de novembro lido de novo pela tela com os documentos do mês; as telas com a sessão da
+  cliente.
