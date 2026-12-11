@@ -5646,5 +5646,6 @@ na execução. Só teste; sem deploy.
 - [x] Quadro "Clientes e fornecedores no fim do mês" conferido no computador e no celular.
 - [x] Servidor v214; CI 48839081384 verde; release `agent-v1.0.16` publicada (V-571).
 - [x] Agente 1.0.16 instalado no SVAPL02 pelo SSH, a pedido do responsável (V-571).
-- [ ] Provar a leitura das notas no Domínio real: alguém da CONTAD clica em "Buscar posição de títulos do Domínio".
+- [x] Notas de novembro lidas no Domínio real pelo SSH e passo 3 de novembro da SURIA gravado sem autor (V-573).
+- [ ] Leitura das notas pelo agente a partir da fila: alguém da CONTAD clica em "Buscar posição de títulos do Domínio".
 

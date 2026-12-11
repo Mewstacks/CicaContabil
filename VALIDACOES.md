@@ -16152,3 +16152,37 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   - A variável vale 1.0.16 na máquina.
   - O SVAPL02 já roda o 1.0.16 (V-571), então não deve aparecer aviso de atualização para ele.
 
+## V-573 — D-500: notas do mês lidas no Domínio real e passo 3 de novembro da SURIA gravado (11/12/2026)
+
+Pedido do responsável no chat ("As duas"): provar as notas pelo SSH e rodar o passo 3 de novembro em produção. Quando a
+conta do responsável não tinha acesso à organização da CONTAD, ele escolheu "Rodar sem autor".
+
+- **Notas no Domínio real (só leitura, SSH, credencial da D-441):**
+  - as duas consultas de `contracts/notes` rodaram com SHA-256 igual ao manifesto, empresa 212, de 01/11 a 01/12/2026,
+    em 0,1 s;
+  - a receber: 309 parcelas de 282 notas, R$ 171.982,07, todas com situação 0;
+  - a pagar: 271 parcelas de 271 notas, R$ 55.582,82, com situação 0 (267), 6 (3) e 9 (1);
+  - o retrato montado no formato do agente (175 KB) passou no `validate_snapshot` do servidor.
+  - A saída do PowerShell pelo SSH vem na página de código 850; o agente não passa por esse caminho.
+  - **Ainda não provado:** a mesma leitura feita pelo agente 1.0.16 a partir da fila. Ela precisa do pedido de uma pessoa
+    (`requested_by` é obrigatório) e roda quando alguém da CONTAD clicar em "Buscar posição de títulos do Domínio".
+- **Passo 3 de novembro, extrato Sicredi `7a28608b`:**
+  - **Arquivos:** francesinha, extrato da aplicação, fatura do cartão, planilha do caixa e 84 páginas escaneadas.
+  - **OCR:** feito neste computador com o mesmo Tesseract `por`, psm 4 e releitura psm 6 da tela (D-434); 16 páginas
+    relidas.
+  - **IA:** a leitura de escaneados por IA (D-463) foi desligada neste passo para não gerar custo.
+  - **Notas:** vieram do retrato acima, sem gravar coleta do agente.
+  - **Ensaio:** rodou em transação e foi desfeito antes da gravação.
+  - **Gravado sem autor:** `created_by` vazio, e o evento de auditoria diz "via suporte, sem usuário".
+  - **Resultado:**
+    - 161 de 204 movimentos explicados, 43 para decidir, 120 faltando no Domínio (R$ 102.064,06);
+    - 5 sugestões DE-PARA.
+  - **Posição gerada para novembro:** abertura pela posição do Domínio, com 553 parcelas de notas do mês.
+    - A receber: CICA R$ 339.556,10 contra Domínio R$ 413.026,55, em 39 clientes (77 baixados só na CICA, 2 só no
+      Domínio, 1 saldo diferente).
+    - A pagar: CICA R$ 87.631,08 contra Domínio R$ 108.440,96, em 18 fornecedores (46 baixados só na CICA, 1 só no
+      Domínio).
+    - A diferença era esperada: as baixas de novembro ainda não foram importadas no Domínio.
+  - **Ainda não feito:** a conferência pela tela (desktop e celular) com a sessão da contadora.
+  - **Limpeza:** os arquivos usados foram apagados da máquina depois do uso.
+
