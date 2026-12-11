@@ -15995,3 +15995,5 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   traz “RECEBIDO SICREDI” nas entradas que casam com os saques do Sicredi.
 - **Não verificado:** o passo 3 de novembro da SURIA em produção com os extratos de todas as contas (CEF e Caixa ainda
   não foram importados como extratos); o arquivo com os “já no Domínio” importado no Domínio.
+- **Publicado na v211 (10/12/2026, commit 14973717):** `/` 200 e `/app/` 302 para o login; código novo presente na
+  máquina; a configuração do uso direto da CONTAD continuou nos secrets. A tela com a sessão da cliente não foi aberta.
