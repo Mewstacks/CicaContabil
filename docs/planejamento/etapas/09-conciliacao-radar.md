@@ -120,8 +120,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   mostra a conciliação de clientes e fornecedores contra a posição do Domínio (V-571).
 - [x] D-500: agente 1.0.16 com o contrato `contracts/notes/` (notas emitidas no mês); o 1.0.14 e o 1.0.15 não recebem a
   busca nova (V-571).
-- [ ] D-500: instalar o agente 1.0.16 no SVAPL02 (precisa de autorização) e provar a leitura das notas no Domínio
-  real.
+- [x] D-500: agente 1.0.16 instalado no SVAPL02 em 11/12/2026 (V-571).
+- [ ] D-500: provar a leitura das notas no Domínio real pela busca da CONTAD.
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

@@ -16125,5 +16125,21 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
     - os dois CIs anteriores falharam no PostgreSQL por um CNPJ com pontuação no teste do leiaute com separador.
   - **Release `agent-v1.0.16`** com o pacote `CICA-Agent-1.0.16-atualizacao.zip`; MSI SHA-256
     f0e81406260898e92918aa13a136e7df8b075c1928676c73c13d1f1beaac6349.
-  - **Agente no SVAPL02:** continua no 1.0.15 e não foi instalado.
+- **SVAPL02 atualizado pelo SSH (11/12/2026, 15:25 BRT, pedido do responsável no chat: "Sim, instala"):**
+  - **Antes:** agente 1.0.15.0, serviço `Running`/`Auto`/`LocalSystem`, configurador fechado, estado
+    `source_review_required`, sessão administradora em PowerShell 5.1 x64.
+  - **Pacote:** copiado por `scp` para `C:\CICA-Instalacao\CICA-Agent-1.0.16\`, com os 5 SHA-256 iguais aos locais
+    (MSI `f0e81406…6349`).
+  - **`upgrade-active-queue.ps1`:**
+    - 1.0.15.0 → 1.0.16, MSI código 0, sem reinício;
+    - bytes protegidos da configuração preservados;
+    - serviço `Running`/`Auto`/`LocalSystem`;
+    - ciclo concluído depois da atualização (`source_review_required`, o mesmo de antes);
+    - recibo em `C:\Users\cica-ssh\Downloads\CICA-CONTAD-Upgrade-1.0.16-500beb77…`.
+  - **Servidor:** o agente oficial foi visto às 18:25:49 UTC, e `POST /api/agent/v2/sources/next` às 18:25:51 UTC
+    respondeu 200.
+  - **Nada alterado fora do agente:** nenhuma identidade, DSN ou pareamento mudou, e nada foi escrito no Domínio. Os
+    scripts auxiliares de conferência foram apagados do servidor.
+  - **Ainda não provado:** a consulta das notas no Domínio real. Ela roda quando alguém da CONTAD clicar em "Buscar
+    posição de títulos do Domínio". Também falta o aviso de versão (`EDGE_AGENT_LATEST_VERSION`), hoje em 1.0.15.
 
