@@ -15960,3 +15960,18 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
 - **Publicado na v210 (10/12/2026, commit 8cceacbb, junto com a D-492):** três máquinas saudáveis; `/` 200 e `/app/`
   302 para o login; código novo presente na máquina; a configuração do uso direto da CONTAD continuou nos secrets.
   A tela com a sessão da cliente não foi aberta.
+
+## V-566 — D-494 em produção: novembro da SURIA refeito pelo OFX do Sicredi (10/12/2026)
+
+- **Autorização:** pedido do responsável depois da v210 (“refazer novembro da SURIA pelo OFX do Sicredi”).
+- **Arquivo:** `extratoSICREDI.ofx` enviado pela CONTAD (01–30/11/2026, 149 movimentos). Entrou pelo mesmo caminho
+  do envio pela tela (`create_source_file`, `import_ofx`, `process_run`, `auto_confirm_after_run`), sem usuário como
+  autor, na conta 8 (BANCO SICREDI).
+- **Ensaio numa transação desfeita, depois a execução real, com o mesmo resultado:** antes, 149 itens lidos do
+  Domínio (110 prontos, 39 pendentes) e nenhum lançamento da CICA sobre eles; depois, os 149 do Domínio ignorados
+  como substituídos pelo arquivo do banco e 149 movimentos do OFX (137 prontos, 12 pendentes), processamento em
+  revisão, sem erros. O arquivo do ensaio foi apagado do armazenamento.
+- **Conferido depois:** arquivo guardado, 149 movimentos, vínculo com o Razão pronto e sem erros; o quadro
+  “Extratos importados no mês” lista o OFX como arquivo do banco e a parte do Domínio como substituída.
+- **Não verificado:** as telas com a sessão da cliente; o passo 3 de novembro (“O que falta no Domínio”) gerado de
+  novo sobre o OFX; a conferência automática com o Razão devolveu 0 (nenhuma coleta do Razão pendente para a conta).

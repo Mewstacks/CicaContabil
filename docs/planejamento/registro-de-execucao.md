@@ -5605,4 +5605,6 @@ na execução. Só teste; sem deploy.
 - [x] Leiaute de lote com separador; extrato do banco prevalece; leitor da CEF; aba CAIXA; quadro de extratos do mês;
   arquivo sem o Razão com cobertura; vários OFX num envio; anexos do passo 3 mais estáveis.
 - [ ] Itens não entregues listados na etapa 09 (D-493 item 3, cruzamento entre extratos, saldo do Caixa, 6110).
+- [x] Publicado na v210; novembro da SURIA refeito em produção pelo OFX do Sicredi, com ensaio desfeito antes
+  (149 itens do Domínio substituídos, V-566).
 
