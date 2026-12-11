@@ -8536,3 +8536,26 @@ Executor Claude Code.
    - filtrar notas canceladas pela situação: o valor fica guardado, mas sem significado confirmado.
 
 Sem custo, IA nova nem mensagem externa.
+
+## D-501 — PC-33: anexos do passo 3 continuam só no navegador; fecha a D-498 item 5 (11/12/2026)
+
+Origem: responsável, 11/12/2026: "pode tu decidir ambas as coisas para mim", sobre os dois itens em aberto:
+- guardar no servidor os anexos do passo 3;
+- o aviso de versão do agente.
+
+Executor Claude Code, que decidiu assim.
+
+1. **Os anexos do passo 3 não são guardados no servidor.** Continuam como na D-498 item 5: a lista fica no navegador
+   de quem anexou (IndexedDB, por 3 dias) e volta ao recarregar a página.
+2. **Por quê:**
+   - O problema da reunião de 10/12, de tudo sumir ao recarregar, já foi resolvido pela lista guardada no
+     navegador.
+   - Guardar no servidor desfaria a regra das D-413, D-434 e D-462: arquivos lidos em memória e descartados, e
+     escaneados que nunca saem do navegador. Esses arquivos têm dados pessoais (CPF dos sócios, recibos, guias), e
+     guardá-los exigiria prazo de retenção, descarte e acesso por perfil, tudo sem pedido da CONTAD.
+   - Sobra uma limitação: a lista não passa para outro computador nem para outra pessoa. Isso só muda com um pedido
+     novo da CONTAD.
+3. **O aviso de versão do agente** passa a ser 1.0.16 (`EDGE_AGENT_LATEST_VERSION`), porque o SVAPL02 já tem essa
+   versão (V-571).
+
+Sem código, custo, IA nem mensagem externa.

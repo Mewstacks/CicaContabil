@@ -16143,3 +16143,12 @@ código. Ramo `claude/passo3-sem-relatorio`, a partir da `main` (`3ee61166`).
   - **Ainda não provado:** a consulta das notas no Domínio real. Ela roda quando alguém da CONTAD clicar em "Buscar
     posição de títulos do Domínio". Também falta o aviso de versão (`EDGE_AGENT_LATEST_VERSION`), hoje em 1.0.15.
 
+## V-572 — D-501: anexos só no navegador e aviso de versão do agente em 1.0.16 (11/12/2026)
+
+- **Anexos do passo 3:** só decisão, sem código. A lista continua no navegador, conforme a V-569 (D-498 item 5), e o
+  item da etapa 09 foi fechado.
+- **Aviso de versão:** `fly secrets set EDGE_AGENT_LATEST_VERSION=1.0.16` gerou a release v215.
+  - `/` 200 e `/app/` 302.
+  - A variável vale 1.0.16 na máquina.
+  - O SVAPL02 já roda o 1.0.16 (V-571), então não deve aparecer aviso de atualização para ele.
+

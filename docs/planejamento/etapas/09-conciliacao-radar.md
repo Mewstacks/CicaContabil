@@ -115,7 +115,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   fecham”; “Retirar do mês”, “Voltar ao mês” e “Substituir”; conta nova preenchida pelo OFX na tela; extrato da
   aplicação Sicredi como extrato da conta; anexos do passo 3 guardados neste navegador ao recarregar; busca da posição
   de títulos sem recarregar a página (V-569).
-- [ ] D-498 item 5: anexos guardados no servidor exigem nova decisão (D-462 e D-434).
+- [x] D-498 item 5 / D-501: anexos continuam só no navegador; nada guardado no servidor.
 - [x] D-500 (P-493, fase 5): o passo 3 grava a posição de títulos gerada pela CICA (abertura + notas do mês − baixas) e
   mostra a conciliação de clientes e fornecedores contra a posição do Domínio (V-571).
 - [x] D-500: agente 1.0.16 com o contrato `contracts/notes/` (notas emitidas no mês); o 1.0.14 e o 1.0.15 não recebem a
