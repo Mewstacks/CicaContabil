@@ -16186,3 +16186,28 @@ conta do responsável não tinha acesso à organização da CONTAD, ele escolheu
   - **Ainda não feito:** a conferência pela tela (desktop e celular) com a sessão da contadora.
   - **Limpeza:** os arquivos usados foram apagados da máquina depois do uso.
 
+## V-574 — Revisão em produção das telas de novembro da SURIA (12/12/2026)
+
+Revisão feita com a sessão aberta pelo responsável no navegador do app, só lendo, na página do resultado do extrato
+Sicredi `7a28608b`, em 1366×900, 720 px e 375×812 (celular).
+
+- **Sem erros:** nenhum no console, e nenhuma rolagem lateral da página (as tabelas rolam dentro da própria caixa).
+- **Passo 3:**
+  - o resumo gravado aparece: 161 de 204 explicados, 43 para decidir, 120 faltando no Domínio;
+  - "Extratos importados no mês" mostra 5 linhas (aplicação, Sicredi, Sicredi lido do Domínio, CEF e caixa).
+- **Clientes e fornecedores:**
+  - totais, partes e títulos aparecem no computador e no celular (tabela empilhada);
+  - conferência de um caso: a NF 30071 (parcelas 1/2 e 2/2) consta como "baixado só na CICA", e as duas baixas estão na
+    francesinha (06/11 e 24/11) e em "O que falta no Domínio".
+- **Problemas encontrados, sem correção nesta revisão:**
+  1. **"Já no Domínio (137)":** são os lançamentos que a CICA fez pelas regras, não lançamentos do Razão. O Domínio
+     ainda não tem novembro (0 de 149 conferidos), então o rótulo engana.
+  2. **Saldo do Sicredi "R$ 0,00 → R$ 0,00":** o OFX do banco traz `BALAMT` 0,00. A tela deveria dizer que o arquivo
+     não traz saldo.
+  3. **Origem da planilha do caixa:** aparece como "Arquivo do banco".
+  4. **Tabela de extratos no computador:** colunas mal divididas; o nome da conta e o período quebram no meio.
+  5. **Em 720 px:** o leiaute e o botão "Baixar arquivo do Domínio" saem da caixa e ficam cortados.
+  6. **Posição no celular:** fica a cerca de 20 mil px do topo. Os clientes vêm em ordem alfabética, e não pela
+     diferença.
+  7. **Valor negativo:** aparece como "R$ -73.470,45".
+
