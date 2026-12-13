@@ -1705,6 +1705,8 @@ class FinancialAccount(OrganizationScopedModel):
     name = models.CharField(max_length=160)
     bank_code = models.CharField(max_length=20, blank=True)
     account_reference = models.CharField(max_length=160, blank=True)
+    # D-504: OFX identity adopted by an account keyed ``plano:<empresa>:<conta>``; the key stays.
+    ofx_account_reference = models.CharField(max_length=160, blank=True, default="", db_default="")
     ledger_code = models.CharField(max_length=64, blank=True)
     active = models.BooleanField(default=True)
     review_history = models.JSONField(default=list, db_default=[], blank=True)

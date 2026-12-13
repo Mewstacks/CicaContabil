@@ -2,12 +2,14 @@
 
 D-473: the statement may be OFX, PDF, CSV or XLSX. The bank identity comes from the OFX, from a
 Sicredi PDF of the validated layout or, failing both, from what the person typed in the import.
+D-504: a Domínio chart account whose file does not identify the bank account gets the key
+``plano:<empresa>:<conta>``; nothing is typed.
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from typing import Any
 
@@ -27,6 +29,8 @@ AUTO_EVIDENCE = "Vínculo automático na importação pelo OFX (D-385)."
 STATEMENT_EVIDENCE = "Vínculo automático na importação pelo extrato (D-473)."
 AUTOMATIC_EVIDENCE = frozenset({AUTO_EVIDENCE, STATEMENT_EVIDENCE})
 FIRST_MONTH = "2026-09"
+PLAN_PREFIX = "plano:"  # D-504
+PLAN_BANK_LABEL = "plano"
 
 
 class AutoLinkError(ValueError):
@@ -41,7 +45,7 @@ class StatementIdentity:
     branch_id: str
     account_id: str
     account_reference: str
-    source: str  # "ofx" | "pdf" | "informed"
+    source: str  # "ofx" | "pdf" | "informed" | "plan" (D-504)
     months: tuple[str, ...] = field(default=())
     last_month: str = ""
 
@@ -142,6 +146,27 @@ def informed_identity(*, bank_code: str, account_reference: str, month: str) -> 
         months=(month,) if month >= FIRST_MONTH else (),
         last_month=month,
     )
+
+
+def plan_identity(*, month: str) -> StatementIdentity:
+    """D-504: chart account whose file does not identify the bank account; the key is built
+    from the company and the chart account in ``link_from_statement``."""
+
+    if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", month or ""):
+        raise AutoLinkError("Informe o mês do extrato no passo 2; nada foi importado.")
+    return StatementIdentity(
+        bank_id=PLAN_BANK_LABEL,  # like the D-446 "dominio": the bank is not in the file
+        branch_id="",
+        account_id="",
+        account_reference="",
+        source="plan",
+        months=(month,) if month >= FIRST_MONTH else (),
+        last_month=month,
+    )
+
+
+def plan_reference(company: ClientCompany, account_code: Any) -> str:
+    return f"{PLAN_PREFIX}{company.dominio_code}:{account_code}"
 
 
 def _owners(record: ReconciliationCompanyDiscovery) -> list[int]:
@@ -298,7 +323,6 @@ def link_from_statement(
     )
     from apps.hub.account_discovery_review import confirm_discovered_account
 
-    refuse_foreign_account(office, company, identity.account_reference)  # D-397
     discovery = latest_consistent_discovery(office)
     record = (
         ReconciliationCompanyDiscovery.objects.filter(
@@ -317,6 +341,11 @@ def link_from_statement(
     ).first()
     if account is None:
         raise AutoLinkError("Escolha uma conta do plano desta empresa.")
+    if identity.source == "plan":
+        identity = replace(
+            identity, account_reference=plan_reference(company, account.account_code)
+        )
+    refuse_foreign_account(office, company, identity.account_reference)  # D-397
     month = month or identity.link_month
     prepared = prepared_account_facts(record, account, month=month)
     if not prepared.get("valid") or prepared.get("blocking_reason"):
@@ -414,6 +443,17 @@ def confirm_statement_months(
     )
     if not (automatic or direct_use_enabled(office)):
         return []
+    if identity.source == "plan":
+        identity = replace(identity, account_reference=account.account_reference)
+    elif (
+        account.account_reference.startswith(PLAN_PREFIX)
+        and identity.account_reference
+        and identity.account_reference == account.ofx_account_reference
+    ):
+        # D-504: the OFX adopted by a ``plano:`` account confirms months under the account key.
+        identity = replace(
+            identity, bank_id=account.bank_code, account_reference=account.account_reference
+        )
     if identity.account_reference != account.account_reference:
         return []
     discovery = latest_consistent_discovery(office)
@@ -462,9 +502,9 @@ def statement_only_options(
     # D-397 item 7: a company already linked to the Razão keeps using its bank account.
     with_chart |= {
         str(pk)
-        for pk in FinancialAccount.objects.filter(
-            company__in=companies, active=True
-        ).exclude(ledger_code="").values_list("company_id", flat=True)
+        for pk in FinancialAccount.objects.filter(company__in=companies, active=True)
+        .exclude(ledger_code="")
+        .values_list("company_id", flat=True)
     }
     return [
         {
@@ -546,7 +586,10 @@ def refuse_foreign_account(office: Any, company: ClientCompany, account_referenc
     if not account_reference:
         return
     other = (
-        FinancialAccount.objects.filter(organization=office, account_reference=account_reference)
+        FinancialAccount.objects.filter(
+            Q(account_reference=account_reference) | Q(ofx_account_reference=account_reference),
+            organization=office,
+        )
         .exclude(company=company)
         .select_related("company")
         .first()

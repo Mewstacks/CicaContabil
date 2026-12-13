@@ -10571,10 +10571,20 @@ def reconciliation_ledger_template(request: HttpRequest) -> HttpResponse:
     return response
 
 
-def _upload_identity(form: ReconciliationUploadForm, files: list[Any]) -> Any:
-    """D-473: identity read from the statement (OFX or Sicredi PDF) or typed in step 2."""
+def _upload_identity(
+    form: ReconciliationUploadForm, files: list[Any], *, chart: bool = False
+) -> Any:
+    """D-473: identity read from the statement (OFX or Sicredi PDF) or typed in step 2.
 
-    from apps.hub.account_auto_link import AutoLinkError, informed_identity, read_statement_identity
+    D-504: for a Domínio chart account nothing is typed; the key comes from the chart account.
+    """
+
+    from apps.hub.account_auto_link import (
+        AutoLinkError,
+        informed_identity,
+        plan_identity,
+        read_statement_identity,
+    )
 
     try:
         identity = read_statement_identity(files)
@@ -10583,6 +10593,12 @@ def _upload_identity(form: ReconciliationUploadForm, files: list[Any]) -> Any:
         return None
     if identity is not None:
         return identity
+    if chart:
+        try:
+            return plan_identity(month=form.cleaned_data.get("statement_month") or "")
+        except AutoLinkError as exc:
+            form.add_error("statement_month", str(exc))
+            return None
     try:
         return informed_identity(
             bank_code=form.cleaned_data.get("new_bank_code") or "",
@@ -10601,6 +10617,13 @@ def _upload_identity(form: ReconciliationUploadForm, files: list[Any]) -> Any:
 
 
 def _identity_message(request: HttpRequest, account: FinancialAccount, identity: Any) -> None:
+    if identity.source == "plan":  # D-504
+        messages.success(
+            request,
+            f"Conta {account.name} cadastrada pela conta {account.ledger_code} do plano. "
+            "Um OFX desta conta enviado depois também é aceito.",
+        )
+        return
     origin = {"ofx": "lida do OFX", "pdf": "lida do PDF do Sicredi"}.get(
         identity.source, "informada no passo 2"
     )
@@ -10626,7 +10649,7 @@ def _link_upload_account(
     )
     from apps.hub.account_discovery_review import DiscoveryReviewConflict, DiscoveryReviewError
 
-    identity = _upload_identity(form, files)
+    identity = _upload_identity(form, files, chart=True)
     if identity is None:
         return False
     try:
@@ -10709,11 +10732,14 @@ def _account_for_upload(
         reference = read_ofx_account_identity(content).account_reference
     except OfxParseError:
         return chosen
-    if not reference or reference == chosen.account_reference:
+    if not reference or reference in {chosen.account_reference, chosen.ofx_account_reference}:
         return chosen
     matches = list(
         FinancialAccount.objects.filter(
-            organization=office, company=company, active=True, account_reference=reference
+            Q(account_reference=reference) | Q(ofx_account_reference=reference),  # D-504
+            organization=office,
+            company=company,
+            active=True,
         )[:2]
     )
     return matches[0] if len(matches) == 1 else chosen

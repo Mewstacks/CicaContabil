@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.models import User
@@ -263,14 +264,57 @@ def validate_ofx_account(
     company: ClientCompany,
     financial_account: FinancialAccount | None,
 ) -> None:
-    if financial_account is not None and (
+    if financial_account is None:
+        return
+    if (
         financial_account.organization_id != organization.pk
         or financial_account.company_id != company.pk
         or not financial_account.active
-        or financial_account.account_reference.strip() != statement.account_reference
     ):
         raise OfxParseError(
             "A conta informada pelo OFX não corresponde à conta financeira selecionada."
+        )
+    reference = statement.account_reference
+    if financial_account.account_reference.strip() == reference:
+        return
+    if financial_account.account_reference.startswith("plano:") and reference:
+        _adopt_ofx_identity(financial_account, reference)  # D-504
+        return
+    raise OfxParseError(
+        "A conta informada pelo OFX não corresponde à conta financeira selecionada."
+    )
+
+
+def _adopt_ofx_identity(account: FinancialAccount, reference: str) -> None:
+    """D-504: a ``plano:`` account takes the first OFX sent to it; later ones must match it."""
+
+    if account.ofx_account_reference == reference:
+        return
+    if account.ofx_account_reference:
+        raise OfxParseError(
+            "Esta conta já recebeu o OFX de outra conta bancária. Confira a conta escolhida."
+        )
+    other = (
+        FinancialAccount.objects.filter(
+            Q(account_reference=reference) | Q(ofx_account_reference=reference),
+            organization_id=account.organization_id,
+        )
+        .exclude(pk=account.pk)
+        .select_related("company")
+        .first()
+    )
+    if other is not None:
+        raise OfxParseError(
+            f"Este OFX é da conta {other.name} ({other.company.name}), já cadastrada. "
+            "Confira a conta escolhida."
+        )
+    adopted = FinancialAccount.objects.filter(pk=account.pk, ofx_account_reference="").update(
+        ofx_account_reference=reference
+    )
+    account.refresh_from_db(fields=["ofx_account_reference"])
+    if not adopted and account.ofx_account_reference != reference:
+        raise OfxParseError(
+            "Esta conta já recebeu o OFX de outra conta bancária. Confira a conta escolhida."
         )
 
 

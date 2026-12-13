@@ -139,24 +139,60 @@ def test_pdf_crossing_months_releases_every_month(web, discovered):
     assert mapping.provenance["period_scope"]["allowed_months"] == ["2026-09", "2026-10"]
 
 
-def test_csv_uses_what_was_typed_in_step_two(web, discovered):
+def test_csv_on_a_chart_account_needs_no_bank_nor_branch(web, discovered):
+    """D-504: the key comes from the company and the chart account; typed values are ignored."""
+    company = ClientCompany.objects.get(pk=web["coverage"].company_id)
     response = send(
         web["client"],
-        web["coverage"].company_id,
+        company.pk,
         f"dominio:{bank(discovered).pk}",
         [file(b"data;historico;valor\n2026-10-05;PIX;15,00\n", "extrato.csv")],
         new_bank_code="104",
-        new_account_reference=" 0001   000123-4 ",
+        new_account_reference="0001 000123-4",
         statement_month="2026-10",
         new_inflow_side="credit",
     )
     assert response.status_code == 302
     account = FinancialAccount.objects.get()
-    assert (account.bank_code, account.account_reference) == ("104", "0001 000123-4")
+    assert account.account_reference == f"plano:{company.dominio_code}:901"
+    assert account.bank_code == "plano"
     mapping = ReconciliationLedgerMapping.objects.get(financial_account=account)
     assert mapping.scope["bank_inflow_side"] == "credit"
     assert mapping.provenance["period_scope"]["allowed_months"] == ["2026-10"]
     assert ReconciliationSourceFile.objects.get().kind == ReconciliationSourceFile.Kind.CSV
+    page = web["client"].get(response["Location"]).content.decode()
+    assert "cadastrada pela conta 901 do plano" in page
+
+
+def test_a_later_ofx_is_adopted_by_the_chart_key_account(web, discovered):
+    """D-504: the first OFX is accepted and kept; another bank account is refused afterwards."""
+    company = ClientCompany.objects.get(pk=web["coverage"].company_id)
+    send(
+        web["client"],
+        company.pk,
+        f"dominio:{bank(discovered).pk}",
+        [file(b"data;historico;valor\n2026-09-05;PIX;15,00\n", "extrato.csv")],
+        statement_month="2026-09",
+    )
+    account = FinancialAccount.objects.get()
+    response = send(
+        web["client"], company.pk, str(account.pk), [file(synthetic_ofx(), "setembro.ofx")]
+    )
+    assert response.status_code == 302, response.content.decode()[:2000]
+    account.refresh_from_db()
+    assert account.account_reference == f"plano:{company.dominio_code}:901"
+    assert account.ofx_account_reference == "748:0101:00012345-6"
+    assert ReconciliationSourceFile.objects.filter(kind="ofx", financial_account=account).exists()
+    other = send(
+        web["client"],
+        company.pk,
+        str(account.pk),
+        [file(synthetic_ofx(account="99999-9"), "outra.ofx")],
+    )
+    assert other.status_code in {200, 302, 400}
+    assert not ReconciliationSourceFile.objects.filter(original_filename="outra.ofx").exists()
+    account.refresh_from_db()
+    assert account.ofx_account_reference == "748:0101:00012345-6"
 
 
 def test_typed_fields_are_ignored_when_the_file_identifies_the_account(web, discovered):
@@ -173,7 +209,7 @@ def test_typed_fields_are_ignored_when_the_file_identifies_the_account(web, disc
     assert FinancialAccount.objects.get().account_reference == "748:0101:98765-4"
 
 
-def test_without_identity_nothing_is_imported_and_step_two_stays_open(web, discovered):
+def test_without_month_nothing_is_imported_and_step_two_stays_open(web, discovered):
     value = f"dominio:{bank(discovered).pk}"
     response = send(
         web["client"],
@@ -183,13 +219,34 @@ def test_without_identity_nothing_is_imported_and_step_two_stays_open(web, disco
     )
     assert response.status_code == 400
     html = response.content.decode()
-    assert "Preencha código do banco e agência e conta no passo 2" in html
+    assert "Informe o mês do extrato no passo 2" in html
+    assert "Preencha código do banco" not in html
     option = re.search(rf'<option value="{value}"[^>]*>', html)
     assert option is not None, "new-account option missing"
     assert " selected" in option.group(0), option.group(0)
     assert "data-new-account-fields hidden" not in html
+    assert "data-new-account-bank hidden" in html
     assert not FinancialAccount.objects.exists()
     assert not ReconciliationSourceFile.objects.exists()
+
+
+def test_statement_only_account_still_asks_for_bank_and_account(
+    web, discovered, organization, settings
+):
+    settings.CICA_DIRECT_USE_ORGANIZATION_IDS = [str(organization.pk)]
+    company = ClientCompany.objects.create(
+        organization=organization, name="Sem banco no plano", dominio_code="55"
+    )
+    response = send(
+        web["client"],
+        company.pk,
+        f"extrato:{company.pk}",
+        [file(b"data;valor\n2026-10-01;10\n", "extrato.csv")],
+        statement_month="2026-10",
+    )
+    assert response.status_code == 400
+    assert "Preencha código do banco e agência e conta no passo 2" in response.content.decode()
+    assert not FinancialAccount.objects.filter(company=company).exists()
 
 
 def test_statement_only_account_from_a_pdf(web, discovered, organization, settings):
@@ -217,3 +274,30 @@ def test_import_dialog_is_a_timeline_with_the_account_form_in_step_two(web, disc
     assert 'data-new-account="chart"' in tail and 'data-inflow-side="debit"' in tail
     assert 'name="new_bank_code"' in html and 'name="statement_month"' in html
     assert "data-new-account-fields hidden" in html
+
+
+def test_a_later_ofx_of_an_account_already_registered_is_refused(web, discovered, organization):
+    """D-504 keeps D-397: the OFX of a bank account already registered is not adopted."""
+    company = ClientCompany.objects.get(pk=web["coverage"].company_id)
+    send(
+        web["client"],
+        company.pk,
+        f"dominio:{bank(discovered).pk}",
+        [file(b"data;historico;valor\n2026-09-05;PIX;15,00\n", "extrato.csv")],
+        statement_month="2026-09",
+    )
+    account = FinancialAccount.objects.get()
+    other_company = ClientCompany.objects.create(
+        organization=organization, name="Outra empresa", dominio_code="77"
+    )
+    FinancialAccount.objects.create(
+        organization=organization,
+        company=other_company,
+        name="Sicredi da outra",
+        bank_code="748",
+        account_reference="748:0101:00012345-6",
+    )
+    send(web["client"], company.pk, str(account.pk), [file(synthetic_ofx(), "setembro.ofx")])
+    account.refresh_from_db()
+    assert account.ofx_account_reference == ""
+    assert not ReconciliationSourceFile.objects.filter(original_filename="setembro.ofx").exists()

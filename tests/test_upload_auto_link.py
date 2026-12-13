@@ -67,11 +67,13 @@ def test_choosing_the_account_with_an_ofx_links_and_imports(web, discovered):
 
 
 def test_without_identity_nothing_is_linked(web, discovered):
-    """D-473: a CSV links only with the bank and account typed in step 2."""
+    """D-504: a CSV on a chart account needs no bank nor branch, only the month of the statement."""
     csv = upload(b"data,valor\n2026-09-01,10\n", "extrato.csv")
     response = send(web["client"], web["coverage"], f"dominio:{bank(discovered).pk}", [csv])
     assert response.status_code == 400
-    assert "Preencha código do banco e agência e conta" in response.content.decode()
+    html = response.content.decode()
+    assert "Informe o mês do extrato no passo 2" in html
+    assert "Preencha código do banco e agência e conta" not in html
     assert not FinancialAccount.objects.exists()
     assert not ReconciliationSourceFile.objects.exists()
 

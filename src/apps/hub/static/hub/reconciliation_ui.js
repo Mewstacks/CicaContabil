@@ -208,6 +208,9 @@
         newAccount.disabled = !kind;
       }
       if (ledgerField) ledgerField.hidden = kind !== 'chart';
+      // D-504: a chart account needs no bank nor branch; only the statement-only account does.
+      form.querySelectorAll('[data-new-account-bank], [data-new-account-help-statement]').forEach(item => { item.hidden = kind === 'chart'; });
+      form.querySelectorAll('[data-new-account-help-chart]').forEach(item => { item.hidden = kind !== 'chart'; });
       if (inflow instanceof HTMLSelectElement && kind === 'chart' && !inflowTouched && option.dataset.inflowSide) {
         inflow.value = option.dataset.inflowSide;
       }
