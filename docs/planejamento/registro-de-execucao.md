@@ -5652,6 +5652,6 @@ na execução. Só teste; sem deploy.
 ### 12/12/2026 — D-502/V-575: ajustes de tela do passo 3
 
 - [x] Revisão em produção das telas de novembro da SURIA (V-574) e correção da avaliação errada do "Já no Domínio".
-- [x] Saldo zero do OFX, origem da planilha, ordem e sinal dos valores, atalhos e layout publicados (│) e conferidos
+- [x] Saldo zero do OFX, origem da planilha, ordem e sinal dos valores, atalhos e layout publicados (v216) e conferidos
   em computador, tela média e celular.
 

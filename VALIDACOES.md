@@ -16216,7 +16216,7 @@ Sicredi `7a28608b`, em 1366×900, 720 px e 375×812 (celular).
 ## V-575 — D-502: ajustes de tela do passo 3 publicados e conferidos em produção (12/12/2026)
 
 - **Testes:** 3 novos testes. `ruff` limpo nos arquivos alterados. Suíte completa: 6581 passaram e 60 foram pulados.
-- **Publicação:** commit `ff03164f`, release │.
+- **Publicação:** commit `ff03164f`, release v216.
 - **Conferido em produção** na página do extrato Sicredi `7a28608b` da SURIA, com a sessão aberta pelo responsável, só
   lendo:
   - **1366×900:**
