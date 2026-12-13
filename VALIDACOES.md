@@ -16213,3 +16213,22 @@ Sicredi `7a28608b`, em 1366×900, 720 px e 375×812 (celular).
      diferença.
   7. **Valor negativo:** aparece como "R$ -73.470,45".
 
+## V-575 — D-502: ajustes de tela do passo 3 publicados e conferidos em produção (12/12/2026)
+
+- **Testes:** 3 novos testes. `ruff` limpo nos arquivos alterados. Suíte completa: 6581 passaram e 60 foram pulados.
+- **Publicação:** commit `ff03164f`, release │.
+- **Conferido em produção** na página do extrato Sicredi `7a28608b` da SURIA, com a sessão aberta pelo responsável, só
+  lendo:
+  - **1366×900:**
+    - Sicredi com "O arquivo não informa" no saldo;
+    - a planilha do caixa como "Planilha da cliente";
+    - colunas Conta (150 px) e Período (167 px) sem quebra no meio;
+    - clientes por maior diferença (JS SHOES -R$ 12.100,00 primeiro);
+    - total "-R$ 73.470,45";
+    - atalhos "O que falta no Domínio", "Clientes e fornecedores" e "Para você decidir (43)".
+  - **720 px:** o leiaute e o botão "Baixar arquivo do Domínio" ficam abaixo do texto e dentro da caixa; nenhum elemento
+    sai da tela.
+  - **375×812:** o atalho "Clientes e fornecedores" leva direto à seção.
+  - Nenhum erro no console.
+- **Item 1 da V-574:** não precisou de mudança, porque a avaliação estava errada (D-502 item 1).
+

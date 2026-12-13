@@ -5649,3 +5649,9 @@ na execução. Só teste; sem deploy.
 - [x] Notas de novembro lidas no Domínio real pelo SSH e passo 3 de novembro da SURIA gravado sem autor (V-573).
 - [ ] Leitura das notas pelo agente a partir da fila: alguém da CONTAD clica em "Buscar posição de títulos do Domínio".
 
+### 12/12/2026 — D-502/V-575: ajustes de tela do passo 3
+
+- [x] Revisão em produção das telas de novembro da SURIA (V-574) e correção da avaliação errada do "Já no Domínio".
+- [x] Saldo zero do OFX, origem da planilha, ordem e sinal dos valores, atalhos e layout publicados (│) e conferidos
+  em computador, tela média e celular.
+
