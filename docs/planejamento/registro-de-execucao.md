@@ -5663,3 +5663,11 @@ na execução. Só teste; sem deploy.
   descoberta e auditoria preservados (V-576).
 - [x] Cópia privada em Downloads conferida por sha256.
 - [ ] Nova importação dos arquivos da SURIA pela tela, pelo responsável.
+
+### 13/12/2026 — D-504/V-577: conta do plano sem banco e agência
+
+- [x] D-504 registrada antes do código.
+- [x] Chave `plano:<empresa>:<conta>` quando o arquivo não informa a conta; OFX posterior adotado sem mudar a chave.
+- [x] Testes, suíte completa e CI `49165542464` verdes (V-577).
+- [ ] Publicação em produção.
+- [ ] Nova importação dos arquivos da SURIA pela tela, pelo responsável.

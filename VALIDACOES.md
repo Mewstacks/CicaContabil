@@ -16259,3 +16259,22 @@ do zero”), confirmado depois do levantamento (“Sim, apaga”). D-503 registr
 
 Não verificado: os arquivos brutos no armazenamento de objetos não foram apagados (mesmo limite da V-527); nova
 importação pela tela ainda não feita.
+
+## V-577 — D-504: conta do plano cadastrada pelo extrato sem banco e agência (13/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“Sim, mude”). D-504 registrada antes do código.
+
+- **Código:** commit `65612104` na `main`.
+  - conta do plano sem identificação no arquivo recebe a chave `plano:<empresa>:<conta>`, com banco `plano` (como o
+    `dominio` da D-446);
+  - campo novo `FinancialAccount.ofx_account_reference` (migração `hub.0103`) guarda o primeiro OFX aceito nessa
+    conta; a chave da conta não muda;
+  - a escolha da conta pelo OFX no envio (D-493) e a trava de conta de outra empresa (D-397) olham também esse campo;
+  - no passo 2, “Código do banco” e “Agência e conta” somem na conta do plano e continuam na “Conta do extrato (sem
+    Razão)”.
+- **Testes:** 4 novos ou reescritos em `test_upload_any_format.py` (CSV sem banco nem agência, OFX depois adotado,
+  OFX de outra conta recusado, OFX de conta já cadastrada recusado, conta sem Razão ainda pede os dados) e 1 ajustado
+  em `test_upload_auto_link.py`. `ruff` limpo nos arquivos alterados. Suíte completa local: 6584 passaram e 60 foram
+  pulados. CI `49165542464` verde (agent, verify com PostgreSQL e migrações, agent-package).
+- **Não verificado:** a tela não foi aberta no navegador; o esconder dos campos foi conferido pelo HTML dos testes.
+  Publicação em produção pendente no momento deste registro.
