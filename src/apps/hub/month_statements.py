@@ -71,7 +71,8 @@ def _ofx(item: ReconciliationSourceFile, month: date) -> tuple[int, int] | None:
     from apps.hub.reconciliation_service import _source_bytes
 
     balance = read_ofx_statement_balance(_source_bytes(item))
-    if balance is None:
+    # D-502 item 2: o Sicredi exporta LEDGERBAL 0,00; saldo zero é tratado como não informado.
+    if balance is None or balance.balance_cents == 0:
         return None
     start = max(month, balance.period_start)
     end = min(_month_end(month), balance.as_of)
@@ -108,7 +109,7 @@ def statement_balances(
     from apps.hub.reconciliation_service import CASHBOOK_TAB_LAYOUT
 
     if item.kind == ReconciliationSourceFile.Kind.OFX:
-        key = f"hub:month-statement-balance:{item.content_hash}:{month:%Y-%m}"
+        key = f"hub:month-statement-balance:v2:{item.content_hash}:{month:%Y-%m}"
         cached = cache.get(key)
         if cached is None:
             try:
@@ -134,6 +135,14 @@ def statement_balances(
             cache.set(key, cached, BALANCE_CACHE_SECONDS)
         return (int(cached[0]), int(cached[1])) if cached else None
     return None
+
+
+def _origin(item: ReconciliationSourceFile, dominio: bool) -> str:
+    if dominio:
+        return "Lido do Domínio (conferência)"
+    if item.original_filename.lower().endswith((".xlsx", ".xls")):
+        return "Planilha da cliente"  # D-502 item 3
+    return "Arquivo do banco"
 
 
 def _money(cents: int) -> str:
@@ -195,7 +204,7 @@ def month_statements(source: ReconciliationSourceFile, month: date | None) -> li
                 "id": str(item.pk),
                 "account": getattr(item.financial_account, "name", "") or "Sem conta",
                 "file": nome_extrato(item.original_filename),
-                "origin": "Lido do Domínio (conferência)" if dominio else "Arquivo do banco",
+                "origin": _origin(item, dominio),
                 "is_dominio": dominio,
                 "first": row["first"],
                 "last": row["last"],

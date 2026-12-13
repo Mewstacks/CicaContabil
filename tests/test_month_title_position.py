@@ -234,3 +234,31 @@ def test_request_positions_also_asks_for_the_notes(source_office):
     )
     kinds = set(DominioSourceCollection.objects.values_list("kind", flat=True))
     assert kinds == {"title_position", "settlements", "issued_notes"}
+
+
+def test_d502_parties_sorted_by_largest_difference_in_stored_summaries():
+    from apps.hub.month_title_position import sorted_titles
+
+    data = {
+        "titles": {
+            "kinds": [
+                {
+                    "parties": [
+                        {"name": "A", "difference": "-10,00"},
+                        {"name": "B", "difference": "7.564,22"},
+                        {"name": "C", "difference": "-73.470,45"},
+                    ]
+                }
+            ]
+        }
+    }
+    names = [p["name"] for p in sorted_titles(data)["titles"]["kinds"][0]["parties"]]
+    assert names == ["C", "B", "A"]
+    assert sorted_titles({"other": 1}) == {"other": 1}
+
+
+def test_d502_negative_money_shows_sign_before_currency():
+    from apps.hub.templatetags.nfse_format import reais
+
+    assert reais("-73.470,45") == "-R$ 73.470,45"
+    assert reais("1.752,50") == "R$ 1.752,50"

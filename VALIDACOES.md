@@ -16200,8 +16200,10 @@ Sicredi `7a28608b`, em 1366×900, 720 px e 375×812 (celular).
   - conferência de um caso: a NF 30071 (parcelas 1/2 e 2/2) consta como "baixado só na CICA", e as duas baixas estão na
     francesinha (06/11 e 24/11) e em "O que falta no Domínio".
 - **Problemas encontrados, sem correção nesta revisão:**
-  1. **"Já no Domínio (137)":** são os lançamentos que a CICA fez pelas regras, não lançamentos do Razão. O Domínio
-     ainda não tem novembro (0 de 149 conferidos), então o rótulo engana.
+  1. ~~**"Já no Domínio (137)":** rótulo enganoso.~~ **Avaliação errada, corrigida pela D-502:** o Razão de novembro
+     do Sicredi tem 150 registros no CICA, e os 137 batem com ele. Pelo mesmo motivo, a frase da V-573 "as baixas de
+     novembro ainda não foram importadas no Domínio" não vale para o banco: a diferença de títulos vem do controle de
+     títulos do Domínio, que ainda mostra os títulos em aberto.
   2. **Saldo do Sicredi "R$ 0,00 → R$ 0,00":** o OFX do banco traz `BALAMT` 0,00. A tela deveria dizer que o arquivo
      não traz saldo.
   3. **Origem da planilha do caixa:** aparece como "Arquivo do banco".

@@ -8559,3 +8559,23 @@ Executor Claude Code, que decidiu assim.
    versão (V-571).
 
 Sem código, custo, IA nem mensagem externa.
+
+## D-502 — PC-33: ajustes de tela do passo 3 depois da revisão em produção (12/12/2026)
+
+Origem: responsável, 12/12/2026: "Corrige e publica", sobre os problemas da V-574. Executor Claude Code.
+
+1. **"Já no Domínio" continua como está.** A V-574 apontou o rótulo como enganoso, mas o Razão de novembro do Sicredi já
+   tem 150 registros no CICA, e só é marcado o que bate com ele. A V-574 foi corrigida.
+2. **OFX com saldo zero:** quando o OFX traz `LEDGERBAL` igual a 0,00, o quadro "Extratos importados no mês" mostra "O
+   arquivo não informa o saldo" em vez de "R$ 0,00 → R$ 0,00". O Sicredi exporta assim.
+3. **Origem da planilha:** extrato vindo de planilha (`.xlsx`/`.xls`) aparece como "Planilha da cliente", e não como
+   "Arquivo do banco".
+4. **Tabela de extratos:** nome da conta e período não quebram no meio da palavra.
+5. **Botão "Baixar arquivo do Domínio":** fica dentro da caixa em telas médias (até 1024 px), indo para baixo do texto.
+6. **Clientes e fornecedores:**
+   - ordenados pela maior diferença, também nos resumos já gravados;
+   - o passo 3 ganha atalhos para "O que falta no Domínio", "Clientes e fornecedores" e "Para você decidir", porque no
+     celular a posição fica muito abaixo.
+7. **Valor negativo:** aparece como "-R$ 73.470,45".
+
+Sem mudança de regra contábil, custo, IA ou mensagem externa.

@@ -384,7 +384,9 @@ def step_context(
         "multisource_classify_url": reverse("hub:reconciliation-multisource-classify"),
         "multisource_reread_url": reverse("hub:reconciliation-multisource-reread"),
         "month_files_summary": summary,
-        "month_files": _with_actions(source, summary_with_rules(summary)) if summary else None,
+        "month_files": _titles_sorted(_with_actions(source, summary_with_rules(summary)))
+        if summary
+        else None,
         "month_files_form": form,
         "month_files_ai": ai_enabled(source.organization),
         "month_files_depara": depara_rows(
@@ -464,6 +466,12 @@ def _money(cents: int) -> str:
     from apps.hub.multisource.common import money
 
     return money(cents)
+
+
+def _titles_sorted(data: dict[str, Any]) -> dict[str, Any]:
+    from apps.hub.month_title_position import sorted_titles
+
+    return sorted_titles(data) or data
 
 
 def summary_with_rules(summary: MonthSourcesSummary) -> dict[str, Any]:

@@ -71,6 +71,7 @@ def test_cash_tab_shows_the_month_balances_and_that_they_close(ofx_account):
     source = _caixa(bank, user)
     [row] = month_statements(source, NOV)
     assert (row["opening"], row["closing"]) == ("100,00", "279,50")
+    assert row["origin"] == "Planilha da cliente"  # D-502 item 3
     assert row["balance_checked"] is True
     assert row["can_remove"] and not row["can_restore"]
     assert f"upload_account={source.financial_account_id}" in row["replace_href"]
@@ -103,6 +104,31 @@ def test_ofx_balance_comes_from_the_ledger_balance_of_the_file(ofx_account):
         "1.150,00",
         True,
     )
+
+
+def test_d502_ofx_with_zero_ledger_balance_counts_as_not_informed(ofx_account):
+    _job, bank, user = ofx_account
+    ofx = (
+        "OFXHEADER:100\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL<BANKACCTFROM>"
+        "<BANKID>748<BRANCHID>0101<ACCTID>123</BANKACCTFROM><BANKTRANLIST>"
+        "<DTSTART>20261101<DTEND>20261130"
+        "<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261110<TRNAMT>200.00<FITID>z-1<MEMO>PIX</STMTTRN>"
+        "</BANKTRANLIST><LEDGERBAL><BALAMT>0.00<DTASOF>20261130</LEDGERBAL>"
+        "</STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>"
+    )
+    source, run, _created = create_source_file(
+        organization=bank.organization,
+        company=bank.company,
+        financial_account=bank,
+        filename="sicredi-saldo-zero.ofx",
+        content=ofx.encode(),
+        origin="bank_statement",
+        actor=user,
+    )
+    process_run(str(run.pk))
+    [row] = month_statements(source, NOV)
+    assert row["opening"] == "" and row["balance_checked"] is None
+    assert row["origin"] == "Arquivo do banco"
 
 
 def test_statement_without_balance_says_so(ofx_account):
