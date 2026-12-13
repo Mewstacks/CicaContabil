@@ -8579,3 +8579,21 @@ Origem: responsável, 12/12/2026: "Corrige e publica", sobre os problemas da V-5
 7. **Valor negativo:** aparece como "-R$ 73.470,45".
 
 Sem mudança de regra contábil, custo, IA ou mensagem externa.
+
+## D-503 — PC-33: apagar a SURIA em produção para importar tudo do zero (13/12/2026)
+
+Origem: responsável, 13/12/2026, “apague as coisas sobre a SURIA no projeto, irei importar tudo do zero”. Informado do
+levantamento somente leitura e de que a exclusão é permanente, escolheu “Sim, apaga”, com o critério da D-472.
+Executor Claude Code. Repete a D-457 e a D-472 sobre os dados atuais.
+
+1. **Apagar da empresa Domínio 212, escritório CONTAD:** os 15 arquivos (extratos de outubro e novembro do Sicredi,
+   CEF, Caixa e aplicação, e os Razões coletados), os 521 movimentos, conferências e decisões, os 458 lançamentos da
+   CICA (rascunhos do Razão, aprovados e os do fechamento), a exportação de outubro para o Domínio, as 30 regras
+   DE-PARA, os 2 resumos do passo 3, a posição de títulos do mês (D-500), as atividades da conferência, as coletas do
+   Domínio e do Razão, os vínculos e mapeamentos e as 4 contas financeiras.
+2. **Preservar:** a empresa, o plano de contas, a descoberta (D-373) e a auditoria. Nenhum dado de outra empresa.
+3. **Antes:** ensaio numa transação revertida com as travas da D-457; cópia privada dos registros em Downloads.
+4. **Depois:** sem contas, a SURIA sai do ciclo do extrato do Domínio (D-484); a cliente importa os arquivos de novo
+   pela tela. O que já foi importado no próprio Domínio a partir da exportação de outubro continua lá.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
