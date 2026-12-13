@@ -5655,3 +5655,11 @@ na execução. Só teste; sem deploy.
 - [x] Saldo zero do OFX, origem da planilha, ordem e sinal dos valores, atalhos e layout publicados (v216) e conferidos
   em computador, tela média e celular.
 
+
+### 13/12/2026 — D-503/V-576: SURIA apagada em produção para importar do zero
+
+- [x] D-503 registrada antes da execução, com o critério da D-472 confirmado pelo responsável.
+- [x] Levantamento só leitura, ensaio revertido e exclusão de 3.877 registros da empresa 212; empresa, plano,
+  descoberta e auditoria preservados (V-576).
+- [x] Cópia privada em Downloads conferida por sha256.
+- [ ] Nova importação dos arquivos da SURIA pela tela, pelo responsável.

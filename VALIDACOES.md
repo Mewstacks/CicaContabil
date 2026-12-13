@@ -16232,3 +16232,30 @@ Sicredi `7a28608b`, em 1366×900, 720 px e 375×812 (celular).
   - Nenhum erro no console.
 - **Item 1 da V-574:** não precisou de mudança, porque a avaliação estava errada (D-502 item 1).
 
+
+## V-576 — D-503: SURIA apagada em produção para importar tudo do zero (13/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“apague as coisas sobre a SURIA no projeto, irei importar tudo
+do zero”), confirmado depois do levantamento (“Sim, apaga”). D-503 registrada antes da execução.
+
+- **Script:** o da D-472, com a posição de títulos do mês (D-500) nas etapas. Rodou em máquinas temporárias do Fly
+  (2 GB, imagem v216, destruídas no fim). Travas abortam se algo for de outra empresa, conta ou escritório.
+- **Inventário antes (só leitura):** 4 contas financeiras (Sicredi 8, CEF 3, Caixa 1, Aplicação Sicredinvest 13);
+  15 arquivos de 09 a 12/12 (extrato Sicredi de outubro em PDF, OFX de novembro do Domínio e do banco, um OFX de
+  novembro/2025, extrato da CEF, planilha do Caixa, extrato da aplicação e 8 Razões coletados); 458 lançamentos (319
+  rascunhos do Razão, 137 aprovados e 2 do fechamento exportados); 1 exportação de outubro para o Domínio.
+- **Ensaio:** transação revertida, 3.877 registros; empresa, plano (2 contas), descoberta (1) e auditoria iguais.
+- **Execução:** 3.877 registros apagados numa transação: 521 movimentos, 315 conferências e 315 decisões, 458
+  lançamentos (924 linhas), 319 lançamentos contábeis e 319 registros do Razão, 299 identidades OFX, 150 transações e
+  150 casamentos da fila antiga, 15 arquivos e 8 execuções, 2 importações de extrato, 30 regras, 2 resumos do passo
+  3, 1 posição de títulos, 1 exportação, 8 coletas do Razão e 8 do Domínio, 7 atividades (17 eventos e 2
+  evidências), 2 mapeamentos e as 4 contas financeiras.
+- **Depois:** recontagem 0 contas, 0 movimentos, 0 arquivos, 0 lançamentos, 0 regras, 0 resumos do passo 3, 0
+  posições de títulos e 0 exportações; empresa e plano (2 contas) mantidos. Arquivos temporários removidos e máquinas
+  destruídas.
+- **Cópia privada:** `~/Downloads/CICA-SURIA-backup-antes-de-apagar-2026-12-13.json`, 3.457.806 bytes, 3.877
+  registros, permissão 600, sha256 `53219ff7df81ab8b6caa1e4fe0767fbc120c4cd2c41302e74391d4db5061d09d`, conferido
+  depois do download.
+
+Não verificado: os arquivos brutos no armazenamento de objetos não foram apagados (mesmo limite da V-527); nova
+importação pela tela ainda não feita.
