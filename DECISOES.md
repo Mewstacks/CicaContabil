@@ -8597,3 +8597,26 @@ Executor Claude Code. Repete a D-457 e a D-472 sobre os dados atuais.
    pela tela. O que já foi importado no próprio Domínio a partir da exportação de outubro continua lá.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-504 — PC-33: conta do plano cadastrada pelo extrato sem pedir banco e agência (13/12/2026)
+
+Origem: responsável, 13/12/2026, depois da D-503: “como que vou cadastrar as contas... O sistema nao consegue puxar as
+informações necessárias? E é tão necessário assim pedir Agência e tal?”. Diante da proposta (chave montada pela
+empresa e pela conta do plano quando o arquivo não informa a conta; OFX posterior aceito em vez de recusado),
+respondeu “Sim, mude”. Executor Claude Code. Revê a D-473 itens 2, 3 e 5; não muda a D-303 para contas identificadas
+pelo arquivo nem a D-397.
+
+1. **Conta do plano do Domínio sem identificação no arquivo** (PDF da CEF, PDF da aplicação, planilha do Caixa, CSV e
+   XLSX): a CICA não pede banco nem agência. A conta é cadastrada com a chave `plano:<empresa>:<conta contábil>`
+   (na SURIA, por exemplo, `plano:212:3`). OFX e PDF do Sicredi continuam dando a identificação lida do arquivo.
+2. **Passo 2:** na conta do plano, os campos “Código do banco” e “Agência e conta” deixam de aparecer; ficam o mês do
+   extrato (quando o arquivo não informa) e o lado da entrada no Razão. Na “Conta do extrato (sem Razão)” (D-393) os
+   campos continuam, porque não há conta do plano para montar a chave.
+3. **OFX depois:** na conta com chave `plano:`, o primeiro OFX enviado é aceito e a identificação dele fica guardada
+   na conta, num campo próprio; a chave da conta não muda, então Razão, regras DE-PARA, títulos e vínculo continuam
+   iguais. Daí em diante, só OFX com essa mesma identificação entra na conta (D-303). O OFX é recusado se essa
+   identificação já for de outra conta do escritório (D-397).
+4. **Limite aceito:** sem a conta impressa no arquivo, a CICA não confere se o extrato é daquela conta; vale a conta
+   escolhida no passo 2.
+
+Migração só para o campo novo da conta. Sem custo, IA, mensagem externa nem escrita no Domínio.
