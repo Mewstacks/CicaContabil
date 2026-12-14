@@ -5669,5 +5669,5 @@ na execução. Só teste; sem deploy.
 - [x] D-504 registrada antes do código.
 - [x] Chave `plano:<empresa>:<conta>` quando o arquivo não informa a conta; OFX posterior adotado sem mudar a chave.
 - [x] Testes, suíte completa e CI `49165542464` verdes (V-577).
-- [ ] Publicação em produção.
+- [x] Publicada na release v217 em 14/12/2026 (V-577).
 - [ ] Nova importação dos arquivos da SURIA pela tela, pelo responsável.

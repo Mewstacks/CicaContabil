@@ -16276,5 +16276,9 @@ Executor Claude Code, pedido do responsável no chat (“Sim, mude”). D-504 re
   OFX de outra conta recusado, OFX de conta já cadastrada recusado, conta sem Razão ainda pede os dados) e 1 ajustado
   em `test_upload_auto_link.py`. `ruff` limpo nos arquivos alterados. Suíte completa local: 6584 passaram e 60 foram
   pulados. CI `49165542464` verde (agent, verify com PostgreSQL e migrações, agent-package).
-- **Não verificado:** a tela não foi aberta no navegador; o esconder dos campos foi conferido pelo HTML dos testes.
-  Publicação em produção pendente no momento deste registro.
+- **Publicação:** a primeira tentativa (14/12) falhou na montagem da imagem por queda da rede do computador do
+  executor (nomes da Fly e da Depot sem resposta); nada foi trocado. Na segunda, release **v217** em 14/12/2026:
+  `release_command` (migrações) concluído, web e worker na v217, verificação de saúde aprovada. Conferido na máquina
+  web que o modelo do passo 2, o JS e a migração `0103` publicados são os do commit.
+- **Não verificado:** a tela não foi aberta no navegador (a produção pede o login do responsável); o esconder dos
+  campos foi conferido pelo HTML dos testes. Nova importação da SURIA pela tela ainda não feita.
