@@ -16373,5 +16373,12 @@ Executor Claude Code, pedido do responsável no chat (“pode tirar essa tela”
   - sem aviso: passo 2 sem tabela, direto no envio dos arquivos do mês; contas e extratos continuam no passo 1;
   - com aviso: “Atenção Banco Ligue a conta do banco a uma conta contábil.” no passo 2, e o passo 3 aponta para ele;
   - em 375 px, sem rolagem lateral.
-- **Não verificado:** suíte completa local (fica para a CI); a tela em produção; os scripts da página não rodaram
-  na conferência (HTML estático).
+- **CI e publicação:**
+  - commit `0805425d`, com a CI `49397626563` verde (agent, agent-package, verify);
+  - release v219 → v220 em 14/12/2026, autorizada pelo responsável no chat (“pode publicar”, “publica logo”), com
+    `fly deploy --remote-only` da `main`; a pedido dele, a publicação começou antes de a CI terminar, e a CI
+    terminou verde depois;
+  - web e worker na v220 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200;
+  - a página do mês sem sessão leva ao login;
+  - o `operations.css?v=cica-66` servido tem `.month-read-warnings` e não tem mais `.month-company-table`.
+- **Não verificado:** a tela em produção com login; os scripts da página na conferência local (HTML estático).
