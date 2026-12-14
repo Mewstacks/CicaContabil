@@ -16382,3 +16382,29 @@ Executor Claude Code, pedido do responsável no chat (“pode tirar essa tela”
   - a página do mês sem sessão leva ao login;
   - o `operations.css?v=cica-66` servido tem `.month-read-warnings` e não tem mais `.month-company-table`.
 - **Não verificado:** a tela em produção com login; os scripts da página na conferência local (HTML estático).
+
+## V-581 — D-508: a página do mês mostra que a leitura acabou, e os passos 3 e 4 com margem (14/12/2026)
+
+Executor Claude Code, relato do responsável no chat (botão “Ler os arquivos do mês” continuava depois de “Leitura
+concluída”; margens do passo “Pôr no arquivo do Domínio”). D-508 registrada antes do código.
+
+- **Causa:**
+  - “Leitura concluída” era o aviso da leitura dos escaneados neste computador, que acontece ao escolher os arquivos e
+    antes do envio; o botão ainda precisava ser clicado;
+  - na página do mês, `month_files` é sempre vazio, então depois da leitura o formulário voltava aberto, igual a antes;
+  - o conteúdo dos passos 3 e 4 ficava encostado na borda da caixa (`padding` 0 no painel e no formulário).
+- **Código:**
+  - `multisource-scans.js`: o aviso passa a ser “Escaneados lidos neste computador… Falta enviar: clique em “Ler os
+    arquivos do mês””;
+  - `reconciliation_month.html`: com o mês lido, “Leitura concluída com os N extratos” (ou “com X de N”) e o link para
+    o passo 3; o formulário fica dentro de “Enviar os arquivos de novo” (`month_files_done`);
+  - `reconciliation-conference.css` (`?v=503`): recuo de 18px 22px (14px 16px no celular) no conteúdo dos passos 3 e 4,
+    no aviso de leitura e na caixa de leitura concluída.
+- **Testes:** 3 novos em `tests/test_month_company.py` (leitura completa, parcial e o texto do aviso local) e
+  asserções no teste da página antes da leitura. Suíte completa local: 6613 aprovados, 60 pulados.
+- **Navegador (HTML gerado pelo cliente de teste com dados fictícios, servido localmente):**
+  - passo 2 com “Leitura concluída com 1 de 2 extratos. Ver o que falta no Domínio no passo 3.” e o envio fechado;
+  - passos 3 e 4 com o mesmo recuo das outras caixas, inclusive com “Desfazer o mês”;
+  - em 375 px, sem rolagem lateral.
+- **Não verificado:** o aviso novo da leitura dos escaneados no navegador (o HTML estático não roda os scripts; o
+  texto é conferido por teste); a tela em produção.

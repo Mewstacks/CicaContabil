@@ -115,6 +115,8 @@ def test_month_page_lists_every_account_and_the_four_steps(ready):  # noqa: F811
     ):
         assert text in html, text
     assert "Banco" in html and "Itaú" in html
+    # D-508: antes da leitura, o envio fica aberto e não há “Leitura concluída”.
+    assert "Leitura concluída" not in html and "month-files-again" not in html
     # D-507: sem a tabela “Cada conta do mês” no passo 2.
     assert "Cada conta do mês" not in html
     assert "Documentos do mês ainda não lidos" not in html
@@ -158,6 +160,11 @@ def test_documents_are_read_with_every_statement_of_the_month(ready, monkeypatch
     assert sources == {ready["source"].pk, itau.pk}
     html = ready["client"].get(_url(ready)).content.decode()
     assert "Lidos com 2 de 2 extratos" in html
+    # D-508 item 2: a leitura acabou e o envio fica fechado em “Enviar os arquivos de novo”.
+    assert "Leitura concluída</span> com os 2 extratos" in html
+    assert 'href="#arquivo-do-mes">Ver o que falta no Domínio no passo 3' in html
+    form = html.split('class="multisource-manual month-files-again"')[1].split("</details>")[0]
+    assert "Enviar os arquivos de novo" in form and "Ler os arquivos do mês" in form
 
 
 def test_post_and_undo_the_whole_month_at_once(ready, monkeypatch):  # noqa: F811
@@ -255,3 +262,22 @@ def test_a_company_of_another_office_is_not_found(ready):  # noqa: F811
     assert response.status_code == 404 and "Alheia" not in response.content.decode()
     assert ready["client"].get(_url(ready).replace(OCT, "2026-13")).status_code == 404
     assert not JournalEntry.objects.filter(purpose="month_close").exists()
+
+
+def test_partial_read_says_how_many_statements(ready):  # noqa: F811
+    """D-508 item 2: com um de dois extratos lidos, a página diz quantos."""
+    _second_statement(ready)
+    _summary(ready, ready["source"], {})
+    html = ready["client"].get(_url(ready)).content.decode()
+    assert "Leitura concluída</span> com 1 de 2 extratos" in html
+
+
+def test_scans_status_points_to_the_button_instead_of_saying_it_is_done():
+    """D-508 item 1: a leitura no computador não diz “Leitura concluída” antes do envio."""
+    from pathlib import Path
+
+    script = (
+        Path(__file__).resolve().parents[1] / "src/apps/hub/static/hub/multisource-scans.js"
+    ).read_text()
+    assert "Leitura concluída" not in script
+    assert "Escaneados lidos neste computador" in script and "Falta enviar" in script

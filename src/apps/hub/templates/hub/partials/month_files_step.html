@@ -54,7 +54,7 @@
   {% endwith %}{% endif %}
   {% if not month_files and month_files_positions and month_files_positions.state != 'ready' %}<form method="post" action="{{ month_files_url }}" class="month-files-positions-form">{% csrf_token %}<input type="hidden" name="month" value="{{ month_files_month }}">{% if request.GET.start %}<input type="hidden" name="start" value="{{ request.GET.start }}">{% endif %}{% if request.GET.end %}<input type="hidden" name="end" value="{{ request.GET.end }}">{% endif %}{% if conference_portfolio_return_url %}<input type="hidden" name="portfolio_return" value="{{ conference_portfolio_return_url }}">{% endif %}<div class="month-files-positions" data-state="{{ month_files_positions.state }}"><p>{{ month_files_positions.text }}</p>{% if month_files_positions.state == 'missing' %}<button class="button button-quiet button-small" type="submit" name="action" value="request_positions" formnovalidate data-busy-label="Pedindo ao agente…">Buscar posição de títulos do Domínio</button>{% endif %}</div></form>{# D-478: fora de “Enviar os arquivos de novo” #}{% endif %}
   {% if month_files_form %}
-  {% if month_files %}<details class="multisource-manual month-files-again"><summary><span>Enviar os arquivos de novo</span><small>O novo resultado substitui este.</small></summary>{% endif %}
+  {% if month_files or month_files_done %}<details class="multisource-manual month-files-again"><summary><span>Enviar os arquivos de novo</span><small>O novo resultado substitui este.</small></summary>{% endif %}
   <form method="post" action="{{ month_files_url }}" enctype="multipart/form-data" class="titles-form multisource-form month-files-form">
     {% csrf_token %}
     <input type="hidden" name="month" value="{{ month_files_month }}">
@@ -83,6 +83,6 @@
     </fieldset>
     <div class="titles-actions"><button class="button" type="submit" name="action" value="simulate" data-busy-label="Lendo os arquivos…">Ler os arquivos do mês</button></div>
   </form>
-  {% if month_files %}</details>{% endif %}
+  {% if month_files or month_files_done %}</details>{% endif %}
   {% elif not month_files %}<div class="empty-block"><strong>Nenhum arquivo enviado</strong><span>Seu perfil pode consultar, mas não enviar arquivos da conciliação.</span></div>{% endif %}
 </section>

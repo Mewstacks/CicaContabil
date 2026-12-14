@@ -238,7 +238,9 @@
       output.value = JSON.stringify({ version: 1, files: files_ });
       const seconds = Math.round((performance.now() - started) / 1000);
       const aiText = aiSent ? ` ${plural(aiSent, "página que a leitura não entendeu vai", "páginas que a leitura não entendeu vão")} como imagem para a IA ler.` : "";
-      say(`Leitura concluída: ${plural(total, "página", "páginas")} de ${plural(files_.length, "arquivo", "arquivos")} em ${seconds} s. O texto lido vai junto ao enviar; o PDF não é enviado.${aiText}`, 1);
+      // D-508 item 1: é só a leitura neste computador; o envio ainda falta.
+      const next = actions[0] ? actions[0].textContent.trim() : "enviar";
+      say(`Escaneados lidos neste computador: ${plural(total, "página", "páginas")} de ${plural(files_.length, "arquivo", "arquivos")} em ${seconds} s. Falta enviar: clique em “${next}”. Só o texto lido vai; o PDF não é enviado.${aiText}`, 1);
       await stop();
       lock(false);
     } catch (error) {

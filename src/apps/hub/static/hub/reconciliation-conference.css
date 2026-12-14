@@ -76,6 +76,12 @@
 .month-timeline-step[data-step-state="current"] .month-timeline-status{color:var(--ink);font-weight:650}
 .month-timeline-step:focus{outline:none}
 .month-timeline-body{margin:0}
+/* D-508 item 3: o conteúdo solto nos passos ganha o recuo das outras caixas da página */
+.month-timeline-body>:is(.month-company-post,.direct-use-export-action,.month-read-warnings),.month-read-done>p{margin:0;padding:18px 22px}
+.month-timeline-body>.month-company-post+.field-help{margin:-8px 0 0;padding:0 22px 18px}
+.month-timeline-body>.field-help+.month-company-post{padding-top:0}
+.month-read-done a{font-weight:650}
+@media(max-width:760px){.month-timeline-body>:is(.month-company-post,.direct-use-export-action,.month-read-warnings),.month-read-done>p{padding:14px 16px}.month-timeline-body>.month-company-post+.field-help{padding:0 16px 14px}}
 @media(max-width:760px){.month-timeline-step{padding-left:0}.month-timeline-step::before{display:none}.month-timeline-head{margin-left:0}}
 /* D-466: margens da página da empresa */
 .conference-intro>.reconciliation-movement-next{margin-left:0;margin-right:0;border-bottom:0}
