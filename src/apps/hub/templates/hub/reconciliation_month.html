@@ -16,13 +16,8 @@
   </li>
   <li class="month-timeline-step" data-step-state="{% if month_rows and month_read == month_rows|length %}done{% elif month_rows %}current{% else %}pending{% endif %}" id="documentos-do-mes" tabindex="-1">
     <div class="month-timeline-head"><span class="month-timeline-marker" aria-hidden="true">{% if month_rows and month_read == month_rows|length %}✓{% else %}2{% endif %}</span><div><h2 id="month-step-3-title">Documentos do mês</h2><span class="month-timeline-status">{% if month_read %}Lidos com {{ month_read }} de {{ month_rows|length }} extrato{{ month_rows|length|pluralize }}{% else %}Francesinha, planilhas, títulos e escaneados: anexe uma vez para o mês todo{% endif %}</span></div></div>
-    {% if month_rows %}<section class="workspace-panel month-timeline-body month-company-accounts" aria-labelledby="month-accounts-title">
-      <h3 class="month-files-subtitle" id="month-accounts-title">Cada conta do mês</h3>
-      <div class="data-table-wrap"><table class="operational-table month-company-table"><thead><tr><th>Conta</th><th>Resultado com os documentos</th><th>Falta no Domínio</th><th><span class="sr-only">Ações</span></th></tr></thead><tbody>
-        {% for row in month_rows %}<tr><td data-label="Conta"><strong>{{ row.account }}</strong><small>{{ row.file }}</small></td><td data-label="Resultado com os documentos">{% if row.error %}<span class="status-badge is-warning">Atenção</span> <small>{{ row.error }}</small>{% else %}{{ row.detail }}{% endif %}</td><td data-label="Falta no Domínio">{% if row.posted %}<span class="status-badge is-active">{{ row.posted.count }} no arquivo</span>{% elif row.pending %}{{ row.pending }} lançamento{{ row.pending|pluralize }}{% elif row.read %}Nada{% else %}—{% endif %}</td><td class="table-action-cell" data-label="Ações"><a class="button button-small button-quiet" href="{{ row.href }}">Abrir o extrato<span class="sr-only"> {{ row.account }}</span></a></td></tr>{% endfor %}
-      </tbody></table></div>
-      <p class="field-help">Cada movimento entra pelo extrato da sua conta; “Abrir o extrato” mostra o que ficou para decidir e o que já está no Razão.</p>
-    </section>{% endif %}
+    {# D-507: sem a tabela por conta; fica só o aviso de leitura de cada conta, para o passo 3 apontar para ele. #}
+    {% if month_errors %}<section class="workspace-panel month-timeline-body" aria-label="Avisos da leitura"><ul class="month-read-warnings">{% for row in month_rows %}{% if row.read and row.error %}<li><span class="status-badge is-warning">Atenção</span> <strong>{{ row.account }}</strong> <small>{{ row.error }}</small></li>{% endif %}{% endfor %}</ul></section>{% endif %}
     {% if month_files_form %}{% include 'hub/partials/month_files_step.html' with in_timeline=True %}{% elif not month_rows %}<section class="workspace-panel month-timeline-body"><p class="direct-use-file-empty">Importe os extratos do mês para anexar os documentos.</p></section>{% endif %}
   </li>
   <li class="month-timeline-step" data-step-state="{% if month_posted %}done{% elif month_pending %}current{% else %}pending{% endif %}" id="arquivo-do-mes" tabindex="-1">

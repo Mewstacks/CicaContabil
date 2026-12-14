@@ -1064,5 +1064,5 @@ html[data-theme="dark"] .dashboard-intro .text-action{color:var(--green)}
 .import-month-files>summary:focus-visible{outline:2px solid var(--focus,currentColor);outline-offset:-2px}
 .import-month-files .data-table-wrap{margin:0;border:0;border-top:1px solid var(--line);border-radius:0}
 .month-company-post{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
-.month-company-table td small{display:block;color:var(--muted);font-size:12px}
+.month-read-warnings{margin:0;padding:0;list-style:none;display:grid;gap:8px}.month-read-warnings small{color:var(--muted)}
 @media (max-width:640px){.import-month-head{flex-direction:column;align-items:stretch}.import-month-head .button{justify-content:center}}

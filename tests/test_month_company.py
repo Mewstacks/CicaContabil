@@ -115,7 +115,10 @@ def test_month_page_lists_every_account_and_the_four_steps(ready):  # noqa: F811
     ):
         assert text in html, text
     assert "Banco" in html and "Itaú" in html
-    assert html.count("Documentos do mês ainda não lidos") == 2
+    # D-507: sem a tabela “Cada conta do mês” no passo 2.
+    assert "Cada conta do mês" not in html
+    assert "Documentos do mês ainda não lidos" not in html
+    assert "month-read-warnings" not in html
 
 
 def test_documents_are_read_with_every_statement_of_the_month(ready, monkeypatch):  # noqa: F811
@@ -231,6 +234,10 @@ def test_step_three_points_to_the_warnings_instead_of_saying_nothing_is_missing(
     html = ready["client"].get(_url(ready)).content.decode()
     assert "1 conta com aviso no passo 2" in html
     assert "Ligue a conta do banco a uma conta contábil." in html
+    # D-507 item 2: o aviso aparece com o nome da conta, sem a tabela.
+    warnings = html.split('class="month-read-warnings"')[1].split("</ul>")[0]
+    assert ready["source"].financial_account.name in warnings
+    assert "Cada conta do mês" not in html
     assert "não mostraram nada que falte" not in html
 
 

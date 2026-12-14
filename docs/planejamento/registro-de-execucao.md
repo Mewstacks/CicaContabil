@@ -5689,3 +5689,10 @@ na execução. Só teste; sem deploy.
 - [x] Testes novos e conferência no navegador com dados sintéticos, no computador e no celular (V-579).
 - [x] CI `49369530888` verde e publicada na release v219 em 14/12/2026 (V-579).
 - [ ] Nova importação dos arquivos da SURIA pela tela, pelo responsável.
+
+### 14/12/2026 — D-507/V-580: página do mês sem a tabela por conta
+
+- [x] D-507 registrada antes do código (“pode tirar essa tela”).
+- [x] Tabela “Cada conta do mês” retirada do passo 2; o aviso de leitura de cada conta continua visível.
+- [x] Testes da página do mês ajustados e conferência da tela com dados fictícios (V-580).
+- [ ] Publicação, quando o responsável autorizar.

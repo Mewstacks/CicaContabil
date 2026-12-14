@@ -16356,3 +16356,22 @@ Executor Claude Code, pedido do responsável no chat (“Sim, com arquivo único
   - o `operations.css?v=cica-65` servido tem os estilos da D-506.
 - **Não verificado:** a tela em produção com login; “Pôr tudo no arquivo” e “Gerar o arquivo do mês” no navegador (cobertos
   pelos testes); a nova importação da SURIA.
+
+## V-580 — D-507: página do mês sem a tabela “Cada conta do mês” (14/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“pode tirar essa tela”). D-507 registrada antes do código.
+
+- **Código:**
+  - `reconciliation_month.html`: o passo 2 não tem mais a tabela “Cada conta do mês” nem o rodapé dela; quando a
+    leitura de uma conta tem aviso, aparece só a linha “Atenção · conta · aviso”;
+  - `month_company.rows` ficou só com o que os totais e os avisos usam (sem texto, arquivo e links da tabela);
+  - `operations.css` troca o estilo da tabela pelo da lista de avisos (`?v=cica-66`).
+- **Testes:** `tests/test_month_company.py` confere que a tabela e o texto “Documentos do mês ainda não lidos” saíram
+  e que o aviso aparece com o nome da conta. Arquivos `test_month_*` e de multifontes: 283 aprovados. Ruff sem
+  apontamentos.
+- **Navegador (HTML da página gerado pelo cliente de teste com dados fictícios, servido localmente):**
+  - sem aviso: passo 2 sem tabela, direto no envio dos arquivos do mês; contas e extratos continuam no passo 1;
+  - com aviso: “Atenção Banco Ligue a conta do banco a uma conta contábil.” no passo 2, e o passo 3 aponta para ele;
+  - em 375 px, sem rolagem lateral.
+- **Não verificado:** suíte completa local (fica para a CI); a tela em produção; os scripts da página não rodaram
+  na conferência (HTML estático).

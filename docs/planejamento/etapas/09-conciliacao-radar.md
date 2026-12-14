@@ -127,6 +127,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   escolhendo só o que ficou em aberto (V-578); publicada na v218.
 - [x] D-506: uma importação por empresa e mês, com página do mês e um arquivo do Domínio com todas as contas
   (V-579); publicada na v219.
+- [x] D-507: página do mês sem a tabela “Cada conta do mês”; no passo 2 fica só o aviso de leitura de cada conta
+  (V-580).
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

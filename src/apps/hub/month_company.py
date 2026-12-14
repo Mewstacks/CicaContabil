@@ -272,9 +272,8 @@ def _summaries(files: list[ReconciliationSourceFile]) -> dict[Any, MonthSourcesS
 
 
 def rows(files: list[ReconciliationSourceFile], month: date) -> list[dict[str, Any]]:
+    """D-507: só o que os totais e os avisos do mês usam; a tabela por conta saiu da página."""
     from apps.hub.month_missing import posted_state
-    from apps.hub.month_sources_step import step_detail
-    from apps.hub.templatetags.statement_labels import nome_extrato
 
     summaries = _summaries(files)
     result = []
@@ -282,22 +281,15 @@ def rows(files: list[ReconciliationSourceFile], month: date) -> list[dict[str, A
         summary = summaries.get(item.pk)
         current = summary is not None and summary.month == month
         missing = ((summary.summary or {}).get("missing") or {}) if current and summary else {}
-        detail, _done = step_detail(summary if current else None)
-        review = reverse("hub:reconciliation-source-review", args=[item.pk])
-        query = f"?start={month:%Y-%m-%d}&end={month_end(month):%Y-%m-%d}"
         result.append(
             {
                 "source": item,
                 "account": getattr(item.financial_account, "name", ""),
-                "file": nome_extrato(item.original_filename),
                 "read": current,
-                "detail": detail if current else "Documentos do mês ainda não lidos",
                 "error": str(missing.get("error") or ""),
                 "pending": len(missing.get("entries") or []),
                 "already": len(missing.get("already_entries") or []),
                 "posted": posted_state(missing),
-                "href": review + query,
-                "decide_href": review + query + "#para-voce-decidir",
             }
         )
     return result
