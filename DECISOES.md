@@ -8707,3 +8707,20 @@ desajustadas. Executor Claude Code. Completa a D-506 item 2 e a D-507; vale só 
    outras caixas da página.
 
 Sem custo novo, sem mensagem externa e sem escrita no Domínio.
+
+## D-509 — PC-33: “Levar também os já no Domínio” leva inclusive o que já está conciliado com o Razão (14/12/2026)
+
+Origem: erro relatado pelo responsável no chat em 14/12/2026 ao pôr o mês no arquivo (“O movimento já possui
+conciliação; não pode gerar nova escrituração”, boleto QUALITYINFO no BANCO SICREDI), e a escolha dele “Levar mesmo
+assim”. Executor Claude Code. Resolve o conflito entre a D-493 item 3 (o arquivo leva também o que o Razão já tem,
+quando a caixa está marcada) e a trava contra lançamento em dobro da D-397/D-416. Vale só no uso direto (D-393).
+
+1. **Exceção só pela escolha:** o lançamento criado pela caixa “Levar também os já no Domínio” (passo 3 do extrato ou
+   “Pôr tudo no arquivo” do mês) fica marcado como “já no Domínio” e passa pela trava mesmo com o movimento conciliado
+   com o Razão. As outras verificações (revisão do movimento, partidas, contas, período bloqueado) continuam.
+2. **Fora disso, nada muda:** sem a caixa, ou fora do pôr no arquivo do mês, movimento conciliado continua recusado.
+   Continua de fora o que a própria CICA já lançou.
+3. **Cuidado com dobra:** a mensagem do pôr no arquivo continua dizendo quantos já estão no Domínio, para conferir
+   antes de importar.
+
+Sem custo novo, sem mensagem externa e sem escrita no Domínio.
