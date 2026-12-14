@@ -16406,5 +16406,12 @@ concluída”; margens do passo “Pôr no arquivo do Domínio”). D-508 regist
   - passo 2 com “Leitura concluída com 1 de 2 extratos. Ver o que falta no Domínio no passo 3.” e o envio fechado;
   - passos 3 e 4 com o mesmo recuo das outras caixas, inclusive com “Desfazer o mês”;
   - em 375 px, sem rolagem lateral.
-- **Não verificado:** o aviso novo da leitura dos escaneados no navegador (o HTML estático não roda os scripts; o
-  texto é conferido por teste); a tela em produção.
+- **CI e publicação:**
+  - commit `56f637cb`, com a CI `49410948598` verde (agent, agent-package, verify);
+  - release v220 → v221 em 14/12/2026, autorizada pelo responsável no chat (“Pode publicar”), com
+    `fly deploy --remote-only` da `main`; a publicação começou antes de a CI terminar, e a CI terminou verde depois;
+  - web e worker na v221 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200;
+  - o `reconciliation-conference.css?v=503` servido tem as regras da D-508, e o `multisource-scans.js` servido tem
+    “Escaneados lidos neste computador”.
+- **Não verificado:** o aviso novo da leitura dos escaneados rodando no navegador (o HTML estático não roda os
+  scripts; o texto é conferido por teste); a tela em produção com login.

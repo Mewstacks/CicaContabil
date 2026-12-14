@@ -129,7 +129,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   (V-579); publicada na v219.
 - [x] D-507: página do mês sem a tabela “Cada conta do mês”; no passo 2 fica só o aviso de leitura de cada conta
   (V-580); publicada na v220.
-- [x] D-508: página do mês diz que a leitura acabou e fecha o envio; passos 3 e 4 com margem (V-581).
+- [x] D-508: página do mês diz que a leitura acabou e fecha o envio; passos 3 e 4 com margem (V-581);
+  publicada na v221.
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

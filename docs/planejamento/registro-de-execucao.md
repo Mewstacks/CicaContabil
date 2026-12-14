@@ -5702,4 +5702,4 @@ na execução. Só teste; sem deploy.
 - [x] D-508 registrada antes do código (relato do responsável no chat).
 - [x] Aviso local dos escaneados aponta para o botão; passo 2 mostra a leitura concluída e fecha o envio.
 - [x] Margens dos passos 3 e 4; suíte completa local e conferência com dados fictícios (V-581).
-- [ ] Publicação, quando o responsável autorizar.
+- [x] CI `49410948598` verde e publicada na release v221 em 14/12/2026 (V-581).
