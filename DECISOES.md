@@ -8692,3 +8692,18 @@ tabela do passo 2 da página do mês (D-506 item 2). Executor Claude Code. Vale 
 3. Os totais dos passos 2, 3 e 4 (lidos, falta no Domínio, no arquivo) não mudam.
 
 Sem custo novo, sem mensagem externa e sem escrita no Domínio.
+
+## D-508 — PC-33: página do mês mostra que a leitura acabou, e os passos 3 e 4 com margem (14/12/2026)
+
+Origem: relato do responsável no chat em 14/12/2026: depois de “Ler os arquivos do mês” aparece “Leitura concluída”,
+mas o botão continua, e não dá para saber se acabou; e o passo “Pôr no arquivo do Domínio” está com as margens
+desajustadas. Executor Claude Code. Completa a D-506 item 2 e a D-507; vale só no uso direto (D-393).
+
+1. **Leitura dos escaneados no computador:** o aviso que aparece ao escolher os arquivos deixa de dizer “Leitura
+   concluída”. Ele diz que os escaneados foram lidos neste computador e que falta enviar, com o nome do botão.
+2. **Depois da leitura do mês:** o passo 2 mostra “Leitura concluída com os N extratos” (ou “com X de N”), aponta para
+   o passo 3, e o envio dos arquivos fica fechado em “Enviar os arquivos de novo”, como na página de cada extrato.
+3. **Margens:** o conteúdo dos passos 3 e 4 e o aviso de leitura do passo 2 (D-507) ganham o mesmo recuo interno das
+   outras caixas da página.
+
+Sem custo novo, sem mensagem externa e sem escrita no Domínio.
