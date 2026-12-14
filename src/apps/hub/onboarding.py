@@ -291,9 +291,10 @@ RECONCILIATION_DIRECT_USE = Tour(
     title="Conciliação OFX x Domínio",
     steps=(
         TourStep(
-            "1. Importe o OFX",
-            "Em Importar extrato, escolha a empresa, a conta e anexe o extrato do mês. A CICA "
-            "pede o Razão do Domínio sozinha.",
+            "1. Importe os extratos",
+            "Em Importar extrato, escolha a empresa e anexe todos os extratos do mês. A CICA "
+            "preenche a conta de cada arquivo; você confere e escolhe só o que ela não "
+            "souber. O Razão do Domínio ela pede sozinha.",
         ),
         TourStep(
             "2. A CICA faz o resto",

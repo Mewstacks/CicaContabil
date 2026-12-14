@@ -939,8 +939,16 @@ class ReconciliationUploadForm(forms.Form):
         error_messages={"invalid": "Informe o mês no formato AAAA-MM."},
     )
 
-    def __init__(self, *args: Any, companies: QuerySet[ClientCompany], **kwargs: Any) -> None:
+    def __init__(
+        self,
+        *args: Any,
+        companies: QuerySet[ClientCompany],
+        per_file_accounts: bool = False,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(*args, **kwargs)
+        # D-505: no uso direto a conta é escolhida por arquivo, na tabela do passo 3.
+        self.per_file_accounts = per_file_accounts
         from apps.hub.account_auto_link import (
             AUTO_PREFIX,
             STATEMENT_PREFIX,
@@ -1066,6 +1074,7 @@ class ReconciliationUploadForm(forms.Form):
             and financial_account is None
             and not self.auto_chart_account_id
             and not self.statement_only_company_id
+            and not self.per_file_accounts
         ):
             self.add_error("financial_account", "Escolha a conta financeira do extrato.")
         if cleaned["purpose"] == "independent_ledger":

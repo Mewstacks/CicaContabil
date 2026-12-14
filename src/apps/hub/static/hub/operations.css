@@ -1032,3 +1032,20 @@ html[data-theme="dark"] .dashboard-intro .text-action{color:var(--green)}
 .upload-new-account-grid [hidden]{display:none}
 @media(max-width:560px){.upload-timeline-step{padding-left:0}.upload-timeline-step::before{display:none}.upload-timeline-head{margin-left:0}.upload-new-account-grid{grid-template-columns:1fr}}
 .upload-new-account-read{margin:0 0 8px;color:var(--ink);font-weight:600}
+/* D-505: conta de cada arquivo, preenchida pela CICA e conferida pela pessoa */
+.upload-file-routes{display:grid;gap:0;margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:var(--radius-sm,8px)}
+.upload-file-routes[hidden]{display:none}
+.upload-file-route{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 14px;align-items:start;padding:12px 14px;border-left:3px solid transparent}
+.upload-file-route+.upload-file-route{border-top:1px solid var(--line)}
+.upload-file-route[data-route-state="pending"]{border-left-color:var(--amber);background:var(--amber-soft)}
+.upload-file-route[data-route-state="error"]{border-left-color:var(--red);background:var(--red-soft)}
+.upload-file-route-name{display:grid;gap:2px;min-width:0}
+.upload-file-route-name strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.upload-file-route-name small,.upload-file-route-account small{color:var(--muted);font-size:12px;line-height:1.4}
+.upload-file-route[data-route-state="error"] .upload-file-route-account small{color:var(--red);font-weight:600}
+.upload-file-route-account,.upload-file-route-month{display:grid;gap:4px;margin:0;min-width:0}
+.upload-file-route-account select{width:100%;min-width:0}
+.upload-file-route-month{grid-column:2}
+.upload-file-route-month[hidden]{display:none}
+.upload-file-route-month label{font-size:12px;font-weight:700}
+@media(max-width:560px){.upload-file-route{grid-template-columns:1fr}.upload-file-route-month{grid-column:1}}

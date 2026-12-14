@@ -10761,103 +10761,38 @@ def _ofx_periods_match(form: ReconciliationUploadForm, files: list[Any]) -> bool
     return True
 
 
-@office_required
-@require_http_methods(["POST"])
-def reconciliation_upload(request: HttpRequest) -> HttpResponse:
-    context, blocked = _module_page_context(request, definition(ProductModule.Code.RECONCILIATION))
-    if blocked:
-        return blocked
-    if not context["support_can_mutate"] or not _can_manage_reconciliation(context):
-        return refuse(request, "Seu perfil pode consultar, mas não importar arquivos.")
-    office = cast(Organization, context["office"])
-    if office.is_demo:
-        return refuse(request, "A demonstração não recebe arquivos.")
-    companies = cast("QuerySet[ClientCompany]", context["companies"])
-    form = ReconciliationUploadForm(request.POST, request.FILES, companies=companies)
-    files = request.FILES.getlist("files")
-    valid = form.is_valid()
-    if valid and files:
-        valid = _ofx_periods_match(form, files)
-    if valid and files and form.auto_chart_account_id:
-        valid = _link_upload_account(request, form, files, office, companies)
-    elif valid and files and form.statement_only_company_id:
-        valid = _link_statement_account(request, form, files, office)
-    if valid and files and (form.auto_chart_account_id or form.statement_only_company_id):
-        from apps.hub.direct_use import direct_use_enabled
-
-        if direct_use_enabled(office):
-            from apps.hub.title_auto import schedule_company
-
-            schedule_company(form.cleaned_data["company"].pk)  # D-394: titles of the new account
-    if not valid or not files:
-        if not files:
-            form.add_error("files", "Selecione ao menos um arquivo.")
-        context.update(
-            {
-                **_reconciliation_v2_context(office, companies, request),
-                "page_title": "Conciliação OFX x Domínio",
-                "upload_form": form,
-                "upload_error": True,
-                "can_upload_reconciliation": True,
-                "imports": BankStatementImport.objects.filter(
-                    organization=office, company__in=companies
-                ).select_related("company")[:20],
-                "matches": [],
-                "match_total": 0,
-                "match_search": "",
-                "match_status": "attention",
-                "can_confirm_matches": False,
-                "reconciliation_demo": False,
-                "reconciliation_stats": {"attention": 0, "ambiguous": 0, "matched": 0},
-            }
-        )
-        return render(request, "hub/reconciliation.html", context, status=400)
-    if len(files) > 20:
-        form.add_error("files", "Envie no máximo 20 arquivos por lote.")
-        context.update(
-            {
-                **_reconciliation_v2_context(office, companies, request),
-                "page_title": "Conciliação OFX x Domínio",
-                "upload_form": form,
-                "upload_error": True,
-                "can_upload_reconciliation": True,
-                "imports": BankStatementImport.objects.filter(
-                    organization=office, company__in=companies
-                ).select_related("company")[:20],
-                "matches": [],
-                "match_total": 0,
-                "match_search": "",
-                "match_status": "attention",
-                "can_confirm_matches": False,
-                "reconciliation_demo": False,
-                "reconciliation_stats": {"attention": 0, "ambiguous": 0, "matched": 0},
-            }
-        )
-        return render(request, "hub/reconciliation.html", context, status=400)
+def _import_uploads(
+    request: HttpRequest,
+    office: Organization,
+    company: ClientCompany,
+    files: list[Any],
+    *,
+    account_for: Any,
+    origin: str,
+    physical_batch: str = "",
+) -> tuple[int, int, list[str], list[tuple[ReconciliationSourceFile, bytes]], bool]:
+    """Grava cada arquivo na conta que ``account_for(index, nome, conteúdo)`` indicar."""
     created = 0
     duplicates = 0
     failures: list[str] = []
-    bank_statement: tuple[ReconciliationSourceFile, bytes] | None = None
+    ofx_sources: list[tuple[ReconciliationSourceFile, bytes]] = []
     manual_statement = False  # D-456 item 4: non-OFX statement whose Razão the cycle fetches
-    for upload in files:
+    for index, upload in enumerate(files):
         filename = upload.name
         if not filename:
             failures.append("Arquivo sem nome não pode ser processado.")
             continue
         try:
             content = upload.read()
-            file_account = _account_for_upload(
-                office, form.cleaned_data["company"], form.cleaned_data.get("financial_account"),
-                filename, content,
-            )  # fmt: skip
+            file_account = account_for(index, filename, content)
             source, run, was_created = create_source_file(
                 organization=office,
-                company=form.cleaned_data["company"],
+                company=company,
                 filename=filename,
                 content=content,
-                origin=form.cleaned_data["origin"],
+                origin=origin,
                 actor=request.user,
-                physical_batch=form.cleaned_data.get("physical_batch", ""),
+                physical_batch=physical_batch,
                 financial_account=file_account,
                 request=request,
             )
@@ -10871,15 +10806,15 @@ def reconciliation_upload(request: HttpRequest) -> HttpResponse:
                 with suppress(OfxParseError):
                     import_ofx(
                         organization=office,
-                        company=form.cleaned_data["company"],
+                        company=company,
                         filename=filename,
                         content=content,
                         financial_account=file_account,
                         actor=request.user,
                         request=request,
                     )
-                if source.financial_account_id and bank_statement is None:
-                    bank_statement = (source, content)
+                if source.financial_account_id:
+                    ofx_sources.append((source, content))
             elif (
                 source.origin == ReconciliationSourceFile.Origin.BANK_STATEMENT
                 and source.financial_account is not None
@@ -10898,6 +10833,12 @@ def reconciliation_upload(request: HttpRequest) -> HttpResponse:
                 duplicates += 1
         except ReconciliationError as exc:
             failures.append(f"{upload.name}: {exc}")
+    return created, duplicates, failures, ofx_sources, manual_statement
+
+
+def _report_imports(
+    request: HttpRequest, created: int, duplicates: int, failures: list[str], manual: bool
+) -> None:
     if created:
         messages.success(request, f"{created} processamento(s) criado(s).")
     if duplicates:
@@ -10906,13 +10847,108 @@ def reconciliation_upload(request: HttpRequest) -> HttpResponse:
         )
     for failure in failures:
         messages.error(request, failure)
-    if manual_statement:
+    if manual:
         messages.info(
             request,
             "O Razão do Domínio dos meses deste extrato vem sozinho na próxima busca automática "
             "(a cada 2 horas, das 8h às 18h, de segunda a sábado). A conferência roda quando ele "
             "chegar.",
         )
+
+
+def _upload_error_page(
+    request: HttpRequest,
+    context: dict[str, Any],
+    office: Organization,
+    companies: QuerySet[ClientCompany],
+    form: ReconciliationUploadForm,
+    **extra: Any,
+) -> HttpResponse:
+    context.update(
+        {
+            **_reconciliation_v2_context(office, companies, request),
+            "page_title": "Conciliação OFX x Domínio",
+            "upload_form": form,
+            "upload_error": True,
+            "can_upload_reconciliation": True,
+            "imports": BankStatementImport.objects.filter(
+                organization=office, company__in=companies
+            ).select_related("company")[:20],
+            "matches": [],
+            "match_total": 0,
+            "match_search": "",
+            "match_status": "attention",
+            "can_confirm_matches": False,
+            "reconciliation_demo": False,
+            "reconciliation_stats": {"attention": 0, "ambiguous": 0, "matched": 0},
+            **extra,
+        }
+    )
+    return render(request, "hub/reconciliation.html", context, status=400)
+
+
+@office_required
+@require_http_methods(["POST"])
+def reconciliation_upload(request: HttpRequest) -> HttpResponse:
+    context, blocked = _module_page_context(request, definition(ProductModule.Code.RECONCILIATION))
+    if blocked:
+        return blocked
+    if not context["support_can_mutate"] or not _can_manage_reconciliation(context):
+        return refuse(request, "Seu perfil pode consultar, mas não importar arquivos.")
+    office = cast(Organization, context["office"])
+    if office.is_demo:
+        return refuse(request, "A demonstração não recebe arquivos.")
+    companies = cast("QuerySet[ClientCompany]", context["companies"])
+    from apps.hub.direct_use import direct_use_enabled
+
+    # D-505: no uso direto a janela manda a conta de cada arquivo (tabela do passo 3).
+    per_file = direct_use_enabled(office) and "file_accounts" in request.POST
+    form = ReconciliationUploadForm(
+        request.POST, request.FILES, companies=companies, per_file_accounts=per_file
+    )
+    files = request.FILES.getlist("files")
+    if per_file:
+        from apps.hub.upload_routing_views import batch_upload
+
+        return batch_upload(request, context, office, companies, form, files)
+    valid = form.is_valid()
+    if valid and files:
+        valid = _ofx_periods_match(form, files)
+    if valid and files and form.auto_chart_account_id:
+        valid = _link_upload_account(request, form, files, office, companies)
+    elif valid and files and form.statement_only_company_id:
+        valid = _link_statement_account(request, form, files, office)
+    if (
+        valid
+        and files
+        and (form.auto_chart_account_id or form.statement_only_company_id)
+        and direct_use_enabled(office)
+    ):
+        from apps.hub.title_auto import schedule_company
+
+        schedule_company(form.cleaned_data["company"].pk)  # D-394: titles of the new account
+    if not valid or not files:
+        if not files:
+            form.add_error("files", "Selecione ao menos um arquivo.")
+        return _upload_error_page(request, context, office, companies, form)
+    if len(files) > 20:
+        form.add_error("files", "Envie no máximo 20 arquivos por lote.")
+        return _upload_error_page(request, context, office, companies, form)
+    company = form.cleaned_data["company"]
+    chosen = form.cleaned_data.get("financial_account")
+    created, duplicates, failures, ofx_sources, manual_statement = _import_uploads(
+        request,
+        office,
+        company,
+        files,
+        account_for=lambda _index, name, content: _account_for_upload(
+            office, company, chosen, name, content
+        ),
+        origin=form.cleaned_data["origin"],
+        physical_batch=form.cleaned_data.get("physical_batch", ""),
+    )
+    _report_imports(request, created, duplicates, failures, manual_statement)
+    bank_statement = ofx_sources[0] if ofx_sources else None
     if bank_statement is not None:
         return redirect(_ledger_after_upload(request, *bank_statement, companies))
     if created or duplicates:

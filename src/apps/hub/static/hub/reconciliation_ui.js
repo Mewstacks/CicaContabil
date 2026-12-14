@@ -274,6 +274,204 @@
     updateSteps();
   });
 
+  // D-505: todos os extratos de uma vez; a CICA lê cada arquivo e preenche a conta. A pessoa
+  // confere a tabela, escolhe o que ficou em aberto e importa o lote. O servidor confere tudo.
+  document.querySelectorAll('[data-reconciliation-upload][data-identify-url]').forEach(form => {
+    const company = form.querySelector('select[name="company"]');
+    const files = form.querySelector('input[type="file"]');
+    const list = form.querySelector('[data-file-routes]');
+    const status = form.querySelector('[data-file-routes-status]');
+    const hidden = form.querySelector('[data-file-accounts]');
+    const submit = form.querySelector('[data-upload-submit]');
+    const csrf = form.querySelector('input[name="csrfmiddlewaretoken"]');
+    if (!(company instanceof HTMLSelectElement) || !(files instanceof HTMLInputElement) || !list
+      || !(hidden instanceof HTMLInputElement) || !(submit instanceof HTMLButtonElement)) return;
+    const GROUPS = {
+      existing: 'Contas cadastradas',
+      chart: 'Cadastrar pela conta de banco do plano do Domínio',
+      plan: 'Cadastrar caixa ou aplicação do plano (sem Razão)',
+      statement: 'Conta do extrato (sem Razão)',
+    };
+    const steps = [...form.querySelectorAll('[data-upload-step]')];
+    let routes = [];
+    let reading = 0;
+    let readError = '';
+
+    const setStatus = text => { if (status) status.textContent = text; };
+    const needsMonth = (route, value) => route.asks_month && value.startsWith('dominio:');
+    const rowState = (route, row) => {
+      const select = row.querySelector('select');
+      const month = row.querySelector('input[type="month"]');
+      const value = select instanceof HTMLSelectElement ? select.value : '';
+      const monthField = row.querySelector('[data-route-month]');
+      const wantsMonth = needsMonth(route, value);
+      if (monthField instanceof HTMLElement) monthField.hidden = !wantsMonth;
+      if (route.error) return 'error';
+      if (!value) return 'pending';
+      if (wantsMonth && !(month instanceof HTMLInputElement && /^\d{4}-\d{2}$/.test(month.value))) return 'pending';
+      return 'ready';
+    };
+    const refresh = () => {
+      const rows = [...list.querySelectorAll('[data-route-index]')];
+      const states = rows.map((row, index) => {
+        const state = rowState(routes[index], row);
+        row.dataset.routeState = state;
+        const reason = row.querySelector('[data-route-reason]');
+        const select = row.querySelector('select');
+        if (reason && select instanceof HTMLSelectElement) {
+          const route = routes[index];
+          reason.textContent = route.error
+            || (select.value && select.value === route.account ? route.reason
+              : select.value ? 'Conta escolhida por você.'
+                : route.candidates.length > 1 ? 'Mais de uma conta possível: escolha a conta.'
+                  : 'A CICA não conseguiu identificar a conta: escolha a conta.');
+        }
+        return state;
+      });
+      const ready = states.filter(state => state === 'ready').length;
+      const errors = states.filter(state => state === 'error').length;
+      const done = { company: Boolean(company.value), file: Boolean(files.files?.length), routes: routes.length > 0 && ready === routes.length };
+      let current = false;
+      steps.forEach(step => {
+        const finished = Boolean(done[step.dataset.uploadStep]);
+        step.dataset.stepState = finished ? 'done' : current ? '' : 'current';
+        if (!finished) current = true;
+      });
+      if (reading) setStatus(`Lendo ${files.files?.length || 0} arquivo(s)…`);
+      else if (readError) setStatus(readError);
+      else if (!routes.length) setStatus('Escolha os arquivos: a CICA lê cada um e preenche a conta. Você confere e troca o que precisar.');
+      else if (errors) setStatus(`${errors} arquivo(s) com problema: retire ou troque esses arquivos para importar.`);
+      else if (ready < routes.length) setStatus(`${ready} de ${routes.length} arquivos com conta. Escolha a conta dos que faltam.`);
+      else setStatus(`Os ${routes.length} arquivos têm conta. Confira e importe.`);
+      submit.disabled = Boolean(reading) || !routes.length || ready !== routes.length;
+      submit.textContent = routes.length > 1 ? `Importar todos (${routes.length})` : 'Importar';
+    };
+
+    const optionsFor = (route, options) => {
+      const select = document.createElement('select');
+      select.id = `file-route-${route.index}`;
+      select.required = true;
+      const empty = new Option('Escolha a conta', '');
+      select.append(empty);
+      Object.entries(GROUPS).forEach(([group, label]) => {
+        const items = options.filter(item => item.group === group
+          && !(group === 'statement' && route.asks_month));
+        if (!items.length) return;
+        const optgroup = document.createElement('optgroup');
+        optgroup.label = label;
+        items.forEach(item => optgroup.append(new Option(item.label, item.value)));
+        select.append(optgroup);
+      });
+      select.value = route.account || '';
+      if (route.error) select.disabled = true;
+      return select;
+    };
+
+    const render = (data) => {
+      routes = data.files;
+      list.replaceChildren(...routes.map(route => {
+        const item = document.createElement('li');
+        item.className = 'upload-file-route';
+        item.dataset.routeIndex = String(route.index);
+        const head = document.createElement('div');
+        head.className = 'upload-file-route-name';
+        const name = document.createElement('strong');
+        name.textContent = route.name;
+        name.title = route.name;
+        const recognized = document.createElement('small');
+        recognized.textContent = route.recognized;
+        head.append(name, recognized);
+        const field = document.createElement('div');
+        field.className = 'field upload-file-route-account';
+        const select = optionsFor(route, data.options);
+        const label = document.createElement('label');
+        label.className = 'sr-only';
+        label.htmlFor = select.id;
+        label.textContent = `Conta de ${route.name}`;
+        const reason = document.createElement('small');
+        reason.dataset.routeReason = '';
+        reason.id = `${select.id}-reason`;
+        select.setAttribute('aria-describedby', reason.id);
+        field.append(label, select, reason);
+        const monthField = document.createElement('div');
+        monthField.className = 'field upload-file-route-month';
+        monthField.dataset.routeMonth = '';
+        monthField.hidden = true;
+        const month = document.createElement('input');
+        month.type = 'month';
+        month.id = `${select.id}-month`;
+        month.value = route.month || '';
+        const monthLabel = document.createElement('label');
+        monthLabel.htmlFor = month.id;
+        monthLabel.textContent = 'Mês do extrato';
+        monthField.append(monthLabel, month);
+        select.addEventListener('change', refresh);
+        month.addEventListener('input', refresh);
+        item.append(head, field, monthField);
+        return item;
+      }));
+      list.hidden = routes.length === 0;
+      refresh();
+    };
+
+    let ticket = 0;
+    const read = async () => {
+      const chosen = [...(files.files || [])];
+      routes = [];
+      readError = '';
+      list.replaceChildren();
+      list.hidden = true;
+      hidden.value = '';
+      if (!company.value || !chosen.length || files.validationMessage) { refresh(); return; }
+      const body = new FormData();
+      if (csrf instanceof HTMLInputElement) body.append('csrfmiddlewaretoken', csrf.value);
+      body.append('company', company.value);
+      chosen.forEach(file => body.append('files', file));
+      const mine = ++ticket;
+      reading += 1;
+      refresh();
+      try {
+        const response = await fetch(form.dataset.identifyUrl, { method: 'POST', body, credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        const data = await response.json().catch(() => ({}));
+        if (mine !== ticket) return;
+        if (!response.ok) readError = data.detail || 'Não foi possível ler os arquivos. Tente de novo.';
+        else render(data);
+      } catch (_error) {
+        if (mine === ticket) readError = 'Não foi possível ler os arquivos. Confira a conexão e tente de novo.';
+      } finally {
+        reading -= 1;
+        if (mine === ticket) refresh();
+      }
+    };
+    files.addEventListener('change', read);
+    company.addEventListener('change', read);
+
+    // Antes do envio comum (capture): só sai com todas as contas escolhidas.
+    form.addEventListener('submit', event => {
+      const rows = [...list.querySelectorAll('[data-route-index]')];
+      const ready = routes.length && !reading && rows.every((row, index) => rowState(routes[index], row) === 'ready');
+      if (!ready) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        refresh();
+        const first = rows.find(row => row.dataset.routeState !== 'ready')?.querySelector('select:not(:disabled), input[type="month"]:not([hidden])');
+        if (first instanceof HTMLElement) first.focus();
+        return;
+      }
+      hidden.value = JSON.stringify(routes.map((route, index) => {
+        const row = rows[index];
+        const select = row.querySelector('select');
+        const month = row.querySelector('input[type="month"]');
+        return {
+          name: route.name,
+          account: select instanceof HTMLSelectElement ? select.value : '',
+          month: month instanceof HTMLInputElement ? month.value : '',
+        };
+      }));
+    }, true);
+    refresh();
+  });
+
   // Running imports report progress in place; a finished run reloads the page so the
   // metrics and row actions reflect the final state, unless someone is mid-task.
   const liveRuns = [...document.querySelectorAll('tr[data-run-status-url]')]

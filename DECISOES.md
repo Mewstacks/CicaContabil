@@ -8620,3 +8620,37 @@ pelo arquivo nem a D-397.
    escolhida no passo 2.
 
 Migração só para o campo novo da conta. Sem custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-505 — PC-33: vários extratos num envio; a CICA identifica a conta de cada arquivo e pergunta só o que não sabe (14/12/2026)
+
+Origem: responsável, 14/12/2026: “o ideal seria que eu primeiro anexasse os arquivos, ai o sistema analisa qual conta
+usar e caso o sistema não consiga tomar essa decisão, depois eu escolho as contas”. Entre as opções apresentadas
+(A: a CICA preenche e a pessoa confirma o lote numa tabela; B: importar direto quando o casamento for único), escolheu
+“A, pode implementar”. Executor Claude Code. Revê a D-384 item 3 só neste ponto: a CICA passa a **preencher** a conta,
+mas nada é importado nem cadastrado sem a confirmação do lote pela pessoa. Mantém a D-303, a D-397 e a D-504.
+
+1. **Ordem da janela no uso direto:** (1) empresa; (2) todos os extratos do mês, de uma vez; (3) “Conta de cada
+   arquivo”: a CICA lê os arquivos e mostra uma tabela com arquivo, o que foi reconhecido, a conta, o mês e o motivo.
+2. **O que a CICA reconhece sozinha** (sem IA, pelos leitores que já existem):
+   - OFX e PDF do Sicredi: banco e conta lidos do arquivo. Vai para a conta cadastrada com essa identificação; senão,
+     para a única conta do plano (grupo de bancos) cujo nome corresponde ao banco; senão, para a única conta `plano:`
+     já cadastrada desse banco ainda sem OFX (D-504 item 3).
+   - PDF da CEF (leitor da D-497): a única conta da empresa ou do plano com o nome da Caixa Econômica.
+   - Extrato de Aplicação do Sicredi (D-498 item 4): a única conta cadastrada ou do plano com “aplicação” ou
+     “invest” no nome.
+   - Planilha com aba CAIXA (D-495): a conta “Caixa” da empresa ou do plano (nunca a Caixa Econômica; com “CAIXA” e
+     “CAIXA - FILIAL”, vale o nome exatamente igual à aba).
+   - O mês vem do período do arquivo.
+3. **O que fica para a pessoa:** arquivo que não identifica a conta (CSV, XLSX e PDF de outro layout), mais de uma
+   conta possível, ou mês que o arquivo não informa. A linha aparece destacada e a importação só sai com a escolha.
+   A pessoa pode trocar qualquer conta preenchida.
+4. **Contas novas na própria tabela:** as contas de banco do plano (D-385/D-504) e, além delas, as contas de caixa e
+   de aplicação do plano do Domínio (ativo, analíticas). Estas são cadastradas com a chave `plano:<empresa>:<conta>`,
+   sem vínculo com o Razão, como a conta Caixa e a aplicação criadas na SURIA em 10 e 11/12 (V-568, V-569). Sem isso,
+   depois da D-503 a cliente não teria como cadastrar essas contas pela tela.
+5. **Um botão “Importar todos”:** o servidor lê os arquivos de novo e confere cada escolha (conta da empresa, opção
+   oferecida, mês). Se algum arquivo tiver problema (OFX fora do período, conta de outra empresa, escolha faltando),
+   **nada** é importado nem cadastrado e a tabela volta com o motivo na linha.
+6. **Fora do uso direto** a janela continua como hoje (uma conta por envio).
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

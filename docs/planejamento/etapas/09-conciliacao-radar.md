@@ -123,6 +123,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-500: agente 1.0.16 instalado no SVAPL02 em 11/12/2026 (V-571).
 - [x] D-500: consulta das notas rodada no Domínio real pelo SSH e passo 3 de novembro da SURIA gravado (V-573).
 - [ ] D-500: leitura das notas pelo agente a partir da fila (precisa do clique da CONTAD).
+- [x] D-505: todos os extratos do mês num envio; a CICA preenche a conta de cada arquivo e a pessoa confirma o lote,
+  escolhendo só o que ficou em aberto (V-578).
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

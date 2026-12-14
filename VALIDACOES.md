@@ -16282,3 +16282,28 @@ Executor Claude Code, pedido do responsável no chat (“Sim, mude”). D-504 re
   web que o modelo do passo 2, o JS e a migração `0103` publicados são os do commit.
 - **Não verificado:** a tela não foi aberta no navegador (a produção pede o login do responsável); o esconder dos
   campos foi conferido pelo HTML dos testes. Nova importação da SURIA pela tela ainda não feita.
+
+## V-578 — D-505: vários extratos num envio, com a conta de cada arquivo preenchida pela CICA (14/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“A, pode implementar”). D-505 registrada antes do código.
+
+- **Código:**
+  - `upload_routing.py` lê cada arquivo com os leitores existentes (OFX, PDF do Sicredi, PDF da CEF, extrato de
+    aplicação, aba CAIXA) e sugere a conta só quando há uma única possível; `upload_routing_views.py` tem a leitura
+    (`app/conciliacao/importar/identificar/`, sem gravar nada) e o envio em lote;
+  - no envio, o servidor lê tudo de novo, confere cada escolha e o OFX de conta já cadastrada (D-303) e cadastra as
+    contas novas numa transação: qualquer problema devolve a janela com o motivo por arquivo e nada é gravado;
+  - contas de caixa e de aplicação do plano (ativo circulante, analíticas) entram como opção e são cadastradas com a
+    chave `plano:<empresa>:<conta>`, sem vínculo com o Razão;
+  - a janela do uso direto passa a ser Empresa → Extratos do mês → Conta de cada arquivo, com “Importar todos”; fora do
+    uso direto, nada muda. O texto do “Como usar” foi atualizado.
+- **Testes:** suíte completa local com 6596 aprovados e 60 pulados; 11 novos em `tests/test_upload_batch_routing.py` (leitura sem gravar; lote com OFX, planilha do caixa e
+  CSV; arquivo sem conta trava o lote; mês exigido na conta nova sem identificação; conta cadastrada achada pelo OFX;
+  OFX de outra empresa; escolha fora da lista; arquivos trocados; fora do uso direto; passos novos na página; PDF da
+  CEF e extrato da aplicação). 1 teste de `test_direct_use.py` passou a conferir a opção “Conta do extrato” pela
+  leitura.
+- **Navegador (servidor descartável com dados sintéticos, sem dados da cliente):** janela aberta, quatro arquivos
+  soltos de uma vez; Sicredi e Caixa preenchidos, CSV e OFX de banco sem conta no plano destacados; escolha e mês
+  liberam “Importar todos (4)”; quatro contas cadastradas e quatro processamentos criados, a planilha lida como
+  extrato do Caixa. Conferido também em tela de celular.
+- **Não verificado:** a tela em produção com a sessão da cliente; a nova importação da SURIA.

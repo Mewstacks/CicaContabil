@@ -254,15 +254,21 @@ def _send_statement(client, company, value, content):
 def test_company_without_bank_in_chart_imports_and_views_the_statement(
     enabled, django_capture_on_commit_callbacks
 ):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
     from apps.hub.models import ClientCompany, FinancialAccount, ReconciliationSourceFile
     from test_discovery_ofx_prefill import synthetic_ofx
 
     company = ClientCompany.objects.create(
         organization=enabled["org"], name="Sem banco no plano", dominio_code="55"
     )
-    html = enabled["client"].get(reverse("hub:reconciliation")).content.decode()
-    assert f'value="extrato:{company.pk}"' in html
-    assert "Conta do extrato (sem Razão)" in html
+    # D-505: a janela lê o OFX e preenche a conta do extrato (sem Razão) desta empresa.
+    ofx = SimpleUploadedFile("extrato.ofx", synthetic_ofx(rows=3), "application/x-ofx")
+    read = enabled["client"].post(
+        reverse("hub:reconciliation-upload-identify"), {"company": str(company.pk), "files": [ofx]}
+    )
+    assert read.json()["files"][0]["account"] == f"extrato:{company.pk}"
+    assert "Conta do extrato (sem Razão)" in [item["label"] for item in read.json()["options"]]
     with django_capture_on_commit_callbacks(execute=True):
         response = _send_statement(
             enabled["client"], company, f"extrato:{company.pk}", synthetic_ofx(rows=3)

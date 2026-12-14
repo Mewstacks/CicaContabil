@@ -14,6 +14,7 @@ from apps.hub import (
     setup_views,
     title_request_views,
     title_views,
+    upload_routing_views,
     views,
     views_procuracao,
     views_radar,
@@ -361,6 +362,11 @@ urlpatterns = [
         name="reconciliation-ledger-template",
     ),
     path("app/conciliacao/importar/", views.reconciliation_upload, name="reconciliation-upload"),
+    path(
+        "app/conciliacao/importar/identificar/",
+        upload_routing_views.reconciliation_upload_identify,
+        name="reconciliation-upload-identify",
+    ),
     path(
         "app/conciliacao/fechamento/",
         multisource_views.multisource_close,

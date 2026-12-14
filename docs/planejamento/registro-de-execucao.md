@@ -5671,3 +5671,11 @@ na execução. Só teste; sem deploy.
 - [x] Testes, suíte completa e CI `49165542464` verdes (V-577).
 - [x] Publicada na release v217 em 14/12/2026 (V-577).
 - [ ] Nova importação dos arquivos da SURIA pela tela, pelo responsável.
+
+### 14/12/2026 — D-505/V-578: vários extratos num envio, conta de cada arquivo
+
+- [x] D-505 registrada antes do código (opção A escolhida pelo responsável).
+- [x] Leitura dos arquivos, tabela “Conta de cada arquivo” e “Importar todos” no uso direto; contas de caixa e de
+  aplicação do plano cadastráveis pela tabela.
+- [x] Testes novos e janela conferida no navegador com dados sintéticos, no computador e no celular (V-578).
+- [ ] Nova importação dos arquivos da SURIA pela tela, pelo responsável.
