@@ -1,0 +1,17 @@
+{# D-506: uma importação por empresa e mês; os arquivos ficam dentro dela, com as mesmas ações. #}
+{% with page=reconciliation_month_groups_page %}
+<header class="workspace-panel-head"><div><h2>Importações</h2></div><span class="record-count">{{ page.paginator.count }} {% if page.paginator.count == 1 %}mês{% else %}meses{% endif %}</span></header>
+{% if reconciliation_month_groups %}<ul class="import-months" aria-label="Importações por empresa e mês">
+  {% for group in reconciliation_month_groups %}<li class="import-month{% if not group.month %} is-waiting{% endif %}">
+    <div class="import-month-head">
+      <div class="import-month-title"><strong>{{ group.company.name }}</strong><span>{{ group.label|capfirst }}</span><small>{% if group.month %}{{ group.statements }} extrato{{ group.statements|pluralize }}{% if group.from_dominio %} · {{ group.from_dominio }} lido{{ group.from_dominio|pluralize }} do Domínio{% endif %}{% else %}{{ group.runs|length }} arquivo{{ group.runs|length|pluralize }} sem movimentos lidos ainda{% endif %}{% if group.working %} · processando{% endif %}</small></div>
+      {% if group.href %}<a class="button button-small" href="{{ group.href }}">Abrir o mês<span class="sr-only"> de {{ group.company.name }}, {{ group.label }}</span></a>{% endif %}
+    </div>
+    <details class="import-month-files"{% if not group.month %} open{% endif %}><summary>Arquivos ({{ group.runs|length }})</summary>
+      <div class="data-table-wrap"><table class="operational-table reconciliation-run-table"><thead><tr><th>Arquivo</th><th>Empresa</th><th>Etapa</th><th>Progresso</th><th>Situação</th><th>Ações</th></tr></thead><tbody>{% for run in group.runs %}{% include 'hub/partials/reconciliation_run_row.html' %}{% endfor %}</tbody></table></div>
+    </details>
+  </li>{% endfor %}
+</ul>
+{% if page.has_other_pages %}<nav class="pagination" aria-label="Páginas das importações">{% if page.has_previous %}<a class="button button-quiet button-small" href="?{% if reconciliation_runs_querystring %}{{ reconciliation_runs_querystring }}&amp;{% endif %}processing_page={{ page.previous_page_number }}#processamentos" rel="prev">Anterior</a>{% else %}<span class="pagination-spacer"></span>{% endif %}<span class="pagination-status">Página {{ page.number }} de {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="button button-quiet button-small" href="?{% if reconciliation_runs_querystring %}{{ reconciliation_runs_querystring }}&amp;{% endif %}processing_page={{ page.next_page_number }}#processamentos" rel="next">Próxima</a>{% else %}<span class="pagination-spacer"></span>{% endif %}</nav>{% endif %}
+{% else %}<div class="empty-block operational-empty"><strong>Nenhuma importação</strong>{% if can_upload_reconciliation %}<button class="button button-quiet" type="button" data-modal-open="reconciliation-upload-dialog">Importar extratos</button>{% endif %}</div>{% endif %}
+{% endwith %}

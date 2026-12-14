@@ -8,6 +8,7 @@ from apps.hub import (
     depara_ledger_views,
     depara_review_views,
     ledger_request_views,
+    month_company,
     month_sources_step,
     multisource_views,
     native_title_views,
@@ -366,6 +367,16 @@ urlpatterns = [
         "app/conciliacao/importar/identificar/",
         upload_routing_views.reconciliation_upload_identify,
         name="reconciliation-upload-identify",
+    ),
+    path(
+        "app/conciliacao/mes/<uuid:company_id>/<str:month>/",
+        month_company.reconciliation_month,
+        name="reconciliation-month",
+    ),
+    path(
+        "app/conciliacao/mes/<uuid:company_id>/<str:month>/acao/",
+        month_company.reconciliation_month_action,
+        name="reconciliation-month-action",
     ),
     path(
         "app/conciliacao/fechamento/",

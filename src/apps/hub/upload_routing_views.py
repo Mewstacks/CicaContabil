@@ -23,6 +23,7 @@ from apps.hub.account_auto_link import (
 )
 from apps.hub.forms import ReconciliationUploadForm
 from apps.hub.models import ClientCompany, FinancialAccount, ProductModule, ReconciliationSourceFile
+from apps.hub.month_company import month_url, parse_month
 from apps.hub.upload_routing import (
     PLAN_ACCOUNT_PREFIX,
     Choices,
@@ -269,6 +270,9 @@ def batch_upload(
         first_url = first_url or url
     if len(files) == 1 and first_url:
         return redirect(first_url)
+    months = {route.month for route in routes}
+    if created and len(months) == 1 and (month := parse_month(months.pop())) is not None:
+        return redirect(month_url(company, month))  # D-506 item 6: o lote abre o mês
     if created or duplicates:
         return redirect(f"{reverse('hub:reconciliation')}#processamentos")
     return redirect("hub:reconciliation")

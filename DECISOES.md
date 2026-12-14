@@ -8654,3 +8654,26 @@ mas nada é importado nem cadastrado sem a confirmação do lote pela pessoa. Ma
 6. **Fora do uso direto** a janela continua como hoje (uma conta por envio).
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-506 — PC-33: a importação é uma só por empresa e mês, com um arquivo do Domínio (14/12/2026)
+
+Origem: pedido do responsável no chat em 14/12/2026 (“precisa ser tudo uma coisa, a importação precisa ser dividida
+por empresa e período”), com a opção “Sim, com arquivo único”. Executor Claude Code. Completa a D-493 item 2 e a
+D-505; vale só no uso direto (D-393). Fora dele, nada muda.
+
+1. **Importações por empresa e mês:** a aba Importações mostra uma linha por empresa e mês, com os extratos de
+   todas as contas e o que foi lido do Domínio. Os arquivos ficam dentro dela, cada um com a sua conta e as mesmas
+   ações de antes. Um extrato que cobre dois meses aparece nos dois. O arquivo ainda sem movimentos (esperando
+   leitura ou mapeamento) fica em “Aguardando leitura”, no topo.
+2. **Página do mês da empresa:** extratos do mês → documentos do mês → pôr no arquivo → arquivo do Domínio, numa
+   página só. A página de cada extrato continua existindo, para conferir e decidir item a item.
+3. **Documentos uma vez para o mês:** a pessoa anexa os documentos uma vez e a CICA lê com cada extrato do mês, na
+   mesma regra da D-493 (cada movimento entra pelo extrato da sua conta, sem ir duas vezes ao arquivo). A página que
+   precisar de IA (D-463 item 8) é lida uma só vez no envio, mesmo com vários extratos.
+4. **Pôr no arquivo de uma vez:** um botão põe no arquivo o que falta de todos os extratos do mês, tudo ou nada; a
+   caixa “Levar também os já no Domínio” vale para todos (D-493 item 3). Desfazer também é do mês inteiro.
+5. **Um arquivo do Domínio por empresa e mês:** o passo 4 gera o arquivo do período do mês com os lançamentos
+   aprovados de todas as contas da empresa (o `create_export` já é por empresa e período), com as travas da D-397.
+6. Depois de “Importar todos” (D-505), quando o lote é de uma empresa e um mês, a CICA abre a página desse mês.
+
+Sem custo novo, sem mensagem externa e sem escrita no Domínio.

@@ -5681,3 +5681,10 @@ na execução. Só teste; sem deploy.
 - [x] Suíte completa local e CI `49350151368` verdes (V-578).
 - [x] Publicada na release v218 em 14/12/2026 (V-578).
 - [ ] Nova importação dos arquivos da SURIA pela tela, pelo responsável.
+
+### 14/12/2026 — D-506/V-579: uma importação por empresa e mês
+
+- [x] D-506 registrada antes do código (“Sim, com arquivo único”).
+- [x] Aba Importações por empresa e mês; página do mês com extratos, documentos, pôr no arquivo e arquivo do Domínio.
+- [x] Testes novos e conferência no navegador com dados sintéticos, no computador e no celular (V-579).
+- [ ] Nova importação dos arquivos da SURIA pela tela, pelo responsável.

@@ -9328,6 +9328,22 @@ def _reconciliation_v2_context(
         run.guidance = _reconciliation_run_guidance(run, local_ocr_available=local_ocr_is_available)
         if office_direct_use:
             _direct_use_run_copy(run)
+    month_groups: list[Any] = []
+    month_groups_page = None
+    if office_direct_use and not selected_source:  # D-506 item 1: por empresa e mês
+        from apps.hub.month_company import import_groups
+
+        month_groups, month_groups_page = import_groups(
+            office=office,
+            companies=companies,
+            page_number=request.GET.get("processing_page") if request else 1,
+        )
+        for group in month_groups:
+            for run in group.runs:
+                run.guidance = _reconciliation_run_guidance(
+                    run, local_ocr_available=local_ocr_is_available
+                )
+                _direct_use_run_copy(run)
     # D-386: what already matched the Domínio Razão is done; the list shows only what is left.
     base_movements = NormalizedMovement.objects.filter(organization=office, company__in=companies)
     if selected_source:
@@ -9658,6 +9674,9 @@ def _reconciliation_v2_context(
             processing_query_params.urlencode() if processing_query_params else ""
         ),
         "reconciliation_runs_total": runs_page.paginator.count,
+        "reconciliation_month_groups": month_groups,
+        "reconciliation_month_groups_page": month_groups_page,
+        "reconciliation_import_by_month": month_groups_page is not None,
         "normalized_movements": movements,
         "normalized_movement_page": movement_page,
         "normalized_movement_filters": movement_filters,
@@ -12972,7 +12991,9 @@ def _result_page_target(request: HttpRequest, target: str) -> str:
         match = resolve(urlsplit(target).path)
     except Resolver404:
         return ""
-    return target if match.url_name == "reconciliation-source-review" else ""
+    # D-506: a página do mês da empresa também recebe o arquivo gerado.
+    allowed = {"reconciliation-source-review", "reconciliation-month"}
+    return target if match.url_name in allowed else ""
 
 
 @office_required

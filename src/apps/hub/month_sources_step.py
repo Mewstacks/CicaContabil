@@ -293,7 +293,7 @@ def position_status(company: ClientCompany, month: date) -> dict[str, Any]:
 
 
 def _sources(
-    form: MonthStepForm, source: ReconciliationSourceFile, month: date
+    form: MonthStepForm, source: ReconciliationSourceFile, month: date, *, image_reader: Any = None
 ) -> tuple[SimulationSources, Any]:
     from apps.hub.month_title_position import month_positions
 
@@ -320,7 +320,7 @@ def _sources(
         tax_id=_tax_id(company),
         chart=chart_for_company(company),
         scanned_pages=data.get("scans", []),
-        image_reader=_image_reader(source),
+        image_reader=image_reader if image_reader is not None else _image_reader(source),
         other_accounts=other_accounts(source, month),  # D-493 item 2
     )
     return sources, plan
@@ -608,7 +608,7 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
                 "chegam em alguns minutos. Atualize esta página para ver.",
             )
         return redirect(back)
-    from apps.hub.month_missing import build_missing, posted_state
+    from apps.hub.month_missing import posted_state
 
     previous = MonthSourcesSummary.objects.filter(source_file=source).first()
     if previous is not None and posted_state((previous.summary or {}).get("missing")):
@@ -621,13 +621,36 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
     if not form.is_valid():
         messages.error(request, form.error_text())
         return redirect(back)
-    month = form.cleaned_data["month"]
     try:
-        sources, title_plan = _sources(form, source, month)
-        output = run_simulation(sources)
+        summary = read_month_files(request, source, form)
     except MultisourceError as exc:
         messages.error(request, str(exc))
         return redirect(back)
+    view = summary.summary
+    detail, _done = step_detail(summary)
+    suggested = len(view["depara_rule_ids"])
+    if suggested:
+        detail += f"; {suggested} sugest{'ões' if suggested != 1 else 'ão'} para o DE-PARA"
+    messages.success(request, f"Outros arquivos de {view['period']} lidos: {detail}.")
+    return redirect(back)
+
+
+def read_month_files(
+    request: HttpRequest,
+    source: ReconciliationSourceFile,
+    form: MonthStepForm,
+    *,
+    image_reader: Any = None,
+) -> MonthSourcesSummary:
+    """D-462: lê os outros arquivos do mês contra um extrato e guarda o resumo do passo 3.
+
+    D-506: a página do mês chama esta função para cada extrato, com o mesmo formulário e um
+    leitor de páginas compartilhado (a IA lê cada página uma vez só)."""
+    from apps.hub.month_missing import build_missing
+
+    month = form.cleaned_data["month"]
+    sources, title_plan = _sources(form, source, month, image_reader=image_reader)
+    output = run_simulation(sources)
     view = _view_model(output)
     view.pop("suggestions", None)
     movements = month_movements(source, month)
@@ -691,12 +714,7 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
             "movements": view["total"],
         },
     )
-    detail, _done = step_detail(summary)
-    suggested = len(view["depara_rule_ids"])
-    if suggested:
-        detail += f"; {suggested} sugest{'ões' if suggested != 1 else 'ão'} para o DE-PARA"
-    messages.success(request, f"Outros arquivos de {view['period']} lidos: {detail}.")
-    return redirect(back)
+    return summary
 
 
 STATEMENT_ACTIONS = {"remove_statement", "restore_statement", "replace_statement"}

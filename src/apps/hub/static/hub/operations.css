@@ -1049,3 +1049,20 @@ html[data-theme="dark"] .dashboard-intro .text-action{color:var(--green)}
 .upload-file-route-month[hidden]{display:none}
 .upload-file-route-month label{font-size:12px;font-weight:700}
 @media(max-width:560px){.upload-file-route{grid-template-columns:1fr}.upload-file-route-month{grid-column:1}}
+
+/* D-506: uma importação por empresa e mês */
+.import-months{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.import-month{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);overflow:hidden}
+.import-month.is-waiting{border-left:3px solid var(--amber)}
+.import-month-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px}
+.import-month-title{display:grid;gap:2px;min-width:0}
+.import-month-title strong{font-size:14px;overflow-wrap:anywhere}
+.import-month-title span{font-size:13px;font-weight:600}
+.import-month-title small{color:var(--muted);font-size:12px;line-height:1.4}
+.import-month-files{border-top:1px solid var(--line)}
+.import-month-files>summary{padding:10px 16px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)}
+.import-month-files>summary:focus-visible{outline:2px solid var(--focus,currentColor);outline-offset:-2px}
+.import-month-files .data-table-wrap{margin:0;border:0;border-top:1px solid var(--line);border-radius:0}
+.month-company-post{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.month-company-table td small{display:block;color:var(--muted);font-size:12px}
+@media (max-width:640px){.import-month-head{flex-direction:column;align-items:stretch}.import-month-head .button{justify-content:center}}

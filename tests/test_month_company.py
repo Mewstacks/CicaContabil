@@ -1,0 +1,250 @@
+"""D-506: a importação é uma só por empresa e mês, com um arquivo do Domínio. Dados fictícios."""
+
+from __future__ import annotations
+
+import io
+
+import pytest
+from django.contrib.messages import get_messages
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from openpyxl import Workbook
+from tests.test_depara_ledger import setup  # noqa: F401  (fixture reuse)
+from tests.test_month_close import D15, office  # noqa: F401
+from tests.test_month_missing import _month_file, _output, ready  # noqa: F401
+
+import apps.hub.month_sources_step  # noqa: F401
+from apps.hub.models import (
+    FinancialAccount,
+    JournalEntry,
+    MonthSourcesSummary,
+    ReconciliationSourceFile,
+)
+from apps.hub.month_company import month_url, shared_reader, statement_files
+from apps.hub.month_missing import build_missing, posted_state
+from apps.hub.reconciliation_service import create_source_file, process_run
+
+pytestmark = pytest.mark.django_db
+OCT = "2026-10"
+
+
+def _second_statement(office):  # noqa: F811
+    """Outra conta da empresa com extrato em outubro (Itaú fictício)."""
+    account = FinancialAccount.objects.create(
+        organization=office["org"],
+        company=office["company"],
+        name="Itaú",
+        account_reference="341:999",
+        ledger_code="9",
+    )
+    ofx = (
+        "OFXHEADER:100\n<OFX><BANKID>341<ACCTID>999<BANKTRANLIST>"
+        "<STMTTRN><DTPOSTED>20261020<TRNAMT>-12.00<FITID>i-1<MEMO>TARIFA ITAU</STMTTRN>"
+        "</BANKTRANLIST></OFX>"
+    )
+    source, run, _ = create_source_file(
+        organization=office["org"],
+        company=office["company"],
+        financial_account=account,
+        filename="itau-out.ofx",
+        content=ofx.encode(),
+        origin="bank_statement",
+    )
+    process_run(str(run.pk))
+    return ReconciliationSourceFile.objects.get(pk=source.pk)
+
+
+def _url(ready):  # noqa: F811
+    return reverse("hub:reconciliation-month", args=[ready["company"].pk, OCT])
+
+
+def _action(ready, data):  # noqa: F811
+    return ready["client"].post(
+        reverse("hub:reconciliation-month-action", args=[ready["company"].pk, OCT]), data
+    )
+
+
+def _summary(ready, source, missing):  # noqa: F811
+    return MonthSourcesSummary.objects.create(
+        organization=ready["org"],
+        source_file=source,
+        company=ready["company"],
+        month=ready["source"].movements.first().occurred_on.replace(day=1),
+        summary={"total": 2, "statuses": [], "parts": {}, "missing": missing},
+    )
+
+
+def test_imports_tab_shows_one_import_per_company_and_month(ready):  # noqa: F811
+    _second_statement(ready)
+    html = ready["client"].get(reverse("hub:reconciliation")).content.decode()
+    assert 'aria-label="Importações por empresa e mês"' in html
+    assert "Outubro de 2026" in html and "2 extratos" in html
+    assert f'href="{_url(ready)}"' in html and "Abrir o mês" in html
+    # Os arquivos ficam dentro da importação do mês, com as ações de antes.
+    assert "Arquivos (2)" in html and "extrato-c.ofx" in html and "itau-out.ofx" in html
+    # O Razão enviado (origem contábil) não entra como importação do mês.
+    assert "razao-c.csv" not in html.split('id="processamentos"')[1].split("</section>")[0]
+
+
+def test_imports_tab_is_unchanged_outside_direct_use(office):  # noqa: F811
+    html = office["client"].get(reverse("hub:reconciliation")).content.decode()
+    assert "Importações por empresa e mês" not in html
+    assert "processamento" in html
+
+
+def test_month_page_needs_direct_use(office):  # noqa: F811
+    response = office["client"].get(
+        reverse("hub:reconciliation-month", args=[office["company"].pk, OCT])
+    )
+    assert response.status_code == 404
+
+
+def test_month_page_lists_every_account_and_the_four_steps(ready):  # noqa: F811
+    _second_statement(ready)
+    response = ready["client"].get(_url(ready))
+    assert response.status_code == 200
+    html = response.content.decode()
+    for text in (
+        "Importação de outubro de 2026 · 2 extratos",
+        "Extratos do mês",
+        "Documentos do mês",
+        "Pôr no arquivo do Domínio",
+        "Arquivo do Domínio do mês",
+        "Um arquivo com todas as contas de outubro de 2026",
+        "Ler os arquivos do mês",
+    ):
+        assert text in html, text
+    assert "Banco" in html and "Itaú" in html
+    assert html.count("Documentos do mês ainda não lidos") == 2
+
+
+def test_documents_are_read_with_every_statement_of_the_month(ready, monkeypatch):  # noqa: F811
+    from apps.hub.multisource.suggested_accounts import Chart
+
+    itau = _second_statement(ready)
+    chart = Chart(
+        [
+            {"account_code": 8, "account_name_raw": "BANCO SICREDI", "account_type_raw": "A"},
+            {"account_code": 9, "account_name_raw": "BANCO ITAU", "account_type_raw": "A"},
+            {"account_code": 227, "account_name_raw": "DESPESAS", "account_type_raw": "A"},
+        ]
+    )
+    monkeypatch.setattr(
+        "apps.hub.multisource.suggested_accounts.chart_for_company", lambda company: chart
+    )
+    monkeypatch.setattr("apps.hub.month_sources_step.chart_for_company", lambda company: chart)
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "SICREDI"
+    sheet.append(["DATA", "HISTÓRICO", "ENTRADA", "SAÍDA", "SALDO"])
+    sheet.append([D15, "TARIFA BANCARIA", None, 43.22])
+    stream = io.BytesIO()
+    book.save(stream)
+    response = _action(
+        ready,
+        {
+            "month": OCT,
+            "action": "simulate",
+            "cashbook": SimpleUploadedFile("caixa.xlsx", stream.getvalue()),
+        },
+    )
+    assert response.status_code == 302 and response["Location"].endswith("#documentos-do-mes")
+    text = str(list(get_messages(response.wsgi_request))[-1])
+    assert "Documentos do mês lidos com 2 extratos: Banco, Itaú." in text
+    sources = {summary.source_file_id for summary in MonthSourcesSummary.objects.all()}
+    assert sources == {ready["source"].pk, itau.pk}
+    html = ready["client"].get(_url(ready)).content.decode()
+    assert "Lidos com 2 de 2 extratos" in html
+
+
+def test_post_and_undo_the_whole_month_at_once(ready, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
+    _summary(ready, ready["source"], build_missing(_output(), ready["source"], has_reference=True))
+    html = ready["client"].get(_url(ready)).content.decode()
+    assert "3 lançamentos de todas as contas" in html and "Pôr tudo no arquivo" in html
+
+    response = _action(ready, {"action": "post_all"})
+    assert response["Location"].endswith("#arquivo-do-mes")
+    assert "3 lançamentos de 1 extrato no arquivo do Domínio" in str(
+        list(get_messages(response.wsgi_request))[-1]
+    )
+    summary = MonthSourcesSummary.objects.get(source_file=ready["source"])
+    assert posted_state(summary.summary["missing"])["count"] == 3
+    assert JournalEntry.objects.filter(purpose="month_close").count() == 3
+    html = ready["client"].get(_url(ready)).content.decode()
+    assert "3 lançamentos no arquivo" in html and "Desfazer o mês" in html
+
+    # Com o mês no arquivo, ler os documentos de novo espera o desfazer.
+    response = _action(ready, {"action": "simulate", "month": OCT})
+    assert "Desfaça no passo 3" in str(list(get_messages(response.wsgi_request))[-1])
+
+    _action(ready, {"action": "undo_all"})
+    summary.refresh_from_db()
+    assert posted_state(summary.summary["missing"]) is None
+    assert set(
+        JournalEntry.objects.filter(purpose="month_close").values_list("state", flat=True)
+    ) == {JournalEntry.State.INVALID}
+
+
+def test_nothing_to_post_says_so(ready):  # noqa: F811
+    response = _action(ready, {"action": "post_all"})
+    assert "Não há nada a pôr" in str(list(get_messages(response.wsgi_request))[-1])
+    assert not JournalEntry.objects.filter(purpose="month_close").exists()
+
+
+def test_export_returns_to_the_month_page(ready):  # noqa: F811
+    from apps.hub.views import _result_page_target
+
+    request = ready["client"].get(_url(ready)).wsgi_request
+    assert _result_page_target(request, _url(ready)) == _url(ready)
+    assert _result_page_target(request, "/app/") == ""
+
+
+def test_statement_files_leave_out_what_was_read_from_dominio(ready):  # noqa: F811
+    from datetime import date
+
+    files = statement_files(ready["org"], ready["company"], date(2026, 10, 1))
+    assert [item.original_filename for item in files] == ["extrato-c.ofx"]
+    url = month_url(ready["company"], date(2026, 10, 1))
+    assert url.endswith(f"/mes/{ready['company'].pk}/2026-10/")
+
+
+def test_each_scanned_page_goes_to_the_ai_once(ready, monkeypatch):  # noqa: F811
+    calls = []
+
+    def reader(image, **kwargs):
+        calls.append((image, kwargs))
+        return f"lido {kwargs['page']}"
+
+    monkeypatch.setattr("apps.hub.month_sources_step._image_reader", lambda source: reader)
+    once = shared_reader(ready["org"], ready["company"])
+    assert once(b"pagina", source="boletos.pdf", page=1) == "lido 1"
+    assert once(b"pagina", source="boletos.pdf", page=1) == "lido 1"
+    assert once(b"outra", source="boletos.pdf", page=2) == "lido 2"
+    assert len(calls) == 2
+    monkeypatch.setattr("apps.hub.month_sources_step._image_reader", lambda source: None)
+    assert shared_reader(ready["org"], ready["company"]) is None
+
+
+def test_step_three_points_to_the_warnings_instead_of_saying_nothing_is_missing(ready):  # noqa: F811
+    _summary(ready, ready["source"], {"error": "Ligue a conta do banco a uma conta contábil."})
+    html = ready["client"].get(_url(ready)).content.decode()
+    assert "1 conta com aviso no passo 2" in html
+    assert "Ligue a conta do banco a uma conta contábil." in html
+    assert "não mostraram nada que falte" not in html
+
+
+def test_a_company_of_another_office_is_not_found(ready):  # noqa: F811
+    """Isolamento (matriz: ACCEPTED_UNPAIRED): a empresa vem da carteira do escritório da sessão."""
+    from apps.hub.models import ClientCompany
+    from apps.organizations.models import Organization
+
+    other = Organization.objects.create(name="Outro", slug="outro-d506")
+    foreign = ClientCompany.objects.create(organization=other, name="Alheia", dominio_code="X9")
+    page = reverse("hub:reconciliation-month", args=[foreign.pk, OCT])
+    action = reverse("hub:reconciliation-month-action", args=[foreign.pk, OCT])
+    assert ready["client"].get(page).status_code == 404
+    response = ready["client"].post(action, {"action": "post_all"})
+    assert response.status_code == 404 and "Alheia" not in response.content.decode()
+    assert ready["client"].get(_url(ready).replace(OCT, "2026-13")).status_code == 404
+    assert not JournalEntry.objects.filter(purpose="month_close").exists()

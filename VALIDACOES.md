@@ -16313,3 +16313,39 @@ Executor Claude Code, pedido do responsável no chat (“A, pode implementar”)
   `app/conciliacao/importar/identificar/` responde 403 sem sessão; o `reconciliation_ui.js` servido tem o bloco
   da D-505.
 - **Não verificado:** a tela em produção com a sessão da cliente; a nova importação da SURIA.
+
+## V-579 — D-506: uma importação por empresa e mês, com um arquivo do Domínio (14/12/2026)
+
+Executor Claude Code, pedido do responsável no chat (“Sim, com arquivo único”). D-506 registrada antes do código.
+
+- **Código:**
+  - `month_company.py` cuida da aba Importações por empresa e mês e da página do mês
+    (`app/conciliacao/mes/<empresa>/<AAAA-MM>/`) com extratos → documentos → pôr no arquivo → arquivo do Domínio;
+  - a leitura dos documentos do passo 3 virou `read_month_files`, chamada uma vez por extrato do mês com o mesmo
+    envio; um leitor compartilhado faz a IA ler cada página uma vez só;
+  - “Pôr tudo no arquivo” e “Desfazer o mês” passam por todos os extratos numa transação;
+  - o arquivo do mês usa o `create_export` já existente, por empresa e período, e volta para a página do mês;
+  - “Importar todos” de um mês só abre a página do mês;
+  - fora do uso direto, a aba Importações continua a lista de antes.
+- **Testes:** suíte completa local com 6606 aprovados; as 4 falhas restantes foram corrigidas e os arquivos delas
+  passam (353). 12 novos em `tests/test_month_company.py`:
+  - aba agrupada, e sem mudança fora do uso direto;
+  - página só no uso direto, com os quatro passos e as contas;
+  - documentos lidos com os dois extratos;
+  - pôr e desfazer o mês;
+  - nada a pôr;
+  - volta do arquivo para a página do mês;
+  - lidos do Domínio fora do cruzamento;
+  - IA uma vez por página;
+  - aviso de conta no passo 3;
+  - empresa de outro escritório recebe 404, e nada muda.
+
+  A matriz de isolamento registra as duas rotas novas em `ACCEPTED_UNPAIRED`, com essa prova.
+  Mais 1 em `tests/test_upload_batch_routing.py` (lote de um mês abre a página do mês).
+- **Navegador (servidor descartável com dados sintéticos, sem dados da cliente):**
+  - a aba mostrou “Empresa · Outubro de 2026 · 2 extratos”, com os dois arquivos dentro;
+  - a página do mês abriu com os quatro passos;
+  - uma planilha anexada foi lida com os dois extratos (“Documentos do mês lidos com 2 extratos: Banco, Itaú”);
+  - no celular, sem rolagem lateral.
+- **Não verificado:** a tela em produção; “Pôr tudo no arquivo” e “Gerar o arquivo do mês” no navegador (cobertos
+  pelos testes); a nova importação da SURIA.

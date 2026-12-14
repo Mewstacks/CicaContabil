@@ -297,3 +297,19 @@ def test_cef_and_investment_pdfs_find_their_accounts(direct, discovered, monkeyp
     assert cef_row["month"] == "2026-11" and cef_row["asks_month"] is True
     assert investment["recognized"] == "Extrato de aplicação do Sicredi"
     assert investment["account"] == f"disponivel:{chart(discovered, 952).pk}"
+
+
+def test_batch_of_one_month_opens_the_month_page(direct, discovered):
+    """D-506 item 6: extratos de um mês só abrem a importação desse mês."""
+    company = direct["coverage"].company_id
+    response = send(
+        direct["client"],
+        company,
+        [ofx(), ofx("itau.ofx", bank="341", branch="0202", account="55555-1")],
+        [
+            {"name": "sicredi.ofx", "account": "", "month": ""},
+            {"name": "itau.ofx", "account": f"dominio:{chart(discovered, 902).pk}", "month": ""},
+        ],
+    )
+    assert response.status_code == 302, response.content.decode()[:2000]
+    assert response["Location"] == reverse("hub:reconciliation-month", args=[company, "2026-09"])

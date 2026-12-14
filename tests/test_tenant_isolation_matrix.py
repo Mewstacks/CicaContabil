@@ -169,6 +169,14 @@ ACCEPTED_UNPAIRED: dict[str, str] = {
     "hub:reconciliation-discovered-company": _PRODUCTION_ROUTE,
     "hub:reconciliation-ledger-retry": _PRODUCTION_ROUTE,
     "hub:reconciliation-ledger-status": _PRODUCTION_ROUTE,
+    "hub:reconciliation-month": (
+        "D-506: só abre no uso direto, que a matriz não liga; a empresa vem da carteira do "
+        "escritório da sessão (get_object_or_404), provado em tests/test_month_company.py"
+    ),
+    "hub:reconciliation-month-action": (
+        "D-506: só abre no uso direto, que a matriz não liga; a empresa vem da carteira do "
+        "escritório da sessão (get_object_or_404), provado em tests/test_month_company.py"
+    ),
     "hub:reconciliation-native-title-review": _PRODUCTION_ROUTE,
     "hub:reconciliation-preview-download": _PRODUCTION_ROUTE,
     "hub:reconciliation-title-request-retry": _PRODUCTION_ROUTE,
