@@ -8677,3 +8677,18 @@ D-505; vale só no uso direto (D-393). Fora dele, nada muda.
 6. Depois de “Importar todos” (D-505), quando o lote é de uma empresa e um mês, a CICA abre a página desse mês.
 
 Sem custo novo, sem mensagem externa e sem escrita no Domínio.
+
+## D-507 — PC-33: a página do mês sem a tabela “Cada conta do mês” (14/12/2026)
+
+Origem: pedido do responsável no chat em 14/12/2026 (“pode tirar essa tela, nao parece ser nada importante”), sobre a
+tabela do passo 2 da página do mês (D-506 item 2). Executor Claude Code. Vale só no uso direto (D-393).
+
+1. **Sem a tabela:** o passo 2 (“Documentos do mês”) deixa de mostrar a tabela “Cada conta do mês” (conta, resultado
+   com os documentos, falta no Domínio, “Abrir o extrato”) e o texto de rodapé dela. Antes da leitura, ela repetia
+   “Documentos do mês ainda não lidos” em todas as contas. As contas e os extratos continuam no passo 1, e a página
+   de cada extrato continua acessível por ali.
+2. **Aviso continua visível:** quando a leitura de uma conta tem aviso, o passo 2 mostra só esse aviso, com o nome
+   da conta, para o texto do passo 3 (“resolva no passo 2”) continuar fazendo sentido.
+3. Os totais dos passos 2, 3 e 4 (lidos, falta no Domínio, no arquivo) não mudam.
+
+Sem custo novo, sem mensagem externa e sem escrita no Domínio.
