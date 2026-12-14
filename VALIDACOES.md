@@ -16347,5 +16347,12 @@ Executor Claude Code, pedido do responsável no chat (“Sim, com arquivo único
   - a página do mês abriu com os quatro passos;
   - uma planilha anexada foi lida com os dois extratos (“Documentos do mês lidos com 2 extratos: Banco, Itaú”);
   - no celular, sem rolagem lateral.
-- **Não verificado:** a tela em produção; “Pôr tudo no arquivo” e “Gerar o arquivo do mês” no navegador (cobertos
+- **CI e publicação:**
+  - commit `2473c1a1`, com a CI `49369530888` verde (agent, agent-package, verify);
+  - release v218 → v219 em 14/12/2026, autorizada pelo responsável no chat (“pode publicar”), com
+    `fly deploy --remote-only` da `main`;
+  - web, worker e worker reserva na v219; `/api/v1/health/live/` e `/ready/` respondem 200;
+  - a página do mês sem sessão leva ao login;
+  - o `operations.css?v=cica-65` servido tem os estilos da D-506.
+- **Não verificado:** a tela em produção com login; “Pôr tudo no arquivo” e “Gerar o arquivo do mês” no navegador (cobertos
   pelos testes); a nova importação da SURIA.

@@ -5687,4 +5687,5 @@ na execução. Só teste; sem deploy.
 - [x] D-506 registrada antes do código (“Sim, com arquivo único”).
 - [x] Aba Importações por empresa e mês; página do mês com extratos, documentos, pôr no arquivo e arquivo do Domínio.
 - [x] Testes novos e conferência no navegador com dados sintéticos, no computador e no celular (V-579).
+- [x] CI `49369530888` verde e publicada na release v219 em 14/12/2026 (V-579).
 - [ ] Nova importação dos arquivos da SURIA pela tela, pelo responsável.
