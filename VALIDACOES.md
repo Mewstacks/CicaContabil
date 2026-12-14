@@ -16308,6 +16308,8 @@ Executor Claude Code, pedido do responsável no chat (“A, pode implementar”)
   extrato do Caixa. Conferido também em tela de celular.
 - **CI:** commit `ea9d6b20` na `main`; CI `49350151368` verde (agent, agent-package, verify com PostgreSQL e
   migrações).
-- **Publicação:** pendente. O `fly deploy` foi bloqueado pela permissão do executor e aguarda a autorização do
-  responsável; a produção segue na v217.
+- **Publicação:** release v218 em 14/12/2026, autorizada pelo responsável no chat (`fly deploy --remote-only` da
+  `main` em `9b1423df`); web, worker e worker reserva na v218; `/api/v1/health/live/` e `/ready/` 200; a rota
+  `app/conciliacao/importar/identificar/` responde 403 sem sessão; o `reconciliation_ui.js` servido tem o bloco
+  da D-505.
 - **Não verificado:** a tela em produção com a sessão da cliente; a nova importação da SURIA.

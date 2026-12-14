@@ -5679,5 +5679,5 @@ na execução. Só teste; sem deploy.
   aplicação do plano cadastráveis pela tabela.
 - [x] Testes novos e janela conferida no navegador com dados sintéticos, no computador e no celular (V-578).
 - [x] Suíte completa local e CI `49350151368` verdes (V-578).
-- [ ] Publicação em produção (aguarda autorização do responsável para o `fly deploy`).
+- [x] Publicada na release v218 em 14/12/2026 (V-578).
 - [ ] Nova importação dos arquivos da SURIA pela tela, pelo responsável.
