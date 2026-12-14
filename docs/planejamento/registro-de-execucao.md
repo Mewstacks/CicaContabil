@@ -5678,4 +5678,6 @@ na execução. Só teste; sem deploy.
 - [x] Leitura dos arquivos, tabela “Conta de cada arquivo” e “Importar todos” no uso direto; contas de caixa e de
   aplicação do plano cadastráveis pela tabela.
 - [x] Testes novos e janela conferida no navegador com dados sintéticos, no computador e no celular (V-578).
+- [x] Suíte completa local e CI `49350151368` verdes (V-578).
+- [ ] Publicação em produção (aguarda autorização do responsável para o `fly deploy`).
 - [ ] Nova importação dos arquivos da SURIA pela tela, pelo responsável.

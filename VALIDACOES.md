@@ -16306,4 +16306,8 @@ Executor Claude Code, pedido do responsável no chat (“A, pode implementar”)
   soltos de uma vez; Sicredi e Caixa preenchidos, CSV e OFX de banco sem conta no plano destacados; escolha e mês
   liberam “Importar todos (4)”; quatro contas cadastradas e quatro processamentos criados, a planilha lida como
   extrato do Caixa. Conferido também em tela de celular.
+- **CI:** commit `ea9d6b20` na `main`; CI `49350151368` verde (agent, agent-package, verify com PostgreSQL e
+  migrações).
+- **Publicação:** pendente. O `fly deploy` foi bloqueado pela permissão do executor e aguarda a autorização do
+  responsável; a produção segue na v217.
 - **Não verificado:** a tela em produção com a sessão da cliente; a nova importação da SURIA.
