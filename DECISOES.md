@@ -8724,3 +8724,20 @@ quando a caixa está marcada) e a trava contra lançamento em dobro da D-397/D-4
    antes de importar.
 
 Sem custo novo, sem mensagem externa e sem escrita no Domínio.
+
+## D-510 — PC-33: “Documentos do mês” mostra o nome dos arquivos anexados (15/12/2026)
+
+Origem: pedido do responsável no chat em 15/12/2026 (“nesta parte, dos documentos do mês, também é necessário que
+apareça o nome dos arquivos que foram anexados”). Executor Claude Code. Completa a D-508 item 2; vale só no uso direto
+(D-393).
+
+1. **Lista no passo 2:** junto de “Leitura concluída”, a página do mês mostra “Arquivos anexados” com o nome de cada
+   arquivo e o que ele é (francesinha, caixa do cliente, títulos…). O mesmo arquivo lido com vários extratos aparece
+   uma vez só.
+2. **Escaneados com nome:** a leitura passa a guardar o nome de cada PDF escaneado e o número de páginas, no lugar de
+   só o total de páginas. Os arquivos continuam sem ser guardados (D-462) e o PDF escaneado continua sem sair do
+   computador (D-434); fica só o nome, como já acontecia com os outros arquivos.
+3. **Leituras antigas:** nos meses lidos antes desta mudança, os escaneados aparecem só com o total de páginas, porque
+   o nome não foi guardado. Ao enviar de novo, o nome aparece.
+
+Sem custo novo, sem mensagem externa e sem escrita no Domínio.

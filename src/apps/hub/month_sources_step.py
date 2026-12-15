@@ -344,14 +344,9 @@ def _files(form: MonthStepForm) -> list[dict[str, str]]:
         for name in STEP_FIELDS
         if form.cleaned_data.get(name)
     ]
-    pages = sum(scan.pages for scan in form.cleaned_data.get("scans") or [])
-    if pages:
-        files.append(
-            {
-                "label": "Escaneados lidos neste computador",
-                "name": f"{pages} página{'s' if pages != 1 else ''}",
-            }
-        )
+    for scan in form.cleaned_data.get("scans") or []:  # D-510 item 2: só o nome, sem o PDF
+        pages = f"{scan.pages} página{'s' if scan.pages != 1 else ''}"
+        files.append({"label": f"Escaneado lido neste computador · {pages}", "name": scan.name})
     return files
 
 

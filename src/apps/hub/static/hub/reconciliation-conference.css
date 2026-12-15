@@ -81,6 +81,14 @@
 .month-timeline-body>.month-company-post+.field-help{margin:-8px 0 0;padding:0 22px 18px}
 .month-timeline-body>.field-help+.month-company-post{padding-top:0}
 .month-read-done a{font-weight:650}
+/* D-510: nome dos arquivos anexados no passo 2 */
+.month-attached{padding:16px 22px}
+.month-attached h3{margin:0 0 10px;font-size:.95rem;line-height:1.3}
+.month-attached ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.month-attached li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;line-height:1.4}
+.month-attached strong{min-width:0;font-weight:650;overflow-wrap:anywhere}
+.month-attached small{color:var(--muted)}
+@media(max-width:760px){.month-attached{padding:14px 16px}}
 @media(max-width:760px){.month-timeline-body>:is(.month-company-post,.direct-use-export-action,.month-read-warnings),.month-read-done>p{padding:14px 16px}.month-timeline-body>.month-company-post+.field-help{padding:0 16px 14px}}
 @media(max-width:760px){.month-timeline-step{padding-left:0}.month-timeline-step::before{display:none}.month-timeline-head{margin-left:0}}
 /* D-466: margens da página da empresa */

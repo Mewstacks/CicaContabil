@@ -133,6 +133,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   publicada na v221.
 - [x] D-509: “Levar também os já no Domínio” leva inclusive o que já está conciliado com o Razão (V-582);
   publicada na v222.
+- [x] D-510: “Documentos do mês” mostra o nome dos arquivos anexados, inclusive dos escaneados (V-583).
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

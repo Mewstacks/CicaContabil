@@ -16443,3 +16443,23 @@ código.
     tabela de migrações em produção não foi consultada.
 - **Não verificado:** o pôr no arquivo do mês da empresa do relato em produção (fica para o responsável repetir com a
   caixa marcada, depois da publicação).
+
+## V-583 — D-510: “Documentos do mês” mostra o nome dos arquivos anexados (15/12/2026)
+
+Executor Claude Code, pedido do responsável no chat. D-510 registrada antes do código.
+
+- **Causa:** os nomes já eram guardados em `MonthSourcesSummary.files`, mas nenhuma tela mostrava; dos escaneados
+  ficava só o total de páginas, embora o nome chegasse com a leitura.
+- **Código:**
+  - `month_sources_step.py` (`_files`): cada PDF escaneado com o nome e as páginas;
+  - `month_company.py` (`attached_files`): os arquivos das leituras do mês, sem repetir o que foi lido com vários
+    extratos;
+  - `reconciliation_month.html` e `reconciliation-conference.css` (`?v=510`): caixa “Arquivos anexados (N)” depois de
+    “Leitura concluída”. Sem migração.
+- **Testes:** 2 novos em `tests/test_month_company.py` (nome dos escaneados; união sem repetição, nome com HTML
+  escapado e leitura de outro mês fora) e asserções no teste da leitura com dois extratos. Suíte completa local:
+  6616 aprovados, 60 pulados. Ruff sem apontamentos.
+- **Navegador (HTML gerado pelo cliente de teste com dados fictícios, servido localmente):** lista legível em
+  1400 px no tema escuro e em 375 px no claro, com nome longo quebrando linha e sem rolagem lateral.
+- **Não verificado:** nada publicado ainda; a página do mês em produção não foi conferida. Nos meses já lidos, os
+  escaneados aparecem só com o total de páginas até os arquivos serem enviados de novo (D-510 item 3).

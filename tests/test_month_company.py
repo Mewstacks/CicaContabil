@@ -165,6 +165,10 @@ def test_documents_are_read_with_every_statement_of_the_month(ready, monkeypatch
     assert 'href="#arquivo-do-mes">Ver o que falta no Domínio no passo 3' in html
     form = html.split('class="multisource-manual month-files-again"')[1].split("</details>")[0]
     assert "Enviar os arquivos de novo" in form and "Ler os arquivos do mês" in form
+    # D-510: o arquivo lido com os dois extratos aparece uma vez, com o nome e o que é.
+    attached = html.split('id="month-attached-title"')[1].split("</section>")[0]
+    assert "Arquivos anexados (1)" in attached and attached.count("caixa.xlsx") == 1
+    assert "Caixa do cliente" in attached
 
 
 def test_post_and_undo_the_whole_month_at_once(ready, monkeypatch):  # noqa: F811
@@ -270,6 +274,41 @@ def test_partial_read_says_how_many_statements(ready):  # noqa: F811
     _summary(ready, ready["source"], {})
     html = ready["client"].get(_url(ready)).content.decode()
     assert "Leitura concluída</span> com 1 de 2 extratos" in html
+
+
+def test_scanned_files_are_kept_by_name():
+    """D-510 item 2: cada PDF escaneado com o nome e as páginas, sem guardar o arquivo."""
+    from types import SimpleNamespace
+
+    from apps.hub.month_sources_step import _files
+    from apps.hub.multisource.browser_ocr import BrowserScan
+
+    scans = [
+        BrowserScan("boletos out.pdf", {1: ("", 0), 2: ("", 0)}, {}),
+        BrowserScan("recibo.pdf", {1: ("", 0)}, {}),
+    ]
+    assert _files(SimpleNamespace(cleaned_data={"scans": scans})) == [
+        {"label": "Escaneado lido neste computador · 2 páginas", "name": "boletos out.pdf"},
+        {"label": "Escaneado lido neste computador · 1 página", "name": "recibo.pdf"},
+    ]
+
+
+def test_attached_files_join_the_statements_and_escape_the_name(ready):  # noqa: F811
+    """D-510: arquivos diferentes por extrato aparecem juntos; leitura de outro mês não conta."""
+    itau = _second_statement(ready)
+    first = _summary(ready, ready["source"], {})
+    second = _summary(ready, itau, {})
+    shared = {"label": "Francesinha Sicredi (PDF)", "name": "francesinha <b>out</b>.pdf"}
+    old = {"label": "Escaneados lidos neste computador", "name": "3 páginas"}
+    MonthSourcesSummary.objects.filter(pk=first.pk).update(files=[shared])
+    MonthSourcesSummary.objects.filter(pk=second.pk).update(files=[shared, old])
+    html = ready["client"].get(_url(ready)).content.decode()
+    attached = html.split('id="month-attached-title"')[1].split("</section>")[0]
+    assert "Arquivos anexados (2)" in attached and "3 páginas" in attached
+    assert attached.count("francesinha &lt;b&gt;out&lt;/b&gt;.pdf") == 1
+
+    MonthSourcesSummary.objects.update(month="2026-09-01")
+    assert "month-attached" not in ready["client"].get(_url(ready)).content.decode()
 
 
 def test_scans_status_points_to_the_button_instead_of_saying_it_is_done():

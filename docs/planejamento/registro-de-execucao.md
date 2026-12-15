@@ -5710,3 +5710,9 @@ na execução. Só teste; sem deploy.
 - [x] Marca `already_in_dominio` no lançamento da caixa e exceção na trava só para ele; teste novo e suíte completa local (V-582).
 - [x] CI `49450834026` verde e publicada na release v222 em 15/12/2026 (V-582).
 - [ ] Repetir “Pôr tudo no arquivo” do mês do relato, pelo responsável.
+
+### 15/12/2026 — D-510/V-583: nome dos arquivos anexados em “Documentos do mês”
+
+- [x] D-510 registrada antes do código (pedido do responsável no chat).
+- [x] Lista “Arquivos anexados” no passo 2 e nome dos escaneados guardado; testes e conferência com dados fictícios (V-583).
+- [ ] Publicação, quando o responsável autorizar.

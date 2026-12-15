@@ -286,6 +286,7 @@ def rows(files: list[ReconciliationSourceFile], month: date) -> list[dict[str, A
                 "source": item,
                 "account": getattr(item.financial_account, "name", ""),
                 "read": current,
+                "files": list(summary.files or []) if current and summary else [],
                 "error": str(missing.get("error") or ""),
                 "pending": len(missing.get("entries") or []),
                 "already": len(missing.get("already_entries") or []),
@@ -293,6 +294,16 @@ def rows(files: list[ReconciliationSourceFile], month: date) -> list[dict[str, A
             }
         )
     return result
+
+
+def attached_files(month_rows: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """D-510: os arquivos lidos no mês, uma vez cada (o mesmo envio vale para vários extratos)."""
+    unique = {
+        (str(item.get("name") or ""), str(item.get("label") or "")): None
+        for row in month_rows
+        for item in row["files"]
+    }
+    return [{"name": name, "label": label} for name, label in unique if name]
 
 
 def _context(request: HttpRequest, company_id: str, month_text: str) -> tuple[dict[str, Any], Any]:
@@ -353,6 +364,7 @@ def reconciliation_month(request: HttpRequest, company_id: str, month: str) -> H
             "month_label": month_label(start),
             "month_rows": month_rows,
             "month_read": sum(1 for row in month_rows if row["read"]),
+            "month_attached": attached_files(month_rows),
             "month_errors": sum(1 for row in month_rows if row["read"] and row["error"]),
             "month_pending": sum(row["pending"] for row in month_rows if not row["posted"]),
             "month_already": sum(row["already"] for row in month_rows if not row["posted"]),
