@@ -16597,5 +16597,9 @@ Executor Claude Code. Origem: 30 movimentos da SURIA abertos na tela, com o mesm
   temas claro e escuro, sem rolagem lateral: fechada, a lista ocupa uma linha; aberta, 9 linhas no lugar de 27. O link
   `#para-voce-decidir` abre a lista. ui-ux-pro-max, Watermelon e web-design-guidelines não estavam disponíveis nesta
   sessão.
-- **Não verificado:** a tela com os dados reais da SURIA e a página do mês no navegador (nela mudou só “Ficaram de fora”,
-  que agora vem fechado). Ainda não publicada.
+- **Publicação:** commit `1863f8a5`; release v227 → v228 em 15/12/2026, autorizada pelo responsável no chat (“Pode
+  publicar”), com `fly deploy --remote-only` da `main`. Web e worker na v228 (worker reserva parado, como antes);
+  `/api/v1/health/live/` e `/ready/` respondem 200; quatro arquivos da D-514 na máquina web têm o mesmo hash do commit. Em
+  produção, só leitura, o bloco da SURIA foi montado com 30 movimentos em 12 linhas (10 rendimentos e 10 IRRF viraram
+  duas), 171 já no Razão e nenhuma regra para aprovar. CI `49593986749` ainda em andamento neste registro.
+- **Não verificado:** a tela da SURIA e a página do mês abertas no navegador em produção (exigem login).

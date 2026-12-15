@@ -5747,4 +5747,4 @@ na execução. Só teste; sem deploy.
 
 - [x] D-514 registrada antes do código (pedido do responsável no chat).
 - [x] Lista recolhida e agrupada; testes e conferência no navegador com dados fictícios (V-588).
-- [ ] Publicar, com autorização do responsável, e conferir a tela da SURIA.
+- [x] Publicada na release v228 em 15/12/2026; bloco da SURIA montado em produção, só leitura: 30 movimentos em 12 linhas (V-588).

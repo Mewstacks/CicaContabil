@@ -141,8 +141,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   (V-585, V-586); publicada na v225, com correção do descarte na v226.
 - [x] D-513: “Para você decidir” confere todas as contas, e Caixa e Aplicação são ligados ao Razão (V-587);
   publicada na v227.
-- [ ] D-514: “Para você decidir” e “Ficaram de fora” recolhidos, com os movimentos iguais agrupados (V-588); pronta no
-  código, falta publicar.
+- [x] D-514: “Para você decidir” e “Ficaram de fora” recolhidos, com os movimentos iguais agrupados (V-588);
+  publicada na v228.
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.
