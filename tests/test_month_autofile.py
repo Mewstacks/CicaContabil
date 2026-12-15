@@ -1,0 +1,376 @@
+"""D-512: o arquivo do Domínio do mês sai sozinho depois da leitura. Dados fictícios."""
+
+from __future__ import annotations
+
+import io
+from datetime import date
+
+import pytest
+from django.contrib.messages import get_messages
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from openpyxl import Workbook
+from tests.test_depara_ledger import setup  # noqa: F401  (fixture reuse)
+from tests.test_month_close import D15, OCT, office  # noqa: F401
+from tests.test_month_missing import _month_file, _output, _summary, _user, ready  # noqa: F401
+
+from apps.audit.models import AuditEvent
+from apps.hub import month_autofile
+from apps.hub.models import (
+    AccountingExport,
+    JournalEntry,
+    MonthSourcesSummary,
+    NormalizedMovement,
+)
+from apps.hub.month_autofile import generate_month_file, refresh_for_account
+from apps.hub.month_missing import build_missing, posted_state
+from apps.intelligence.models import EdgeAgent, NativeLedgerCollection
+
+
+@pytest.fixture
+def cnpj(ready):  # noqa: F811
+    """O leiaute do Domínio leva o CNPJ da empresa."""
+    ready["company"].dominio_registration_raw = "11222333000181"
+    ready["company"].save(update_fields=["dominio_registration_raw"])
+
+
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("cnpj")]
+
+
+@pytest.fixture
+def read(ready, monkeypatch):  # noqa: F811
+    """O mês lido: 3 lançamentos faltam, 1 item fica de fora e a tarifa já está no Razão."""
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
+    summary = _summary(ready, build_missing(_output(), ready["source"], has_reference=True))
+    summary.summary = {**summary.summary, "auto_file": True}
+    summary.save()
+    return ready
+
+
+def _generate(ready, **options):  # noqa: F811
+    return generate_month_file(company=ready["company"], month=OCT, actor=_user(ready), **options)
+
+
+def _page(ready):  # noqa: F811
+    url = reverse("hub:reconciliation-month", args=[ready["company"].pk, "2026-10"])
+    return ready["client"].get(url).content.decode()
+
+
+def _act(ready, data):  # noqa: F811
+    url = reverse("hub:reconciliation-month-action", args=[ready["company"].pk, "2026-10"])
+    response = ready["client"].post(url, data)
+    return response, " ".join(str(item) for item in get_messages(response.wsgi_request))
+
+
+def _download(ready, export):  # noqa: F811
+    url = reverse("hub:reconciliation-export-download", args=[export.pk])
+    response = ready["client"].get(url)
+    return response, b"".join(response.streaming_content) if response.status_code == 200 else b""
+
+
+def _queued(ready, month=OCT, state="queued"):  # noqa: F811
+    agent = EdgeAgent.objects.create(
+        organization=ready["org"], label="Agente", fingerprint=f"d512-{month}", status="active"
+    )
+    return NativeLedgerCollection.objects.create(
+        organization=ready["org"],
+        agent=agent,
+        financial_account=ready["account"],
+        scope={"period_start": month.isoformat()},
+        scope_revision="d512",
+        contract_hash="d512",
+        state=state,
+    )
+
+
+def _no_ledger(monkeypatch):
+    monkeypatch.setattr("apps.hub.direct_use._ledger_months", lambda account: set())
+
+
+def _approved_entry(ready, history="Regra aprovada"):  # noqa: F811
+    from apps.hub.models import JournalLine
+
+    entry = JournalEntry.objects.create(
+        organization=ready["org"],
+        company=ready["company"],
+        occurred_on=D15,
+        history=history,
+        state=JournalEntry.State.APPROVED,
+    )
+    for code, side in (("4", "debit"), ("8", "credit")):
+        JournalLine.objects.create(
+            organization=ready["org"], entry=entry, account_code=code, side=side, amount_cents=700
+        )
+    return entry
+
+
+def test_reading_the_documents_generates_the_file_by_itself(ready, monkeypatch):  # noqa: F811
+    """Um envio só: lê, confere com o Razão e entrega o arquivo, sem outro clique."""
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
+    book = Workbook()
+    book.active.title = "SICREDI"
+    book.active.append(["DATA", "HISTÓRICO", "ENTRADA", "SAÍDA", "SALDO"])
+    book.active.append([D15, "TARIFA", None, 43.22])
+    stream = io.BytesIO()
+    book.save(stream)
+    monkeypatch.setattr(
+        "apps.hub.month_missing.build_missing",
+        lambda output, source, **kwargs: build_missing(_output(), source, has_reference=True),
+    )
+    response, text = _act(
+        ready,
+        {
+            "month": "2026-10",
+            "action": "simulate",
+            "cashbook": SimpleUploadedFile("caixa.xlsx", stream.getvalue()),
+        },
+    )
+    assert response["Location"].endswith("#arquivo-dominio")
+    assert "Arquivo do Domínio pronto com 3 lançamentos" in text, text
+    assert "1 item ficou de fora" in text
+    export = AccountingExport.objects.get()
+    assert len(export.entry_ids) == 3 and export.adapter_version == "dominio-lote-separador-v1"
+    content = _download(ready, export)[1].decode()
+    assert "LIQ COBRANCA" in content and "|TARIFA|" not in content  # a tarifa já está no Razão
+    html = _page(ready)
+    assert "Baixar arquivo" in html and "Pôr " not in html
+    assert "Gerar o arquivo do mês" not in html
+
+
+def test_the_same_month_again_changes_nothing(read):
+    first = _generate(read)
+    again = _generate(read)
+    assert again.export == first.export and not again.changed
+    assert AccountingExport.objects.count() == 1
+
+
+def test_a_month_read_before_waits_for_one_click(read):
+    """D-512 item 7: nada sai sozinho em mês antigo; um botão gera."""
+    MonthSourcesSummary.objects.update(
+        summary={**MonthSourcesSummary.objects.get().summary, "auto_file": False}
+    )
+    refresh_for_account(read["account"].pk)
+    assert not AccountingExport.objects.exists()
+    assert "3 lançamentos</strong> do mês ainda sem arquivo" in _page(read)
+    _response, text = _act(read, {"action": "generate"})
+    assert "pronto com 3 lançamentos" in text
+    assert MonthSourcesSummary.objects.get().summary["auto_file"] is True
+
+
+def test_waits_for_the_razao_and_generates_when_it_arrives(read, monkeypatch):
+    _no_ledger(monkeypatch)
+    job = _queued(read)
+    result = _generate(read)
+    assert result.state == "waiting" and result.waiting == [read["account"].name]
+    assert not AccountingExport.objects.exists()
+    assert not JournalEntry.objects.filter(purpose="month_close").exists()
+    html = _page(read)
+    assert "data-month-file-waiting" in html and "Gerar sem esperar" in html
+
+    NativeLedgerCollection.objects.filter(pk=job.pk).update(state="imported")
+    monkeypatch.setattr("apps.hub.direct_use._ledger_months", lambda account: {(2026, 10)})
+    refresh_for_account(read["account"].pk)  # a rotina da conta, depois do Razão
+    assert len(AccountingExport.objects.get().entry_ids) == 3
+    assert "data-month-file-waiting" not in _page(read)
+
+
+def test_another_month_or_a_failed_request_does_not_hold_the_file(read, monkeypatch):
+    _no_ledger(monkeypatch)
+    _queued(read, month=date(2026, 11, 1))
+    _queued(read, state="failed", month=OCT)
+    assert _generate(read).state == "file"
+    html = _page(read)
+    assert "Sem conferir" in html and read["account"].name in html
+
+
+def test_the_person_may_generate_without_waiting(read, monkeypatch):
+    _no_ledger(monkeypatch)
+    _queued(read)
+    _response, text = _act(read, {"action": "generate", "no_wait": "1"})
+    assert "pronto com 3 lançamentos" in text and AccountingExport.objects.count() == 1
+
+
+def test_what_the_office_booked_meanwhile_leaves_the_file(read, monkeypatch):
+    """O Razão novo passou a ter o recebimento: o arquivo não baixado sai de novo sem ele."""
+    first = _generate(read).export
+    receipt = JournalEntry.objects.get(purpose="month_close", history="LIQ COBRANCA")
+    monkeypatch.setattr(
+        "apps.hub.month_missing._in_domain",
+        lambda movement, index: movement is not None and movement.pk == receipt.movement_id,
+    )
+    refresh_for_account(read["account"].pk)
+    first.refresh_from_db()
+    receipt.refresh_from_db()
+    assert first.state == "discarded" and receipt.state == "invalid"
+    current = AccountingExport.objects.get(state="ready")
+    assert len(current.entry_ids) == 2 and str(receipt.pk) not in current.entry_ids
+    missing = MonthSourcesSummary.objects.get().summary["missing"]
+    assert "LIQ COBRANCA" in [row["history"] for row in missing["already_entries"]]
+    assert "LIQ COBRANCA" not in [row["history"] for row in missing["entries"]]
+
+
+def test_booked_before_the_file_never_enters(read, monkeypatch):
+    movement = NormalizedMovement.objects.get(description="LIQ COBRANCA")
+    monkeypatch.setattr(
+        "apps.hub.month_missing._in_domain",
+        lambda item, index: item is not None and item.pk == movement.pk,
+    )
+    assert _generate(read).count == 2
+
+
+def test_a_new_entry_replaces_the_file_nobody_downloaded(read):
+    first = _generate(read).export
+    _approved_entry(read)
+    result = _generate(read)
+    first.refresh_from_db()
+    assert first.state == "discarded" and result.count == 4 and not result.complement
+    assert AccountingExport.objects.filter(state="ready").count() == 1
+
+
+def test_after_the_download_only_what_is_new_goes_in_another_file(read):
+    first = _generate(read).export
+    assert _download(read, first)[0].status_code == 200
+    _approved_entry(read)
+    result = _generate(read)
+    first.refresh_from_db()
+    assert first.state == "ready" and result.complement and result.count == 1
+    ids = [set(item.entry_ids) for item in AccountingExport.objects.filter(state="ready")]
+    assert not ids[0] & ids[1]
+    html = _page(read)
+    assert html.count(">Já baixado</span>") == 1 and html.count(">Pronto para importar</span>") == 1
+
+
+def test_the_file_step_is_done_only_after_the_download(read):
+    """Pronto e não baixado, o passo 3 ainda é o de agora; o Razão só vem depois."""
+    export = _generate(read).export
+    step = 'data-step-state="{}" id="arquivo-dominio"'
+    html = _page(read)
+    assert step.format("current") in html and "Pronto · um arquivo" in html
+    url = reverse("hub:reconciliation-source-review", args=[read["source"].pk])
+
+    def states():
+        steps = read["client"].get(url).context["direct_use_summary"]["steps"]
+        return [(item["state"], item["detail"]) for item in steps[2:]]
+
+    assert states()[0] == ("current", "Pronto · 3 lançamentos") and states()[1][0] == "todo"
+    _download(read, export)
+    html = _page(read)
+    assert step.format("done") in html and "Baixado · um arquivo" in html
+    assert states()[0][0] == "done" and states()[1][0] == "current"
+
+
+def test_a_replaced_file_cannot_be_downloaded(read):
+    first = _generate(read).export
+    _approved_entry(read)
+    _generate(read)
+    assert _download(read, first)[0].status_code == 404
+    assert not AuditEvent.objects.filter(
+        action=month_autofile.DOWNLOADED_ACTION, target_id=str(first.pk)
+    ).exists()
+
+
+def _send_again(ready):  # noqa: F811
+    book = Workbook()
+    book.active.title = "SICREDI"
+    book.active.append(["DATA", "HISTÓRICO", "ENTRADA", "SAÍDA", "SALDO"])
+    book.active.append([D15, "TARIFA", None, 43.22])
+    stream = io.BytesIO()
+    book.save(stream)
+    return {
+        "month": "2026-10",
+        "action": "simulate",
+        "cashbook": SimpleUploadedFile("caixa.xlsx", stream.getvalue()),
+    }
+
+
+def test_sending_the_documents_again_redoes_the_file(read, monkeypatch):
+    monkeypatch.setattr(
+        "apps.hub.month_missing.build_missing",
+        lambda output, source, **kwargs: build_missing(_output(), source, has_reference=True),
+    )
+    first = _generate(read).export
+    _response, text = _act(read, _send_again(read))
+    first.refresh_from_db()
+    assert first.state == "discarded" and "pronto com 3 lançamentos" in text
+    states = JournalEntry.objects.filter(purpose="month_close").values_list("state", flat=True)
+    assert sorted(states) == ["exported"] * 3 + ["invalid"] * 3
+
+
+def test_sending_again_after_the_download_is_refused(read):
+    first = _generate(read).export
+    _download(read, first)
+    for url in (
+        reverse("hub:reconciliation-month-action", args=[read["company"].pk, "2026-10"]),
+        reverse("hub:reconciliation-source-month-files", args=[read["source"].pk]),
+    ):
+        response = read["client"].post(url, _send_again(read))
+        text = " ".join(str(item) for item in get_messages(response.wsgi_request))
+        assert "já foi baixado" in text
+    first.refresh_from_db()
+    assert first.state == "ready"
+    assert posted_state(MonthSourcesSummary.objects.get().summary["missing"])["exported"] == 3
+
+
+def test_a_refused_form_keeps_the_file(read):
+    first = _generate(read).export
+    _response, text = _act(read, {"month": "2026-10", "action": "simulate"})
+    first.refresh_from_db()
+    assert "Selecione ao menos um arquivo" in text and first.state == "ready"
+
+
+def test_other_options_redo_the_file_with_everything(read):
+    read["company"].dominio_code = "101"  # o leiaute 19 leva o código da empresa
+    read["company"].save()
+    first = _generate(read).export
+    _response, text = _act(read, {"action": "generate", "include_already": "1", "layout": "lote19"})
+    assert "não foi gerado" not in text, text
+    first.refresh_from_db()
+    current = AccountingExport.objects.get(state="ready")
+    assert first.state == "discarded" and current.adapter_version == "dominio-lote19-v1"
+    assert len(current.entry_ids) == 5 and "entram em dobro" in text
+    # Depois de baixado, as opções pedem o descarte antes.
+    _download(read, current)
+    for options in ({"include_already": "1"}, {"layout": "separador"}):
+        _response, text = _act(read, {"action": "generate", **options})
+        assert "já foi baixado" in text
+    current.refresh_from_db()
+    assert current.state == "ready" and AccountingExport.objects.count() == 2
+
+
+def test_an_error_leaves_the_month_as_it_was(read):
+    """Sem o CNPJ o leiaute recusa: nenhum lançamento fica criado e a página diz o motivo."""
+    read["company"].dominio_registration_raw = ""
+    read["company"].save(update_fields=["dominio_registration_raw"])
+    _response, text = _act(read, {"action": "generate"})
+    assert "não foi gerado" in text and "CNPJ" in text
+    assert not JournalEntry.objects.filter(purpose="month_close").exists()
+    assert not AccountingExport.objects.exists()
+
+
+def test_the_routine_never_raises_and_respects_who_discarded(read):
+    export = _generate(read).export
+    read["client"].post(reverse("hub:reconciliation-export-discard", args=[export.pk]), {})
+    refresh_for_account(read["account"].pk)
+    assert not AccountingExport.objects.filter(state="ready").exists()
+    MonthSourcesSummary.objects.update(
+        summary={**MonthSourcesSummary.objects.get().summary, "auto_file": True}
+    )
+    read["company"].dominio_registration_raw = ""
+    read["company"].save(update_fields=["dominio_registration_raw"])
+    refresh_for_account(read["account"].pk)  # recusa do leiaute só vai para o log
+
+
+def test_outside_direct_use_the_routine_does_nothing(read, settings):
+    settings.CICA_DIRECT_USE_ORGANIZATION_IDS = []
+    refresh_for_account(read["account"].pk)
+    assert not AccountingExport.objects.exists()
+
+
+def test_the_statement_page_has_the_file_before_the_razao(read):
+    _generate(read)
+    url = reverse("hub:reconciliation-source-review", args=[read["source"].pk])
+    html = read["client"].get(url).content.decode()
+    assert "Arquivo do Domínio pronto com 3 lançamentos" in html
+    assert "1 item ficou de fora; veja no passo 3" in html
+    assert html.index('id="arquivo-dominio"') < html.index('id="passo-razao"')
+    assert html.index('id="month-missing-left"') < html.index('id="passo-razao"')

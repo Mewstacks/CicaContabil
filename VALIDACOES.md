@@ -16504,3 +16504,24 @@ Executor Claude Code. D-511 registrada antes do código.
     cópia, e pode ser descartado.
 - **Não verificado:** o clique em “Descartar” em produção; foi testado só pelo cliente de teste. A lista
   guardada de um mês já lido só ganha os itens novos depois de ler os documentos de novo.
+
+## V-585 — D-512: o arquivo do Domínio sai sozinho e o Razão vai para o último passo (15/12/2026)
+
+Executor Claude Code. D-512 registrada antes do código. Feita na branch `claude/arquivo-direto`, a partir do código da v224.
+
+- **Código:**
+  - `month_autofile.py`: gera o arquivo do mês depois da leitura, tudo ou nada; espera o Razão pedido e ainda não
+    recebido; troca o arquivo que ninguém baixou; gera um complementar depois do download; retira o lançamento que o
+    Razão passou a ter;
+  - `depara_ledger.refresh_now` chama a geração quando chega Razão ou regra nova, só nos meses lidos depois da D-512;
+  - ação `generate` na página do mês no lugar de “pôr no arquivo” e “desfazer”;
+  - páginas do mês e do extrato na ordem extratos, documentos, arquivo, Razão (recolhido);
+  - o download trava a linha do arquivo: um arquivo já trocado responde 404. Sem migração.
+- **Testes:** 20 novos em `tests/test_month_autofile.py`; testes do fluxo antigo adaptados. Suíte completa local: 6643
+  aprovados, 60 pulados. Ruff sem apontamentos; `makemigrations --check` sem mudanças; `mypy` sem erro novo em
+  relação à v224.
+- **Navegador (dados fictícios, HTML do cliente de teste servido localmente):** antes da leitura, aguardando o Razão, por
+  gerar, pronto, complementar e sem Razão; 1300 px e 375 px, claro e escuro; sem rolagem lateral nem erro no console.
+  Os botões que enviam formulário foram testados pelo cliente de teste, não pelo navegador.
+- **Não feito:** CI, publicação e conferência em produção. As ferramentas ui-ux-pro-max, Watermelon e
+  web-design-guidelines não estavam disponíveis nesta sessão.

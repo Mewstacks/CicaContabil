@@ -544,6 +544,9 @@ def refresh_now(account_id: Any) -> None:
     from apps.hub.direct_use import run_for_account_safely
 
     run_for_account_safely(account_id)  # D-393; no-op outside direct-use offices
+    from apps.hub.month_autofile import refresh_for_account
+
+    refresh_for_account(account_id)  # D-512: the month file follows the new Razão and rules
 
 
 def refresh_ledger_suggestions(account_id: Any) -> None:

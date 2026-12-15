@@ -91,7 +91,7 @@ def reconciliation_export_discard(request: HttpRequest, export_id: str) -> HttpR
     if blocked:
         return blocked
     export = get_object_or_404(
-        AccountingExport.objects.select_related("organization"),
+        AccountingExport.objects.select_related("organization", "company"),
         pk=export_id,
         organization=context["office"],
         company__in=context["companies"],
@@ -109,11 +109,14 @@ def reconciliation_export_discard(request: HttpRequest, export_id: str) -> HttpR
     except DiscardError as exc:
         messages.error(request, str(exc))
     else:
+        from apps.hub.month_autofile import pause_auto
+
+        pause_auto(export.company, export.period_start.replace(day=1), export.period_end)
         messages.success(
             request,
             f"Arquivo descartado: {count} lançamento{'s' if count != 1 else ''} "
-            f"volt{'aram' if count != 1 else 'ou'} a ficar sem arquivo. Para ler os documentos "
-            "de novo, desfaça antes o que está no passo 3.",
+            f"volt{'aram' if count != 1 else 'ou'} a ficar sem arquivo. Gere o arquivo de novo ou "
+            "envie outros documentos.",
         )
     if target := _result_page_target(request, request.POST.get("next", "")):
         return redirect(target + "#arquivo-dominio")

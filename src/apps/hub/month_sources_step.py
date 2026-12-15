@@ -1,8 +1,8 @@
-"""D-462: passo 3 da linha do tempo do mês — “Outros arquivos do mês”, na página do resultado.
+"""D-462: “Documentos do mês”, o passo 2 da linha do tempo, na página do resultado.
 
 O extrato é o da própria página (os movimentos importados); empresa e competência vêm dele. Os
-arquivos são lidos e descartados; fica só o resumo do último envio. D-471: o resumo traz também
-“O que falta no Domínio”, que o botão do passo põe no arquivo do mês.
+arquivos são lidos e descartados; fica só o resumo do último envio. D-512: depois da leitura, a
+CICA confere com o Domínio e gera o arquivo do mês (`month_autofile`).
 """
 
 from __future__ import annotations
@@ -555,12 +555,11 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
     back = _back(request, source)
     if request.POST.get("action") in {"activate_rule", "discard_rule"}:
         _rule_action(request, source)
+        _follow_file(request, source)
         return redirect(back)
     if request.POST.get("action") == "approve_pending_rule":
         _pending_rule_action(request, source)
-        return redirect(back)
-    if request.POST.get("action") in {"post_missing", "undo_missing"}:
-        _missing_action(request, source)
+        _follow_file(request, source)
         return redirect(back)
     if request.POST.get("action") in STATEMENT_ACTIONS:
         return _statement_action(request, source, back)
@@ -603,31 +602,38 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
                 "chegam em alguns minutos. Atualize esta página para ver.",
             )
         return redirect(back)
-    from apps.hub.month_missing import posted_state
-
-    previous = MonthSourcesSummary.objects.filter(source_file=source).first()
-    if previous is not None and posted_state((previous.summary or {}).get("missing")):
-        messages.error(
-            request,
-            "Os lançamentos dos outros arquivos já estão no arquivo do Domínio. Desfaça-os antes "
-            "de ler os arquivos de novo.",
-        )
-        return redirect(back)
     if not form.is_valid():
         messages.error(request, form.error_text())
+        return redirect(back)
+    from apps.hub.month_autofile import release_for_reading
+    from apps.hub.month_company import HELD_TEXT, generate_and_tell
+
+    month = form.cleaned_data["month"]
+    previous = MonthSourcesSummary.objects.filter(source_file=source).first()
+    if release_for_reading(  # D-512 item 4
+        company=source.company,
+        month=previous.month if previous is not None else month,
+        files=[source],
+        actor=request.user,
+        request=request,
+    ):
+        messages.error(request, HELD_TEXT)
         return redirect(back)
     try:
         summary = read_month_files(request, source, form)
     except MultisourceError as exc:
         messages.error(request, str(exc))
+        if previous is not None:
+            generate_and_tell(request, source.company, previous.month, quiet=True)
         return redirect(back)
     view = summary.summary
     detail, _done = step_detail(summary)
     suggested = len(view["depara_rule_ids"])
     if suggested:
         detail += f"; {suggested} sugest{'ões' if suggested != 1 else 'ão'} para o DE-PARA"
-    messages.success(request, f"Outros arquivos de {view['period']} lidos: {detail}.")
-    return redirect(back)
+    messages.success(request, f"Documentos de {view['period']} lidos: {detail}.")
+    generate_and_tell(request, source.company, month)
+    return redirect(back.replace(ANCHOR, "#arquivo-dominio"))
 
 
 def read_month_files(
@@ -679,6 +685,7 @@ def read_month_files(
     except Exception:
         logger.exception("Posição de títulos do mês não gravada (%s)", source.pk)
         view["titles"] = {"error": "Não foi possível gerar a posição de títulos do mês."}
+    view["auto_file"] = True  # D-512: a CICA gera e atualiza o arquivo deste mês
     files = _files(form)
     summary, _created = MonthSourcesSummary.objects.update_or_create(
         source_file=source,
@@ -774,47 +781,14 @@ def _has_reference(sources: SimulationSources) -> bool:
     )
 
 
-def _missing_action(request: HttpRequest, source: ReconciliationSourceFile) -> None:
-    """D-471: pôr no arquivo do Domínio, ou desfazer, os lançamentos do que falta."""
-    from apps.hub.month_missing import MissingError, post_missing, undo_missing
+def _follow_file(request: HttpRequest, source: ReconciliationSourceFile) -> None:
+    """D-512: com a regra aprovada, o que ela lança entra no arquivo do mês que a CICA já gera."""
+    from apps.hub.month_autofile import AUTO_KEY
+    from apps.hub.month_company import generate_and_tell
 
-    try:
-        if request.POST["action"] == "post_missing":
-            done = post_missing(
-                source=source,
-                actor=request.user,
-                request=request,
-                include_already=request.POST.get("include_already") == "1",  # D-493 item 3
-            )
-        else:
-            count = undo_missing(source=source, actor=request.user, request=request)
-    except MissingError as exc:
-        messages.error(request, str(exc))
-        return
-    if request.POST["action"] == "undo_missing":
-        messages.success(
-            request,
-            f"{count} lançamento{'s' if count != 1 else ''} desfeito{'s' if count != 1 else ''}; "
-            "a lista do que falta no Domínio voltou a valer.",
-        )
-        return
-    posted, skipped = done["posted"], done["skipped"]
-    text = (
-        f"{posted} lançamento{'s' if posted != 1 else ''} no arquivo do Domínio. Gere o arquivo "
-        "no passo 4 e importe no Domínio."
-    )
-    if done.get("already_included"):
-        count = done["already_included"]
-        text += (
-            f" {count} já est{'ão' if count != 1 else 'á'} no Domínio: confira antes de importar "
-            "para não lançar duas vezes."
-        )
-    if skipped:
-        text += (
-            f" {skipped} ficou{'aram' if skipped != 1 else ''} fora porque já entr"
-            f"{'aram' if skipped != 1 else 'ou'} no Razão ou foi lançado."
-        )
-    messages.success(request, text)
+    summary = MonthSourcesSummary.objects.filter(source_file=source).first()
+    if summary is not None and (summary.summary or {}).get(AUTO_KEY):
+        generate_and_tell(request, source.company, summary.month, quiet=True)
 
 
 def _rule_action(request: HttpRequest, source: ReconciliationSourceFile) -> None:

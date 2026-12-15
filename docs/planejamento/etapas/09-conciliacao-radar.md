@@ -137,6 +137,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   publicada na v223.
 - [x] D-511: o arquivo leva só o que falta no Domínio (caixa desmarcada) e dá para descartar um arquivo gerado (V-584);
   publicada na v224.
+- [x] D-512: o arquivo do Domínio sai sozinho depois da leitura, só com o que falta, e o Razão vai para o último passo
+  (V-585); na branch, publicação a autorizar.
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

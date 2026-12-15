@@ -5724,3 +5724,10 @@ na execução. Só teste; sem deploy.
 - [x] Caixa desmarcada, completa quando marcada, pendências por conta e descarte; testes e conferência com dados fictícios.
 - [x] Publicada na release v224 em 15/12/2026 (V-584).
 - [ ] Na SURIA: descartar o arquivo, desfazer o mês e ler os documentos de novembro de novo (responsável ou CONTAD).
+
+### 15/12/2026 — D-512/V-585: o arquivo do Domínio sai sozinho
+
+- [x] D-512 registrada antes do código (pedido do responsável no chat).
+- [x] Geração automática depois da leitura, telas do mês e do extrato refeitas; testes e conferência com dados fictícios (V-585).
+- [ ] Publicar em produção (depende de autorização no chat).
+- [ ] Conferir um mês real em produção, depois de publicar.

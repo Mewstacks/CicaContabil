@@ -1,6 +1,6 @@
 # CICA × CONTAD — como usar a conciliação bancária
 
-*Atualizado em 07/12/2026. Substitui a versão de 23/11 e o treinamento.*
+*Atualizado em 15/12/2026. Substitui a versão de 23/11 e o treinamento.*
 
 A CICA concilia sozinha o extrato do banco com o Razão do Domínio. Ela busca as duas coisas no próprio Domínio,
 confere, aprende as regras de conta com o histórico do escritório e prepara os lançamentos que faltam. O escritório
@@ -75,6 +75,7 @@ Ao abrir um movimento, você vê cada lançamento do Razão ligado a ele, com o 
 
 ### 3. Enviar ao Domínio (quando quiser)
 
+Quando há documentos do mês, o arquivo sai sozinho (veja *Documentos do mês e arquivo do Domínio*, abaixo). Sem eles:
 **Conciliação bancária → Exportações → Validar e gerar arquivo.** O painel mostra quantos lançamentos estão
 prontos e quais aguardam o Razão atualizado daquele mês.
 
@@ -111,22 +112,24 @@ prontos e quais aguardam o Razão atualizado daquele mês.
     sábado (no máximo uma vez por dia por mês), enquanto o mês estiver recente ou tiver movimento em aberto. O que a
     contadora lançar depois é conferido sozinho;
   - o mesmo movimento enviado em dois arquivos (por exemplo, PDF e OFX) não entra duas vezes.
-- **Outros arquivos do mês (passo 3 do resultado):** no resultado do mês de cada empresa, a linha do tempo tem
-  quatro passos: *1. Extrato importado · 2. Conferência com o Razão · 3. Outros arquivos do mês · 4. Envio ao
-  Domínio*. Clique no passo 3 (ou desça até *Outros arquivos do mês*) e selecione todos os arquivos de uma vez
-  (francesinha, aplicação, empréstimo, cartão, caixa, .xls de títulos e escaneados). Empresa, competência, extrato e
-  Razão já vêm da página. Clique em *Ler os arquivos do mês*: o resultado aparece ali mesmo e o passo 3 fica
-  marcado. Fica guardado só o resumo do último envio; os arquivos não são guardados. Se a posição de títulos do
-  Domínio ainda não chegou, use *Buscar posição de títulos do Domínio* ou envie os .xls.
-  - **O que falta no Domínio:** depois da leitura, o passo 3 lista os lançamentos que os arquivos mostram e que ainda
-    não estão no Razão: o movimento do banco sem lançamento e a baixa de cada NF que o Domínio ainda mostra em aberto.
-    O que já está no Domínio fica de fora. Confira a lista e clique em *Pôr os lançamentos no arquivo do Domínio*;
-    eles saem no arquivo do passo 4, que você importa no Domínio. A CICA confere o Razão de novo antes de lançar.
-    Enquanto o arquivo não for gerado, *Desfazer* cancela os lançamentos.
-  - **Fica para a contadora:** o que a CICA não consegue lançar sozinha, cada item com o motivo (conta não achada,
-    movimento sinalizado, título emitido no mês). Sem a posição de títulos do Domínio do fim do mês, nenhuma baixa
-    entra no arquivo, porque não dá para saber se ela já foi feita. Lançamentos do caixa, da CEF ou de outro banco
-    também ficam aqui: a CICA só tem o Razão da conta deste extrato e não sabe se eles já estão no Domínio.
+- **Documentos do mês e arquivo do Domínio:** na página do mês e na de cada extrato, a linha do tempo tem quatro
+  passos: *1. Extratos · 2. Documentos do mês · 3. Arquivo do Domínio · 4. Conferência com o Razão*.
+  1. No passo 2, selecione todos os arquivos de uma vez (francesinha, aplicação, empréstimo, cartão, caixa, .xls de
+     títulos e escaneados) e clique em *Ler os documentos e gerar o arquivo*.
+  2. A CICA confere cada lançamento com o Domínio e gera o arquivo do mês, com todas as contas e só com o que ainda
+     não está lá. Se o Razão de uma conta ainda está sendo buscado, ela espera e gera assim que ele chegar; *Gerar sem
+     esperar* adianta.
+  3. No passo 3, clique em *Baixar arquivo* e importe no Domínio.
+  - **Ficaram de fora do arquivo:** o que não tem uma conta certa aparece no passo 3, com o motivo. Lance no Domínio
+    ou abra a conta para decidir. Sem a posição de títulos do fim do mês, nenhuma baixa entra; use *Buscar posição de
+    títulos do Domínio* ou envie os .xls.
+  - **Sem conferir:** aviso de que o Domínio não informou o Razão daquela conta. Confira-a antes de importar.
+  - **Algo mudou depois?** Enquanto ninguém baixou o arquivo, a CICA o troca por um completo. Depois de baixado, ela
+    gera outro só com o que surgiu. Para refazer um arquivo baixado e **não** importado, use *Descartar*.
+  - **Mês lido antes de 15/12/2026:** clique em *Gerar o arquivo do mês*.
+  - **Outras opções:** leiaute 19 e levar também o que já está no Domínio (se importar, entra em dobro).
+  - **Passo 4:** opcional, depois da importação, para ver o que bateu com o Razão.
+  - Fica guardado só o resumo do último envio; os arquivos não são guardados.
 - **Fechamento do mês:** para o mês sem extrato na CICA, em *Conciliação bancária → Mais opções → Fechamento do mês*.
   Cruza o extrato com a posição de títulos e outros arquivos do mês (por exemplo, francesinha e caixa). Serve para
   conferir o mês: nada é lançado por ali.

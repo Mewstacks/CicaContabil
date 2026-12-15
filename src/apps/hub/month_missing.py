@@ -2,8 +2,8 @@
 
 A lista nasce quando os outros arquivos do mês são lidos (D-462): o motor da fase C (D-443/D-445)
 monta o arquivo do mês sem as baixas que o Domínio já registra e aplica as travas contra lançamento
-em dobro. O botão do passo 3 transforma a lista em lançamentos aprovados (`purpose="month_close"`),
-que entram no arquivo lote 19 do passo 4. A CICA não grava nada no Domínio (D-468).
+em dobro. A geração do mês (D-512, `month_autofile`) transforma a lista em lançamentos aprovados
+(`purpose="month_close"`), que entram no arquivo do Domínio. A CICA não grava nada lá (D-468).
 """
 
 from __future__ import annotations
@@ -485,6 +485,63 @@ def _still_missing(movement_id: str, source: ReconciliationSourceFile, index: An
 
 
 @transaction.atomic
+def move_booked(source: ReconciliationSourceFile) -> int:
+    """D-512 item 2: confere a lista de novo na hora de gerar. O que o Razão passou a ter vai para
+    “já no Domínio”; o que uma regra já lançou sai da lista, porque entra no arquivo por ela."""
+    from apps.hub.double_booking import ledger_index
+
+    summary = MonthSourcesSummary.objects.select_for_update().filter(source_file=source).first()
+    data = dict((summary.summary or {}).get("missing") or {}) if summary else {}
+    rows = list(data.get("entries") or [])
+    if summary is None or data.get("error") or not rows or source.financial_account is None:
+        return 0
+    index = ledger_index(source.financial_account)
+    movements = {
+        str(movement.pk): movement
+        for movement in NormalizedMovement.objects.filter(
+            pk__in=[row["movement"] for row in rows if row.get("movement")],
+            organization_id=source.organization_id,
+        )
+    }
+    launched: set[str] = set()
+    if posted_state(data) is None:
+        launched = {
+            str(pk)
+            for pk in JournalEntry.objects.filter(movement_id__in=list(movements))
+            .exclude(state=JournalEntry.State.INVALID)
+            .values_list("movement_id", flat=True)
+        }
+    keep, booked, dropped = [], [], 0
+    for row in rows:
+        movement = movements.get(row.get("movement") or "")
+        if _in_domain(movement, index):
+            booked.append(row)
+        elif row.get("movement") in launched:
+            dropped += 1
+        else:
+            keep.append(row)
+    if not booked and not dropped:
+        return 0
+    already_entries = sorted(
+        [*(data.get("already_entries") or []), *booked], key=lambda row: str(row["date"])
+    )
+    data.update(
+        entries=keep,
+        total=_rows_total(keep),
+        already_entries=already_entries,
+        already_total=_rows_total(already_entries),
+        already=int(data.get("already") or 0) + len(booked) + dropped,
+    )
+    summary.summary = {**(summary.summary or {}), "missing": data}
+    summary.save(update_fields=["summary", "updated_at"])
+    return len(booked) + dropped
+
+
+def _rows_total(rows: list[dict[str, Any]]) -> str:
+    return _money(sum(int(cents) for row in rows for _d, _c, cents in row["lines"]))
+
+
+@transaction.atomic
 def post_missing(
     *,
     source: ReconciliationSourceFile,
@@ -627,7 +684,7 @@ def undo_missing(*, source: ReconciliationSourceFile, actor: Any, request: Any =
     if exported:
         raise MissingError(
             "Parte destes lançamentos já foi para um arquivo do Domínio. Se ele não foi importado, "
-            "descarte o arquivo no passo 4; se foi, estorne no Domínio antes de desfazer."
+            "descarte o arquivo no passo 3; se foi, estorne no Domínio antes de desfazer."
         )
     count = entries.exclude(state=JournalEntry.State.INVALID).update(
         state=JournalEntry.State.INVALID
@@ -663,6 +720,7 @@ __all__ = [
     "MissingError",
     "approved_count",
     "build_missing",
+    "move_booked",
     "post_missing",
     "posted_state",
     "undo_missing",

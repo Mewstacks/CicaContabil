@@ -51,7 +51,7 @@ def _post(client, source, **data):
 def test_result_page_has_the_step_with_the_form(enabled, django_capture_on_commit_callbacks):  # noqa: F811
     source = _source(enabled, django_capture_on_commit_callbacks)
     html = _review(enabled["client"], source)
-    assert ">Outros arquivos do mês</h2>" in html and 'id="outros-arquivos"' in html
+    assert ">Documentos do mês</h2>" in html and 'id="outros-arquivos"' in html
     assert "Anexar um por um" not in html
     assert 'name="month" value="2026-10"' in html
     assert reverse("hub:reconciliation-source-month-files", args=[source.pk]) in html
@@ -75,7 +75,7 @@ def test_files_are_read_against_this_statement_and_only_the_summary_is_kept(
     )
     assert response.status_code == 302
     assert response["Location"].endswith(
-        reverse("hub:reconciliation-source-review", args=[source.pk]) + "#outros-arquivos"
+        reverse("hub:reconciliation-source-review", args=[source.pk]) + "#arquivo-dominio"
     )
     summary = MonthSourcesSummary.objects.get(source_file=source)
     assert summary.month == date(2026, 10, 1) and summary.company_id == source.company_id

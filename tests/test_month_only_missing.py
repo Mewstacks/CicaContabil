@@ -7,6 +7,7 @@ from django.contrib.messages import get_messages
 from django.core.files.base import ContentFile
 from django.urls import reverse
 from tests.test_depara_ledger import setup  # noqa: F401  (fixture reuse)
+from tests.test_month_autofile import cnpj  # noqa: F401
 from tests.test_month_close import D15, OCT, office  # noqa: F401
 from tests.test_month_company import _action, _second_statement, _url
 from tests.test_month_missing import _month_file, _output, _summary, ready  # noqa: F401
@@ -26,7 +27,7 @@ from apps.hub.month_missing import build_missing, posted_state
 from apps.hub.multisource.month_file import BANK, LeftOut, MonthFile
 from apps.organizations.models import Organization
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("cnpj")]
 
 
 def _empty_file(*left):
@@ -102,7 +103,7 @@ def test_the_box_comes_unchecked_and_the_file_takes_only_what_is_missing(ready, 
     review = reverse("hub:reconciliation-source-review", args=[ready["source"].pk])
     box = ready["client"].get(review).content.decode().split('name="include_already"')[1]
     assert "checked" not in box.split(">")[0]
-    _action(ready, {"action": "post_all"})
+    _action(ready, {"action": "generate"})
     posted = JournalEntry.objects.filter(purpose="month_close")
     assert posted.count() == 3 and not posted.filter(already_in_dominio=True).exists()
 
@@ -126,11 +127,11 @@ def test_the_box_takes_what_the_razao_has_with_its_own_accounts(ready, monkeypat
 
     _summary(ready, data)
     html = ready["client"].get(_url(ready)).content.decode()
-    assert "Nenhum lançamento pronto falta no Domínio." in html
-    response = _action(ready, {"action": "post_all"})
-    assert "nada pronto falta no Domínio" in str(list(get_messages(response.wsgi_request))[-1])
+    assert "Nenhum lançamento pronto falta no Domínio" in html
+    response = _action(ready, {"action": "generate"})
+    assert "não há arquivo para gerar" in str(list(get_messages(response.wsgi_request))[-1])
     assert not JournalEntry.objects.filter(purpose="month_close").exists()
-    _action(ready, {"action": "post_all", "include_already": "1"})
+    _action(ready, {"action": "generate", "include_already": "1"})
     entry = JournalEntry.objects.get(purpose="month_close")
     assert entry.already_in_dominio and entry.history == "Folha do mês" and entry.lines.count() == 4
 
@@ -141,7 +142,7 @@ def test_a_movement_with_two_razao_entries_takes_both(ready, monkeypatch):  # no
     _in_razao(ready, movement, [("4", "debit", 600), ("8", "credit", 600)], "Boleto A")
     _in_razao(ready, movement, [("4", "debit", 400), ("8", "credit", 400)], "Boleto B")
     _summary(ready, build_missing(_output(), ready["source"], has_reference=False))
-    _action(ready, {"action": "post_all", "include_already": "1"})
+    _action(ready, {"action": "generate", "include_already": "1"})
     posted = JournalEntry.objects.filter(purpose="month_close").values_list("history", flat=True)
     assert sorted(posted) == ["Boleto A", "Boleto B"]
 
@@ -185,26 +186,20 @@ def test_month_page_says_what_stayed_out_by_account(ready, monkeypatch):  # noqa
     monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
     _summary(ready, build_missing(_output(), ready["source"], has_reference=True))
     html = ready["client"].get(_url(ready)).content.decode()
-    left = html.split('class="month-left"')[1].split("</div>")[0]
-    assert "1 item sem contrapartida certa" in left and "#month-missing-left" in left
+    left = html.split('class="month-left"')[1].split("</details>")[0]
+    # D-512: o item e o motivo na própria página do mês, com o link para decidir.
+    assert "PIX SEM NOME" in left and "R$ 12,00" in left and "#month-missing-left" in left
 
 
 def _exported_month(ready, monkeypatch):  # noqa: F811
     monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
     _summary(ready, build_missing(_output(), ready["source"], has_reference=True))
-    _action(ready, {"action": "post_all"})
-    entries = list(JournalEntry.objects.filter(purpose="month_close"))
-    export = _export(ready, entries)
-    JournalEntry.objects.filter(pk__in=[e.pk for e in entries]).update(state="exported")
-    return export
+    _action(ready, {"action": "generate"})
+    return AccountingExport.objects.get()
 
 
 def test_discarding_the_file_frees_the_month(ready, monkeypatch):  # noqa: F811
     export = _exported_month(ready, monkeypatch)
-    _action(ready, {"action": "undo_all"})
-    missing = MonthSourcesSummary.objects.get(source_file=ready["source"]).summary["missing"]
-    assert posted_state(missing)["exported"] == 3  # com o arquivo, o desfazer não passa
-
     url = reverse("hub:reconciliation-export-discard", args=[export.pk])
     html = ready["client"].get(_url(ready)).content.decode()
     assert f'action="{url}"' in html and "data-confirm=" in html
@@ -224,9 +219,11 @@ def test_discarding_the_file_frees_the_month(ready, monkeypatch):  # noqa: F811
     history = ready["client"].get(reverse("hub:reconciliation")).content.decode()
     assert "Descartado" in history and download not in history
 
-    _action(ready, {"action": "undo_all"})
-    missing = MonthSourcesSummary.objects.get(source_file=ready["source"]).summary["missing"]
-    assert posted_state(missing) is None
+    # D-512: quem descarta decide quando gerar de novo; a rotina não refaz sozinha.
+    summary = MonthSourcesSummary.objects.get(source_file=ready["source"])
+    assert posted_state(summary.summary["missing"])["approved"] == 3
+    assert summary.summary["auto_file"] is False
+    assert "3 lançamentos</strong> do mês ainda sem arquivo" in html
 
 
 def test_a_file_that_may_be_in_dominio_is_not_discarded(ready, monkeypatch):  # noqa: F811
