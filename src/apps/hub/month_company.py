@@ -15,6 +15,7 @@ from datetime import date
 from typing import Any, cast
 
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Count, Max, Q
 from django.db.models.functions import TruncMonth
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
@@ -33,12 +34,7 @@ from apps.hub.models import (
     ReconciliationSourceFile,
 )
 from apps.hub.module_catalog import definition
-from apps.hub.views import (
-    _can_manage_reconciliation,
-    _module_page_context,
-    _result_page_target,
-    office_required,
-)
+from apps.hub.views import _can_manage_reconciliation, _module_page_context, office_required
 from apps.organizations.models import Organization
 
 logger = logging.getLogger(__name__)
@@ -57,10 +53,6 @@ MONTH_NAMES = (
     "dezembro",
 )
 GROUPS_PER_PAGE = 10
-HELD_TEXT = (
-    "O arquivo do Domínio deste mês já foi baixado. Se ele não foi importado no Domínio, "
-    "descarte-o no passo 3 e envie os documentos de novo."
-)
 
 
 def month_label(month: date) -> str:
@@ -299,10 +291,6 @@ def rows(files: list[ReconciliationSourceFile], month: date) -> list[dict[str, A
                 "pending": len(missing.get("entries") or []),
                 "already": len(missing.get("already_entries") or []),
                 "left": len(missing.get("left_out") or []),
-                "left_rows": [
-                    {**row, "date": date.fromisoformat(row["date"])}
-                    for row in missing.get("left_out") or []
-                ],
                 "posted": posted_state(missing),
             }
         )
@@ -317,81 +305,6 @@ def attached_files(month_rows: list[dict[str, Any]]) -> list[dict[str, str]]:
         for item in row["files"]
     }
     return [{"name": name, "label": label} for name, label in unique if name]
-
-
-def file_context(
-    office: Organization, company: ClientCompany, month: date, *, can_write: bool
-) -> dict[str, Any]:
-    """D-512: o passo “Arquivo do Domínio”, igual na página do mês e na de cada extrato."""
-    from apps.hub.month_autofile import (
-        month_exports,
-        unchecked_accounts,
-        unfiled_count,
-        waiting_accounts,
-    )
-
-    files = statement_files(office, company, month)
-    month_rows = rows(files, month)
-    read = [row["source"] for row in month_rows if row["read"]]
-    pending = sum(row["pending"] for row in month_rows if not row["posted"] and not row["error"])
-    left = [row for row in month_rows if row["left"]]
-    exports = [
-        {
-            "export": item,
-            "count": len(item.entry_ids or []),
-            "url": reverse("hub:reconciliation-export-download", args=[item.pk]),
-            "discard_url": discard_url(item) if can_write else "",
-        }
-        for item in month_exports(company, month)[:10]
-    ]
-    ready = pending + unfiled_count(company, month)
-    in_file = [row["source"] for row in month_rows if row["posted"] or row["pending"]]
-    return {
-        "month_rows": month_rows,
-        "month_file_exports": exports,
-        "month_file_ready": ready,
-        "month_file_waiting": waiting_accounts(read, month) if pending else [],
-        "month_file_unchecked": unchecked_accounts(in_file, month),
-        "month_file_already": sum(row["already"] for row in month_rows),
-        "month_file_left": left,
-        "month_file_left_count": sum(row["left"] for row in left),
-        "month_file_read": len(read),
-        "month_file_errors": sum(1 for row in month_rows if row["read"] and row["error"]),
-        "month_file_label": month_label(month),
-        "month_file_url": reverse(
-            "hub:reconciliation-month-action", args=[company.pk, f"{month:%Y-%m}"]
-        ),
-        "month_file_can_generate": can_write and _export_allowed(office),
-    }
-
-
-def generate_and_tell(
-    request: HttpRequest,
-    company: ClientCompany,
-    month: date,
-    *,
-    quiet: bool = False,
-    **options: Any,
-) -> None:
-    """D-512: gera o arquivo do mês e conta o resultado; `quiet` só fala quando algo mudou."""
-    from apps.hub.month_autofile import AutoFileError, generate_month_file, result_text
-
-    try:
-        result = generate_month_file(
-            company=company, month=month, actor=request.user, request=request, **options
-        )
-    except AutoFileError as exc:
-        messages.error(request, f"O arquivo do Domínio não foi gerado. {exc}")
-        return
-    except Exception:
-        logger.exception("Arquivo do mês não gerado (%s, %s)", company.pk, month)
-        messages.error(request, "O arquivo do Domínio não foi gerado. Tente de novo no passo 3.")
-        return
-    if quiet and not result.changed:
-        return
-    month_rows = rows(statement_files(company.organization, company, month), month)
-    level = messages.success if result.state == "file" else messages.info
-    level(request, result_text(result, left=sum(row["left"] for row in month_rows)))
 
 
 def _context(request: HttpRequest, company_id: str, month_text: str) -> tuple[dict[str, Any], Any]:
@@ -427,23 +340,45 @@ def reconciliation_month(request: HttpRequest, company_id: str, month: str) -> H
     anchor = files[0] if files else any_file(office, company, start)
     if anchor is None:
         raise Http404
+    month_rows = rows(files, start)
     can_write = context["can_write"]
     url = month_url(company, start)
-    context.update(file_context(office, company, start, can_write=can_write))
-    month_rows = context["month_rows"]
-    exports = context["month_file_exports"]
+    exports = [
+        {
+            "export": item,
+            "count": len(item.entry_ids or []),
+            "url": reverse("hub:reconciliation-export-download", args=[item.pk]),
+            "discard_url": discard_url(item) if can_write else "",
+        }
+        for item in AccountingExport.objects.filter(
+            organization=office,
+            company=company,
+            target=AccountingExport.Target.DOMINIO,
+            state__in=[AccountingExport.State.READY, AccountingExport.State.CONFIRMED],
+            period_start__lte=month_end(start),
+            period_end__gte=start,
+        ).order_by("-created_at", "-id")[:10]
+    ]
     wanted = request.GET.get("baixar", "")
     context.update(
         {
             "page_title": f"{company.name} · {month_label(start)}",
             "month_label": month_label(start),
+            "month_rows": month_rows,
             "month_read": sum(1 for row in month_rows if row["read"]),
             "month_attached": attached_files(month_rows),
             "month_errors": sum(1 for row in month_rows if row["read"] and row["error"]),
-            "month_file_page": url,
+            "month_pending": sum(row["pending"] for row in month_rows if not row["posted"]),
+            "month_already": sum(row["already"] for row in month_rows if not row["posted"]),
+            "month_left": [row for row in month_rows if row["left"]],
+            "month_posted": sum(row["posted"]["count"] for row in month_rows if row["posted"]),
+            "month_url": url,
+            "month_exports": exports,
             "month_auto_download": next(
                 (row["url"] for row in exports if str(row["export"].pk) == wanted), ""
             ),
+            "month_can_export": can_write and _export_allowed(office),
+            "month_period_end": month_end(start),
             # partials do passo 1 e do formulário dos documentos (D-493, D-498)
             "conference_source": anchor,
             "month_statements": [
@@ -508,24 +443,13 @@ def reconciliation_month_action(request: HttpRequest, company_id: str, month: st
         return _statement_action(request, item, back)
     if action in {"position_status", "request_positions"}:
         return _positions(request, company, start, back, action)
-    if action == "generate":
-        from apps.hub.reconciliation_service import DOMINIO_LAYOUTS
-
-        layout = request.POST.get("layout", "")
-        generate_and_tell(
-            request,
-            company,
-            start,
-            wait=request.POST.get("no_wait") != "1",
-            include_already=request.POST.get("include_already") == "1",
-            layout=layout if layout in DOMINIO_LAYOUTS else "",
-        )
-        return redirect(
-            (_result_page_target(request, request.POST.get("next", "")) or back)
-            + "#arquivo-dominio"
-        )
-    if _read_all(request, files, office, company, start):
-        return redirect(back + "#arquivo-dominio")
+    if action == "post_all":
+        _post_all(request, files, include_already=request.POST.get("include_already") == "1")
+        return redirect(back + "#arquivo-do-mes")
+    if action == "undo_all":
+        _undo_all(request, files)
+        return redirect(back + "#arquivo-do-mes")
+    _read_all(request, files, office, company)
     return redirect(back + "#documentos-do-mes")
 
 
@@ -566,35 +490,34 @@ def _read_all(
     files: list[ReconciliationSourceFile],
     office: Organization,
     company: ClientCompany,
-    month: date,
-) -> bool:
-    """D-506 item 3: os documentos do mês lidos com cada extrato, no mesmo envio. D-512: depois da
-    leitura, o arquivo do Domínio sai sozinho. Devolve se algum extrato foi lido."""
-    from apps.hub.month_autofile import release_for_reading
+) -> None:
+    """D-506 item 3: os documentos do mês lidos com cada extrato, no mesmo envio."""
+    from apps.hub.month_missing import posted_state
     from apps.hub.month_sources_step import MonthStepForm, read_month_files
     from apps.hub.multisource.common import MultisourceError
 
     if not files:
         messages.error(request, "Nenhum extrato do mês para cruzar com os documentos.")
-        return False
+        return
+    summaries = _summaries(files)
+    locked = [
+        item
+        for item in files
+        if (summary := summaries.get(item.pk)) is not None
+        and posted_state((summary.summary or {}).get("missing"))
+    ]
+    if locked:
+        messages.error(
+            request,
+            "O que faltava já está no arquivo do Domínio ("
+            + ", ".join(getattr(item.financial_account, "name", "") for item in locked)
+            + "). Desfaça no passo 3 antes de ler os documentos de novo.",
+        )
+        return
     form = MonthStepForm(request.POST, request.FILES)
     if not form.is_valid():
         messages.error(request, form.error_text())
-        return False
-    held = release_for_reading(
-        company=company, month=month, files=files, actor=request.user, request=request
-    )
-    if len(held) == len(files):
-        messages.error(request, HELD_TEXT)
-        return False
-    if held:  # um extrato novo do mês é lido; os do arquivo baixado ficam como estão
-        files = [item for item in files if item not in held]
-        messages.warning(
-            request,
-            "Não lidos de novo, porque o arquivo deles já foi baixado: "
-            + ", ".join(getattr(item.financial_account, "name", "") for item in held)
-            + ".",
-        )
+        return
     reader = shared_reader(office, company)
     done, failed = [], []
     for item in files:
@@ -618,8 +541,90 @@ def _read_all(
         )
     for text in failed:
         messages.error(request, text)
-    generate_and_tell(request, company, month)
-    return bool(done)
+
+
+def _post_all(
+    request: HttpRequest, files: list[ReconciliationSourceFile], *, include_already: bool
+) -> None:
+    """D-506 item 4: o que falta de todos os extratos do mês no arquivo, tudo ou nada."""
+    from apps.hub.month_missing import MissingError, post_missing, posted_state
+
+    summaries = _summaries(files)
+    targets = []
+    for item in files:
+        data = ((summaries.get(item.pk) or MonthSourcesSummary()).summary or {}).get(
+            "missing"
+        ) or {}
+        if posted_state(data) or data.get("error"):
+            continue
+        if data.get("entries") or (include_already and data.get("already_entries")):
+            targets.append(item)
+    if not targets:
+        messages.error(
+            request,
+            "Não há nada a pôr no arquivo: nada pronto falta no Domínio neste mês.",
+        )
+        return
+    totals = {"posted": 0, "skipped": 0, "already_included": 0}
+    try:
+        with transaction.atomic():
+            for item in targets:
+                try:
+                    done = post_missing(
+                        source=item,
+                        actor=request.user,
+                        request=request,
+                        include_already=include_already,
+                    )
+                except MissingError as exc:
+                    name = getattr(item.financial_account, "name", "")
+                    raise MissingError(f"{name}: {exc}") from exc
+                for key in totals:
+                    totals[key] += int(done.get(key) or 0)
+    except MissingError as exc:
+        messages.error(request, f"Nada foi posto no arquivo. {exc}")
+        return
+    posted = totals["posted"]
+    text = (
+        f"{posted} lançamento{'s' if posted != 1 else ''} de {len(targets)} extrato"
+        f"{'s' if len(targets) != 1 else ''} no arquivo do Domínio. Gere o arquivo do mês no "
+        "passo 4."
+    )
+    if totals["already_included"]:
+        count = totals["already_included"]
+        text += (
+            f" {count} já est{'ão' if count != 1 else 'á'} no Domínio: confira antes de importar "
+            "para não lançar duas vezes."
+        )
+    messages.success(request, text)
+
+
+def _undo_all(request: HttpRequest, files: list[ReconciliationSourceFile]) -> None:
+    from apps.hub.month_missing import MissingError, posted_state, undo_missing
+
+    summaries = _summaries(files)
+    targets = [
+        item
+        for item in files
+        if (summary := summaries.get(item.pk)) is not None
+        and posted_state((summary.summary or {}).get("missing"))
+    ]
+    if not targets:
+        messages.error(request, "Não há lançamentos do mês para desfazer.")
+        return
+    count = 0
+    try:
+        with transaction.atomic():
+            for item in targets:
+                count += undo_missing(source=item, actor=request.user, request=request)
+    except MissingError as exc:
+        messages.error(request, f"Nada foi desfeito. {exc}")
+        return
+    messages.success(
+        request,
+        f"{count} lançamento{'s' if count != 1 else ''} desfeito{'s' if count != 1 else ''}; "
+        "a lista do que falta no Domínio voltou a valer.",
+    )
 
 
 __all__ = [

@@ -26,8 +26,8 @@ from apps.hub.views import office_required, refuse
 DIRECTION_LABELS = {"inflow": "Entrada", "outflow": "Saída"}
 # D-485 item 1: where each rule came from.
 ORIGIN_LEDGER = "Razão"
-ORIGIN_BOTH = "Razão e documentos do mês"
-ORIGIN_FILES = "Documentos do mês"
+ORIGIN_BOTH = "Razão e arquivos do mês"
+ORIGIN_FILES = "Outros arquivos do mês"
 ORIGIN_AI = "IA"  # D-487
 
 

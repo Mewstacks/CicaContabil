@@ -11,7 +11,7 @@ from django.urls import reverse
 from openpyxl import Workbook
 from tests.test_depara_ledger import setup  # noqa: F401  (fixture reuse)
 from tests.test_month_close import D15, office  # noqa: F401
-from tests.test_month_missing import ready  # noqa: F401
+from tests.test_month_missing import _month_file, _output, ready  # noqa: F401
 
 import apps.hub.month_sources_step  # noqa: F401
 from apps.hub.models import (
@@ -21,6 +21,7 @@ from apps.hub.models import (
     ReconciliationSourceFile,
 )
 from apps.hub.month_company import month_url, shared_reader, statement_files
+from apps.hub.month_missing import build_missing, posted_state
 from apps.hub.reconciliation_service import create_source_file, process_run
 
 pytestmark = pytest.mark.django_db
@@ -107,17 +108,13 @@ def test_month_page_lists_every_account_and_the_four_steps(ready):  # noqa: F811
         "Importação de outubro de 2026 · 2 extratos",
         "Extratos do mês",
         "Documentos do mês",
-        "Arquivo do Domínio",
-        "Sai sozinho depois dos documentos",
-        "Conferência com o Razão",
-        "Depois de importar o arquivo no Domínio",
-        "Ler os documentos e gerar o arquivo",
+        "Pôr no arquivo do Domínio",
+        "Arquivo do Domínio do mês",
+        "Um arquivo com todas as contas de outubro de 2026",
+        "Ler os arquivos do mês",
     ):
         assert text in html, text
     assert "Banco" in html and "Itaú" in html
-    # D-512: a conferência com o Razão é o último passo, e nada pede para “pôr no arquivo”.
-    assert html.index('id="arquivo-dominio"') < html.index('id="conferencia-razao"')
-    assert "Pôr " not in html
     # D-508: antes da leitura, o envio fica aberto e não há “Leitura concluída”.
     assert "Leitura concluída" not in html and "month-files-again" not in html
     # D-507: sem a tabela “Cada conta do mês” no passo 2.
@@ -156,8 +153,8 @@ def test_documents_are_read_with_every_statement_of_the_month(ready, monkeypatch
             "cashbook": SimpleUploadedFile("caixa.xlsx", stream.getvalue()),
         },
     )
-    assert response.status_code == 302 and response["Location"].endswith("#arquivo-dominio")
-    text = " ".join(str(item) for item in get_messages(response.wsgi_request))
+    assert response.status_code == 302 and response["Location"].endswith("#documentos-do-mes")
+    text = str(list(get_messages(response.wsgi_request))[-1])
     assert "Documentos do mês lidos com 2 extratos: Banco, Itaú." in text
     sources = {summary.source_file_id for summary in MonthSourcesSummary.objects.all()}
     assert sources == {ready["source"].pk, itau.pk}
@@ -165,13 +162,48 @@ def test_documents_are_read_with_every_statement_of_the_month(ready, monkeypatch
     assert "Lidos com 2 de 2 extratos" in html
     # D-508 item 2: a leitura acabou e o envio fica fechado em “Enviar os arquivos de novo”.
     assert "Leitura concluída</span> com os 2 extratos" in html
-    assert 'href="#arquivo-dominio">Ver o arquivo no passo 3' in html
+    assert 'href="#arquivo-do-mes">Ver o que falta no Domínio no passo 3' in html
     form = html.split('class="multisource-manual month-files-again"')[1].split("</details>")[0]
-    assert "Enviar os arquivos de novo" in form and "gerar o arquivo</button>" in form
+    assert "Enviar os arquivos de novo" in form and "Ler os arquivos do mês" in form
     # D-510: o arquivo lido com os dois extratos aparece uma vez, com o nome e o que é.
     attached = html.split('id="month-attached-title"')[1].split("</section>")[0]
     assert "Arquivos anexados (1)" in attached and attached.count("caixa.xlsx") == 1
     assert "Caixa do cliente" in attached
+
+
+def test_post_and_undo_the_whole_month_at_once(ready, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
+    _summary(ready, ready["source"], build_missing(_output(), ready["source"], has_reference=True))
+    html = ready["client"].get(_url(ready)).content.decode()
+    assert "3 lançamentos de todas as contas" in html and "Pôr tudo no arquivo" in html
+
+    response = _action(ready, {"action": "post_all"})
+    assert response["Location"].endswith("#arquivo-do-mes")
+    assert "3 lançamentos de 1 extrato no arquivo do Domínio" in str(
+        list(get_messages(response.wsgi_request))[-1]
+    )
+    summary = MonthSourcesSummary.objects.get(source_file=ready["source"])
+    assert posted_state(summary.summary["missing"])["count"] == 3
+    assert JournalEntry.objects.filter(purpose="month_close").count() == 3
+    html = ready["client"].get(_url(ready)).content.decode()
+    assert "3 lançamentos no arquivo" in html and "Desfazer o mês" in html
+
+    # Com o mês no arquivo, ler os documentos de novo espera o desfazer.
+    response = _action(ready, {"action": "simulate", "month": OCT})
+    assert "Desfaça no passo 3" in str(list(get_messages(response.wsgi_request))[-1])
+
+    _action(ready, {"action": "undo_all"})
+    summary.refresh_from_db()
+    assert posted_state(summary.summary["missing"]) is None
+    assert set(
+        JournalEntry.objects.filter(purpose="month_close").values_list("state", flat=True)
+    ) == {JournalEntry.State.INVALID}
+
+
+def test_nothing_to_post_says_so(ready):  # noqa: F811
+    response = _action(ready, {"action": "post_all"})
+    assert "Não há nada a pôr" in str(list(get_messages(response.wsgi_request))[-1])
+    assert not JournalEntry.objects.filter(purpose="month_close").exists()
 
 
 def test_export_returns_to_the_month_page(ready):  # noqa: F811
@@ -217,7 +249,7 @@ def test_step_three_points_to_the_warnings_instead_of_saying_nothing_is_missing(
     warnings = html.split('class="month-read-warnings"')[1].split("</ul>")[0]
     assert ready["source"].financial_account.name in warnings
     assert "Cada conta do mês" not in html
-    assert "Nenhum lançamento pronto falta" not in html
+    assert "não mostraram nada que falte" not in html
 
 
 def test_a_company_of_another_office_is_not_found(ready):  # noqa: F811
@@ -230,7 +262,7 @@ def test_a_company_of_another_office_is_not_found(ready):  # noqa: F811
     page = reverse("hub:reconciliation-month", args=[foreign.pk, OCT])
     action = reverse("hub:reconciliation-month-action", args=[foreign.pk, OCT])
     assert ready["client"].get(page).status_code == 404
-    response = ready["client"].post(action, {"action": "generate"})
+    response = ready["client"].post(action, {"action": "post_all"})
     assert response.status_code == 404 and "Alheia" not in response.content.decode()
     assert ready["client"].get(_url(ready).replace(OCT, "2026-13")).status_code == 404
     assert not JournalEntry.objects.filter(purpose="month_close").exists()

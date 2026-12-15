@@ -11047,8 +11047,7 @@ def _ledger_after_upload(
     if direct_use_enabled(account.organization):
         from apps.hub.ledger_request_views import result_url
 
-        # D-474: the result itself; D-512: at the documents, the next thing the person does.
-        url = result_url(source, months[0], "#outros-arquivos")
+        url = result_url(source, months[0])  # D-474: the result itself, at step 2
     requested, failures = [], []
     for month in months:
         already = (
@@ -11466,7 +11465,6 @@ def reconciliation_source_review(request: HttpRequest, source_id: str) -> HttpRe
         context["direct_use_ignored"] = ignored
         context["direct_use_unconferred"] = max(unmatched - ignored, 0)
         context["page_title"] = "Resultado do extrato"  # D-398
-        context.update(_month_file_context(source, context, can_review_conference))  # D-512
         context["direct_use_summary"] = _direct_use_source_summary(source, outcomes, context)
         _direct_use_export_and_rules(request, source, context, can_review_conference)
         start = str(
@@ -11503,20 +11501,6 @@ def reconciliation_source_review(request: HttpRequest, source_id: str) -> HttpRe
     return response
 
 
-def _month_file_context(
-    source: ReconciliationSourceFile, context: dict[str, Any], can_write: bool
-) -> dict[str, Any]:
-    """D-512: o arquivo do mês da empresa, igual na página do extrato e na do mês."""
-    from apps.hub.month_company import file_context
-    from apps.hub.month_sources_step import month_of
-
-    month = month_of(context)
-    if month is None:
-        return {}
-    office = cast(Organization, context["office"])
-    return file_context(office, source.company, month, can_write=can_write and not office.is_demo)
-
-
 def _direct_use_export_and_rules(
     request: HttpRequest,
     source: ReconciliationSourceFile,
@@ -11527,7 +11511,6 @@ def _direct_use_export_and_rules(
     from apps.hub.accounting_import import export_allowed
     from apps.hub.depara_ai_complete import ai_rule_rows
     from apps.hub.depara_ledger_views import ledger_rule_rows, month_file_rule_rows
-    from apps.hub.month_autofile import was_downloaded
     from apps.hub.month_company import discard_url
     from apps.hub.reconciliation_service import get_accounting_export_adapter
 
@@ -11578,25 +11561,21 @@ def _direct_use_export_and_rules(
             "next": review_url + (f"?{query}" if query else ""),
         }
         summary["action"] = "Baixar arquivo do Domínio"
-        summary["text"] = "Só o que ainda não está no Domínio. Baixe e importe lá."
+        summary["text"] = (
+            "É o que faltava no Razão: movimentos que uma regra reconheceu e o que os outros "
+            "arquivos do mês mostraram. "
+            "Baixe o arquivo e importe no Domínio."
+        )
     elif summary["state"] == "send":
         summary["href"] = "#arquivo-dominio"
-    elif exports and (
-        summary["state"] in {"done", "attention", "decide", "waiting"}
-        # D-512: o arquivo que ninguém baixou vem antes de anexar os documentos.
-        or (summary["state"] == "files" and not was_downloaded(exports[0]["export"]))
-    ):
+    elif exports and summary["state"] in {"done", "attention"}:
         # D-408: once the file exists, downloading it stays the main action of the month.
-        latest = exports[0]["export"]
-        if latest.state == AccountingExport.State.READY and not context.get("month_file_waiting"):
-            count = exports[0]["count"]
-            many = "s" if count != 1 else ""
-            summary["title"] = f"Arquivo do Domínio pronto com {count} lançamento{many}"
-            left = int(context.get("month_file_left_count") or 0)
-            summary["text"] = "Baixe e importe no Domínio." + (
-                f" {left} ite{'ns ficaram' if left != 1 else 'm ficou'} de fora; veja no passo 3."
-                if left
-                else ""
+        if summary["state"] == "attention":
+            pending = summary["title"]
+            summary["title"] = "Arquivo do Domínio pronto para baixar"
+            summary["text"] = (
+                f"{pending[:1].upper()}{pending[1:]}: a CICA não lançou esses movimentos para "
+                "não duplicar ou por não reconhecer o histórico; veja na lista abaixo."
             )
         summary["action"], summary["href"] = "Baixar arquivo do Domínio", exports[0]["url"]
     wanted = request.GET.get("baixar", "")
@@ -11691,7 +11670,6 @@ def _direct_use_source_summary(
     )
     period = month_label or "este período"
     considered = total - counts["ignored"] - counts["repeated_file"]
-    waiting_file = bool(context.get("month_file_waiting")) and bool(pending_missing)
     if counts["before_ledger"] and counts["before_ledger"] >= considered:
         # D-469: o Razão de antes de setembro de 2026 não pode ser pedido; não prometer a espera.
         state, title = "old", "Extrato de antes de setembro de 2026"
@@ -11700,37 +11678,27 @@ def _direct_use_source_summary(
             "Importe o extrato do mês certo."
         )
         action, href = "Importar extrato", reverse("hub:reconciliation") + "?open_upload=1"
-    elif not files_done and not posted and counts["statement_only"] != total:
-        # D-463, D-512: os documentos são o próximo passo, com ou sem o Razão.
-        state, title = "files", f"Anexe os documentos de {period}"
-        text = (
-            "Francesinha, planilhas, títulos e escaneados. A CICA confere com o Domínio e gera o "
-            "arquivo sozinha."
-        )
-        action, href = "Anexar os documentos", "#outros-arquivos"
-    elif waiting_file:
-        state, title = "waiting", "Conferindo com o Domínio"
-        text = (
-            f"A CICA está buscando o que já foi lançado em {period} e gera o arquivo assim que "
-            "terminar."
-        )
-        action, href = "Ver o arquivo", "#arquivo-dominio"
+    elif counts["no_razao"] and not (posted or pending_missing):
+        # D-493: com o arquivo do mês montado, o Razão vira conferência e não trava o envio.
+        state, title = "waiting", "Aguardando o Razão do Domínio"
+        text = f"A CICA pediu ao Domínio o Razão de {period}. Esta tela se atualiza sozinha."
+        action, href = "Atualizar Razão", "#passo-razao"  # D-474: step 2, on this page
     elif posted:
         state = "send"
         plural = "s" if posted != 1 else ""
         title = f"{posted} lançamento{plural} da CICA pronto{plural} para enviar ao Domínio"
-        text = "Gere o arquivo e importe no Domínio."
+        text = "Gere o arquivo em Exportações e importe no Domínio."
         action, href = "Enviar ao Domínio", exports_url
     elif pending_missing:
-        # D-512: mês lido antes da geração automática, ou descartado; um botão gera o arquivo.
+        # D-471: os outros arquivos mostraram o que falta no Domínio; esse é o próximo passo.
         state = "missing"
         many = pending_missing != 1
         title = (
             f"{pending_missing} lançamento{'s' if many else ''} falta{'m' if many else ''} no "
             "Domínio"
         )
-        text = "Gere o arquivo e importe no Domínio."
-        action, href = "Ver o arquivo", "#arquivo-dominio"
+        text = ""
+        action, href = "Ver o que falta no Domínio", "#falta-no-dominio"
     elif undecided:
         # D-493: movimento sem contrapartida não deixa o mês dizer “nada a enviar”.
         state = "decide"
@@ -11750,10 +11718,11 @@ def _direct_use_source_summary(
         state, title = "consult", "Extrato só para consulta"
         text = "Sem conta contábil no Domínio: não há Razão para comparar."
         action, href = "Relatório (imprimir ou PDF)", report_url
-    elif counts["no_razao"]:
-        state, title = "waiting", "Falta conferir com o Razão do Domínio"
-        text = f"O Razão de {period} ainda não chegou."
-        action, href = "Ir para a conferência", "#passo-razao"  # D-474: on this page
+    elif not files_done and counts["statement_only"] != total:
+        # D-463: o mês não aparece concluído antes dos outros arquivos (opcional, mas é o caminho).
+        state, title = "files", "Falta anexar os outros arquivos do mês"
+        text = "Anexe a francesinha, as planilhas e os escaneados do mês."
+        action, href = "Anexar os outros arquivos", "#outros-arquivos"
     else:
         state = "done"
         title = f"{period[:1].upper()}{period[1:]} conciliado: nada a enviar ao Domínio"
@@ -11775,16 +11744,12 @@ def _direct_use_source_summary(
         else f"{counts['confirmed']} de {total} conferidos"
     )
     step3 = (
-        "Conferindo com o Domínio"
-        if waiting_file
-        else f"{posted} pronto{'s' if posted != 1 else ''} para enviar"
+        f"{posted} pronto{'s' if posted != 1 else ''} para enviar"
         if posted
-        else f"{pending_missing} para gerar"
-        if pending_missing
         else f"{exported} enviado{'s' if exported != 1 else ''}"
         if exported
-        else "Depois dos documentos"
-        if state == "files"
+        else "Depois do Razão"
+        if counts["no_razao"] and state != "old"
         else "Nada a enviar"
     )
     from apps.hub.templatetags.statement_labels import nome_extrato
@@ -11795,29 +11760,23 @@ def _direct_use_source_summary(
             "detail": nome_extrato(source.original_filename),
             "done": True,
         },
-        # D-462: os documentos do mês, na mesma página.
         {
-            "title": "Documentos do mês",
+            "title": "Conferência com o Razão",
+            "detail": step2,
+            "done": not counts["no_razao"] and state != "old",
+            "anchor": "passo-razao",  # D-474
+        },
+        # D-462: os outros arquivos do mês, na mesma página (só mostrar).
+        {
+            "title": "Outros arquivos do mês",
             "detail": "Não se aplica" if state == "old" else files_detail,  # D-470
             "done": files_done or state == "old",
             "anchor": "outros-arquivos",
         },
         {
-            "title": "Arquivo do Domínio",
+            "title": "Arquivo para o Domínio",
             "detail": step3,
-            "done": state in {"done", "consult", "old"}
-            or bool(exported and not posted and not pending_missing),
-            "anchor": "arquivo-dominio",
-        },
-        # D-512: o Razão confere o mês depois da importação; não é o ponto de partida.
-        {
-            "title": "Conferência com o Razão",
-            "detail": step2,
-            "done": bool(total)
-            and not counts["no_razao"]
-            and state != "old"
-            and counts["confirmed"] >= considered,
-            "anchor": "passo-razao",  # D-474
+            "done": state in {"done", "consult", "files", "old"},
         },
     ]
     # D-465: linha do tempo vertical; o primeiro passo não feito é o de agora.
@@ -13135,26 +13094,14 @@ def reconciliation_export_download(request: HttpRequest, export_id: str) -> File
             metadata={"expected_hash": export.content_hash[:12]},
         )
         raise Http404("Arquivo de exportação indisponível.")
-    with transaction.atomic():
-        # D-512: a file nobody downloaded may be replaced; the row lock settles who came first.
-        if not (
-            AccountingExport.objects.select_for_update()
-            .filter(
-                pk=export.pk,
-                organization=office,
-                state__in=[AccountingExport.State.READY, AccountingExport.State.CONFIRMED],
-            )
-            .exists()
-        ):
-            raise Http404("Arquivo de exportação indisponível.")
-        record_event(
-            action="hub.reconciliation.export_downloaded",
-            actor=request.user,
-            organization=office,
-            target=export,
-            request=request,
-            metadata={"hash": export.content_hash[:12]},
-        )
+    record_event(
+        action="hub.reconciliation.export_downloaded",
+        actor=request.user,
+        organization=office,
+        target=export,
+        request=request,
+        metadata={"hash": export.content_hash[:12]},
+    )
     response = FileResponse(
         export.content.open("rb"),
         as_attachment=True,

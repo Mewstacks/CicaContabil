@@ -6,6 +6,7 @@ from datetime import date
 from types import SimpleNamespace
 
 import pytest
+from django.contrib.messages import get_messages
 from django.urls import reverse
 from tests.test_depara_ledger import setup  # noqa: F401  (fixture reuse)
 from tests.test_month_close import D15, OCT, office  # noqa: F401
@@ -23,11 +24,8 @@ from apps.hub.month_missing import (
     NO_REFERENCE,
     POSTED_ACTION,
     UNDONE_ACTION,
-    MissingError,
     build_missing,
-    post_missing,
     posted_state,
-    undo_missing,
 )
 from apps.hub.multisource.month_file import (
     BANK,
@@ -96,10 +94,10 @@ def _summary(ready, missing):
     )
 
 
-def _user(ready):
-    from django.contrib.auth import get_user_model
-
-    return get_user_model().objects.get(pk=ready["client"].session["_auth_user_id"])
+def _post(client, source, action):
+    return client.post(
+        reverse("hub:reconciliation-source-month-files", args=[source.pk]), {"action": action}
+    )
 
 
 def _review(ready):
@@ -171,19 +169,19 @@ def test_without_the_razao_of_the_month_the_file_still_comes_out(ready, monkeypa
 
 def test_post_undo_and_post_again_from_the_result_page(ready, monkeypatch):
     monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
-    source = ready["source"]
+    source, client = ready["source"], ready["client"]
     _summary(ready, build_missing(_output(), source, has_reference=True))
     html = _review(ready)
-    assert "Lançamentos desta conta para o arquivo (3)" in html
-    assert "3 lançamentos</strong> do mês ainda sem arquivo" in html
-    assert "Gerar o arquivo do mês" in html and "Pôr " not in html  # D-512
-    assert "Ficaram de fora desta conta (1)" in html and "PIX SEM NOME" in html
-    assert "Já no Domínio, fora do arquivo (2)" in html
+    assert "O que falta no Domínio (3)" in html
+    assert "Pôr 3 lançamentos no arquivo do Domínio" in html
+    assert "Fica para a contadora (1)" in html and "PIX SEM NOME" in html
+    assert "2 itens já estão no Domínio" in html
     assert "3 faltam no Domínio" in html  # linha do tempo do passo 3
     # Situação do mês: o próximo passo é a lista (D-471).
-    assert "3 lançamentos faltam no Domínio" in html and 'href="#arquivo-dominio"' in html
+    assert "3 lançamentos faltam no Domínio" in html and 'href="#falta-no-dominio"' in html
 
-    post_missing(source=source, actor=_user(ready))
+    response = _post(client, source, "post_missing")
+    assert response.status_code == 302 and response["Location"].endswith("#outros-arquivos")
     summary = MonthSourcesSummary.objects.get(source_file=source)
     ids = summary.summary["missing"]["posted"]["entry_ids"]
     entries = JournalEntry.objects.filter(pk__in=ids)
@@ -195,36 +193,35 @@ def test_post_undo_and_post_again_from_the_result_page(ready, monkeypatch):
     assert AuditEvent.objects.filter(action=POSTED_ACTION).count() == 1
 
     html = _review(ready)
-    assert "Lançamentos desta conta no arquivo (3)" in html
-    assert "3 no arquivo do Domínio" in html
+    assert "No arquivo do Domínio" in html and "3 no arquivo do Domínio" in html
+    assert "Pôr 3 lançamentos" not in html
     # Passo 4: o recebimento (ligado ao movimento) e as duas baixas vão no arquivo.
     assert "3 lançamentos da CICA prontos para enviar ao Domínio" in html
 
-    with pytest.raises(MissingError, match="já estão no arquivo do Domínio"):
-        post_missing(source=source, actor=_user(ready))
+    response = _post(client, source, "post_missing")
+    assert "já estão no arquivo do Domínio" in str(list(get_messages(response.wsgi_request))[-1])
     assert JournalEntry.objects.filter(purpose="month_close").count() == 3
 
-    undo_missing(source=source, actor=_user(ready))
+    _post(client, source, "undo_missing")
     assert set(entries.values_list("state", flat=True)) == {JournalEntry.State.INVALID}
     assert (
         posted_state(MonthSourcesSummary.objects.get(source_file=source).summary["missing"]) is None
     )
     assert AuditEvent.objects.filter(action=UNDONE_ACTION).count() == 1
 
-    # o movimento desfeito volta a poder ser lançado
-    post_missing(source=source, actor=_user(ready))
+    _post(client, source, "post_missing")  # o movimento desfeito volta a poder ser lançado
     summary.refresh_from_db()
     again = summary.summary["missing"]["posted"]["entry_ids"]
     assert len(again) == 3
     JournalEntry.objects.filter(pk=again[0]).update(state=JournalEntry.State.EXPORTED)
-    with pytest.raises(MissingError, match="estorne no Domínio"):
-        undo_missing(source=source, actor=_user(ready))
+    response = _post(client, source, "undo_missing")
+    assert "estorne no Domínio" in str(list(get_messages(response.wsgi_request))[-1])
 
 
 def test_what_the_razao_has_stays_marked_and_goes_to_the_file_when_chosen(ready, monkeypatch):
     """D-493 item 3: o que o Razão já tem fica à vista, marcado, e vai ao arquivo se escolhido."""
     monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
-    source = ready["source"]
+    source, client = ready["source"], ready["client"]
     data = build_missing(_output(), source, has_reference=True)
     already = data["already_entries"]
     assert [entry["history"] for entry in already] == ["TARIFA", "Natureza — TARIFA"]
@@ -232,10 +229,14 @@ def test_what_the_razao_has_stays_marked_and_goes_to_the_file_when_chosen(ready,
     assert data["already_total"] == "86,44"
     _summary(ready, data)
     html = _review(ready)
-    assert "Já no Domínio, fora do arquivo (2)" in html and 'name="include_already"' in html
+    assert "Já no Domínio (2)" in html and 'name="include_already"' in html
 
-    done = post_missing(source=source, actor=_user(ready), include_already=True)
-    assert done == {"posted": 5, "skipped": 0, "already_included": 2}
+    response = client.post(
+        reverse("hub:reconciliation-source-month-files", args=[source.pk]),
+        {"action": "post_missing", "include_already": "1"},
+    )
+    text = str(list(get_messages(response.wsgi_request))[-1])
+    assert "5 lançamentos no arquivo do Domínio" in text and "2 já estão no Domínio" in text
     ids = MonthSourcesSummary.objects.get(source_file=source).summary["missing"]["posted"]
     assert ids["already_included"] == 2 and len(ids["entry_ids"]) == 5
     tariff = JournalEntry.objects.get(purpose="month_close", history="TARIFA")
@@ -267,14 +268,18 @@ def test_chosen_already_in_dominio_goes_even_when_reconciled(ready, monkeypatch)
     from apps.hub.reconciliation_service import validate_journal_entry
 
     monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
-    source = ready["source"]
+    source, client = ready["source"], ready["client"]
     data = build_missing(_output(), source, has_reference=True)
     _summary(ready, data)
     tariff_movement = NormalizedMovement.objects.get(pk=data["already_entries"][0]["movement"])
     _reconcile(ready, tariff_movement)
 
-    done = post_missing(source=source, actor=_user(ready), include_already=True)
-    assert done["posted"] == 5
+    response = client.post(
+        reverse("hub:reconciliation-source-month-files", args=[source.pk]),
+        {"action": "post_missing", "include_already": "1"},
+    )
+    text = str(list(get_messages(response.wsgi_request))[-1])
+    assert "5 lançamentos no arquivo do Domínio" in text, text
     tariff = JournalEntry.objects.get(purpose="month_close", history="TARIFA")
     assert tariff.already_in_dominio and tariff.state == JournalEntry.State.APPROVED
     assert validate_journal_entry(tariff) == []
@@ -290,13 +295,13 @@ def test_without_the_choice_what_the_razao_has_stays_out(ready, monkeypatch):
     monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
     source = ready["source"]
     _summary(ready, build_missing(_output(), source, has_reference=True))
-    post_missing(source=source, actor=_user(ready))
+    _post(ready["client"], source, "post_missing")
     assert not JournalEntry.objects.filter(purpose="month_close", history="TARIFA").exists()
 
 
 def test_post_checks_again_and_skips_what_was_booked_meanwhile(ready, monkeypatch):
     monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
-    source = ready["source"]
+    source, client = ready["source"], ready["client"]
     data = build_missing(_output(), source, has_reference=True)
     _summary(ready, data)
     movement = NormalizedMovement.objects.get(pk=data["entries"][0]["movement"])
@@ -308,16 +313,30 @@ def test_post_checks_again_and_skips_what_was_booked_meanwhile(ready, monkeypatc
         history="lançado à parte",
         state=JournalEntry.State.APPROVED,
     )
-    done = post_missing(source=source, actor=_user(ready))
-    assert done["posted"] == 2 and done["skipped"] == 1
+    response = _post(client, source, "post_missing")
+    text = str(list(get_messages(response.wsgi_request))[-1])
+    assert "2 lançamentos no arquivo do Domínio" in text and "1 ficou fora" in text
     assert JournalEntry.objects.filter(purpose="month_close").count() == 2
+
+
+def test_reading_the_files_again_waits_for_the_undo(ready, monkeypatch):
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
+    source, client = ready["source"], ready["client"]
+    _summary(ready, build_missing(_output(), source, has_reference=True))
+    _post(client, source, "post_missing")
+    response = client.post(
+        reverse("hub:reconciliation-source-month-files", args=[source.pk]),
+        {"month": "2026-10", "action": "simulate"},
+    )
+    assert "Desfaça-os antes" in str(list(get_messages(response.wsgi_request))[-1])
+    assert JournalEntry.objects.filter(purpose="month_close").count() == 3
 
 
 def test_a_list_error_is_shown_without_the_button(ready):
     _summary(ready, {"error": "A empresa ainda não tem o plano de contas do Domínio na CICA."})
     html = _review(ready)
-    assert "ainda não tem o plano de contas" in html
-    assert 'value="generate" data-busy-label="Conferindo' not in html
+    assert "O que falta no Domínio" in html and "ainda não tem o plano de contas" in html
+    assert "post_missing" not in html
 
 
 def test_reading_the_files_for_real_builds_the_list_with_the_chart(office, settings, monkeypatch):  # noqa: F811
@@ -365,7 +384,7 @@ def test_reading_the_files_for_real_builds_the_list_with_the_chart(office, setti
     assert response.status_code == 302
     missing = MonthSourcesSummary.objects.get(source_file=source).summary["missing"]
     assert missing["error"] == "", missing
-    # A tarifa já está no Razão e o depósito não tem conta: nada a lançar, nenhum arquivo.
+    # A tarifa já está no Razão; nada é lançado ao ler, só ao apertar o botão.
     assert missing["already"] >= 1
     assert all("TARIFA" not in entry["history"] for entry in missing["entries"])
     assert missing["posted"] is None
@@ -626,12 +645,12 @@ def test_saved_list_is_checked_again_when_the_settlements_arrive(ready, monkeypa
 
     monkeypatch.setattr("apps.hub.month_settlements.month_index", month_index)
     monkeypatch.setattr("apps.hub.month_missing.settled_read", lambda company, month: "")
-    assert "Ficaram de fora desta conta (3)" in _review(ready)  # sem leitura recebida, nada muda
+    assert "Fica para a contadora (3)" in _review(ready)  # sem leitura recebida, nada muda
     assert reads == []
 
     monkeypatch.setattr("apps.hub.month_missing.settled_read", lambda company, month: "job-1")
     html = _review(ready)
-    assert "Ficaram de fora desta conta (2)" in html and "PIAZZA" not in html
+    assert "Fica para a contadora (2)" in html and "PIAZZA" not in html
     saved = MonthSourcesSummary.objects.get(source_file=ready["source"]).summary["missing"]
     assert [row["history"][:16] for row in saved["left_out"]] == [
         "PIX SEM NOME",
@@ -708,5 +727,5 @@ def test_step_says_which_statements_were_crossed(ready):
         },
     )
     html = _review(ready)
-    assert "Cruzado com os extratos de Caixa, CEF." in html
-    assert "3 movimentos dessas contas entram pelo extrato de cada uma." in html
+    assert "Cruzado na mesma rodada com os extratos de Caixa, CEF." in html
+    assert "3 movimentos dessas contas entram pelo passo 3 do extrato de cada uma." in html

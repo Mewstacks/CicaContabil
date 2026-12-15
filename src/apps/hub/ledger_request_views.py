@@ -425,7 +425,7 @@ def ledger_request(request: HttpRequest) -> HttpResponse:
         return redirect(_url(account, month, source))
     from apps.hub.ledger_requests import request_ledger
 
-    # D-474: asked from the conference step of the result, the answer comes back there.
+    # D-474: asked from step 2 of the statement result, the answer comes back there.
     back = result_url(source, month) if values.get("return_to") == RESULT and source else ""
     active = context.get("ledger_active_job")
     if active is not None and str(active["job"].request_key) != str(
@@ -575,11 +575,9 @@ def ledger_retry(request: HttpRequest, job_id: UUID) -> HttpResponse:
 RESULT = "result"
 
 
-def result_url(
-    source: ReconciliationSourceFile, month: date, anchor: str = "#passo-razao"
-) -> str:
-    """D-474: the statement result, opened at the conference step (the last one since D-512)."""
-    return _conference(source, month) + anchor
+def result_url(source: ReconciliationSourceFile, month: date) -> str:
+    """D-474: the statement result, opened at step 2 (Conferência com o Razão)."""
+    return _conference(source, month) + "#passo-razao"
 
 
 def inline_ledger(

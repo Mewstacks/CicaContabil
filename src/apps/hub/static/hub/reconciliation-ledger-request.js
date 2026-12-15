@@ -109,9 +109,7 @@
       // D-403: the running search ended; show the fresh page (result, problem or retry).
       if (!data.poll && row.matches('[data-ledger-progress]')
           && !(autoOpen && conferenceUrl && ['imported', 'empty'].includes(data.status))) {
-        // D-512: never drop documents the person is still attaching on the same page.
-        const attaching = [...document.querySelectorAll('input[type="file"]')].some((input) => input.files.length);
-        if (!attaching) window.location.reload();
+        window.location.reload();
       }
     } finally { window.clearTimeout(timeout); }
   };

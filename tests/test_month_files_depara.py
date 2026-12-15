@@ -231,7 +231,7 @@ def test_panel_shows_the_origin_and_the_month_file_suggestions(
         "1.1",
         "4.1",
     )
-    assert row["origin"] == "Documentos do mês" and row["support"] == 1
+    assert row["origin"] == "Outros arquivos do mês" and row["support"] == 1
     assert {r["origin"] for r in ledger_rule_rows(enabled["account"])} == {"Razão"}
     html = (
         enabled["client"]
@@ -239,7 +239,7 @@ def test_panel_shows_the_origin_and_the_month_file_suggestions(
         .content.decode()
     )
     assert "Aprendidas do Razão do Domínio" not in html  # a origem vai em cada regra (D-277)
-    assert "Documentos do mês · 1 movimento · ative ou descarte no passo 3" in html
+    assert "Outros arquivos do mês · 1 movimento · ative ou descarte no passo 3" in html
     assert re.search(r"<small>Razão · \d+ movimentos", html)
     # Descartada no passo 3, a sugestão sai do painel.
     ReconciliationRule.objects.filter(pk=rule_id).update(state="disabled")

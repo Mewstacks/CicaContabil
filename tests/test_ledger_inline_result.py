@@ -1,4 +1,4 @@
-"""D-474: the Razão is asked and followed in the statement result (last step, D-512). Synthetic."""
+"""D-474: the Razão is asked and followed in step 2 of the statement result. Synthetic data."""
 
 from __future__ import annotations
 
@@ -55,17 +55,19 @@ def import_ofx(direct, discovered):
     )
 
 
-def test_ofx_import_opens_the_result_at_the_documents(direct, discovered, organization):
+def test_ofx_import_opens_the_result_with_the_search_in_step_two(direct, discovered, organization):
     agent(organization)
     response = import_ofx(direct, discovered)
     assert response.status_code == 302
     source = ReconciliationSourceFile.objects.get()
     location = response["Location"]
     assert location.startswith(reverse("hub:reconciliation-source-review", args=[source.pk]))
-    assert location.endswith("#outros-arquivos")  # D-512: the documents are the next step
-    assert NativeLedgerCollection.objects.count() == 1  # still asked, behind the scenes
+    assert location.endswith("#passo-razao")
+    assert NativeLedgerCollection.objects.count() == 1
     html = direct["client"].get(location.split("#")[0]).content.decode()
-    assert 'id="outros-arquivos"' in html and "data-ledger-progress" not in html
+    assert 'id="passo-razao"' in html
+    assert "Razão de 09/2026" in html and "data-ledger-progress" in html
+    assert "data-ledger-status-url=" in html
     assert 'name="return_to"' not in html  # one search per account and month (D-403)
     assert "Lendo o extrato" in html  # the file is still being read: same page, no redirect
 

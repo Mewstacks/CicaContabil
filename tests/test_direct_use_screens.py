@@ -169,13 +169,11 @@ def test_result_page_says_where_the_client_is_and_what_to_do(
     assert ">Baixar arquivo do Domínio</button>" in html
     # D-465: sem a faixa de passos; a página é a linha do tempo, com o conteúdo de cada passo.
     assert "direct-use-steps" not in html and 'class="month-timeline"' in html
-    # D-512: o Razão é o último passo, recolhido, para depois da importação.
-    order = ("Extrato importado", "Documentos do mês", "Arquivo do Domínio")
-    places = [html.index(f">{title}</h2>") for title in (*order, "Conferência com o Razão")]
-    assert places == sorted(places) and 'id="outros-arquivos"' in html
-    later = html.split("conference-later")[1]
-    assert "open" not in later.split(">")[0].replace("data-open-on-hash", "")
-    assert "Movimentos do extrato" in later.split("</ol>")[0]
+    assert ">Extrato importado</h2>" in html and ">Arquivo para o Domínio</h2>" in html
+    assert ">Outros arquivos do mês</h2>" in html and 'id="outros-arquivos"' in html
+    assert html.index("Extrato importado</h2>") < html.index("Conferência com o Razão</h2>")
+    assert html.index("Conferência com o Razão</h2>") < html.index("Outros arquivos do mês</h2>")
+    assert html.index("Outros arquivos do mês</h2>") < html.index("Arquivo para o Domínio</h2>")
     assert 'data-step-state="current"' in html
     assert "1 pronto para enviar" in html
     assert "Relatório (imprimir ou PDF)" in html
@@ -192,10 +190,10 @@ def test_result_page_when_everything_is_in_the_razao(
         )
     html = _html(enabled["client"], "hub:reconciliation-source-review", source.pk)
     # D-463: sem os outros arquivos do mês, o mês não aparece concluído.
-    assert "Anexe os documentos de outubro de 2026" in html
+    assert "Falta anexar os outros arquivos do mês" in html
     assert "conciliado: nada a enviar" not in html
-    assert 'href="#outros-arquivos">Anexar os documentos</a>' in html
-    assert "1 de 1 conferidos" in html and "Depois dos documentos" in html
+    assert 'href="#outros-arquivos">Anexar os outros arquivos</a>' in html
+    assert "1 de 1 conferidos" in html and "Nada a enviar" in html
     from apps.hub.models import MonthSourcesSummary
 
     MonthSourcesSummary.objects.create(
@@ -235,9 +233,8 @@ def test_result_page_without_the_razao_waits_for_it(
         )
         process_run(str(run.pk))
     html = _html(enabled["client"], "hub:reconciliation-source-review", source.pk)
-    # D-512: sem o Razão, o próximo passo continua sendo os documentos.
-    assert "Anexe os documentos de dezembro de 2026" in html
-    assert "Aguardando o Razão" in html and "Depois dos documentos" in html
+    assert "Aguardando o Razão do Domínio" in html and ">Atualizar Razão</a>" in html
+    assert "dezembro de 2026" in html and "Depois do Razão" in html
 
 
 def test_statement_before_september_2026_does_not_wait_for_the_razao(
@@ -270,7 +267,7 @@ def test_statement_before_september_2026_does_not_wait_for_the_razao(
     assert "Aguardando o Razão" not in html and "pediu ao Domínio o Razão" not in html
     # D-470: sem atalho do Razão e sem o envio do passo 3.
     assert "Buscar Razão" not in html and "Atualizar Razão" not in html
-    assert "Não se aplica" in html and "gerar o arquivo</button>" not in html
+    assert "Não se aplica" in html and "Ler os arquivos do mês" not in html
     overview = _html(enabled["client"], "hub:reconciliation")
     assert "Não se aplica" in overview
     movement = source.movements.get()
@@ -316,8 +313,8 @@ def test_result_page_generates_and_downloads_the_dominio_file_and_shows_rules(
     html = _html(enabled["client"], "hub:reconciliation-source-review", source.pk)
     assert ">Baixar arquivo do Domínio</button>" in html
     assert "Aqui você vê o que a CICA fez" not in html  # D-408
-    assert 'id="arquivo-dominio"' in html and "Arquivo do Domínio</h2>" in html
-    assert "1 lançamento</strong> do mês ainda sem arquivo" in html
+    assert 'id="arquivo-dominio"' in html and "Arquivo para o Domínio" in html
+    assert "Nenhum arquivo gerado ainda" in html
     assert 'id="regras-depara"' in html and "Regras DE-PARA desta conta" in html
     assert "Histórico do extrato (DE)" in html and "Débito (PARA)" in html
     assert "Abrir o DE-PARA da conta" in html
