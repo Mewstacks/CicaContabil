@@ -16676,3 +16676,8 @@ responsável, release v231). A IA respondeu (HTTP 200), o aviso “IA parada” 
   arquivo corrigido na máquina web tem o mesmo hash do commit. Em produção, só leitura, “sem linha” no Sicredi: SURIA 1,
   Xike 1, Duo 4 (eram 20) e Restelatto 21. A troca das 17 regras do Razão ainda não tinha ocorrido: acontece na próxima
   atualização de cada conta. CI `49616995790` ainda em andamento neste registro.
+- **“Montar agora” nas outras contas (15/12/2026, 15:44 a 15:47):** pedido pela tela, autorizado pelo responsável (“Pode
+  pedir”), em 12 contas do escritório. As 12 passadas terminaram, com 5 respostas da IA (HTTP 200). A troca das regras do Razão
+  ocorreu na Duo, na Restelatto e na Xike, como na simulação; a da conta Sicredi da SURIA ainda não. Cinco sugestões antigas da
+  IA (3 na Duo, 2 na Restelatto) foram retiradas porque o Razão usa outra conta, o que o sublinhado escondia. “Sem linha” no
+  escritório: 95 → 92. Desses, 24 o Razão lança em contas diferentes, 67 a IA não soube indicar e 1 teve a sugestão retirada.
