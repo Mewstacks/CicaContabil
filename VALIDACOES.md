@@ -16671,3 +16671,8 @@ responsável, release v231). A IA respondeu (HTTP 200), o aviso “IA parada” 
 - **Troca esperada na rotina do Razão:** 17 regras ativas “histórico igual a” do Sicredi dão lugar a regras “com as palavras”,
   com o mesmo débito e crédito. Todas passam na trava de ativação na simulação, e nenhuma tem lançamento vinculado. Duas da
   Restelatto seguem em rascunho, como antes, porque a conta 1100445 não aceita lançamento.
+- **Publicação:** commit `213e7561`; release v231 → v232 em 15/12/2026, autorizada pelo responsável no chat (“Corrige e
+  publica”). Web e worker na v232 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200; o
+  arquivo corrigido na máquina web tem o mesmo hash do commit. Em produção, só leitura, “sem linha” no Sicredi: SURIA 1,
+  Xike 1, Duo 4 (eram 20) e Restelatto 21. A troca das 17 regras do Razão ainda não tinha ocorrido: acontece na próxima
+  atualização de cada conta. CI `49616995790` ainda em andamento neste registro.

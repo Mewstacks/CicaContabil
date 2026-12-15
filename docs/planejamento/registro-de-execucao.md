@@ -5767,4 +5767,4 @@ na execução. Só teste; sem deploy.
 
 - [x] Chave da IA trocada pelo responsável e passada pedida pela tela na conta Sicredi da SURIA; a IA respondeu.
 - [x] D-517 registrada antes do código; correção, testes e simulação com dados reais (V-591).
-- [ ] Publicar (autorizado pelo responsável: “Corrige e publica”).
+- [x] Publicada na release v232 em 15/12/2026, autorizada pelo responsável: “Corrige e publica” (V-591).
