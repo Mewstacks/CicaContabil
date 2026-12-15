@@ -16574,5 +16574,10 @@ Executor Claude Code. Origem: 201 movimentos em “Para você decidir” na SURI
   migração.
 - **Navegador:** página do extrato com dados fictícios, no computador e em 375 px, tema escuro, sem rolagem lateral. As
   ferramentas ui-ux-pro-max, Watermelon e web-design-guidelines não estavam disponíveis nesta sessão.
-- **Não verificado:** o vínculo das duas contas da SURIA e a chegada do Razão delas pelo agente; só acontecem depois da
-  publicação. Não se sabe se os 20 rendimentos e IRRF já estão lançados no Domínio. **Não publicado.**
+- **Não verificado:** o vínculo das duas contas da SURIA e a chegada do Razão delas pelo agente; só acontecem na
+  próxima busca automática (15/12/2026, 14h10). Não se sabe se os 20 rendimentos e IRRF já estão lançados no Domínio.
+- **Publicação:** commit `116beead`; release v226 → v227 em 15/12/2026, autorizada pelo responsável no chat (“Pode
+  publicar”), com `fly deploy --remote-only` da `main`. Web e worker na v227 (worker reserva parado, como antes);
+  `/api/v1/health/live/` e `/ready/` respondem 200; três arquivos da D-513 na máquina web têm o mesmo hash do commit. Em
+  produção, só leitura, a lista da SURIA tem 30 movimentos, e Caixa (1) e Aplicação (13) atendem às condições de vínculo
+  verificadas (chave, conta única no plano, responsável). CI `49582612571` ainda em andamento neste registro.

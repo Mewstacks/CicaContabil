@@ -5740,5 +5740,5 @@ na execução. Só teste; sem deploy.
 
 - [x] D-513 registrada antes do código (“Pode corrigir”, responsável no chat).
 - [x] Lista conferida em todas as contas e Caixa e Aplicação ligados ao Razão; testes, e leitura dos dados reais da SURIA: 201 → 30 (V-587).
-- [ ] Publicar (depende de autorização do responsável).
+- [x] Publicada na release v227 em 15/12/2026 (V-587).
 - [ ] Depois de publicar: conferir se o Razão da Aplicação e do Caixa da SURIA chegou e quantos movimentos restam.
