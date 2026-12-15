@@ -77,6 +77,17 @@
 .month-files-positions-form{margin:0 22px 16px}
 .month-files-positions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .month-files-positions p{margin:0}
+/* D-516: “Ficaram de fora” ajustável na própria tabela */
+.left-out-form{margin:0;position:relative}
+.left-out-default{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0)}
+.left-out-table td{vertical-align:top}
+.left-out-table th,.left-out-table td{padding-inline:12px}
+.left-out-account{width:100%;min-width:210px;min-height:44px;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit}
+.left-out-account:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.month-missing-table td.left-out-amount,.left-out-actions .button{white-space:nowrap}
+.left-out-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.left-out-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px}
+@media(max-width:760px){.left-out-table td small,.left-out-actions{grid-column:2}.left-out-actions{justify-content:flex-start}.left-out-account{min-width:0}.left-out-table td{padding-inline:0}}
 /* D-515: aviso de IA parada */
 .month-files .ai-stopped{max-width:none;border-bottom:1px solid var(--line)}
 /* D-514: “Para você decidir” recolhido e agrupado por histórico */

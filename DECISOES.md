@@ -8871,3 +8871,26 @@ a D-490 e a D-513; vale só no uso direto (D-393).
    (rede, excesso de chamadas) não gera aviso.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio. A chave nova é criada e instalada pelo responsável.
+
+## D-516 — PC-33: “Ficaram de fora” deixa ajustar e resolver cada lançamento na própria tabela (15/12/2026)
+
+Origem: responsável, 15/12/2026: “não dá pra ajustar os lançamentos por aquela tela por quê? só aparece uma lista com avisos,
+mas na tabela precisa ter a possibilidade de ajustar ali mesmo”. Executor Claude Code. Completa a D-471, a D-512 e a D-515;
+vale só no uso direto (D-393).
+
+1. **Na tabela:** cada linha mostra débito e crédito. A conta que a CICA já sabe vem preenchida (na baixa, a conta de
+   passagem e a do fornecedor ou cliente; no movimento do extrato, a do próprio banco, que não muda). A pessoa escolhe ou
+   corrige a outra pelo código ou pelo nome do plano. Data, histórico e valor são os do documento e não mudam.
+2. **“Lançar”:** cria o lançamento aprovado do mês, que entra no próximo arquivo do Domínio. **“Não lançar”:** tira da lista o
+   que já está no Domínio ou não precisa de lançamento. “Lançar os preenchidos” faz de uma vez as linhas com as duas contas.
+   Os resolvidos ficam num quadro próprio, com quem decidiu, e podem ser desfeitos.
+3. **A CICA não sabe se a baixa já existe** quando falta a posição de títulos: ela avisa e pede confirmação, mas quem decide
+   é a pessoa. Movimento do extrato que o Razão já tem, ou que já foi lançado, continua barrado.
+4. **Rendimento do mês (D-515 item 2):** aparece em uma linha também aqui. A pessoa pode lançar só a diferença; a CICA
+   sugere a conta de receita usada no lançamento do Razão e não lança nada sozinha.
+5. **Sem dobrar:** a leitura de cada extrato traz as mesmas baixas; cada uma aparece só na conta que pagou ou recebeu, e some
+   das outras depois de resolvida. O que a pessoa resolveu sai de “Para você decidir” e continua resolvido quando os documentos são lidos de
+   novo. Se a leitura nova trouxer o mesmo lançamento, vale a decisão da pessoa; se mostrar que ele já está no Domínio, o
+   lançamento ainda sem arquivo é retirado. Desfazer descarta o arquivo que ninguém baixou; o já baixado não muda.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio.

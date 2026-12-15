@@ -139,6 +139,7 @@ def build_missing(
             reason = NOT_READ
         if reason:
             row = _left(item.occurred_on, item.history, item.amount_cents, reason)
+            row.update(debit=item.debit, credit=item.credit)  # D-516: contas já achadas
             if item.issued:
                 row["side"] = item.issued[0]  # D-477: para conferir de novo quando as baixas chegam
             held.append(row)
@@ -432,14 +433,19 @@ def without_booked(
     source: ReconciliationSourceFile, missing: dict[str, Any] | None
 ) -> dict[str, Any] | None:
     """D-513: “Ficaram de fora” sem o movimento sinalizado que o Razão (da conta ou de outra conta
-    da empresa) já tem. Calculado ao mostrar, sem gravar."""
+    da empresa) já tem. Calculado ao mostrar, sem gravar. D-516: também sem o que a pessoa já
+    resolveu, e com a chave, o movimento e a diferença de rendimentos de cada linha."""
     from apps.hub.double_booking import LedgerMatcher
-    from apps.hub.month_rules import _cents
+    from apps.hub.month_left import is_settlement, open_rows
+    from apps.hub.month_rules import _cents, gap_view
 
-    rows = list((missing or {}).get("left_out") or [])
-    if not missing or source.financial_account is None:
+    if not missing or missing.get("error"):
         return missing
-    wanted = [i for i, row in enumerate(rows) if row.get("reason") == FLAGGED_REASON]
+    missing = open_rows(source, missing)
+    rows = list(missing["left_out"])
+    if source.financial_account is None:
+        return missing
+    wanted = [i for i, row in enumerate(rows) if not is_settlement(row)]
     if not wanted:
         return missing
     pool: dict[tuple[str, int, str], list[NormalizedMovement]] = {}
@@ -469,8 +475,13 @@ def without_booked(
         if found is None:
             continue
         used.add(found.pk)
+        row.update(movement=str(found.pk), direction=str(found.direction))
+        if row.get("reason") != FLAGGED_REASON:
+            continue
         if matcher.covers(found):
             booked.add(i)
+        elif (gap := matcher.gap(found)) is not None:
+            row["gap"] = gap_view(gap)
     if not booked:
         return missing
     result = {
@@ -770,8 +781,9 @@ def approved_count(source: ReconciliationSourceFile) -> int:
     """Lançamentos do passo 3 aprovados, ainda não exportados e sem movimento do extrato (os
     ligados a um movimento já contam como “Lançado pela CICA”) — passo 4, D-471 item 7."""
     summary = MonthSourcesSummary.objects.filter(source_file=source).first()
-    posted = (((summary.summary or {}).get("missing") or {}).get("posted") or {}) if summary else {}
-    ids = list(posted.get("entry_ids") or [])
+    missing = ((summary.summary or {}).get("missing") or {}) if summary else {}
+    ids = list((missing.get("posted") or {}).get("entry_ids") or [])
+    ids += [item["entry"] for item in missing.get("decisions") or [] if item.get("entry")]  # D-516
     if not ids:
         return 0
     return JournalEntry.objects.filter(

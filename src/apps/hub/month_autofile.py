@@ -261,6 +261,7 @@ def release_for_reading(
     """Libera os extratos para ler os documentos de novo e devolve os que continuam presos a um
     arquivo já baixado (que pode estar no Domínio)."""
     from apps.hub.export_discard import discard_export
+    from apps.hub.month_left import in_open_file
     from apps.hub.month_missing import posted_state, undo_missing
 
     held: list[ReconciliationSourceFile] = []
@@ -269,7 +270,10 @@ def release_for_reading(
         posted = [
             item for item, summary in _summaries(files, month) if posted_state(_missing(summary))
         ]
-        if not posted:
+        by_hand = any(
+            in_open_file(_missing(summary)) for _item, summary in _summaries(files, month)
+        )
+        if not posted and not by_hand:  # D-516: o resolvido à mão também sai do arquivo aberto
             return held
         for export in _replaceable(company, month):
             discard_export(export=export, actor=actor, request=request)
@@ -297,6 +301,7 @@ def generate_month_file(
     from apps.hub.double_booking import check_export
     from apps.hub.export_discard import DiscardError, discard_export
     from apps.hub.month_company import month_end, statement_files
+    from apps.hub.month_left import settle
     from apps.hub.month_missing import (
         MissingError,
         move_booked,
@@ -337,6 +342,7 @@ def generate_month_file(
                     _drop_chosen(company, month, actor)
             for item, _old in read:
                 move_booked(item)
+                settle(item, actor)  # D-516
                 data = _missing(MonthSourcesSummary.objects.get(source_file=item))
                 if data.get("error") or posted_state(data):
                     continue

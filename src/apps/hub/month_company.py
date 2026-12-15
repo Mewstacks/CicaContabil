@@ -282,6 +282,7 @@ def _summaries(files: list[ReconciliationSourceFile]) -> dict[Any, MonthSourcesS
 def rows(files: list[ReconciliationSourceFile], month: date) -> list[dict[str, Any]]:
     """D-507: só o que os totais e os avisos do mês usam; a tabela por conta saiu da página."""
     from apps.hub.month_missing import posted_state, without_booked
+    from apps.hub.month_sources_step import left_view
 
     summaries = _summaries(files)
     result = []
@@ -290,6 +291,7 @@ def rows(files: list[ReconciliationSourceFile], month: date) -> list[dict[str, A
         current = summary is not None and summary.month == month
         missing = ((summary.summary or {}).get("missing") or {}) if current and summary else {}
         missing = without_booked(item, missing) or {}  # D-513
+        left = left_view(item, missing, (summary.summary or {}) if summary else {})  # D-516
         result.append(
             {
                 "source": item,
@@ -299,11 +301,9 @@ def rows(files: list[ReconciliationSourceFile], month: date) -> list[dict[str, A
                 "error": str(missing.get("error") or ""),
                 "pending": len(missing.get("entries") or []),
                 "already": len(missing.get("already_entries") or []),
-                "left": len(missing.get("left_out") or []),
-                "left_rows": [
-                    {**row, "date": date.fromisoformat(row["date"])}
-                    for row in missing.get("left_out") or []
-                ],
+                "left": len(left["left_out"]),
+                "missing": left,
+                "left_url": reverse("hub:reconciliation-source-month-files", args=[item.pk]),
                 "posted": posted_state(missing),
             }
         )
@@ -336,7 +336,7 @@ def file_context(
     month_rows = rows(files, month)
     read = [row["source"] for row in month_rows if row["read"]]
     pending = sum(row["pending"] for row in month_rows if not row["posted"] and not row["error"])
-    left = [row for row in month_rows if row["left"]]
+    left = [row for row in month_rows if row["left"] or row["missing"]["decided"]]
     exports: list[dict[str, Any]] = [
         {
             "export": item,
@@ -426,6 +426,7 @@ def _context(request: HttpRequest, company_id: str, month_text: str) -> tuple[di
 @require_http_methods(["GET"])
 def reconciliation_month(request: HttpRequest, company_id: str, month: str) -> HttpResponse:
     from apps.hub.depara_ai_auto import ai_stopped
+    from apps.hub.month_left import account_options
     from apps.hub.month_sources_step import MonthStepForm, ai_enabled, position_status
     from apps.hub.month_statements import month_statements
 
@@ -467,6 +468,9 @@ def reconciliation_month(request: HttpRequest, company_id: str, month: str) -> H
             "month_files": None,
             "month_files_ai": ai_enabled(office),
             "ai_stopped": ai_stopped(office),
+            "left_options": account_options(company)
+            if can_write and any(row["left"] for row in month_rows)
+            else [],
             "month_files_positions": position_status(company, start) if can_write else None,
             "multisource_classify_url": reverse("hub:reconciliation-multisource-classify"),
             "multisource_reread_url": reverse("hub:reconciliation-multisource-reread"),

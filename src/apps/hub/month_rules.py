@@ -33,6 +33,10 @@ BANK = "extrato"
 EXPLAINED = ("automatic", "identified")
 CONFLICT_KEY = "rule_conflict"
 YIELD_KEY = "yield_gap"  # D-515: rendimento do mês lançado no Razão com outro total
+# D-516: resolvido pela pessoa na lista do que ficou fora do arquivo
+DECIDED_KEY = "decided"
+DECIDED_STATUS = "Resolvido por você"
+DECIDED_FILTER = "Resolvidos"
 # D-490: já lançado pela contadora no Razão
 LEDGER_KEY = "ledger"
 LEDGER_STATUS = "Já no Razão"
@@ -448,13 +452,17 @@ def in_ledger(
         if matcher.covers(movement):
             found[key] = abs(int(movement.amount_cents))
         elif gaps is not None and (gap := matcher.gap(movement)) is not None:
-            gaps[key] = {
-                "month": f"{gap.month:%m/%Y}",
-                "statement": _money(gap.statement_cents),
-                "ledger": _money(gap.ledger_cents),
-                "difference": _money(gap.difference),
-            }
+            gaps[key] = gap_view(gap)
     return found
+
+
+def gap_view(gap: Any) -> dict[str, str]:
+    return {
+        "month": f"{gap.month:%m/%Y}",
+        "statement": _money(gap.statement_cents),
+        "ledger": _money(gap.ledger_cents),
+        "difference": _money(gap.difference),
+    }
 
 
 def _regroup(
@@ -520,6 +528,40 @@ def _regroup(
     return result
 
 
+def with_decided(source: ReconciliationSourceFile, data: dict[str, Any]) -> dict[str, Any]:
+    """D-516 item 5: o que a pessoa resolveu em “Ficaram de fora” sai de “Para você decidir”."""
+    from apps.hub.month_left import decided_movements
+
+    days = [day for row in data.get("flagged") or [] if (day := _day(row)) is not None]
+    decided = decided_movements(source.company_id, min(days).replace(day=1)) if days else set()
+    if not decided:
+        return data
+    pools = _pools(source, data["flagged"])
+    covered: dict[RowKey, int] = {}
+    for key, row in _numbered(data["flagged"]):
+        movement = _take(pools, row)
+        if movement is not None and str(movement.pk) in decided:
+            covered[key] = abs(int(movement.amount_cents))
+    if not covered:
+        return data
+    return _regroup(
+        data,
+        covered,
+        key=DECIDED_KEY,
+        status=DECIDED_STATUS,
+        filter_label=DECIDED_FILTER,
+        parts=lambda row_key: [
+            {
+                "kind": DECIDED_STATUS,
+                "label": "Resolvido em “Ficaram de fora”",
+                "amount": _money(covered[row_key]),
+                "source": "",
+                "suggestion": "",
+            }
+        ],
+    )
+
+
 def with_ledger(source: ReconciliationSourceFile, data: dict[str, Any]) -> dict[str, Any]:
     """D-490: o que já está no Razão sai de “Para você decidir” (a cliente não valida de novo)."""
     if not data.get("flagged"):
@@ -563,6 +605,7 @@ def with_rules(
     if not data or not data.get("statuses"):
         return data
     data = with_conflicts(source, data)  # D-483
+    data = with_decided(source, data)  # D-516
     data = with_ledger(source, data)  # D-490
     if not data.get("flagged"):
         return data

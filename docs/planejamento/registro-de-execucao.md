@@ -5756,3 +5756,9 @@ na execução. Só teste; sem deploy.
 - [x] Publicada na release v229 em 15/12/2026, autorizada pelo responsável (V-589).
 - [ ] Trocar a chave da IA na Fly (responsável).
 - [ ] Conferir a diferença de R$ 52,33 nos rendimentos de 11/2026 (contadora).
+
+### 15/12/2026 — D-516/V-590: ajustar na tabela o que ficou fora do arquivo
+
+- [x] D-516 registrada antes do código (pedido do responsável no chat).
+- [x] Tabela editável, decisões que podem ser desfeitas e baixa mostrada só na conta dela; testes e leitura dos dados da SURIA (V-590).
+- [ ] Publicar (depende de autorização do responsável).

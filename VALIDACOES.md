@@ -16630,3 +16630,24 @@ formato, e a IA estava parada sem aviso.
   `/api/v1/health/live/` e `/ready/` respondem 200; quatro arquivos da D-515 na máquina web têm o mesmo hash do commit. Em
   produção, só leitura, a SURIA ficou com uma linha (20 movimentos, diferença de R$ 52,33) e o aviso da IA é montado desde
   14/12/2026. CI `49603363664` ainda em andamento neste registro.
+
+## V-590 — D-516: “Ficaram de fora” ajustável na tabela (15/12/2026)
+
+Executor Claude Code. Origem: a tabela só avisava; não dava para ajustar nem lançar por ela.
+
+- **Tela:** `partials/left_out_table.html` (novo), usado na página do extrato e na do mês: débito e crédito por linha, com as
+  contas do plano para escolher, “Lançar”, “Não lançar”, “Lançar os preenchidos” e o quadro “Resolvidos por você” com
+  “Desfazer”. Os rendimentos do mês ficam numa linha, com a diferença.
+- **Regra:** `month_left.py` (novo). A lista da leitura não muda; a decisão fica por cima dela e passa para a leitura seguinte.
+  O lançamento é aprovado do mês e usa as travas que já existiam. `settle` confere as decisões antes de gerar o arquivo.
+- **Achado nos dados reais, corrigido antes de publicar:** cada extrato é lido com os mesmos documentos, e a mesma baixa
+  aparecia nas quatro contas da SURIA. Agora aparece só na conta que pagou ou recebeu.
+- **Testes:** `tests/test_month_left.py` (novo), com dados fictícios. Suíte completa local: 6703 aprovados, 60 pulados. Ruff sem
+  apontamentos. Sem migração. O mypy não foi rodado (travou nesta máquina na V-588).
+- **Dados reais, só leitura:** com o código novo em memória na máquina web, em transação somente leitura, a SURIA ficou com 4
+  linhas, todas com débito e crédito preenchidos: 3 baixas no Sicredi e a diferença de R$ 52,33 na Aplicação. Nada foi
+  lançado.
+- **Navegador:** página do extrato com dados fictícios, servida como página estática, em 1280 px (claro) e 375 px (escuro),
+  sem rolagem lateral. ui-ux-pro-max, Watermelon e web-design-guidelines não estavam disponíveis nesta sessão.
+- **Não verificado:** os botões clicados num navegador com login (foram exercitados pelos testes) e a importação do arquivo
+  no Domínio.

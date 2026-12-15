@@ -11700,7 +11700,13 @@ def _direct_use_source_summary(
 
     missing = ((month_files.summary or {}).get("missing") or {}) if month_files else {}
     pending_missing = 0 if posted_state(missing) else len(missing.get("entries") or [])  # D-471
-    undecided = 0 if posted_state(missing) else len(missing.get("left_out") or [])
+    from apps.hub.month_left import left_groups
+    from apps.hub.month_missing import without_booked
+
+    undecided = 0
+    if month_files is not None and missing and not posted_state(missing):
+        shown = without_booked(source, missing) or {}  # D-516: o mesmo que a tabela mostra
+        undecided = len(left_groups(source, month_files.summary or {}, shown))
     from apps.hub.month_missing import approved_count
 
     # D-471: as baixas do passo 3 (sem movimento do extrato) também vão no arquivo.

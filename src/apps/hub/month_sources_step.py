@@ -388,8 +388,14 @@ def step_context(
 
     missing = ((summary.summary or {}).get("missing") or None) if summary else None
     missing = without_booked(source, missing)  # D-513
+    missing_view = _missing_view(source, missing, (summary.summary or {}) if summary else {})
+    from apps.hub.month_left import account_options
+
     return {
-        "month_files_missing": _missing_view(source, missing),
+        "month_files_missing": missing_view,
+        "left_options": account_options(source.company)
+        if can_write and missing_view and missing_view["left_out"]
+        else [],
         "month_files_posted": posted_state(missing),
         "month_files_month": f"{month:%Y-%m}" if month else "",
         "multisource_classify_url": reverse("hub:reconciliation-multisource-classify"),
@@ -434,7 +440,9 @@ def account_names(source: ReconciliationSourceFile, codes: set[str]) -> dict[str
 
 
 def _missing_view(
-    source: ReconciliationSourceFile, missing: dict[str, Any] | None
+    source: ReconciliationSourceFile,
+    missing: dict[str, Any] | None,
+    summary: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     """D-471: a lista guardada, com datas e o nome de cada conta do plano."""
     if not missing:
@@ -469,9 +477,52 @@ def _missing_view(
         "entries": shown(entries),
         "already_entries": shown(already),
         "with_already": len(entries) + len(already),
+        **left_view(source, missing, summary or {}),
+    }
+
+
+def left_view(
+    source: ReconciliationSourceFile, missing: dict[str, Any], summary: dict[str, Any]
+) -> dict[str, Any]:
+    """D-516: “Ficaram de fora” com as contas, e o que a pessoa já resolveu."""
+    from apps.hub.models import JournalLine
+    from apps.hub.month_left import left_groups
+
+    rows = [] if missing.get("error") else left_groups(source, summary, missing)
+    decided = list(missing.get("decided") or [])
+    codes: dict[str, dict[str, str]] = {}
+    for entry_id, side, code in JournalLine.objects.filter(
+        entry_id__in=[item["entry"] for item in decided if item["entry"]]
+    ).values_list("entry_id", "side", "account_code"):
+        codes.setdefault(str(entry_id), {})[str(side)] = code
+    wanted = {code for row in rows for code in (row["debit"], row["credit"]) if code}
+    wanted |= {code for item in codes.values() for code in item.values()}
+    names = account_names(source, wanted) if wanted else {}
+
+    def label(code: str) -> str:
+        return f"{code} {names.get(code, '')}".strip()
+
+    return {
         "left_out": [
-            {**row, "date": date.fromisoformat(row["date"])}
-            for row in missing.get("left_out") or []
+            {
+                **row,
+                "date": date.fromisoformat(str(row["date"])),
+                "debit_label": label(row["debit"]),
+                "credit_label": label(row["credit"]),
+            }
+            for row in rows
+        ],
+        "left_ready": sum(
+            1 for row in rows if row["can_launch"] and row["debit"] and row["credit"]
+        ),
+        "decided": [
+            {
+                **item,
+                "date": date.fromisoformat(item["date"]),
+                "debit_label": label(codes.get(item["entry"], {}).get("debit", "")),
+                "credit_label": label(codes.get(item["entry"], {}).get("credit", "")),
+            }
+            for item in decided
         ],
     }
 
@@ -580,6 +631,8 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
         _pending_rule_action(request, source)
         _follow_file(request, source)
         return redirect(back.replace(ANCHOR, "#para-voce-decidir"))  # D-514
+    if request.POST.get("action", "").startswith("left:"):
+        return _left_action(request, source)
     if request.POST.get("action") in STATEMENT_ACTIONS:
         return _statement_action(request, source, back)
     form = MonthStepForm(request.POST, request.FILES)
@@ -695,6 +748,9 @@ def read_month_files(
     except Exception:
         logger.exception("Lista do que falta no Domínio não montada (%s)", source.pk)
         view["missing"] = {"error": "Não foi possível montar a lista do que falta no Domínio."}
+    from apps.hub.month_left import carry
+
+    carry(source, month, view["missing"])  # D-516
     try:  # D-500: posição gerada pela CICA e conciliação de clientes e fornecedores
         from apps.hub.month_title_position import record_month_position
 
@@ -736,6 +792,61 @@ def read_month_files(
         },
     )
     return summary
+
+
+def _left_action(request: HttpRequest, source: ReconciliationSourceFile) -> HttpResponse:
+    """D-516: lançar, não lançar ou desfazer uma linha de “Ficaram de fora”."""
+    from apps.hub.month_left import LAUNCH, SKIP, LeftOutError, decide, undo
+    from apps.hub.views import _result_page_target
+
+    target = _result_page_target(request, request.POST.get("next", "")) or _back(request, source)
+    page = target.split("#", 1)[0]
+    own = reverse("hub:reconciliation-source-review", args=[source.pk])
+    back = page + ("#month-missing-left" if page.startswith(own) else f"#ficaram-{source.pk}")
+    _prefix, kind, key = [*request.POST["action"].split(":", 2), "", ""][:3]
+
+    def accounts(row_key: str) -> tuple[str, str]:
+        return (
+            request.POST.get(f"debit-{row_key}", ""),
+            request.POST.get(f"credit-{row_key}", ""),
+        )
+
+    try:
+        if kind == "undo":
+            undo(source=source, decision_id=key, actor=request.user, request=request)
+            messages.success(request, "Desfeito: a linha voltou para a lista.")
+        elif kind == "all":
+            keys = [item for item in request.POST.getlist("row") if all(accounts(item))]
+            count = decide(
+                source=source,
+                choices={item: accounts(item) for item in keys},
+                kind=LAUNCH,
+                actor=request.user,
+                request=request,
+            )
+            messages.success(
+                request, f"{count} lançamento{'s' if count != 1 else ''} para o arquivo."
+            )
+        elif kind in {LAUNCH, SKIP}:
+            decide(
+                source=source,
+                choices={key: accounts(key)},
+                kind=kind,
+                actor=request.user,
+                request=request,
+            )
+            messages.success(
+                request,
+                "Lançado: vai no arquivo do Domínio." if kind == LAUNCH else "Saiu da lista.",
+            )
+        else:
+            messages.error(request, "Use os botões da linha para lançar ou tirar da lista.")
+            return redirect(back)
+    except LeftOutError as exc:
+        messages.error(request, str(exc))
+        return redirect(back)
+    _follow_file(request, source)
+    return redirect(back)
 
 
 STATEMENT_ACTIONS = {"remove_statement", "restore_statement", "replace_statement"}
