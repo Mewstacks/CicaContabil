@@ -16580,4 +16580,4 @@ Executor Claude Code. Origem: 201 movimentos em “Para você decidir” na SURI
   publicar”), com `fly deploy --remote-only` da `main`. Web e worker na v227 (worker reserva parado, como antes);
   `/api/v1/health/live/` e `/ready/` respondem 200; três arquivos da D-513 na máquina web têm o mesmo hash do commit. Em
   produção, só leitura, a lista da SURIA tem 30 movimentos, e Caixa (1) e Aplicação (13) atendem às condições de vínculo
-  verificadas (chave, conta única no plano, responsável). CI `49582612571` ainda em andamento neste registro.
+  verificadas (chave, conta única no plano, responsável). CI `49582612571` verde (terminou depois da publicação).
