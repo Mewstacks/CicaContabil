@@ -116,3 +116,5 @@
 .multisource-group[data-bulk].is-dragging{outline:2px dashed var(--accent,#2563eb);outline-offset:4px}
 
 .multisource-bulk-list li>button{grid-area:drop;min-height:44px}.multisource-bulk-list li.multisource-bulk-clear{display:flex;justify-content:flex-end;padding:0;border:0;background:none}
+/* D-520 */
+.month-head-actions{display:flex;flex-wrap:wrap;gap:10px}

@@ -11629,6 +11629,13 @@ def _direct_use_export_and_rules(
         direct_use_rules_url=(
             reverse("hub:reconciliation-depara-ledger", args=[account.pk]) if account else ""
         ),
+        direct_use_month_depara_url=(  # D-520
+            reverse(
+                "hub:reconciliation-month-depara", args=[source.company_id, f"{start:%Y-%m}"]
+            )
+            if start and account
+            else ""
+        ),
     )
 
 

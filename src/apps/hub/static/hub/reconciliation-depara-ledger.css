@@ -25,3 +25,13 @@
 .depara-table-actions .button{min-height:44px}
 .depara-ledger-panel+.depara-ledger-panel{margin-top:18px}
 @media(max-width:760px){.depara-table-actions form{flex:1 1 100%}.depara-table-actions .button{width:100%;justify-content:center}}
+/* D-520: DE-PARA da competência, com as contas de cada lançamento. */
+.conference-intro+.depara-ledger-panel{margin-top:18px}
+.month-depara-table :is(th,td){vertical-align:top;white-space:normal}
+.month-depara-account{display:block;line-height:1.4;overflow-wrap:anywhere}
+.month-depara-account+.month-depara-account{margin-top:6px}
+.month-depara-account strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+.month-depara-table .month-depara-amount,.month-depara-table .status-badge{white-space:nowrap}
+.month-depara-amount{font-variant-numeric:tabular-nums}
+.month-depara-table .row-action-button{display:inline-flex;align-items:center;min-height:44px}
+.month-depara-table .month-depara-action{display:flex;width:max-content;margin:8px 0 0}

@@ -279,21 +279,36 @@ def _ai_rules(account: FinancialAccount) -> list[ReconciliationRule]:
     )
 
 
-def retire_contradicted(account: FinancialAccount) -> int:
-    """An AI rule that matches a confirmed Razão fact with another contra is withdrawn."""
-    from apps.hub.depara_ledger import _matches
-    from apps.hub.direct_use import routine_owns
+def contradicted(account: FinancialAccount, rules: list[ReconciliationRule]) -> set[Any]:
+    """AI rules that match a confirmed Razão fact booked elsewhere: another contra (D-395) or
+    several contras at once (D-520)."""
+    from apps.hub.depara_ledger import _matches, split_movements
 
+    rules = [rule for rule in rules if rule.name.startswith(RULE_PREFIX)]
+    if not rules:
+        return set()
     _groups, examples = _examples_by_pattern(account)
-    retired = 0
-    for rule in _ai_rules(account):
-        if not routine_owns(rule):
-            continue
+    split = split_movements(account)
+    found = set()
+    for rule in rules:
         action = (rule.actions.get("debit_account_code"), rule.actions.get("credit_account_code"))
         if any(
             _matches(rule.all_conditions, example.movement) and example.action != action
             for example in examples
-        ):
+        ) or any(_matches(rule.all_conditions, movement) for movement in split):
+            found.add(rule.pk)
+    return found
+
+
+def retire_contradicted(account: FinancialAccount) -> int:
+    """An AI rule that matches a confirmed Razão fact with another contra is withdrawn."""
+    from apps.hub.direct_use import routine_owns
+
+    rules = [rule for rule in _ai_rules(account) if routine_owns(rule)]
+    refused = contradicted(account, rules)
+    retired = 0
+    for rule in rules:
+        if rule.pk in refused:
             rule.state = ReconciliationRule.State.DISABLED
             rule.save(update_fields=["state", "updated_at"])
             record_event(

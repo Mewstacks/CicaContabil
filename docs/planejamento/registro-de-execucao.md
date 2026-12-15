@@ -5778,3 +5778,9 @@ na execução. Só teste; sem deploy.
 
 - [x] D-519 registrada antes do código (pedido do responsável no chat); três textos retirados e testes ajustados (V-593).
 - [x] Publicada na release v234 em 15/12/2026, autorizada pelo responsável (V-593).
+
+### 15/12/2026 — D-520/V-594: DE-PARA completo da empresa na competência
+
+- [x] D-520 registrada antes do código (pedido do responsável no chat); página, retirada das linhas contraditas e testes.
+- [x] Simulação com novembro da SURIA em produção, só leitura (V-594).
+- [ ] Publicar (depende de autorização do responsável).

@@ -8936,3 +8936,25 @@ Revê os itens 1 e 3 da D-518 (a frase de abertura e o aviso da linha do rendime
 3. Sai o aviso “Cruzado com os extratos de…” do passo 3. O cruzamento com as outras contas não muda.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio.
+
+## D-520 — PC-33: DE-PARA completo da empresa na competência (15/12/2026)
+
+Origem: responsável, 15/12/2026, depois de ver que o DE-PARA da SURIA em novembro tinha 10 contas e o Razão 16: “O sistema
+precisa fazer um DExPARA completo daquela empresa para aquela competencia”. Executor Claude Code. Amplia a D-487, que é por
+conta bancária e por regra; não muda o que lança sozinho.
+
+1. **Página “DE-PARA do mês”:** uma por empresa e competência, aberta pela página do mês e pelo resultado do extrato. Traz
+   todas as contas com extrato ou Razão no mês e **todos** os movimentos, agrupados por histórico, sentido e contas.
+2. **De onde vem a conta, nesta ordem:** o lançamento do Razão; o lançamento aprovado na CICA; a regra ativa; a conta
+   indicada pelos documentos do mês; a linha a aprovar. Sem nenhuma, a linha aparece como “Sem conta”. O Razão vem primeiro
+   porque é o que a contadora decidiu.
+3. **Lançamento dividido:** a linha mostra todas as contas, com o valor de cada uma. O mesmo histórico lançado em contas
+   diferentes vira uma linha para cada destino. Regra por histórico não consegue dizer isso; a página, sim.
+4. **Razão sem movimento no extrato:** entra como “Só no Razão”, para a competência ficar inteira. Se as contas e o total do
+   mês são iguais aos do extrato (resgate lançado em outra quantidade, por exemplo), fica uma linha só, “No Razão”.
+5. **Linha da IA contradita por lançamento dividido:** passa a ser retirada, como já era no lançamento de uma conta só
+   (D-487 item 4); não é criada de novo nem perguntada à IA, e não pode ser aprovada antes da retirada. Regra que a
+   contadora aprovou não é tocada.
+6. **Limite:** lançamentos do Domínio que não passam por banco, caixa ou aplicação (provisões, notas) não entram.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio.

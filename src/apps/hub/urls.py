@@ -10,6 +10,7 @@ from apps.hub import (
     export_discard,
     ledger_request_views,
     month_company,
+    month_depara_views,
     month_sources_step,
     multisource_views,
     native_title_views,
@@ -378,6 +379,11 @@ urlpatterns = [
         "app/conciliacao/mes/<uuid:company_id>/<str:month>/acao/",
         month_company.reconciliation_month_action,
         name="reconciliation-month-action",
+    ),
+    path(
+        "app/conciliacao/mes/<uuid:company_id>/<str:month>/de-para/",
+        month_depara_views.reconciliation_month_depara,
+        name="reconciliation-month-depara",
     ),
     path(
         "app/conciliacao/fechamento/",

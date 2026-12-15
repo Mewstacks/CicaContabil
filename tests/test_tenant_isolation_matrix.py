@@ -177,6 +177,10 @@ ACCEPTED_UNPAIRED: dict[str, str] = {
         "D-506: só abre no uso direto, que a matriz não liga; a empresa vem da carteira do "
         "escritório da sessão (get_object_or_404), provado em tests/test_month_company.py"
     ),
+    "hub:reconciliation-month-depara": (
+        "D-520: só abre no uso direto, que a matriz não liga; a empresa vem da carteira do "
+        "escritório da sessão (get_object_or_404), provado em tests/test_month_depara.py"
+    ),
     "hub:reconciliation-native-title-review": _PRODUCTION_ROUTE,
     "hub:reconciliation-preview-download": _PRODUCTION_ROUTE,
     "hub:reconciliation-title-request-retry": _PRODUCTION_ROUTE,

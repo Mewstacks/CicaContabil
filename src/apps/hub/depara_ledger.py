@@ -154,6 +154,33 @@ def ledger_examples(
     return examples, others
 
 
+def split_movements(account: FinancialAccount) -> list[NormalizedMovement]:
+    """D-520: movimentos confirmados que a contadora lançou em mais de uma contrapartida."""
+    contras: dict[Any, set[str]] = defaultdict(set)
+    movements: dict[Any, NormalizedMovement] = {}
+    for row in (
+        MovementReconciliation.objects.filter(
+            organization_id=account.organization_id,
+            state=MovementReconciliation.State.CONFIRMED,
+            movement__financial_account=account,
+            movement__company_id=account.company_id,
+            movement__source_file__origin="bank_statement",
+        )
+        .select_related("movement", "movement__financial_account", "entry")
+        .prefetch_related("entry__lines")
+    ):
+        record = independent_record(row.entry)
+        if record is None:
+            continue
+        movements[row.movement_id] = row.movement
+        contras[row.movement_id] |= {
+            str(line.account_code)
+            for line in row.entry.lines.all()
+            if line.pk != record.bank_line_id and line.account_code
+        }
+    return [movements[pk] for pk, codes in contras.items() if len(codes) > 1]
+
+
 def _description_condition(
     level: str, group: list[LedgerExample]
 ) -> tuple[dict[str, Any], str] | None:

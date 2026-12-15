@@ -1,0 +1,34 @@
+{% extends 'hub/workspace.html' %}
+{% load static %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-conference.css' %}?v=512"><link rel="stylesheet" href="{% static 'hub/reconciliation-depara-ledger.css' %}?v=520">{% endblock %}
+{% block workspace_content %}
+{# D-520: todas as contas e todos os movimentos da competência, com a conta contábil de cada um. #}
+<section class="workspace-panel depara-ledger-panel conference-intro">
+  <header class="workspace-panel-head">
+    <div><h2>DE-PARA de {{ month_label }}</h2><p>{{ company.name }}</p></div>
+    <a class="button button-quiet" href="{{ month_page_url }}">Voltar ao mês</a>
+  </header>
+  <div class="metric-strip" aria-label="Resumo do DE-PARA do mês">
+    <article><span>Movimentos</span><strong>{{ depara.movements }}</strong></article>
+    <article><span>Com conta</span><strong>{{ depara.defined }}</strong></article>
+    <article><span>A aprovar</span><strong>{{ depara.draft }}</strong></article>
+    <article><span>Sem conta</span><strong>{{ depara.missing }}</strong></article>
+  </div>
+  {% if can_write and depara.drafts %}<div class="depara-table-actions"><form method="post">{% csrf_token %}<button class="button" type="submit" name="action" value="approve_all" data-busy-label="Aprovando…">Aprovar tudo o que está a aprovar ({{ depara.drafts|length }})</button></form></div>{% endif %}
+</section>
+{% for section in depara.sections %}
+<section class="workspace-panel depara-ledger-panel" aria-labelledby="depara-conta-{{ section.account.pk }}">
+  <header class="workspace-panel-head"><div><h2 id="depara-conta-{{ section.account.pk }}">{{ section.account.name }}</h2><p>{{ section.movements }} movimento{{ section.movements|pluralize }} · {{ section.contras }} conta{{ section.contras|pluralize }} contábe{{ section.contras|pluralize:"l,is" }}</p></div><a class="button button-quiet" href="{% url 'hub:reconciliation-depara-ledger' section.account.pk %}">Regras da conta</a></header>
+  <div class="data-table-wrap"><table class="operational-table depara-ledger-table month-depara-table"><caption class="sr-only">DE-PARA de {{ section.account.name }} em {{ month_label }}</caption><thead><tr><th scope="col">Histórico (DE)</th><th scope="col">Sentido</th><th scope="col">Débito (PARA)</th><th scope="col">Crédito (PARA)</th><th scope="col">Valor</th><th scope="col">Situação</th></tr></thead><tbody>
+  {% for row in section.rows %}<tr>
+    <td data-label="Histórico (DE)"><strong>{{ row.description }}</strong>{% if row.count > 1 %}<small>{{ row.count }} movimentos</small>{% endif %}</td>
+    <td data-label="Sentido">{{ row.direction }}</td>
+    <td data-label="Débito (PARA)">{% include 'hub/partials/month_depara_accounts.html' with accounts=row.debit %}</td>
+    <td data-label="Crédito (PARA)">{% include 'hub/partials/month_depara_accounts.html' with accounts=row.credit %}</td>
+    <td data-label="Valor" class="month-depara-amount">R$ {{ row.total }}</td>
+    <td data-label="Situação"><span class="status-badge {{ row.tone }}">{{ row.label }}</span>{% if can_write and row.rule_id %}<form method="post" class="month-depara-action">{% csrf_token %}<input type="hidden" name="rule_id" value="{{ row.rule_id }}"><button class="row-action-button" type="submit" data-busy-label="Salvando…">Aprovar<span class="sr-only"> {{ row.description }}</span></button></form>{% elif row.movement_id %}<a class="month-depara-action row-action-button" href="{% url 'hub:reconciliation-movement' row.movement_id %}">Abrir<span class="sr-only"> {{ row.description }}</span></a>{% endif %}</td>
+  </tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endfor %}
+{% endblock %}

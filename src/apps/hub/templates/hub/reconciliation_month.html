@@ -1,12 +1,12 @@
 {% extends 'hub/workspace.html' %}
 {% load static %}
-{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-conference.css' %}?v=512"><link rel="stylesheet" href="{% static 'hub/reconciliation-titles.css' %}"><link rel="stylesheet" href="{% static 'hub/multisource.css' %}?v=519"><script src="{% static 'hub/multisource.js' %}?v=512" defer></script>{% if month_files_form %}<script src="{% static 'hub/vendor/tesseract/tesseract.min.js' %}" defer></script><script src="{% static 'hub/multisource-scans.js' %}" defer></script><script src="{% static 'hub/multisource-bulk.js' %}?v=498" defer></script><script src="{% static 'hub/month-positions.js' %}?v=498" defer></script>{% endif %}{% if month_auto_download %}<meta http-equiv="refresh" content="0;url={{ month_auto_download }}">{% endif %}{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-conference.css' %}?v=512"><link rel="stylesheet" href="{% static 'hub/reconciliation-titles.css' %}"><link rel="stylesheet" href="{% static 'hub/multisource.css' %}?v=520"><script src="{% static 'hub/multisource.js' %}?v=512" defer></script>{% if month_files_form %}<script src="{% static 'hub/vendor/tesseract/tesseract.min.js' %}" defer></script><script src="{% static 'hub/multisource-scans.js' %}" defer></script><script src="{% static 'hub/multisource-bulk.js' %}?v=498" defer></script><script src="{% static 'hub/month-positions.js' %}?v=498" defer></script>{% endif %}{% if month_auto_download %}<meta http-equiv="refresh" content="0;url={{ month_auto_download }}">{% endif %}{% endblock %}
 {% block workspace_content %}
 {# D-506: a importação é uma só por empresa e mês; a página de cada extrato continua para decidir item a item. #}
 <section class="workspace-panel conference-intro">
   <header class="workspace-panel-head">
     <div><nav class="operation-context" aria-label="Você está em"><a href="{% url 'hub:reconciliation' %}">Conciliação bancária</a> › <a href="{% url 'hub:reconciliation' %}#processamentos">Importações</a> › <span aria-current="page">{{ month_label|capfirst }}</span></nav><h2>{{ company.name }}</h2><p>Importação de {{ month_label }} · {{ month_rows|length }} extrato{{ month_rows|length|pluralize }}</p></div>
-    {% if can_write %}<a class="button button-quiet" href="{% url 'hub:reconciliation' %}?open_upload=1&amp;upload_company={{ company.pk }}">Enviar mais extratos</a>{% endif %}
+    <div class="month-head-actions">{% if month_rows %}<a class="button button-quiet" href="{% url 'hub:reconciliation-month-depara' company.pk month|date:'Y-m' %}">DE-PARA do mês</a>{% endif %}{% if can_write %}<a class="button button-quiet" href="{% url 'hub:reconciliation' %}?open_upload=1&amp;upload_company={{ company.pk }}">Enviar mais extratos</a>{% endif %}</div>
   </header>
 </section>
 <ol class="month-timeline" aria-label="Linha do tempo do mês">

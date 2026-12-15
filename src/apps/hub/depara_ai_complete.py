@@ -30,6 +30,7 @@ from apps.hub.depara_ai_auto import (
     _model,
     ai_enabled,
     call,
+    contradicted,
     pattern_key,
 )
 from apps.hub.models import (
@@ -330,7 +331,12 @@ def build(account: FinancialAccount) -> dict[str, int]:
 
     if not ai_enabled(account.organization) or not account.ledger_code:
         return {}
-    missing = [p for p in patterns(account) if p.rule is None]
+    from apps.hub.depara_ledger import split_movements
+
+    # D-520: histórico que o Razão divide em várias contas não cabe numa linha de uma conta só.
+    split = split_movements(account)
+    split_keys = {pattern_key(movement) for movement in split}
+    missing = [p for p in patterns(account) if p.rule is None and p.key not in split_keys]
     if not missing:
         return {"complete_targets": 0}
     groups, examples = _examples_by_pattern(account)
@@ -346,7 +352,9 @@ def build(account: FinancialAccount) -> dict[str, int]:
                 continue
             count = len(groups[pattern.key])
             reason = f"Lançado assim no Razão ({count} {'vez' if count == 1 else 'vezes'})."
-            made = _create_line(account, pattern, contras.pop(), reason, RAZAO_SOURCE, examples)
+            made = _create_line(
+                account, pattern, contras.pop(), reason, RAZAO_SOURCE, examples, split
+            )
             if made:
                 from_razao += 1
                 missing.remove(pattern)
@@ -412,7 +420,9 @@ def build(account: FinancialAccount) -> dict[str, int]:
             pk=account.company_id, organization_id=account.organization_id
         )
         for item_id, (contra, reason) in answers.items():
-            created += _create_line(account, by_id[item_id], contra, reason, SOURCE, examples)
+            created += _create_line(
+                account, by_id[item_id], contra, reason, SOURCE, examples, split
+            )
     return {
         "complete_from_razao": from_razao,
         "complete_targets": len(targets),
@@ -428,6 +438,7 @@ def _create_line(
     reason: str,
     source: str,
     examples: list[Any],
+    split: list[NormalizedMovement],
 ) -> int:
     """Uma linha em rascunho para o tipo de histórico; 0 quando o Razão diz outra coisa."""
     from apps.hub.depara_ledger import _matches, _plain, _raw_words
@@ -448,8 +459,8 @@ def _create_line(
     if any(
         _matches(conditions, example.movement) and example.action != (debit, credit)
         for example in examples
-    ):
-        return 0  # D-487 item 4: o Razão já diz outra coisa
+    ) or any(_matches(conditions, movement) for movement in split):
+        return 0  # D-487 item 4, D-520: o Razão já diz outra coisa
     name = f"{RULE_PREFIX} {_fingerprint(account, pattern.key)[:24]}"
     if ReconciliationRule.objects.filter(
         organization_id=account.organization_id, company_id=account.company_id, name=name
@@ -515,6 +526,12 @@ def approve(*, rule: ReconciliationRule, actor: Any, request: Any = None) -> Rec
     current = ReconciliationRule.objects.select_for_update().get(pk=rule.pk)
     if not current.name.startswith(RULE_PREFIX) or current.state != "draft":
         raise ValueError("A sugestão mudou. Reabra a lista antes de continuar.")
+    account = FinancialAccount.objects.filter(
+        pk=str(ai_evidence(current).get("financial_account_id") or "") or None,
+        organization_id=current.organization_id,
+    ).first()
+    if account is not None and contradicted(account, [current]):  # D-520 item 5
+        raise ValueError("O Razão lança este histórico em outra conta. A linha não foi aprovada.")
     current.actions = {**current.actions, "require_review": False}
     current.save(update_fields=["actions", "updated_at"])
     return set_reconciliation_rule_state(

@@ -16717,3 +16717,24 @@ Executor Claude Code. Origem: o responsável pediu para tirar as três legendas 
   antes); `/api/v1/health/live/` e `/ready/` respondem 200; os três arquivos alterados na máquina web têm o mesmo hash do
   commit, e nenhum modelo de tela publicado tem os textos retirados. A tela logada não foi aberta. CI `49627939718` ainda em
   andamento neste registro.
+
+## V-594 — D-520: DE-PARA completo da empresa na competência (15/12/2026)
+
+Executor Claude Code. Origem: o DE-PARA da SURIA em novembro mostrava 10 contas no Sicredi, e o Razão, 16.
+
+- **Causa (dados reais, só leitura):** o DE-PARA guarda uma conta por histórico. Não cabem nele o lançamento dividido (sócios
+  385/386; INSS, IRF e contribuições) nem o mesmo favorecido em contas diferentes (CEF Matriz: FGTS num dia, consignado no
+  outro). Três linhas da IA a aprovar não batiam com o Razão em 6 movimentos.
+- **Entrega:** `month_depara.py` e `month_depara_views.py` (página por empresa e mês, com aprovação), e a retirada da linha da
+  IA contradita por lançamento dividido em `depara_ai_auto.py` e `depara_ai_complete.py`. Sem migração.
+- **Testes:** `tests/test_month_depara.py` (novo, 10 testes, dados fictícios) e a rota na matriz de isolamento, com prova de
+  que outro escritório não abre nem aprova. Na primeira suíte completa, 2 falhas por a rota
+  faltar na matriz; corrigidas. Suíte completa repetida antes de publicar: 6725 aprovados, 60 pulados. Ruff sem apontamentos. O mypy não foi rodado (V-588).
+- **Simulação em produção, só leitura, sem publicar (SURIA, 11/2026):** 204 movimentos, 184 com conta, 20 a aprovar e nenhum sem
+  conta; 34 contas contábeis na empresa e 16 no Sicredi, as mesmas do Razão. A montagem levou 5 s. As três linhas
+  contraditas deixam de ser oferecidas.
+- **Achado em aberto:** os 20 a aprovar são da Aplicação. A linha “IRRF sobre rendimentos” sugere a conta 15, e o Razão do mês
+  usa 232 (IRRF) e 405 (IOF) num lançamento único; a CICA não liga os dois porque os totais são diferentes (D-515).
+- **Navegador:** trecho com dados fictícios em página estática, em 1280 px e 375 px, tema claro, sem rolagem lateral. A tela logada não
+  foi aberta. ui-ux-pro-max, Watermelon e web-design-guidelines não estavam disponíveis nesta sessão.
+- **Publicação:** não feita; depende de autorização do responsável.
