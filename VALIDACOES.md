@@ -16754,4 +16754,9 @@ Executor Claude Code. Origem: o responsável não entendeu o painel “Regras DE
   local: 6726 aprovados, 60 pulados. Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
 - **Navegador:** topo da página com dados fictícios em página estática, em 1280 px e 375 px, tema claro. A tela logada não foi
   aberta. ui-ux-pro-max, Watermelon e web-design-guidelines não estavam disponíveis nesta sessão.
-- **Publicação:** não feita; depende de autorização do responsável.
+- **Publicação:** commit `b664a08d`; release v235 → v236 em 15/12/2026, autorizada pelo responsável no chat (“Sim, publicar”),
+  com `fly deploy --remote-only` da `main`. Web e worker na v236 (worker reserva parado, como antes);
+  `/api/v1/health/live/` e `/ready/` respondem 200; cinco arquivos da D-521 na máquina web têm o mesmo hash do commit, e o
+  painel não está mais na tela publicada. Em produção, só leitura, o DE-PARA da SURIA de 11/2026 abre pelo Banco Sicredi (149
+  movimentos, 16 contas). As três linhas contraditas da D-520 seguem em rascunho, sem poder ser aprovadas. CI da D-520
+  (`49640681655`) e da D-521 (`49645045674`) ainda em andamento neste registro.

@@ -5788,4 +5788,4 @@ na execução. Só teste; sem deploy.
 ### 15/12/2026 — D-521/V-595: trocar o painel de regras pelo DE-PARA do mês
 
 - [x] D-521 registrada antes do código (aprovada pelo responsável no chat); painel retirado, ordem das contas e testes.
-- [ ] Publicar (depende de autorização do responsável).
+- [x] Publicada na release v236 em 15/12/2026, autorizada pelo responsável (V-595).

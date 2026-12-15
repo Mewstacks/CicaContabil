@@ -156,7 +156,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
 - [x] D-520: DE-PARA completo da empresa na competência, com lançamentos divididos (V-594);
   publicada na v235.
 - [x] D-521: painel de regras do extrato trocado pelo botão “DE-PARA do mês” (V-595);
-  falta publicar.
+  publicada na v236.
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.
