@@ -5772,4 +5772,4 @@ na execução. Só teste; sem deploy.
 ### 15/12/2026 — D-518/V-592: explicar o que não entrou no arquivo
 
 - [x] D-518 registrada antes do código (pedido do responsável no chat); textos, conta do rendimento e testes (V-592).
-- [ ] Publicar (depende de autorização do responsável).
+- [x] Publicada na release v233 em 15/12/2026, autorizada pelo responsável (V-592).

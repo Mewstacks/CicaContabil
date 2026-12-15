@@ -16696,3 +16696,7 @@ Executor Claude Code. Origem: o responsável não entendeu a linha “Diferença
 - **Navegador:** trecho com dados fictícios em página estática, em 1280 px (claro) e 375 px (escuro), sem rolagem lateral. O
   espaço entre a frase e a tabela foi ajustado depois e não foi revisto. ui-ux-pro-max, Watermelon e web-design-guidelines não
   estavam disponíveis nesta sessão.
+- **Publicação:** commit `1aa72666`; release v232 → v233 em 15/12/2026, autorizada pelo responsável no chat (“Pode
+  publicar”). Web e worker na v233 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200; três
+  arquivos da D-518 na máquina web têm o mesmo hash do commit. Em produção, só leitura, a linha da SURIA é montada com o
+  título e a conta novos. CI `49623740086` ainda em andamento neste registro.
