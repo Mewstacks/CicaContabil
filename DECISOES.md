@@ -8794,3 +8794,8 @@ arquivo”), a D-506 itens 2 e 4 e a D-465 (ordem dos passos na página do extra
    espera a pessoa clicar ou enviar os documentos de novo.
 
 Sem custo novo, sem mensagem externa e sem escrita no Domínio.
+
+**Complemento da D-512 (15/12/2026):** o responsável informou que o arquivo de 3 lançamentos da SURIA não foi importado. Ao
+conferir o descarte, apareceu um defeito: os lançamentos “já no Domínio” levados por escolha voltavam no arquivo
+seguinte sem ninguém pedir. A escolha vale só para o arquivo em que foi feita: ao descartar, ou ao gerar de novo com a
+caixa desmarcada, esses lançamentos saem. Enquanto o arquivo não é baixado e a CICA só o atualiza, a escolha continua.

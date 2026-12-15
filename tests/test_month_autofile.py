@@ -337,6 +337,59 @@ def test_other_options_redo_the_file_with_everything(read):
     assert current.state == "ready" and AccountingExport.objects.count() == 2
 
 
+def _discard(ready, export):  # noqa: F811
+    url = reverse("hub:reconciliation-export-discard", args=[export.pk])
+    response = ready["client"].post(url, {})
+    return " ".join(str(item) for item in get_messages(response.wsgi_request))
+
+
+def _flagged(export):
+    return JournalEntry.objects.filter(pk__in=export.entry_ids, already_in_dominio=True).count()
+
+
+def test_what_dominio_has_does_not_come_back_after_the_discard(read):
+    """A escolha de levar os “já no Domínio” vale só para o arquivo em que foi feita."""
+    chosen = _generate(read, include_already=True).export
+    assert _flagged(chosen) == 2
+    _download(read, chosen)
+    text = _discard(read, chosen)
+    assert "2 que já estavam no Domínio saíram" in text and "3 lançamentos voltaram" in text
+    assert "3 lançamentos</strong> do mês ainda sem arquivo" in _page(read)
+    _response, text = _act(read, {"action": "generate"})
+    current = AccountingExport.objects.get(state="ready")
+    assert len(current.entry_ids) == 3 and _flagged(current) == 0
+    assert "entram em dobro" not in text
+    # quem quiser pode escolher de novo
+    again = _generate(read, include_already=True).export
+    assert len(again.entry_ids) == 5 and _flagged(again) == 2
+
+
+def test_a_file_only_with_what_dominio_has_leaves_nothing_to_generate(read):
+    """O caso da SURIA: 3 de 3 já no Domínio; depois do descarte não sobra arquivo a gerar."""
+    summary = MonthSourcesSummary.objects.get()
+    missing = {**summary.summary["missing"], "entries": []}
+    summary.summary = {**summary.summary, "missing": missing}
+    summary.save()
+    chosen = _generate(read, include_already=True).export
+    assert len(chosen.entry_ids) == _flagged(chosen) == 2
+    _download(read, chosen)
+    assert "sem arquivo" not in _discard(read, chosen)
+    assert "Gerar o arquivo do mês" not in _page(read)
+    _response, text = _act(read, {"action": "generate"})
+    assert "não há arquivo para gerar" in text
+    assert not AccountingExport.objects.filter(state="ready").exists()
+
+
+def test_the_unchecked_box_takes_them_out_and_an_update_keeps_them(read):
+    chosen = _generate(read, include_already=True).export
+    _approved_entry(read)
+    updated = _generate(read)  # regra nova: o arquivo não baixado é refeito com a mesma escolha
+    assert updated.export != chosen and _flagged(updated.export) == 2 and updated.with_already
+    _response, text = _act(read, {"action": "generate", "layout": "separador"})
+    current = AccountingExport.objects.get(state="ready")
+    assert _flagged(current) == 0 and len(current.entry_ids) == 4, text
+
+
 def test_an_error_leaves_the_month_as_it_was(read):
     """Sem o CNPJ o leiaute recusa: nenhum lançamento fica criado e a página diz o motivo."""
     read["company"].dominio_registration_raw = ""

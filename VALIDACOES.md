@@ -16535,3 +16535,15 @@ Executor Claude Code. D-512 registrada antes do código. Feita na branch `claude
     baixado**. O passo 3 é montado sem erro com esses dados.
 - **Não verificado:** a geração automática com um mês real e o clique pela tela em produção. As ferramentas ui-ux-pro-max, Watermelon e
   web-design-guidelines não estavam disponíveis nesta sessão.
+
+## V-586 — D-512 (complemento): os “já no Domínio” não voltam depois do descarte (15/12/2026)
+
+Executor Claude Code. O responsável informou no chat que o arquivo de 3 lançamentos da SURIA (novembro) não foi importado.
+
+- **Defeito, presente na v225:** depois de “Descartar”, “Gerar o arquivo do mês” refazia o arquivo com os lançamentos já no
+  Domínio levados por escolha no arquivo anterior, e a mensagem dizia que eles faltavam. Reproduzido com dados fictícios.
+- **Correção:** `month_autofile.py` (`_drop_chosen`, `after_discard`) e `export_discard.py`: esses lançamentos saem no
+  descarte e ao gerar de novo com a caixa desmarcada. A mensagem diz quantos saíram.
+- **Testes:** 3 novos em `tests/test_month_autofile.py`, um com o caso da SURIA (arquivo só com repetidos). Suíte completa
+  local: 6646 aprovados, 60 pulados. Ruff sem apontamentos. Sem migração.
+- **Não feito:** publicação, CI deste commit e o descarte do arquivo da SURIA em produção.

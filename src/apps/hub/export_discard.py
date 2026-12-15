@@ -109,15 +109,28 @@ def reconciliation_export_discard(request: HttpRequest, export_id: str) -> HttpR
     except DiscardError as exc:
         messages.error(request, str(exc))
     else:
-        from apps.hub.month_autofile import pause_auto
+        from apps.hub.month_autofile import after_discard
 
-        pause_auto(export.company, export.period_start.replace(day=1), export.period_end)
-        messages.success(
-            request,
-            f"Arquivo descartado: {count} lançamento{'s' if count != 1 else ''} "
-            f"volt{'aram' if count != 1 else 'ou'} a ficar sem arquivo. Gere o arquivo de novo ou "
-            "envie outros documentos.",
+        dropped = after_discard(
+            export.company,
+            export.period_start.replace(day=1),
+            export.period_end,
+            request.user,
         )
+        back = count - dropped
+        text = "Arquivo descartado."
+        if dropped:
+            text += (
+                f" {dropped} que já {'estavam' if dropped != 1 else 'estava'} no Domínio "
+                f"{'saíram' if dropped != 1 else 'saiu'}."
+            )
+        if back > 0:
+            text += (
+                f" {back} lançamento{'s' if back != 1 else ''} "
+                f"volt{'aram' if back != 1 else 'ou'} a ficar sem arquivo. Gere o arquivo de novo "
+                "ou envie outros documentos."
+            )
+        messages.success(request, text)
     if target := _result_page_target(request, request.POST.get("next", "")):
         return redirect(target + "#arquivo-dominio")
     return redirect(f"{reverse('hub:reconciliation')}#exportacoes")

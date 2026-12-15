@@ -5731,4 +5731,6 @@ na execução. Só teste; sem deploy.
 - [x] Geração automática depois da leitura, telas do mês e do extrato refeitas; testes e conferência com dados fictícios (V-585).
 - [x] Publicada na release v225 em 15/12/2026 (V-585).
 - [ ] Conferir a geração automática com um mês real em produção.
-- [ ] Na SURIA, novembro: confirmar se o arquivo de 3 lançamentos, já baixado, foi importado no Domínio (responsável ou CONTAD).
+- [x] SURIA, novembro: o arquivo de 3 lançamentos não foi importado (resposta do responsável no chat).
+- [x] Corrigido: os “já no Domínio” não voltam depois do descarte (V-586).
+- [ ] Publicar a correção e, depois, descartar o arquivo da SURIA.

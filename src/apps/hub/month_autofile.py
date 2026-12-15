@@ -217,6 +217,24 @@ def _withdraw_booked(company: ClientCompany, month: date, actor: Any) -> None:
         )
 
 
+def _drop_chosen(company: ClientCompany, month: date, actor: Any) -> int:
+    """Tira os “já no Domínio” que estão sem arquivo: a escolha de levá-los valia só para o arquivo
+    em que foi feita (os de um arquivo que continua valendo estão “exportados” e não mudam)."""
+    entries = list(_approved(company, month).filter(purpose="month_close", already_in_dominio=True))
+    for entry in entries:
+        JournalEntry.objects.filter(pk=entry.pk, state=JournalEntry.State.APPROVED).update(
+            state=JournalEntry.State.INVALID
+        )
+        record_event(
+            action=WITHDRAWN_ACTION,
+            actor=actor,
+            organization=company.organization,
+            target=entry,
+            metadata={"decision": DECISION, "reason": "escolha_de_outro_arquivo"},
+        )
+    return len(entries)
+
+
 def _layout(exports: list[AccountingExport]) -> str:
     from apps.hub.reconciliation_service import DOMINIO_LAYOUTS
 
@@ -303,6 +321,8 @@ def generate_month_file(
             loose = _replaceable(company, month)
             layout_key = layout or _layout(loose) or "separador"
             rebuild = include_already or bool(layout)
+            if not rebuild:
+                _drop_chosen(company, month, actor)
             if rebuild:
                 for export in loose:
                     discard_export(export=export, actor=actor, request=request)
@@ -313,6 +333,8 @@ def generate_month_file(
                     if state["exported"]:
                         raise AutoFileError(DOWNLOADED)
                     undo_missing(source=item, actor=actor, request=request)
+                if not include_already:
+                    _drop_chosen(company, month, actor)
             for item, _old in read:
                 move_booked(item)
                 data = _missing(MonthSourcesSummary.objects.get(source_file=item))
@@ -362,7 +384,11 @@ def generate_month_file(
                 FILE,
                 export=export,
                 changed=True,
-                with_already=include_already,
+                with_already=JournalEntry.objects.filter(
+                    organization_id=office.pk,
+                    pk__in=export.entry_ids or [],
+                    already_in_dominio=True,
+                ).exists(),
                 complement=complement,
             )
     except (ReconciliationError, DiscardError, MissingError) as exc:
@@ -382,10 +408,14 @@ def _keep_auto(read: list[tuple[ReconciliationSourceFile, MonthSourcesSummary]])
 
 
 @transaction.atomic
-def pause_auto(company: ClientCompany, start: date, end: date) -> None:
-    """Quem descarta ou desfaz decide quando gerar de novo: a rotina não refaz sozinha."""
-    _set_auto(
-        list(MonthSourcesSummary.objects.filter(company=company, month__range=(start, end))), False
+def after_discard(company: ClientCompany, start: date, end: date, actor: Any) -> int:
+    """Quem descarta decide quando gerar de novo: a rotina não refaz sozinha. Devolve quantos
+    “já no Domínio” saíram junto com o arquivo."""
+    _lock(company)
+    summaries = list(MonthSourcesSummary.objects.filter(company=company, month__range=(start, end)))
+    _set_auto(summaries, False)
+    return sum(
+        _drop_chosen(company, month, actor) for month in {summary.month for summary in summaries}
     )
 
 
@@ -455,9 +485,9 @@ def result_text(result: FileResult, *, left: int = 0) -> str:
 __all__ = [
     "AutoFileError",
     "FileResult",
+    "after_discard",
     "generate_month_file",
     "month_exports",
-    "pause_auto",
     "refresh_for_account",
     "release_for_reading",
     "result_text",
