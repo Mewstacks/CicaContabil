@@ -5753,6 +5753,6 @@ na execução. Só teste; sem deploy.
 
 - [x] D-515 registrada antes do código (“Pode fazer”, responsável no chat).
 - [x] Nota, rendimento do mês e aviso de IA parada; testes e leitura dos dados reais da SURIA: 21 linhas → 1 (V-589).
-- [ ] Publicar (depende de autorização do responsável).
+- [x] Publicada na release v229 em 15/12/2026, autorizada pelo responsável (V-589).
 - [ ] Trocar a chave da IA na Fly (responsável).
 - [ ] Conferir a diferença de R$ 52,33 nos rendimentos de 11/2026 (contadora).

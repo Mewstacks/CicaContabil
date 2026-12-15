@@ -16601,7 +16601,7 @@ Executor Claude Code. Origem: 30 movimentos da SURIA abertos na tela, com o mesm
   publicar”), com `fly deploy --remote-only` da `main`. Web e worker na v228 (worker reserva parado, como antes);
   `/api/v1/health/live/` e `/ready/` respondem 200; quatro arquivos da D-514 na máquina web têm o mesmo hash do commit. Em
   produção, só leitura, o bloco da SURIA foi montado com 30 movimentos em 12 linhas (10 rendimentos e 10 IRRF viraram
-  duas), 171 já no Razão e nenhuma regra para aprovar. CI `49593986749` ainda em andamento neste registro.
+  duas), 171 já no Razão e nenhuma regra para aprovar. CI `49593986749` verde.
 - **Não verificado:** a tela da SURIA e a página do mês abertas no navegador em produção (exigem login).
 
 ## V-589 — D-515: pagamento pela nota, rendimento do mês e aviso de IA parada (15/12/2026)
@@ -16624,4 +16624,9 @@ formato, e a IA estava parada sem aviso.
 - **Navegador:** página do extrato com dados fictícios, servida como página estática, em 1280 px e 375 px, tema claro, sem
   rolagem lateral. Depois disso a linha do aviso foi esticada até a borda do cartão no CSS, sem nova captura.
   ui-ux-pro-max, Watermelon e web-design-guidelines não estavam disponíveis nesta sessão.
-- **Não verificado:** telas em produção com login; a causa dos R$ 52,33; a IA com chave nova. Não publicado neste registro.
+- **Não verificado:** telas em produção com login; a causa dos R$ 52,33; a IA com chave nova.
+- **Publicação:** commit `ee62e887`; release v228 → v229 em 15/12/2026, autorizada pelo responsável no chat (“Pode
+  publicar quando terminar na main e em producao direto”). Web e worker na v229 (worker reserva parado, como antes);
+  `/api/v1/health/live/` e `/ready/` respondem 200; quatro arquivos da D-515 na máquina web têm o mesmo hash do commit. Em
+  produção, só leitura, a SURIA ficou com uma linha (20 movimentos, diferença de R$ 52,33) e o aviso da IA é montado desde
+  14/12/2026. CI `49603363664` ainda em andamento neste registro.
