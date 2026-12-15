@@ -16434,5 +16434,12 @@ código.
     (`month_close`) e tem essa marca; as outras verificações continuam, na aprovação e na exportação.
 - **Testes:** novo em `tests/test_month_missing.py`: movimento “já no Domínio” conciliado vai ao arquivo com a caixa,
   marcado e aprovado; sem a marca, o mesmo lançamento continua recusado; os da lista do que falta não levam a marca.  Suíte completa local: 6614 aprovados, 60 pulados. Ruff sem apontamentos; `makemigrations --check` sem mudanças.
+- **CI e publicação:**
+  - commit `febc54a9`, com a CI `49450834026` verde;
+  - release v221 → v222 em 15/12/2026, autorizada pelo responsável no chat (“Pode publicar”), com
+    `fly deploy --remote-only` da `main`;
+  - web e worker na v222 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200;
+  - a migração `0104` roda no `release_command` (`config.release`), e a release só completa se ele terminar bem; a
+    tabela de migrações em produção não foi consultada.
 - **Não verificado:** o pôr no arquivo do mês da empresa do relato em produção (fica para o responsável repetir com a
   caixa marcada, depois da publicação).

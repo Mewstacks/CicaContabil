@@ -131,7 +131,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   (V-580); publicada na v220.
 - [x] D-508: página do mês diz que a leitura acabou e fecha o envio; passos 3 e 4 com margem (V-581);
   publicada na v221.
-- [x] D-509: “Levar também os já no Domínio” leva inclusive o que já está conciliado com o Razão (V-582).
+- [x] D-509: “Levar também os já no Domínio” leva inclusive o que já está conciliado com o Razão (V-582);
+  publicada na v222.
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

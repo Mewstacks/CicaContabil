@@ -5708,5 +5708,5 @@ na execução. Só teste; sem deploy.
 
 - [x] D-509 registrada antes do código (“Levar mesmo assim”).
 - [x] Marca `already_in_dominio` no lançamento da caixa e exceção na trava só para ele; teste novo e suíte completa local (V-582).
-- [ ] Publicação, quando o responsável autorizar.
+- [x] CI `49450834026` verde e publicada na release v222 em 15/12/2026 (V-582).
 - [ ] Repetir “Pôr tudo no arquivo” do mês do relato, pelo responsável.
