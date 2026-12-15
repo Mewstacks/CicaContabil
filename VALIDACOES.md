@@ -16712,4 +16712,8 @@ Executor Claude Code. Origem: o responsável pediu para tirar as três legendas 
   apontamentos. Sem migração.
 - **Navegador:** trecho com dados fictícios em página estática, em 1280 px e 375 px, tema claro, sem sobra de espaço no lugar das
   frases. Não foi conferido com dados reais. ui-ux-pro-max, Watermelon e web-design-guidelines não estavam disponíveis.
-- **Publicação:** não feita; depende de autorização do responsável.
+- **Publicação:** commit `0ee7d67a`; release v233 → v234 em 15/12/2026, autorizada pelo responsável no chat (“pode publicar na
+  main e em producao direto”), com `fly deploy --remote-only` da `main`. Web e worker na v234 (worker reserva parado, como
+  antes); `/api/v1/health/live/` e `/ready/` respondem 200; os três arquivos alterados na máquina web têm o mesmo hash do
+  commit, e nenhum modelo de tela publicado tem os textos retirados. A tela logada não foi aberta. CI `49627939718` ainda em
+  andamento neste registro.

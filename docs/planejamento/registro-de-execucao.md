@@ -5777,4 +5777,4 @@ na execução. Só teste; sem deploy.
 ### 15/12/2026 — D-519/V-593: tirar as legendas do que não entrou no arquivo
 
 - [x] D-519 registrada antes do código (pedido do responsável no chat); três textos retirados e testes ajustados (V-593).
-- [ ] Publicar (depende de autorização do responsável).
+- [x] Publicada na release v234 em 15/12/2026, autorizada pelo responsável (V-593).
