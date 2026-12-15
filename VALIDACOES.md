@@ -16546,4 +16546,8 @@ Executor Claude Code. O responsável informou no chat que o arquivo de 3 lançam
   descarte e ao gerar de novo com a caixa desmarcada. A mensagem diz quantos saíram.
 - **Testes:** 3 novos em `tests/test_month_autofile.py`, um com o caso da SURIA (arquivo só com repetidos). Suíte completa
   local: 6646 aprovados, 60 pulados. Ruff sem apontamentos. Sem migração.
-- **Não feito:** publicação, CI deste commit e o descarte do arquivo da SURIA em produção.
+- **Publicação:** commit `8c4df88b`; release v225 → v226 em 15/12/2026, autorizada pelo responsável no chat (“Pode
+  publicar”), com `fly deploy --remote-only` da `main`. Web e worker na v226 (worker reserva parado, como antes);
+  `/api/v1/health/live/` e `/ready/` respondem 200; os dois arquivos corrigidos na máquina web têm o mesmo hash do commit.
+  CI `49562503178` (e a da v225, `49558896491`) ainda rodando neste registro.
+- **Não feito:** o descarte do arquivo da SURIA em produção; ele continua disponível na página do mês.

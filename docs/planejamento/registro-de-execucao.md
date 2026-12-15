@@ -5733,4 +5733,5 @@ na execução. Só teste; sem deploy.
 - [ ] Conferir a geração automática com um mês real em produção.
 - [x] SURIA, novembro: o arquivo de 3 lançamentos não foi importado (resposta do responsável no chat).
 - [x] Corrigido: os “já no Domínio” não voltam depois do descarte (V-586).
-- [ ] Publicar a correção e, depois, descartar o arquivo da SURIA.
+- [x] Correção publicada na release v226 em 15/12/2026 (V-586).
+- [ ] Descartar o arquivo da SURIA na página do mês (responsável ou CONTAD).
