@@ -16737,4 +16737,9 @@ Executor Claude Code. Origem: o DE-PARA da SURIA em novembro mostrava 10 contas 
   usa 232 (IRRF) e 405 (IOF) num lançamento único; a CICA não liga os dois porque os totais são diferentes (D-515).
 - **Navegador:** trecho com dados fictícios em página estática, em 1280 px e 375 px, tema claro, sem rolagem lateral. A tela logada não
   foi aberta. ui-ux-pro-max, Watermelon e web-design-guidelines não estavam disponíveis nesta sessão.
-- **Publicação:** não feita; depende de autorização do responsável.
+- **Publicação:** commit `306b15f9`; release v234 → v235 em 15/12/2026, autorizada pelo responsável no chat (“Sim, publicar”),
+  com `fly deploy --remote-only` da `main`. Web e worker na v235 (worker reserva parado, como antes);
+  `/api/v1/health/live/` e `/ready/` respondem 200; cinco arquivos da D-520 na máquina web têm o mesmo hash do commit. Em
+  produção, só leitura, a tabela da SURIA de 11/2026 sai com os números da simulação, e as três linhas contraditas (contas 1,
+  75 e 100) são reconhecidas; seguem em rascunho, sem poder ser aprovadas, até a próxima rotina da conta retirá-las. A
+  tela logada não foi aberta. CI da D-519 verde; a da D-520, `49640681655`, ainda em andamento neste registro.

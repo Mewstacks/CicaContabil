@@ -5783,4 +5783,4 @@ na execução. Só teste; sem deploy.
 
 - [x] D-520 registrada antes do código (pedido do responsável no chat); página, retirada das linhas contraditas e testes.
 - [x] Simulação com novembro da SURIA em produção, só leitura (V-594).
-- [ ] Publicar (depende de autorização do responsável).
+- [x] Publicada na release v235 em 15/12/2026, autorizada pelo responsável (V-594).
