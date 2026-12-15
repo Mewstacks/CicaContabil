@@ -16525,7 +16525,7 @@ Executor Claude Code. D-512 registrada antes do código. Feita na branch `claude
   Os botões que enviam formulário foram testados pelo cliente de teste, não pelo navegador.
 - **PostgreSQL local descartável:** 91 testes das páginas do mês e do extrato aprovados (travas de linha).
 - **Publicação:**
-  - commit `7282be5c`; CI `49558896491` ainda rodando quando a versão foi publicada;
+  - commit `7282be5c`; CI `49558896491` verde (terminou depois da publicação);
   - release v224 → v225 em 15/12/2026, autorizada pelo responsável no chat (“Pode publicar”), com
     `fly deploy --remote-only` da `main`;
   - web e worker na v225 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200; três
@@ -16549,5 +16549,5 @@ Executor Claude Code. O responsável informou no chat que o arquivo de 3 lançam
 - **Publicação:** commit `8c4df88b`; release v225 → v226 em 15/12/2026, autorizada pelo responsável no chat (“Pode
   publicar”), com `fly deploy --remote-only` da `main`. Web e worker na v226 (worker reserva parado, como antes);
   `/api/v1/health/live/` e `/ready/` respondem 200; os dois arquivos corrigidos na máquina web têm o mesmo hash do commit.
-  CI `49562503178` (e a da v225, `49558896491`) ainda rodando neste registro.
+  CI `49562503178` verde (terminou depois da publicação).
 - **Não feito:** o descarte do arquivo da SURIA em produção; ele continua disponível na página do mês.
