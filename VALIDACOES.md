@@ -16462,7 +16462,7 @@ Executor Claude Code, pedido do responsável no chat. D-510 registrada antes do 
 - **Navegador (HTML gerado pelo cliente de teste com dados fictícios, servido localmente):** lista legível em
   1400 px no tema escuro e em 375 px no claro, com nome longo quebrando linha e sem rolagem lateral.
 - **CI e publicação:**
-  - commit `6fe49257`; CI `49540062717` com agent e agent-package verdes; verify ainda em andamento neste registro;
+  - commit `6fe49257`; CI `49540062717` verde (terminou depois da publicação);
   - release v222 → v223 em 15/12/2026, autorizada pelo responsável no chat (“Pode publicar”, depois “pode publicar”
     antes de a CI terminar), com `fly deploy --remote-only` da `main`;
   - web e worker na v223 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200; o CSS
@@ -16493,5 +16493,14 @@ Executor Claude Code. D-511 registrada antes do código.
   `makemigrations --check` sem mudanças.
 - **Navegador (dados fictícios, HTML do cliente de teste servido localmente):** caixa desmarcada, lista do que ficou
   fora e botão “Descartar” em 1300 px escuro e 375 px claro, sem rolagem lateral.
-- **Não verificado:** nada publicado ainda. O clique em “Descartar” foi testado só pelo cliente de teste. A lista
+- **CI e publicação:**
+  - commit `e8dafcc9`; CI `49546999890` ainda em andamento neste registro;
+  - release v223 → v224 em 15/12/2026, autorizada pelo responsável no chat (“Pode publicar”), com
+    `fly deploy --remote-only` da `main`;
+  - web e worker na v224 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200; a
+    migração `0105` consta como aplicada em produção;
+  - conferência só leitura com a SURIA, novembro/2026: o BANCO SICREDI tem 146 movimentos com as contas do Razão, além
+    dos 3 já postos; nenhum ficou sem lançamento ligado. O arquivo de 3 lançamentos está “gerado”, sem recibo nem
+    cópia, e pode ser descartado.
+- **Não verificado:** o clique em “Descartar” em produção; foi testado só pelo cliente de teste. A lista
   guardada de um mês já lido só ganha os itens novos depois de ler os documentos de novo.

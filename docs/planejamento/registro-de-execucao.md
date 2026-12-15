@@ -5722,5 +5722,5 @@ na execução. Só teste; sem deploy.
 - [x] Causa do arquivo de 3 lançamentos da SURIA apurada em produção, só leitura (V-584).
 - [x] D-511 registrada antes do código (resposta do responsável no chat).
 - [x] Caixa desmarcada, completa quando marcada, pendências por conta e descarte; testes e conferência com dados fictícios.
-- [ ] Publicação, quando o responsável autorizar.
+- [x] Publicada na release v224 em 15/12/2026 (V-584).
 - [ ] Na SURIA: descartar o arquivo, desfazer o mês e ler os documentos de novembro de novo (responsável ou CONTAD).

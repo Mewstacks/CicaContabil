@@ -135,7 +135,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   publicada na v222.
 - [x] D-510: “Documentos do mês” mostra o nome dos arquivos anexados, inclusive dos escaneados (V-583);
   publicada na v223.
-- [x] D-511: o arquivo leva só o que falta no Domínio (caixa desmarcada) e dá para descartar um arquivo gerado (V-584).
+- [x] D-511: o arquivo leva só o que falta no Domínio (caixa desmarcada) e dá para descartar um arquivo gerado (V-584);
+  publicada na v224.
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.
