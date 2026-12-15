@@ -359,6 +359,17 @@ def test_income_is_one_row_and_only_the_difference_is_launched(income):
     assert list(_open(income)) == ["Diferença de rendimentos de 10/2026"]
     assert (row["count"], row["amount"], row["fixed"]) == (4, "5,00", "debit")
     assert (row["debit"], row["credit"]) == (INVESTMENT, "3.1")  # a receita usada no Razão
+    # D-518: a linha mostra a conta dos dois lados e de que lado está a diferença
+    assert "10/2026 não é igual no extrato e no Domínio" in row["gap"]["title"]
+    assert [(line["label"], line["amount"], line["detail"]) for line in row["gap"]["lines"]] == [
+        (
+            "Extrato",
+            "12,00",
+            "R$ 15,00 de rendimentos menos R$ 3,00 de descontos (IRRF e IOF), em 4 movimentos",
+        ),
+        ("Domínio", "7,00", "1 lançamento, de 31/10/2026"),
+        ("Diferença", "5,00", "a mais no extrato"),
+    ]
     decide(source=source, choices={row["key"]: ("", "3.1")}, kind=LAUNCH, actor=user)
     entry = _hand_entries().get()
     assert _lines(entry) == {("debit", INVESTMENT, 500), ("credit", "3.1", 500)}

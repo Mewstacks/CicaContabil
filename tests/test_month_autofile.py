@@ -127,7 +127,7 @@ def test_reading_the_documents_generates_the_file_by_itself(ready, monkeypatch):
     )
     assert response["Location"].endswith("#arquivo-dominio")
     assert "Arquivo do Domínio pronto com 3 lançamentos" in text, text
-    assert "1 item ficou de fora" in text
+    assert "Falta decidir 1 item, que não entrou no arquivo." in text
     export = AccountingExport.objects.get()
     assert len(export.entry_ids) == 3 and export.adapter_version == "dominio-lote-separador-v1"
     content = _download(ready, export)[1].decode()
@@ -424,6 +424,6 @@ def test_the_statement_page_has_the_file_before_the_razao(read):
     url = reverse("hub:reconciliation-source-review", args=[read["source"].pk])
     html = read["client"].get(url).content.decode()
     assert "Arquivo do Domínio pronto com 3 lançamentos" in html
-    assert "1 item ficou de fora; veja no passo 3" in html
+    assert "Falta decidir 1 item no passo 3" in html
     assert html.index('id="arquivo-dominio"') < html.index('id="passo-razao"')
     assert html.index('id="month-missing-left"') < html.index('id="passo-razao"')

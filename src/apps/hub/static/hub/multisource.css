@@ -77,7 +77,7 @@
 .month-files-positions-form{margin:0 22px 16px}
 .month-files-positions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .month-files-positions p{margin:0}
-/* D-516: “Ficaram de fora” ajustável na própria tabela */
+/* D-516, D-518: o que não entrou no arquivo, ajustável na própria tabela */
 .left-out-form{margin:0;position:relative}
 .left-out-default{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0)}
 .left-out-table td{vertical-align:top}
@@ -86,8 +86,14 @@
 .left-out-account:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 .month-missing-table td.left-out-amount,.left-out-actions .button{white-space:nowrap}
 .left-out-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
-.left-out-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px}
-@media(max-width:760px){.left-out-table td small,.left-out-actions{grid-column:2}.left-out-actions{justify-content:flex-start}.left-out-account{min-width:0}.left-out-table td{padding-inline:0}}
+.left-out-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;padding:12px}
+.month-missing .left-out-intro,.month-left .left-out-intro{margin:0;padding:4px 0 14px;max-width:88ch}
+.left-out-gap p{margin:0}
+.left-out-gap dl{margin:8px 0;display:grid;gap:4px}
+.left-out-gap dl div{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px}
+.left-out-gap dt,.left-out-gap dd span,.left-out-gap-note{color:var(--muted);font-size:.8125rem}
+.left-out-gap dd{margin:0}
+@media(max-width:760px){.left-out-table td small,.left-out-actions,.left-out-gap{grid-column:2}.left-out-actions{justify-content:flex-start}.left-out-account{min-width:0}.left-out-table td{padding-inline:0}}
 /* D-515: aviso de IA parada */
 .month-files .ai-stopped{max-width:none;border-bottom:1px solid var(--line)}
 /* D-514: “Para você decidir” recolhido e agrupado por histórico */

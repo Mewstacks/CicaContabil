@@ -8909,3 +8909,18 @@ publica”. Executor Claude Code. Corrige a D-391, a D-464, a D-481 e a D-487.
 3. O histórico guardado e mostrado não muda.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio.
+
+## D-518 — PC-33: “Ficaram de fora” diz do que se trata (15/12/2026)
+
+Origem: responsável, 15/12/2026, sobre a linha “Diferença de rendimentos” da SURIA: “está meio nebulosa ainda, o título ‘De
+fora desta conta’ está ruim, não dá para entender do que se trata”. Executor Claude Code. Altera só textos e apresentação da
+D-515 e da D-516; as regras não mudam.
+
+1. **Título:** “Falta decidir: não entraram no arquivo do Domínio (N)”, com uma frase que diz por que as linhas estão ali e o
+   que fazem “Lançar” e “Não lançar”. O mesmo termo vale na página do mês e nos avisos.
+2. **Rendimento da aplicação:** a linha diz que o rendimento do mês no extrato não é igual ao do Domínio e mostra a conta:
+   rendimentos e impostos do extrato, o que o Domínio já tem (quantidade e data) e a diferença, dizendo de que lado ela está.
+3. **Limite explicado:** a CICA continua sem dizer a causa. A linha avisa que “Lançar” inclui só a diferença líquida, já sem
+   os impostos, e que “Não lançar” deixa o Domínio como está.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio.

@@ -456,12 +456,15 @@ def in_ledger(
     return found
 
 
-def gap_view(gap: Any) -> dict[str, str]:
+def gap_view(gap: Any) -> dict[str, Any]:
     return {
         "month": f"{gap.month:%m/%Y}",
         "statement": _money(gap.statement_cents),
         "ledger": _money(gap.ledger_cents),
         "difference": _money(gap.difference),
+        "gross": _money(gap.gross_cents),
+        "discount": _money(gap.discount_cents),
+        "booked": [f"{day:%d/%m/%Y}" for day in gap.booked_days],
     }
 
 
@@ -529,7 +532,7 @@ def _regroup(
 
 
 def with_decided(source: ReconciliationSourceFile, data: dict[str, Any]) -> dict[str, Any]:
-    """D-516 item 5: o que a pessoa resolveu em “Ficaram de fora” sai de “Para você decidir”."""
+    """D-516 item 5: o que a pessoa resolveu no passo 3 sai de “Para você decidir”."""
     from apps.hub.month_left import decided_movements
 
     days = [day for row in data.get("flagged") or [] if (day := _day(row)) is not None]
@@ -553,7 +556,7 @@ def with_decided(source: ReconciliationSourceFile, data: dict[str, Any]) -> dict
         parts=lambda row_key: [
             {
                 "kind": DECIDED_STATUS,
-                "label": "Resolvido em “Ficaram de fora”",
+                "label": "Resolvido no passo 3",
                 "amount": _money(covered[row_key]),
                 "source": "",
                 "suggestion": "",

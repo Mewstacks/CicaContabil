@@ -149,6 +149,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   publicada na v230.
 - [x] D-517: regra do DE-PARA reconhece histórico com sublinhado, como `PIX_DEB` (V-591);
   publicada na v232.
+- [x] D-518: título e explicação do que não entrou no arquivo do Domínio (V-592).
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

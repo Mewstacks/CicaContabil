@@ -480,11 +480,10 @@ def result_text(result: FileResult, *, left: int = 0) -> str:
             f"Arquivo do Domínio pronto com {result.count} lançamento{'s' if many else ''} que "
             f"ainda não est{'ão' if many else 'á'} no Domínio."
         )
-    if left:
-        text += (
-            f" {left} ite{'ns ficaram' if left != 1 else 'm ficou'} de fora por falta de "
-            "contrapartida certa."
-        )
+    if left == 1:
+        text += " Falta decidir 1 item, que não entrou no arquivo."
+    elif left:
+        text += f" Falta decidir {left} itens, que não entraram no arquivo."
     return text
 
 

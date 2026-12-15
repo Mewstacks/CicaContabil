@@ -197,6 +197,31 @@ def _income_account(source: ReconciliationSourceFile, month: date) -> str:
     return totals.most_common(1)[0][0] if totals else ""
 
 
+def _gap_text(gap: dict[str, Any], cents: int, count: int) -> dict[str, Any]:
+    """D-518: a conta dos dois lados, para a pessoa entender a linha sem abrir o extrato."""
+    booked = gap["booked"]
+    days = list(dict.fromkeys(booked))
+    entries = f"{len(booked)} lançamento{'s' if len(booked) != 1 else ''}"
+    when = f"de {days[0]}" if len(days) == 1 else f"de {days[0]} a {days[-1]}"
+    return {
+        "title": f"O rendimento da aplicação em {gap['month']} não é igual no extrato e no Domínio",
+        "lines": [
+            {
+                "label": "Extrato",
+                "amount": gap["statement"],
+                "detail": f"R$ {gap['gross']} de rendimentos menos R$ {gap['discount']} de "
+                f"descontos (IRRF e IOF), em {count} movimento{'s' if count != 1 else ''}",
+            },
+            {"label": "Domínio", "amount": gap["ledger"], "detail": f"{entries}, {when}"},
+            {
+                "label": "Diferença",
+                "amount": gap["difference"].lstrip("-"),
+                "detail": f"a {'mais' if cents > 0 else 'menos'} no extrato",
+            },
+        ],
+    }
+
+
 def _gap_row(source: ReconciliationSourceFile, rows: list[dict[str, Any]]) -> dict[str, Any]:
     from apps.hub.month_rules import _cents, _money
 
@@ -214,8 +239,8 @@ def _gap_row(source: ReconciliationSourceFile, rows: list[dict[str, Any]]) -> di
         "history": f"Diferença de rendimentos de {gap['month']}",
         "amount": _money(abs(cents)),
         "cents": cents,
-        "reason": f"Extrato: R$ {gap['statement']}. Domínio: R$ {gap['ledger']}. "
-        "A CICA não sabe a causa; confira com a contadora.",
+        "reason": "",
+        "gap": _gap_text(gap, cents, len(rows)),
         "debit": own if cents > 0 else income,
         "credit": income if cents > 0 else own,
         "fixed": "debit" if cents > 0 else "credit",

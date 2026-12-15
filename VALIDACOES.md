@@ -16681,3 +16681,18 @@ responsável, release v231). A IA respondeu (HTTP 200), o aviso “IA parada” 
   ocorreu na Duo, na Restelatto e na Xike, como na simulação; a da conta Sicredi da SURIA ainda não. Cinco sugestões antigas da
   IA (3 na Duo, 2 na Restelatto) foram retiradas porque o Razão usa outra conta, o que o sublinhado escondia. “Sem linha” no
   escritório: 95 → 92. Desses, 24 o Razão lança em contas diferentes, 67 a IA não soube indicar e 1 teve a sugestão retirada.
+
+## V-592 — D-518: título e explicação do que não entrou no arquivo (15/12/2026)
+
+Executor Claude Code. Origem: o responsável não entendeu a linha “Diferença de rendimentos” nem o título “Ficaram de fora”.
+
+- **Tela:** título “Falta decidir: não entraram no arquivo do Domínio (N)”, frase de abertura e, no rendimento, a conta do
+  extrato, do Domínio e da diferença. O mesmo termo nos avisos do arquivo. As regras da D-515 e da D-516 não mudaram.
+- **Testes:** ajustados os que citavam o texto antigo; a conta da linha ficou coberta em `tests/test_month_left.py`. Suíte
+  completa local: 6714 aprovados, 60 pulados. Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
+- **Dados reais, só leitura (SURIA, 11/2026):** o extrato tem R$ 152,24 de rendimentos e R$ 34,14 de IRRF (líquido
+  R$ 118,10). O Domínio tem um lançamento, de 30/11: R$ 79,09 a crédito na 134, com R$ 65,77 na 13, R$ 7,33 na 232 e R$ 5,99
+  na 405. A causa da diferença não foi identificada.
+- **Navegador:** trecho com dados fictícios em página estática, em 1280 px (claro) e 375 px (escuro), sem rolagem lateral. O
+  espaço entre a frase e a tabela foi ajustado depois e não foi revisto. ui-ux-pro-max, Watermelon e web-design-guidelines não
+  estavam disponíveis nesta sessão.

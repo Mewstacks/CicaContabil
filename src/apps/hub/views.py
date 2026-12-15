@@ -11595,7 +11595,7 @@ def _direct_use_export_and_rules(
             summary["title"] = f"Arquivo do Domínio pronto com {count} lançamento{many}"
             left = int(context.get("month_file_left_count") or 0)
             summary["text"] = "Baixe e importe no Domínio." + (
-                f" {left} ite{'ns ficaram' if left != 1 else 'm ficou'} de fora; veja no passo 3."
+                f" Falta decidir {left} ite{'ns' if left != 1 else 'm'} no passo 3."
                 if left
                 else ""
             )

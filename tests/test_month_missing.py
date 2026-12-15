@@ -177,7 +177,7 @@ def test_post_undo_and_post_again_from_the_result_page(ready, monkeypatch):
     assert "Lançamentos desta conta para o arquivo (3)" in html
     assert "3 lançamentos</strong> do mês ainda sem arquivo" in html
     assert "Gerar o arquivo do mês" in html and "Pôr " not in html  # D-512
-    assert "Ficaram de fora desta conta (1)" in html and "PIX SEM NOME" in html
+    assert "não entraram no arquivo do Domínio (1)" in html and "PIX SEM NOME" in html
     assert "Já no Domínio, fora do arquivo (2)" in html
     assert "3 faltam no Domínio" in html  # linha do tempo do passo 3
     # Situação do mês: o próximo passo é a lista (D-471).
@@ -626,12 +626,13 @@ def test_saved_list_is_checked_again_when_the_settlements_arrive(ready, monkeypa
 
     monkeypatch.setattr("apps.hub.month_settlements.month_index", month_index)
     monkeypatch.setattr("apps.hub.month_missing.settled_read", lambda company, month: "")
-    assert "Ficaram de fora desta conta (3)" in _review(ready)  # sem leitura recebida, nada muda
+    # sem leitura recebida, nada muda
+    assert "não entraram no arquivo do Domínio (3)" in _review(ready)
     assert reads == []
 
     monkeypatch.setattr("apps.hub.month_missing.settled_read", lambda company, month: "job-1")
     html = _review(ready)
-    assert "Ficaram de fora desta conta (2)" in html and "PIAZZA" not in html
+    assert "não entraram no arquivo do Domínio (2)" in html and "PIAZZA" not in html
     saved = MonthSourcesSummary.objects.get(source_file=ready["source"]).summary["missing"]
     assert [row["history"][:16] for row in saved["left_out"]] == [
         "PIX SEM NOME",

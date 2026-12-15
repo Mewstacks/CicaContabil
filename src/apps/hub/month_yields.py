@@ -22,6 +22,9 @@ class MonthYield:
     month: date
     statement_cents: int
     ledger_cents: int
+    gross_cents: int = 0  # D-518: o que entrou e o que saiu no extrato
+    discount_cents: int = 0
+    booked_days: tuple[date, ...] = ()  # dias dos lançamentos de rendimento do Razão
 
     @property
     def difference(self) -> int:
@@ -89,6 +92,17 @@ def month_yields(account: FinancialAccount, booked: list[Booked]) -> dict[Any, M
             month=month,
             statement_cents=sum(_signed(m.direction, m.amount_cents) for m in open_movements),
             ledger_cents=sum(_signed(direction, cents) for _day, direction, cents in free),
+            gross_cents=sum(
+                abs(m.amount_cents)
+                for m in open_movements
+                if m.direction == NormalizedMovement.Direction.INFLOW
+            ),
+            discount_cents=sum(
+                abs(m.amount_cents)
+                for m in open_movements
+                if m.direction != NormalizedMovement.Direction.INFLOW
+            ),
+            booked_days=tuple(sorted(day for day, _direction, _cents in free)),
         )
         result.update({movement.pk: compared for movement in open_movements})
     return result
