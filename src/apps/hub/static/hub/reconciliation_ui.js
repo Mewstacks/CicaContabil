@@ -289,7 +289,7 @@
     const GROUPS = {
       existing: 'Contas cadastradas',
       chart: 'Cadastrar pela conta de banco do plano do Domínio',
-      plan: 'Cadastrar caixa ou aplicação do plano (sem Razão)',
+      plan: 'Cadastrar caixa ou aplicação do plano do Domínio',
       statement: 'Conta do extrato (sem Razão)',
     };
     const steps = [...form.querySelectorAll('[data-upload-step]')];

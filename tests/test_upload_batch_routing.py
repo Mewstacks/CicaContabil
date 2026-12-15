@@ -157,7 +157,11 @@ def test_batch_registers_each_account_and_imports_every_file(direct, discovered)
     assert accounts["901"].account_reference == "748:0101:00012345-6"
     caixa = accounts["950"]
     assert caixa.account_reference.startswith("plano:") and caixa.name == "CAIXA"
-    assert not ReconciliationLedgerMapping.objects.filter(financial_account=caixa).exists()
+    # D-513: o Caixa também é ligado ao Razão, no mês da planilha.
+    razao = ReconciliationLedgerMapping.objects.get(financial_account=caixa)
+    assert razao.scope["bank_account_code"] == 950
+    assert razao.scope["bank_inflow_side"] == "debit"
+    assert razao.provenance["period_scope"]["allowed_months"] == ["2026-11"]
     mapping = ReconciliationLedgerMapping.objects.get(financial_account=accounts["902"])
     assert "2026-10" in mapping.provenance["period_scope"]["allowed_months"]
     by_name = {

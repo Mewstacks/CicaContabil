@@ -34,6 +34,7 @@ from apps.hub.dominio_source_requests import (
 )
 from apps.hub.models import (
     ClientCompany,
+    FinancialAccount,
     MonthSourcesSummary,
     NormalizedMovement,
     ProductModule,
@@ -172,11 +173,11 @@ def is_cash_account(name: str) -> bool:
     return words[:1] == ["CAIXA"] and "ECONOMICA" not in words
 
 
-def other_accounts(source: ReconciliationSourceFile, month: date) -> list[OtherAccount]:
-    """D-493 item 2: os extratos importados das outras contas da empresa no mês, por conta.
-
-    Valem os movimentos ainda válidos (os substituídos pelo arquivo do banco e os repetidos ficam
-    de fora), com o nome da conta como identificação na rodada."""
+def other_account_movements(
+    source: ReconciliationSourceFile, month: date
+) -> list[tuple[str, FinancialAccount, list[NormalizedMovement]]]:
+    """Os movimentos válidos das outras contas da empresa no mês, com o nome que identifica cada
+    conta na rodada e no resumo guardado (D-493 item 2, D-513)."""
     if source.financial_account_id is None:
         return []
     movements = (
@@ -200,13 +201,24 @@ def other_accounts(source: ReconciliationSourceFile, month: date) -> list[OtherA
     grouped: dict[Any, list[NormalizedMovement]] = {}
     for movement in movements:
         grouped.setdefault(movement.financial_account, []).append(movement)
-    result: list[OtherAccount] = []
+    result = []
     used = {"EXTRATO"}
     for account, items in grouped.items():
         name = " ".join(account.name.split()) or f"Conta {account.pk}"
         if name.upper() in used:
             name = f"{name} ({str(account.pk)[:6]})"
         used.add(name.upper())
+        result.append((name, account, items))
+    return result
+
+
+def other_accounts(source: ReconciliationSourceFile, month: date) -> list[OtherAccount]:
+    """D-493 item 2: os extratos importados das outras contas da empresa no mês, por conta.
+
+    Valem os movimentos ainda válidos (os substituídos pelo arquivo do banco e os repetidos ficam
+    de fora), com o nome da conta como identificação na rodada."""
+    result: list[OtherAccount] = []
+    for name, account, items in other_account_movements(source, month):
         code = str(account.ledger_code or "").strip()
         lines = [
             BankLine(
@@ -371,7 +383,10 @@ def step_context(
         except Exception:
             logger.exception("Lista do passo 3 não conferida com as baixas (%s)", source.pk)
     form = MonthStepForm() if can_write and month else None
+    from apps.hub.month_missing import without_booked
+
     missing = ((summary.summary or {}).get("missing") or None) if summary else None
+    missing = without_booked(source, missing)  # D-513
     return {
         "month_files_missing": _missing_view(source, missing),
         "month_files_posted": posted_state(missing),
@@ -876,8 +891,11 @@ def _pending_rule_action(request: HttpRequest, source: ReconciliationSourceFile)
     if source.financial_account is not None:
         from apps.hub.direct_use import post_unbooked
 
+        # D-513: a linha aprovada pode ser de outra conta da empresa com extrato no mês
+        others = other_account_movements(source, summary.month) if summary is not None else []
         try:  # D-463 item 7: o que falta no Razão já sai lançado pela regra aprovada
-            posted = post_unbooked(source.financial_account)["posted"]
+            for account in [source.financial_account, *(item[1] for item in others)]:
+                posted += post_unbooked(account)["posted"]
         except Exception:
             logger.exception("Lançamento após aprovar a regra %s não gerado", rule.pk)
     messages.success(

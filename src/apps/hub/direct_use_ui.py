@@ -114,7 +114,8 @@ def movement_outcomes(movements: Iterable[NormalizedMovement]) -> dict[str, dict
             if occurred is not None and occurred < FIRST_LEDGER_MONTH:
                 key = "before_ledger"  # D-469: o Razão desse mês nunca será pedido
             elif occurred is None or (occurred.year, occurred.month) not in months:
-                key = "no_razao"
+                # D-513: já lançado pelo Razão de outra conta da empresa (transferência)
+                key = "similar" if is_similar(index, movement) else "no_razao"
             elif _same_day_free(index, movement):
                 key = (
                     "repeated"

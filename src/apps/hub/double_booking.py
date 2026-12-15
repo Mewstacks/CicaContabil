@@ -8,6 +8,8 @@
 * An automatic entry only goes into the Domínio file once a Razão of its account and month arrived
   *after* the entry was approved; at file generation, an automatic entry that became similar (or
   was confirmed against the Razão) is withdrawn instead of exported.
+* D-513: while the account's own Razão of a month has not arrived, the entries of the company's
+  other accounts that book against this account (transfer, investment, withdrawal) stand in for it.
 """
 
 from __future__ import annotations
@@ -23,8 +25,10 @@ from apps.hub.models import (
     FinancialAccount,
     IndependentLedgerRecord,
     JournalEntry,
+    JournalLine,
     MovementReconciliation,
     NormalizedMovement,
+    ReconciliationLedgerMapping,
     ReconciliationSourceFile,
 )
 
@@ -71,7 +75,54 @@ def ledger_index(account: FinancialAccount) -> LedgerIndex:
             )
             if entry_id not in confirmed and cents > 0:
                 index.free_by_day[(str(direction), occurred)].append(cents)
+    for occurred, direction, cents in _other_side(account):  # D-513
+        index.setdefault((direction, cents), []).append((occurred, frozenset()))
+        index.free_by_day[(direction, occurred)].append(cents)
     return index
+
+
+def _other_side(account: FinancialAccount) -> list[tuple[date, str, int]]:
+    """D-513 item 2: lines on this account in the Razão of the company's other accounts, only for
+    months whose own Razão has not arrived (with it, each booking would count twice)."""
+    from apps.hub.direct_use import _ledger_months
+
+    code = str(account.ledger_code or "").strip()
+    if not code:
+        return []
+    mapping = ReconciliationLedgerMapping.objects.filter(financial_account=account).first()
+    scope = mapping.scope if mapping is not None and isinstance(mapping.scope, dict) else {}
+    inflow_side = scope.get("bank_inflow_side") or JournalLine.Side.DEBIT
+    own_months = _ledger_months(account)
+    lines = (
+        JournalLine.objects.filter(
+            organization_id=account.organization_id,
+            account_code=code,
+            entry__company_id=account.company_id,
+            entry__purpose="source_ledger",
+            entry__independent_source__isnull=False,
+        )
+        .exclude(entry__independent_source__financial_account=account)
+        .exclude(amount_cents=0)
+        .order_by("entry__occurred_on", "pk")
+        .values_list(
+            "entry__occurred_on",
+            "side",
+            "amount_cents",
+            "entry__independent_source__external_key",
+            "entry__independent_source__financial_account_id",
+        )
+    )
+    # The same journal may come in the Razão of two other accounts: one of them is enough.
+    owner: dict[str, Any] = {}
+    found = []
+    for occurred, side, cents, key, owner_id in lines:
+        if occurred is None or (occurred.year, occurred.month) in own_months:
+            continue
+        if owner.setdefault(key, owner_id) != owner_id:
+            continue
+        direction = "inflow" if side == inflow_side else "outflow"
+        found.append((occurred, direction, abs(int(cents))))
+    return found
 
 
 def covered_by_same_day_sum(index: LedgerIndex, movement: NormalizedMovement) -> bool:
@@ -112,6 +163,39 @@ def is_similar(index: LedgerIndex, movement: NormalizedMovement) -> bool:
         ):
             return True
     return covered_by_same_day_sum(index, movement)  # D-454
+
+
+class LedgerMatcher:
+    """D-490/D-513: says whether each movement is already booked, using each Razão record once.
+
+    Confirmed with the Razão, a free record of the same direction and amount within
+    ``SIMILAR_DAYS``, or the exact sum of the day, always in the movement's own account."""
+
+    def __init__(self) -> None:
+        self._indexes: dict[Any, LedgerIndex] = {}
+        self._taken: set[tuple[Any, tuple[str, int], int]] = set()
+
+    def covers(self, movement: NormalizedMovement) -> bool:
+        from apps.hub.reconciliation_bridge import movement_has_ledger_match
+
+        account = movement.financial_account
+        if account is None or movement.occurred_on is None:
+            return False
+        if movement_has_ledger_match(movement):
+            return True
+        if account.pk not in self._indexes:
+            self._indexes[account.pk] = ledger_index(account)
+        index = self._indexes[account.pk]
+        key = (movement.direction, abs(int(movement.amount_cents)))
+        for position, (occurred, used_by) in enumerate(index.get(key, ())):
+            if (
+                (account.pk, key, position) not in self._taken
+                and abs((occurred - movement.occurred_on).days) <= SIMILAR_DAYS
+                and not (used_by - {movement.pk})
+            ):
+                self._taken.add((account.pk, key, position))
+                return True
+        return covered_by_same_day_sum(index, movement)
 
 
 def razao_read_after(account: FinancialAccount, month: date, moment: datetime | None) -> bool:

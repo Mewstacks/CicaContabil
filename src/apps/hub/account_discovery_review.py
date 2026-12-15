@@ -209,6 +209,16 @@ def _replay(
     return False
 
 
+def _plan_key(account: FinancialAccount, company: ClientCompany, code: str) -> bool:
+    from apps.hub.account_auto_link import PLAN_BANK_LABEL, plan_reference
+
+    return (
+        account.bank_code == PLAN_BANK_LABEL
+        and account.account_reference == plan_reference(company, code)
+        and account.ledger_code == code
+    )
+
+
 @transaction.atomic
 def confirm_discovered_account(
     *,
@@ -377,7 +387,14 @@ def confirm_discovered_account(
         raise DiscoveryReviewConflict(
             "A conta existente diverge da conferência. Nada foi alterado."
         )
-    if account and (not current or not current["ready"]) and account_usage_reasons(account):
+    if (
+        account
+        and (not current or not current["ready"])
+        # D-513: a key built from this company and this chart account is the link itself, so the
+        # movements already imported stay exactly where they are.
+        and not (mapping is None and _plan_key(account, company, code))
+        and account_usage_reasons(account)
+    ):
         raise DiscoveryReviewConflict("Esta conta já tem movimentos. Confira o vínculo existente.")
     if mapping and (
         not current

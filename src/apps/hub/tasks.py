@@ -112,10 +112,12 @@ def dominio_statement_cycle_task() -> int:
     """D-448: uma mensagem por conta vinculada pelo extrato do Domínio."""
     from apps.hub.dominio_statement_cycle import cycle_accounts
     from apps.hub.manual_statement_cycle import manual_accounts
+    from apps.hub.plan_ledger_link import link_accounts
 
     accounts = [str(account.pk) for account in cycle_accounts()]
     for account_id in accounts:
         dominio_statement_cycle_account_task.delay(account_id)
+    link_accounts()  # D-513: Caixa e Aplicação entram na busca do Razão
     manual = [str(account.pk) for account in manual_accounts()]  # D-456: extrato enviado à mão
     for account_id in manual:
         manual_statement_ledger_account_task.delay(account_id)

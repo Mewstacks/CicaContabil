@@ -5735,3 +5735,10 @@ na execução. Só teste; sem deploy.
 - [x] Corrigido: os “já no Domínio” não voltam depois do descarte (V-586).
 - [x] Correção publicada na release v226 em 15/12/2026 (V-586).
 - [ ] Descartar o arquivo da SURIA na página do mês (responsável ou CONTAD).
+
+### 15/12/2026 — D-513/V-587: 201 movimentos para decidir na SURIA
+
+- [x] D-513 registrada antes do código (“Pode corrigir”, responsável no chat).
+- [x] Lista conferida em todas as contas e Caixa e Aplicação ligados ao Razão; testes, e leitura dos dados reais da SURIA: 201 → 30 (V-587).
+- [ ] Publicar (depende de autorização do responsável).
+- [ ] Depois de publicar: conferir se o Razão da Aplicação e do Caixa da SURIA chegou e quantos movimentos restam.

@@ -37,6 +37,7 @@ ISSUED_MARK = "(emitido no mês)"
 ISSUED_ROW = re.compile(
     r"^Baixa (?P<document>.+?) \(emitido no mês\) — (?P<party>.+) — (?P<source>.+)$"
 )
+FLAGGED_REASON = "movimento sinalizado para a contadora"  # month_file.build_month_file
 INTEREST_ROW = "Juros/multa recebidos — "
 OTHER_ACCOUNT = (
     "conta {} (caixa ou outro banco): a CICA não tem o Razão dela para ver se já foi lançado"
@@ -424,6 +425,67 @@ def refresh_with_settlements(summary: MonthSourcesSummary) -> None:
         locked.summary = {**(locked.summary or {}), "missing": updated}
         locked.save(update_fields=["summary", "updated_at"])
     summary.summary = locked.summary
+
+
+def without_booked(
+    source: ReconciliationSourceFile, missing: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """D-513: “Ficaram de fora” sem o movimento sinalizado que o Razão (da conta ou de outra conta
+    da empresa) já tem. Calculado ao mostrar, sem gravar."""
+    from apps.hub.double_booking import LedgerMatcher
+    from apps.hub.month_rules import _cents
+
+    rows = list((missing or {}).get("left_out") or [])
+    if not missing or source.financial_account is None:
+        return missing
+    wanted = [i for i, row in enumerate(rows) if row.get("reason") == FLAGGED_REASON]
+    if not wanted:
+        return missing
+    pool: dict[tuple[str, int, str], list[NormalizedMovement]] = {}
+    for movement in (
+        NormalizedMovement.objects.filter(
+            organization_id=source.organization_id,
+            financial_account=source.financial_account,
+            occurred_on__in={rows[i]["date"] for i in wanted},
+        )
+        .exclude(review_state=NormalizedMovement.ReviewState.IGNORED)
+        .select_related("financial_account")
+        .order_by("created_at", "pk")
+    ):
+        day = cast(date, movement.occurred_on).isoformat()
+        for text in {movement.original_description, movement.description}:
+            key = (day, abs(movement.amount_cents), (text or "").strip())
+            pool.setdefault(key, []).append(movement)
+    matcher = LedgerMatcher()
+    used: set[Any] = set()
+    booked: set[int] = set()
+    for i in wanted:
+        row = rows[i]
+        options = pool.get(
+            (row["date"], abs(_cents(row["amount"]) or 0), str(row["history"]).strip()), []
+        )
+        found = next((item for item in options if item.pk not in used), None)
+        if found is None:
+            continue
+        used.add(found.pk)
+        if matcher.covers(found):
+            booked.add(i)
+    if not booked:
+        return missing
+    result = {
+        **missing,
+        "left_out": [row for i, row in enumerate(rows) if i not in booked],
+        "already": int(missing.get("already") or 0) + len(booked),
+    }
+    coverage = missing.get("coverage")
+    if coverage:
+        result["coverage"] = {
+            **coverage,
+            "covered": int(coverage.get("covered") or 0) + len(booked),
+            "pending": max(int(coverage.get("pending") or 0) - len(booked), 0),
+            "bank_pending": max(int(coverage.get("bank_pending") or 0) - len(booked), 0),
+        }
+    return result
 
 
 def _left(day: date, history: str, cents: int, reason: str) -> dict[str, Any]:

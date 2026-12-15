@@ -16551,3 +16551,28 @@ Executor Claude Code. O responsável informou no chat que o arquivo de 3 lançam
   `/api/v1/health/live/` e `/ready/` respondem 200; os dois arquivos corrigidos na máquina web têm o mesmo hash do commit.
   CI `49562503178` verde (terminou depois da publicação).
 - **Não feito:** o descarte do arquivo da SURIA em produção; ele continua disponível na página do mês.
+
+## V-587 — D-513: lista conferida em todas as contas; Caixa e Aplicação ligados ao Razão (15/12/2026)
+
+Executor Claude Code. Origem: 201 movimentos em “Para você decidir” na SURIA, novembro/2026.
+
+- **Causa:** a lista só comparava com o Razão a conta do extrato aberto (D-490), e as contas Caixa e Aplicação eram
+  cadastradas sem vínculo com o Razão (D-505 item 4), então a CICA nunca o pedia.
+- **Lista:** `month_rules.py` usa os movimentos e o Razão de cada conta; `double_booking.py` usa a outra ponta dos
+  lançamentos das outras contas enquanto o Razão da própria conta não chega, e cada registro explica um movimento só.
+  Dois movimentos iguais no mesmo dia passam a contar como duas linhas. “Ficaram de fora” segue a mesma conferência
+  (`month_missing.without_booked`), ao mostrar, sem gravar.
+- **Vínculo:** `plan_ledger_link.py` (novo) liga as contas `plano:` no envio do extrato e na busca automática. A
+  transferência de Caixa ou Aplicação com um banco só é lançada pelo extrato do banco, e os títulos continuam na conta
+  do banco.
+- **Conferência com dados reais, só leitura:** o código novo, carregado em memória na máquina web com transação somente
+  leitura, levou a lista da SURIA de 201 para **30** nas quatro contas (171 já no Razão): 20 rendimentos e IRRF da
+  Aplicação e 10 do Caixa. “Ficaram de fora”: Aplicação 42 → 23, Caixa 16 → 13, Sicredi 7 → 3, Caixa Econômica 3 → 3.
+  Nada foi gravado.
+- **Testes:** 11 novos em `tests/test_all_accounts_ledger.py` e 1 ajustado. Suíte completa local: 6657 aprovados, 60 pulados. Ruff sem
+  apontamentos; mypy com 101 erros, o mesmo total de antes. PostgreSQL local descartável: 119 testes aprovados. Sem
+  migração.
+- **Navegador:** página do extrato com dados fictícios, no computador e em 375 px, tema escuro, sem rolagem lateral. As
+  ferramentas ui-ux-pro-max, Watermelon e web-design-guidelines não estavam disponíveis nesta sessão.
+- **Não verificado:** o vínculo das duas contas da SURIA e a chegada do Razão delas pelo agente; só acontecem depois da
+  publicação. Não se sabe se os 20 rendimentos e IRRF já estão lançados no Domínio. **Não publicado.**

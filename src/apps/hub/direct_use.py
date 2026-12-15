@@ -164,6 +164,24 @@ def _ledger_keys(account: FinancialAccount) -> set[tuple[date, str, int]]:
     return keys
 
 
+def _bank_codes(account: FinancialAccount) -> set[str]:
+    """D-513 item 4: para Caixa e Aplicação, as contas contábeis dos bancos da empresa; vazio nas
+    demais. A transferência entre elas aparece nos dois extratos e só o do banco a lança."""
+    from apps.hub.plan_ledger_link import side_account
+
+    if not side_account(account):
+        return set()
+    return {
+        other.ledger_code
+        for other in FinancialAccount.objects.filter(
+            organization_id=account.organization_id, company_id=account.company_id, active=True
+        )
+        .exclude(pk=account.pk)
+        .exclude(ledger_code="")
+        if not side_account(other)
+    }
+
+
 def post_unbooked(account: FinancialAccount) -> dict[str, int]:
     """Generate and approve entries for rule-classified movements absent from the Razão."""
     from apps.hub.reconciliation_bridge import movement_has_ledger_match
@@ -182,6 +200,7 @@ def post_unbooked(account: FinancialAccount) -> dict[str, int]:
     from apps.hub.month_close import covers_movement
 
     index = ledger_index(account)  # D-397: free Razão records within a date window
+    banks = _bank_codes(account)  # D-513 item 4
     posted = similar = failed = 0
     candidates = (
         NormalizedMovement.objects.filter(
@@ -228,6 +247,9 @@ def post_unbooked(account: FinancialAccount) -> dict[str, int]:
                     or not movement.debit_account_code
                     or not movement.credit_account_code
                 ):
+                    continue
+                if {movement.debit_account_code, movement.credit_account_code} & banks:
+                    similar += 1  # D-513: a transferência sai pelo extrato do banco
                     continue
                 entry = create_journal_entry_from_movement(movement=movement)
                 complement = statement_complement(entry.history, movement.description)

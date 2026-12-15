@@ -8799,3 +8799,31 @@ Sem custo novo, sem mensagem externa e sem escrita no Domínio.
 conferir o descarte, apareceu um defeito: os lançamentos “já no Domínio” levados por escolha voltavam no arquivo
 seguinte sem ninguém pedir. A escolha vale só para o arquivo em que foi feita: ao descartar, ou ao gerar de novo com a
 caixa desmarcada, esses lançamentos saem. Enquanto o arquivo não é baixado e a CICA só o atualiza, a escolha continua.
+
+## D-513 — PC-33: o que já está no Domínio em qualquer conta sai de “Para você decidir”, e Caixa e Aplicação passam a ter o Razão (15/12/2026)
+
+Origem: responsável, 15/12/2026, na tela da SURIA: “existem 201 lançamentos para serem decididos? e por que eles não
+vão direto”. A leitura da produção mostrou 146 movimentos do Sicredi e 3 da Caixa Econômica já lançados no Domínio, 39
+da Aplicação e 13 do Caixa sem Razão para conferir. Diante das duas correções propostas (tirar da lista o que já está
+no Domínio em qualquer conta, inclusive aplicações, resgates e transferências; ligar a Aplicação e o Caixa ao Razão),
+respondeu “Pode corrigir”. Executor Claude Code. Estende a D-490 a todas as contas e revê a D-505 item 4 (“sem vínculo
+com o Razão”).
+
+1. **Lista conferida conta por conta:** cada linha de “Para você decidir” é conferida com o Razão da conta dela, não só
+   com o da conta do extrato aberto. O mesmo vale para a regra DE-PARA que a cobre e para o link da ficha.
+2. **Outra ponta do lançamento:** enquanto o Razão do mês de uma conta não chegou, a CICA usa os lançamentos do Razão das
+   outras contas da empresa que têm essa conta na contrapartida (aplicação, resgate, saque, transferência). Valem as
+   travas que já existem: mesma direção e valor até 5 dias, ou soma exata do dia. Quando o Razão da própria conta chega,
+   só ele vale, para um lançamento não contar duas vezes. Isso também impede lançar de novo o que veio pela outra conta.
+3. **Caixa e Aplicação com Razão:** as contas com chave `plano:` passam a ser ligadas ao Razão no cadastro pelo extrato.
+   As que já existem sem vínculo são ligadas na busca automática (a cada 2 horas), em nome de quem enviou o extrato
+   ou, na falta, de quem revisou outro vínculo da empresa, sempre com o acesso dessa pessoa conferido. Os meses novos do
+   extrato também são confirmados ali. Se a conta contábil não for única no plano da empresa, ou o vínculo falhar, a
+   importação continua e a conta fica como está.
+4. **Transferência sai por um lado só:** movimento de Caixa ou Aplicação cuja contrapartida é outra conta de banco da
+   empresa não gera lançamento pela regra; quem lança é o extrato do banco.
+5. **Aprendizado:** com o Razão, essas contas seguem a D-391/D-393 (regra aprendida com o que o escritório já lançou e
+   lançamento direto do que tiver regra). O que não tem regra nem Razão continua para decidir; a CICA não inventa conta.
+
+Sem migração, sem mensagem externa e sem escrita no Domínio. O complemento de DE-PARA por IA (D-487) não muda: já vale
+para contas com conta contábil, com o limite de gasto existente.

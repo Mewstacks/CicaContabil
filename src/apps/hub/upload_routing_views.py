@@ -24,6 +24,7 @@ from apps.hub.account_auto_link import (
 from apps.hub.forms import ReconciliationUploadForm
 from apps.hub.models import ClientCompany, FinancialAccount, ProductModule, ReconciliationSourceFile
 from apps.hub.month_company import month_url, parse_month
+from apps.hub.plan_ledger_link import ensure_link
 from apps.hub.upload_routing import (
     PLAN_ACCOUNT_PREFIX,
     Choices,
@@ -95,6 +96,12 @@ def reconciliation_upload_identify(request: HttpRequest) -> HttpResponse:
     return JsonResponse(_payload(routes, choices))
 
 
+def _route_months(route: FileRoute) -> tuple[str, ...]:
+    if route.identity is not None and route.identity.months:
+        return route.identity.months
+    return (route.month,) if route.month else ()
+
+
 def _link(
     request: HttpRequest,
     company: ClientCompany,
@@ -118,6 +125,13 @@ def _link(
         try:
             if value in existing:
                 account = existing[value]
+                ensure_link(  # D-513: conta do plano cadastrada antes, ou mês novo do extrato
+                    account,
+                    months=_route_months(route),
+                    actor=request.user,
+                    authorized_companies=companies,
+                    request=request,
+                )
             elif value in made:
                 account = made[value]
                 identity = identity_for(route)
@@ -158,6 +172,13 @@ def _link(
                     raise AutoLinkError("Escolha uma conta da lista.")
                 account = create_plan_account(
                     company=company, chart=chart, actor=request.user, request=request
+                )
+                ensure_link(  # D-513: o Caixa e a aplicação também têm o Razão conferido
+                    account,
+                    months=_route_months(route),
+                    actor=request.user,
+                    authorized_companies=companies,
+                    request=request,
                 )
                 made[value] = account
                 created.append(account.name)

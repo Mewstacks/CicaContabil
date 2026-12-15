@@ -60,7 +60,11 @@ def _as_of(evidence: Any) -> str:
 
 
 def account_for_company(company: ClientCompany) -> FinancialAccount | None:
-    """The company's bank account for titles: linked to the Razão first, then the oldest."""
+    """The company's bank account for titles: linked to the Razão first, then the oldest.
+
+    D-513: cash and investment accounts now have the Razão too, but only stand in without a bank."""
+    from apps.hub.plan_ledger_link import side_account
+
     accounts = list(
         FinancialAccount.objects.filter(
             organization_id=company.organization_id, company=company, active=True
@@ -70,7 +74,8 @@ def account_for_company(company: ClientCompany) -> FinancialAccount | None:
         .order_by("created_at", "id")
     )
     linked = [account for account in accounts if hasattr(account, "ledger_mapping")]
-    candidates = linked or accounts
+    banks = [account for account in linked if not side_account(account)]
+    candidates = banks or [a for a in accounts if not side_account(a)] or linked or accounts
     return candidates[0] if candidates else None
 
 

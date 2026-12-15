@@ -281,7 +281,7 @@ def _summaries(files: list[ReconciliationSourceFile]) -> dict[Any, MonthSourcesS
 
 def rows(files: list[ReconciliationSourceFile], month: date) -> list[dict[str, Any]]:
     """D-507: só o que os totais e os avisos do mês usam; a tabela por conta saiu da página."""
-    from apps.hub.month_missing import posted_state
+    from apps.hub.month_missing import posted_state, without_booked
 
     summaries = _summaries(files)
     result = []
@@ -289,6 +289,7 @@ def rows(files: list[ReconciliationSourceFile], month: date) -> list[dict[str, A
         summary = summaries.get(item.pk)
         current = summary is not None and summary.month == month
         missing = ((summary.summary or {}).get("missing") or {}) if current and summary else {}
+        missing = without_booked(item, missing) or {}  # D-513
         result.append(
             {
                 "source": item,

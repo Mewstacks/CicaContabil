@@ -39,7 +39,7 @@ from apps.hub.models import (
     ReconciliationDiscoveredChartAccount,
 )
 
-PLAN_ACCOUNT_PREFIX = "disponivel:"  # D-505 item 4: caixa ou aplicação do plano, sem Razão
+PLAN_ACCOUNT_PREFIX = "disponivel:"  # D-505 item 4: caixa ou aplicação do plano
 CEF_BANK = "104"
 SICREDI_BANK = "748"
 INVESTMENT_WORDS = ("APLICAC", "INVEST")
@@ -180,9 +180,7 @@ def plan_chart_options(
         options.append(
             {
                 "value": value,
-                "label": (
-                    f"{name} · conta {account.account_code} (cadastra pelo extrato, sem Razão)"
-                ),
+                "label": f"{name} · conta {account.account_code} (cadastra pelo extrato)",
                 "name": name,
             }
         )
@@ -490,7 +488,10 @@ def preflight(routes: list[FileRoute], uploads: list[Any], company: ClientCompan
 def create_plan_account(
     *, company: ClientCompany, chart: Any, actor: Any, request: Any = None
 ) -> FinancialAccount:
-    """D-505 item 4: conta de caixa ou aplicação do plano, chave ``plano:``, sem Razão."""
+    """D-505 item 4: conta de caixa ou aplicação do plano, chave ``plano:``.
+
+    D-513: quem chama liga a conta ao Razão (``plan_ledger_link.ensure_link``).
+    """
     from apps.audit.services import record_event
     from apps.hub.account_auto_link import refuse_foreign_account
 

@@ -8,12 +8,17 @@ regra muda o resultado sem ler os arquivos de novo.
 
 D-483: o movimento que os arquivos explicaram com uma conta e que uma regra ativa lança em outra
 volta para "Para você decidir", com as duas contas no motivo.
+
+D-513: as linhas das outras contas da empresa passam pelas mesmas conferências, cada uma com os
+movimentos e o Razão da própria conta.
 """
 
 from __future__ import annotations
 
 import copy
-from collections import defaultdict
+from collections import Counter, defaultdict
+from collections.abc import Iterator
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -79,6 +84,18 @@ def _row_key(row: dict[str, Any]) -> tuple[str, str, str, str]:
     )
 
 
+# A linha e a vez dela: dois movimentos iguais no mesmo dia são duas linhas (D-513).
+RowKey = tuple[tuple[str, str, str, str], int]
+
+
+def _numbered(rows: list[dict[str, Any]]) -> Iterator[tuple[RowKey, dict[str, Any]]]:
+    seen: Counter[tuple[str, str, str, str]] = Counter()
+    for row in rows:
+        key = _row_key(row)
+        yield (key, seen[key]), row
+        seen[key] += 1
+
+
 def _active_rules(source: ReconciliationSourceFile) -> list[ReconciliationRule]:
     return list(
         ReconciliationRule.objects.filter(
@@ -89,8 +106,11 @@ def _active_rules(source: ReconciliationSourceFile) -> list[ReconciliationRule]:
     )
 
 
-def _pool(source: ReconciliationSourceFile) -> dict[tuple[Any, int], list[NormalizedMovement]]:
-    pool: dict[tuple[Any, int], list[NormalizedMovement]] = defaultdict(list)
+Pool = dict[tuple[Any, int], list[NormalizedMovement]]
+
+
+def _pool(source: ReconciliationSourceFile) -> Pool:
+    pool: Pool = defaultdict(list)
     for movement in NormalizedMovement.objects.filter(source_file=source).select_related(
         "financial_account"
     ):
@@ -98,18 +118,38 @@ def _pool(source: ReconciliationSourceFile) -> dict[tuple[Any, int], list[Normal
     return pool
 
 
-def _take(
-    pool: dict[tuple[Any, int], list[NormalizedMovement]], row: dict[str, Any]
-) -> NormalizedMovement | None:
-    """O movimento importado da linha do resumo (mesmo dia, valor e, se houver, histórico)."""
-    from datetime import datetime
-
-    cents = _cents(row.get("amount"))
+def _day(row: dict[str, Any]) -> date | None:
     try:
-        day = datetime.strptime(str(row.get("date_label", "")), "%d/%m/%Y").date()
+        return datetime.strptime(str(row.get("date_label", "")), "%d/%m/%Y").date()
     except ValueError:
         return None
-    options = pool.get((day, cents)) if cents is not None else None
+
+
+def _pools(source: ReconciliationSourceFile, rows: list[dict[str, Any]]) -> dict[str, Pool]:
+    """D-513: os movimentos de cada conta das linhas, pelo nome da conta no resumo."""
+    from apps.hub.month_sources_step import other_account_movements
+
+    pools: dict[str, Pool] = {}
+    if any(row.get("account") == BANK for row in rows):
+        pools[BANK] = _pool(source)
+    months = {
+        day.replace(day=1)
+        for row in rows
+        if row.get("account") != BANK and (day := _day(row)) is not None
+    }
+    for month in sorted(months):
+        for name, _account, movements in other_account_movements(source, month):
+            pool = pools.setdefault(name, defaultdict(list))
+            for movement in movements:
+                pool[(movement.occurred_on, _signed(movement))].append(movement)
+    return pools
+
+
+def _take(pools: dict[str, Pool], row: dict[str, Any]) -> NormalizedMovement | None:
+    """O movimento importado da linha do resumo (mesmo dia, valor e, se houver, histórico)."""
+    cents, day = _cents(row.get("amount")), _day(row)
+    pool = pools.get(str(row.get("account", "")))
+    options = pool.get((day, cents)) if pool is not None and cents is not None else None
     if not options:
         return None
     description = str(row.get("description", "")).strip().casefold()
@@ -123,29 +163,29 @@ def _take(
 
 def covered_by_rules(
     source: ReconciliationSourceFile, flagged: list[dict[str, Any]]
-) -> dict[tuple[str, str, str, str], dict[str, Any]]:
-    """Para cada movimento sinalizado do extrato coberto por uma regra ativa: regra e contas."""
+) -> dict[RowKey, dict[str, Any]]:
+    """Para cada movimento sinalizado coberto por uma regra ativa: regra e contas."""
     # D-483: o que os arquivos dizem que vai para outra conta continua para decidir.
-    candidates = [
-        row for row in flagged if row.get("account") == BANK and not row.get(CONFLICT_KEY)
-    ]
+    candidates = [row for row in flagged if not row.get(CONFLICT_KEY)]
     if not candidates:
         return {}
     rules = _active_rules(source)
     if not rules:
         return {}
-    pool = _pool(source)
-    covered: dict[tuple[str, str, str, str], dict[str, Any]] = {}
-    for row in candidates:
+    pools = _pools(source, candidates)
+    covered: dict[RowKey, dict[str, Any]] = {}
+    for key, row in _numbered(flagged):
+        if row.get(CONFLICT_KEY):
+            continue
         cents = _cents(row.get("amount"))
-        movement = _take(pool, row)
+        movement = _take(pools, row)
         if movement is None:
             continue
         found = _single_action(movement, rules)
         if found is None:
             continue
         rule, action = found
-        covered[_row_key(row)] = {
+        covered[key] = {
             "rule": rule,
             "debit": str(action["debit_account_code"]),
             "credit": str(action["credit_account_code"]),
@@ -170,19 +210,19 @@ def _draft_rules(source: ReconciliationSourceFile) -> list[ReconciliationRule]:
 
 def flagged_actions(
     source: ReconciliationSourceFile, flagged: list[dict[str, Any]]
-) -> dict[tuple[str, str, str, str], dict[str, Any]]:
+) -> dict[RowKey, dict[str, Any]]:
     """D-489: o que a contadora pode fazer em cada linha de “Para você decidir”.
 
     Chave da linha → movimento (para a ficha) e a regra em rascunho que o resolveria (mesma
     condição da D-480: uma única ação, sem conflito e sem “ignorar”)."""
-    rows = [row for row in flagged if row.get("account") == BANK]
+    rows = list(flagged)
     if not rows:
         return {}
     drafts = _draft_rules(source)
-    pool = _pool(source)
-    actions: dict[tuple[str, str, str, str], dict[str, Any]] = {}
-    for row in rows:
-        movement = _take(pool, row)
+    pools = _pools(source, rows)
+    actions: dict[RowKey, dict[str, Any]] = {}
+    for key, row in _numbered(rows):
+        movement = _take(pools, row)
         if movement is None:
             continue
         item: dict[str, Any] = {"movement": movement}
@@ -194,7 +234,7 @@ def flagged_actions(
                 debit=str(action["debit_account_code"]),
                 credit=str(action["credit_account_code"]),
             )
-        actions[_row_key(row)] = item
+        actions[key] = item
     return actions
 
 
@@ -227,8 +267,8 @@ def with_actions(
 
     result = dict(data)
     rows = []
-    for row in data["flagged"]:
-        item = actions.get(_row_key(row))
+    for key, row in _numbered(data["flagged"]):
+        item = actions.get(key)
         if item is None:
             rows.append(row)
             continue
@@ -282,10 +322,10 @@ def rule_conflicts(source: ReconciliationSourceFile, data: dict[str, Any]) -> di
     if not rules:
         return {}
     bank = str(account.ledger_code)
-    pool = _pool(source)
+    pools = _pools(source, explained)
     conflicts: dict[Any, Any] = {}
     for row in explained:
-        movement = _take(pool, row)
+        movement = _take(pools, row)
         file_code = str(contras.get(str(movement.pk)) or "") if movement is not None else ""
         found = _single_action(movement, rules) if movement is not None and file_code else None
         if found is None:
@@ -381,51 +421,29 @@ def with_conflicts(source: ReconciliationSourceFile, data: dict[str, Any]) -> di
     return result
 
 
-def in_ledger(
-    source: ReconciliationSourceFile, flagged: list[dict[str, Any]]
-) -> dict[tuple[str, str, str, str], int]:
-    """D-490: linhas do extrato em “Para você decidir” que a contadora já lançou no Razão.
+def in_ledger(source: ReconciliationSourceFile, flagged: list[dict[str, Any]]) -> dict[RowKey, int]:
+    """D-490: linhas de “Para você decidir” que a contadora já lançou no Razão.
 
     Par confirmado com o Razão, ou registro livre da mesma direção e valor a até os dias da trava
-    contra lançamento em dobro; cada registro livre explica um movimento só."""
-    account = source.financial_account
-    rows = [row for row in flagged if row.get("account") == BANK]
-    if account is None or not rows:
+    contra lançamento em dobro; cada registro livre explica um movimento só. D-513: cada linha usa
+    o Razão da própria conta, ou a outra ponta dos lançamentos das outras contas."""
+    if not flagged:
         return {}
-    from apps.hub.double_booking import SIMILAR_DAYS, covered_by_same_day_sum, ledger_index
-    from apps.hub.reconciliation_bridge import movement_has_ledger_match
+    from apps.hub.double_booking import LedgerMatcher
 
-    index = ledger_index(account)
-    pool = _pool(source)
-    taken: set[tuple[tuple[str, int], int]] = set()
-    found: dict[tuple[str, str, str, str], int] = {}
-    for row in rows:
-        movement = _take(pool, row)
-        if movement is None or movement.occurred_on is None:
-            continue
-        cents = abs(int(movement.amount_cents))
-        if movement_has_ledger_match(movement):
-            found[_row_key(row)] = cents
-            continue
-        key = (movement.direction, cents)
-        for position, (occurred, used_by) in enumerate(index.get(key, ())):
-            if (
-                (key, position) not in taken
-                and abs((occurred - movement.occurred_on).days) <= SIMILAR_DAYS
-                and not (used_by - {movement.pk})
-            ):
-                taken.add((key, position))
-                found[_row_key(row)] = cents
-                break
-        else:
-            if covered_by_same_day_sum(index, movement):
-                found[_row_key(row)] = cents
+    matcher = LedgerMatcher()
+    pools = _pools(source, flagged)
+    found: dict[RowKey, int] = {}
+    for key, row in _numbered(flagged):
+        movement = _take(pools, row)
+        if movement is not None and matcher.covers(movement):
+            found[key] = abs(int(movement.amount_cents))
     return found
 
 
 def _regroup(
     data: dict[str, Any],
-    covered: dict[tuple[str, str, str, str], int],
+    covered: dict[RowKey, int],
     *,
     key: str,
     status: str,
@@ -434,10 +452,12 @@ def _regroup(
 ) -> dict[str, Any]:
     """Tira as linhas cobertas de “Para você decidir” e as conta num grupo explicado novo."""
     result = copy.deepcopy(data)
-    result["flagged"] = [row for row in data["flagged"] if _row_key(row) not in covered]
-    for row in result.get("movements") or []:
-        row_key = _row_key(row)
-        if row_key not in covered or row.get("filter") != "flagged":
+    result["flagged"] = [
+        row for row_key, row in _numbered(data["flagged"]) if row_key not in covered
+    ]
+    flagged = [row for row in result.get("movements") or [] if row.get("filter") == "flagged"]
+    for row_key, row in _numbered(flagged):
+        if row_key not in covered:
             continue
         row.update(
             {
