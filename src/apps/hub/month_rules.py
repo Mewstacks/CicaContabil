@@ -284,7 +284,6 @@ def with_actions(
             )
         rows.append({**row, "action": action})
     result["flagged"] = rows
-    result["flagged_actions"] = True
     return result
 
 

@@ -77,13 +77,24 @@
 .month-files-positions-form{margin:0 22px 16px}
 .month-files-positions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .month-files-positions p{margin:0}
-/* D-489: o que fazer em cada linha de “Para você decidir” */
-.flagged-actions-table td{white-space:normal}
-.flagged-action-cell{display:grid;gap:6px;justify-items:start;min-width:12rem}
-.flagged-action-rule{margin:0;line-height:1.35}
-.flagged-action-rule small{display:block;color:var(--muted)}
-.flagged-action-form{margin:0}
-.flagged-action-link{font-weight:650}
+/* D-514: “Para você decidir” recolhido e agrupado por histórico */
+.flagged-fold{border-top:1px solid var(--line)}
+.flagged-fold>.field-help{margin:0;padding:0 22px 10px}
+.flagged-groups{margin:0;padding:0 22px 14px;list-style:none}
+.flagged-groups>li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;min-height:52px;padding:6px 0;border-top:1px solid var(--line)}
+.flagged-group-text{flex:1 1 240px;min-width:0;line-height:1.4}
+.flagged-group-text strong{font-weight:650;overflow-wrap:anywhere}
+.flagged-group-text small{display:block;color:var(--muted)}
+.flagged-groups form{margin:0}
+.flagged-group-total{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.flagged-group-link,.flagged-group-rows>summary{display:inline-flex;align-items:center;justify-content:flex-end;min-width:64px;min-height:44px;font-weight:650}
+.flagged-group-rows>summary{color:var(--blue);cursor:pointer;list-style:none}
+.flagged-group-rows>summary::-webkit-details-marker{display:none}
+.flagged-group-rows[open]{flex:1 0 100%}.flagged-group-rows[open]>summary{display:flex}
+.flagged-fold>summary>small{font-weight:400}
+.flagged-group-rows ul{margin:0;padding:0 0 6px;list-style:none}
+.flagged-group-rows li{display:grid;grid-template-columns:1fr auto 64px;align-items:center;gap:16px}
+@media(max-width:760px){.flagged-fold>.field-help,.flagged-groups{padding-inline:16px}.flagged-groups>li>.flagged-group-total{text-align:left}}
 .multisource-group[data-bulk].is-dragging{outline:2px dashed var(--accent,#2563eb);outline-offset:4px}
 
 .multisource-bulk-list li>button{grid-area:drop;min-height:44px}.multisource-bulk-list li.multisource-bulk-clear{display:flex;justify-content:flex-end;padding:0;border:0;background:none}

@@ -1,0 +1,80 @@
+"""D-514: “Para você decidir” agrupado: uma linha por histórico, com a quantidade e o total.
+
+Só apresentação: a lista, as regras e os totais do passo 2 continuam vindo de `month_rules`."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from apps.hub.month_rules import BANK, _cents, _money
+
+# Motivos que só dizem que nada explicou o movimento: uma frase no topo da lista vale por todos.
+PLAIN_REASONS = frozenset(
+    {
+        "sem caixa do cliente e sem título de valor exato para identificar o movimento",
+        "movimento sem linha correspondente no caixa do cliente",
+    }
+)
+
+
+def _period(rows: list[dict[str, Any]]) -> str:
+    labels = [
+        str(row.get("date_label") or "")
+        for row in sorted(rows, key=lambda row: str(row.get("date") or ""))
+    ]
+    first, last = labels[0], labels[-1]
+    return first if first == last else f"{first} a {last}"
+
+
+def flagged_groups(flagged: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Junta as linhas de mesma conta, histórico, sentido, motivo e regra a aprovar.
+
+    Os grupos com regra para aprovar vêm primeiro; no resto, vale a ordem da lista."""
+    groups: dict[tuple[Any, ...], dict[str, Any]] = {}
+    for row in flagged:
+        action = row.get("action") or {}
+        reasons = [str(item) for item in row.get("reasons") or [] if item not in PLAIN_REASONS]
+        cents = _cents(row.get("amount")) or 0
+        description = " ".join(str(row.get("description") or "").split())
+        account = str(row.get("account") or "")
+        key = (
+            account,
+            description.casefold(),
+            cents < 0,
+            tuple(reasons),
+            action.get("rule_id", ""),
+            action.get("accounts", ""),
+        )
+        group = groups.setdefault(
+            key,
+            {
+                "description": description,
+                "account": "" if account == BANK else account,
+                "reasons": reasons,
+                "action": action,
+                "cents": 0,
+                "rows": [],
+            },
+        )
+        group["cents"] += cents
+        group["rows"].append(row)
+    result = [
+        {
+            **group,
+            "count": len(group["rows"]),
+            "total": _money(group["cents"]),
+            "period": _period(group["rows"]),
+        }
+        for group in groups.values()
+    ]
+    return sorted(result, key=lambda group: not group["action"].get("rule_id"))
+
+
+def with_groups(data: dict[str, Any]) -> dict[str, Any]:
+    """O resumo do passo 2 com os grupos e quantas regras esperam aprovação, sem gravar."""
+    flagged = list(data.get("flagged") or [])
+    if not flagged:
+        return data
+    groups = flagged_groups(flagged)
+    rules = {group["action"]["rule_id"] for group in groups if group["action"].get("rule_id")}
+    return {**data, "flagged_groups": groups, "flagged_rules": len(rules)}

@@ -299,8 +299,7 @@ def position_status(company: ClientCompany, month: date) -> dict[str, Any]:
         }
     return {
         "state": "missing",
-        "text": "A posição de títulos do Domínio ainda não foi buscada. Sem ela, ou sem os .xls, "
-        "as baixas de títulos não aparecem.",
+        "text": "A posição de títulos do Domínio ainda não foi buscada.",
     }
 
 
@@ -383,6 +382,7 @@ def step_context(
         except Exception:
             logger.exception("Lista do passo 3 não conferida com as baixas (%s)", source.pk)
     form = MonthStepForm() if can_write and month else None
+    from apps.hub.flagged_groups import with_groups
     from apps.hub.month_missing import without_booked
 
     missing = ((summary.summary or {}).get("missing") or None) if summary else None
@@ -394,7 +394,9 @@ def step_context(
         "multisource_classify_url": reverse("hub:reconciliation-multisource-classify"),
         "multisource_reread_url": reverse("hub:reconciliation-multisource-reread"),
         "month_files_summary": summary,
-        "month_files": _titles_sorted(_with_actions(source, summary_with_rules(summary)))
+        "month_files": with_groups(
+            _titles_sorted(_with_actions(source, summary_with_rules(summary)))
+        )
         if summary
         else None,
         "month_files_form": form,
@@ -575,7 +577,7 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
     if request.POST.get("action") == "approve_pending_rule":
         _pending_rule_action(request, source)
         _follow_file(request, source)
-        return redirect(back)
+        return redirect(back.replace(ANCHOR, "#para-voce-decidir"))  # D-514
     if request.POST.get("action") in STATEMENT_ACTIONS:
         return _statement_action(request, source, back)
     form = MonthStepForm(request.POST, request.FILES)

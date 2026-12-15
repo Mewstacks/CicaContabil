@@ -8827,3 +8827,22 @@ com o Razão”).
 
 Sem migração, sem mensagem externa e sem escrita no Domínio. O complemento de DE-PARA por IA (D-487) não muda: já vale
 para contas com conta contábil, com o limite de gasto existente.
+
+## D-514 — PC-33: “Para você decidir” recolhido e agrupado, com a tela do passo 2 menor (15/12/2026)
+
+Origem: responsável, 15/12/2026, com a lista de 30 movimentos da SURIA na tela: “não é necessário que apareça todos esses
+lanctos na tela, a tela precisa ser mais simples e menor”. Executor Claude Code. Muda só a apresentação da D-489 e da
+D-490; o que entra na lista, as regras e o arquivo do Domínio não mudam. Vale só no uso direto (D-393).
+
+1. **Recolhido:** “Para você decidir (N)” vem fechado, numa linha, com quantos já estão no Razão, quantos as regras
+   resolveram e quantas regras esperam aprovação. Abre com um clique ou pelo link do passo 3.
+2. **Agrupado:** movimentos da mesma conta, com o mesmo histórico, sentido, motivo e regra, viram uma linha só, com a
+   quantidade, o período e o total. A lista de cada grupo abre dentro dele, com o link de cada movimento. A regra em
+   rascunho é aprovada uma vez por grupo. O que tem regra para aprovar vem primeiro.
+3. **Motivo só quando diz algo:** “sem caixa do cliente e sem título de valor exato” e “sem linha correspondente no
+   caixa do cliente” deixam de se repetir em cada linha; uma frase no topo vale para todos. Os outros motivos (duas
+   contas em conflito, por exemplo) continuam no grupo.
+4. **Posição de títulos:** o aviso fica numa frase, com o mesmo botão.
+5. **“Ficaram de fora”:** as listas do passo 3, na página do extrato e na do mês, também vêm recolhidas, com a quantidade.
+
+Sem migração, custo, IA, mensagem externa nem escrita no Domínio.

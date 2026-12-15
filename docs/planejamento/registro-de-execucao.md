@@ -5742,3 +5742,9 @@ na execução. Só teste; sem deploy.
 - [x] Lista conferida em todas as contas e Caixa e Aplicação ligados ao Razão; testes, e leitura dos dados reais da SURIA: 201 → 30 (V-587).
 - [x] Publicada na release v227 em 15/12/2026 (V-587).
 - [ ] Depois de publicar: conferir se o Razão da Aplicação e do Caixa da SURIA chegou e quantos movimentos restam.
+
+### 15/12/2026 — D-514/V-588: tela do passo 2 menor
+
+- [x] D-514 registrada antes do código (pedido do responsável no chat).
+- [x] Lista recolhida e agrupada; testes e conferência no navegador com dados fictícios (V-588).
+- [ ] Publicar, com autorização do responsável, e conferir a tela da SURIA.

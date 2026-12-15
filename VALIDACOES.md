@@ -16581,3 +16581,21 @@ Executor Claude Code. Origem: 201 movimentos em “Para você decidir” na SURI
   `/api/v1/health/live/` e `/ready/` respondem 200; três arquivos da D-513 na máquina web têm o mesmo hash do commit. Em
   produção, só leitura, a lista da SURIA tem 30 movimentos, e Caixa (1) e Aplicação (13) atendem às condições de vínculo
   verificadas (chave, conta única no plano, responsável). CI `49582612571` verde (terminou depois da publicação).
+
+## V-588 — D-514: “Para você decidir” recolhido e agrupado; passo 2 menor (15/12/2026)
+
+Executor Claude Code. Origem: 30 movimentos da SURIA abertos na tela, com o mesmo motivo repetido em cada linha.
+
+- **Tela:** `flagged_groups.py` (novo) junta as linhas de mesma conta, histórico, sentido, motivo e regra, só ao mostrar,
+  sem gravar; `partials/flagged_groups.html` (novo) mostra o bloco fechado. Aviso da posição de títulos em uma frase.
+  “Ficaram de fora” fechado nas páginas do extrato e do mês. Depois de aprovar uma regra ou de “Voltar ao resultado” na
+  ficha, a página volta com a lista aberta. A tabela antiga continua só na simulação de várias fontes.
+- **Sem mudança:** o que entra na lista, os totais, as regras, a conferência com o Razão e o arquivo do Domínio.
+- **Testes:** 4 novos em `tests/test_flagged_groups.py` e 3 ajustados em `tests/test_month_rules.py`. Suíte completa local:
+  6661 aprovados, 60 pulados. Ruff sem apontamentos. Sem migração. O mypy travou nesta máquina e não foi conferido.
+- **Navegador:** página do extrato gerada com 27 movimentos fictícios, servida como página estática, em 1280 px e 375 px,
+  temas claro e escuro, sem rolagem lateral: fechada, a lista ocupa uma linha; aberta, 9 linhas no lugar de 27. O link
+  `#para-voce-decidir` abre a lista. ui-ux-pro-max, Watermelon e web-design-guidelines não estavam disponíveis nesta
+  sessão.
+- **Não verificado:** a tela com os dados reais da SURIA e a página do mês no navegador (nela mudou só “Ficaram de fora”,
+  que agora vem fechado). Ainda não publicada.

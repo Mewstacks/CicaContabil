@@ -229,7 +229,6 @@ def test_draft_rule_and_movement_link_on_each_row(no_rules):
     data = with_actions(
         ready["source"], with_rules(ready["source"], summary.summary), return_to="/x"
     )
-    assert data["flagged_actions"] is True
     fee, receipt = data["flagged"]
     assert fee["action"]["rule_id"] == str(draft.pk)
     assert fee["action"]["accounts"] == "débito 227 Conta 227 · crédito 8 Conta 8"
@@ -244,7 +243,7 @@ def test_draft_rule_and_movement_link_on_each_row(no_rules):
     assert pending_rule_ids(ready["source"], summary.summary) == {str(draft.pk)}
     # nada gravado
     summary.refresh_from_db()
-    assert "flagged_actions" not in summary.summary
+    assert "action" not in summary.summary["flagged"][0]
 
 
 def test_conflicting_row_gets_no_rule_to_approve(no_rules):
@@ -268,7 +267,7 @@ def test_step_approves_the_rule_from_the_row(no_rules):
     client, source = ready["client"], ready["source"]
     review = reverse("hub:reconciliation-source-review", args=[source.pk])
     html = client.get(review).content.decode()
-    assert "Aprovar regra" in html and "Abrir movimento" in html and "O que fazer" in html
+    assert "Aprovar regra" in html and "movimento TARIFA de 15/10/2026" in html
 
     url = reverse("hub:reconciliation-source-month-files", args=[source.pk])
     other = _rule(ready, "DE-PARA Razão outra", r"NADA", state="draft")
@@ -277,7 +276,7 @@ def test_step_approves_the_rule_from_the_row(no_rules):
     assert other.state == "draft"  # só a regra que a linha oferece
 
     response = client.post(url, {"action": "approve_pending_rule", "rule_id": str(draft.pk)})
-    assert response.status_code == 302
+    assert response.status_code == 302 and response.url.endswith("#para-voce-decidir")
     draft.refresh_from_db()
     assert draft.state == "active"
     html = client.get(review).content.decode()
@@ -304,7 +303,7 @@ def test_movement_already_in_the_ledger_leaves_to_decide(with_ledger):
     html = client.get(
         reverse("hub:reconciliation-source-review", args=[source.pk])
     ).content.decode()
-    assert "Para você decidir (1)" in html and "1 já lançado no Razão." in html
+    assert "Para você decidir (1)" in html and "1 já lançado no Razão" in html
     assert "Aprovar regra" not in html  # a regra para os próximos meses fica no DE-PARA
 
 
