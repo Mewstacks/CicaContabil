@@ -243,6 +243,54 @@ def test_what_the_razao_has_stays_marked_and_goes_to_the_file_when_chosen(ready,
     assert tariff.movement is not None and tariff.state == JournalEntry.State.APPROVED
 
 
+def _reconcile(ready, movement):
+    """Conciliação confirmada com o Razão (o boleto do relato da D-509)."""
+    from apps.hub.models import MovementReconciliation
+
+    ledger = JournalEntry.objects.create(
+        organization=ready["org"],
+        company=ready["company"],
+        occurred_on=movement.occurred_on,
+        history="Razão",
+        purpose="source_ledger",
+    )
+    MovementReconciliation.objects.create(
+        organization=ready["org"],
+        movement=movement,
+        entry=ledger,
+        amount_cents=abs(movement.amount_cents),
+        state="confirmed",
+    )
+
+
+def test_chosen_already_in_dominio_goes_even_when_reconciled(ready, monkeypatch):
+    """D-509: com a caixa marcada, o conciliado com o Razão vai ao arquivo, marcado."""
+    from apps.hub.reconciliation_service import validate_journal_entry
+
+    monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
+    source, client = ready["source"], ready["client"]
+    data = build_missing(_output(), source, has_reference=True)
+    _summary(ready, data)
+    tariff_movement = NormalizedMovement.objects.get(pk=data["already_entries"][0]["movement"])
+    _reconcile(ready, tariff_movement)
+
+    response = client.post(
+        reverse("hub:reconciliation-source-month-files", args=[source.pk]),
+        {"action": "post_missing", "include_already": "1"},
+    )
+    text = str(list(get_messages(response.wsgi_request))[-1])
+    assert "5 lançamentos no arquivo do Domínio" in text, text
+    tariff = JournalEntry.objects.get(purpose="month_close", history="TARIFA")
+    assert tariff.already_in_dominio and tariff.state == JournalEntry.State.APPROVED
+    assert validate_journal_entry(tariff) == []
+    # Fora da escolha, a trava continua: o mesmo movimento sem a marca é recusado.
+    tariff.already_in_dominio = False
+    assert any("já possui conciliação" in error for error in validate_journal_entry(tariff))
+    # O que entrou pela lista do que falta não leva a marca.
+    others = JournalEntry.objects.filter(purpose="month_close", already_in_dominio=False)
+    assert others.count() == 3
+
+
 def test_without_the_choice_what_the_razao_has_stays_out(ready, monkeypatch):
     monkeypatch.setattr("apps.hub.multisource.month_file.build_month_file", _month_file())
     source = ready["source"]

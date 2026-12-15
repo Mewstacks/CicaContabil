@@ -16415,3 +16415,24 @@ concluída”; margens do passo “Pôr no arquivo do Domínio”). D-508 regist
     “Escaneados lidos neste computador”.
 - **Não verificado:** o aviso novo da leitura dos escaneados rodando no navegador (o HTML estático não roda os
   scripts; o texto é conferido por teste); a tela em produção com login.
+
+## V-582 — D-509: “Levar também os já no Domínio” leva inclusive o conciliado com o Razão (14/12/2026)
+
+Executor Claude Code, erro relatado pelo responsável no chat (“Nada foi posto no arquivo. BANCO SICREDI: LIQUIDACAO
+BOLETO- … QUALITYINFO …: O movimento já possui conciliação”) e escolha “Levar mesmo assim”. D-509 registrada antes do
+código.
+
+- **Causa (pelo código):** a caixa “Levar também os já no Domínio” vem marcada (D-493 item 3). Os itens “já no
+  Domínio” com conciliação confirmada com o Razão chegavam à aprovação, e `validate_journal_entry` recusava qualquer
+  movimento conciliado; como o pôr no arquivo é tudo ou nada, o mês inteiro voltava. Os itens da lista do que falta
+  com conciliação já eram retirados antes (`_still_missing`), então só o caminho da caixa batia na trava. A consulta
+  de leitura em produção sobre o boleto falhou por erro de campo na própria consulta e não foi repetida.
+- **Código:**
+  - `JournalEntry.already_in_dominio` (migração `0104`, padrão falso);
+  - `post_missing` marca o lançamento que veio da caixa;
+  - `validate_journal_entry` deixa passar o movimento conciliado só quando o lançamento é do arquivo do mês
+    (`month_close`) e tem essa marca; as outras verificações continuam, na aprovação e na exportação.
+- **Testes:** novo em `tests/test_month_missing.py`: movimento “já no Domínio” conciliado vai ao arquivo com a caixa,
+  marcado e aprovado; sem a marca, o mesmo lançamento continua recusado; os da lista do que falta não levam a marca.  Suíte completa local: 6614 aprovados, 60 pulados. Ruff sem apontamentos; `makemigrations --check` sem mudanças.
+- **Não verificado:** o pôr no arquivo do mês da empresa do relato em produção (fica para o responsável repetir com a
+  caixa marcada, depois da publicação).

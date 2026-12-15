@@ -2031,7 +2031,9 @@ def validate_journal_entry(entry: JournalEntry) -> list[str]:
         errors.append("O Razão recebido é fonte de comparação; não deve ser escriturado novamente.")
     if entry.movement_id:
         movement = entry.movement
-        if movement is not None and movement_has_ledger_match(movement):
+        # D-509: só o que a pessoa escolheu levar como “já no Domínio” no arquivo do mês passa.
+        chosen = entry.purpose == "month_close" and entry.already_in_dominio
+        if movement is not None and not chosen and movement_has_ledger_match(movement):
             errors.append("O movimento já possui conciliação; não pode gerar nova escrituração.")
         if entry.source_movement_revision is None:
             errors.append("O lançamento não possui a revisão de origem para validação.")

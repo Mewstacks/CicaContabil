@@ -2263,6 +2263,8 @@ class JournalEntry(OrganizationScopedModel):
     occurred_on = models.DateField()
     history = models.CharField(max_length=1000)
     purpose = models.CharField(max_length=24)
+    # D-509: levado por “Levar também os já no Domínio”; passa pela trava de movimento conciliado.
+    already_in_dominio = models.BooleanField(default=False, db_default=False)
     state = models.CharField(max_length=12, choices=State.choices, default=State.DRAFT)
     revision = models.PositiveIntegerField(default=1)
     approved_at = models.DateTimeField(null=True, blank=True)

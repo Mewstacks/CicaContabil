@@ -442,6 +442,7 @@ def post_missing(
             occurred_on=date.fromisoformat(item["date"]),
             history=str(item["history"])[:1000],
             purpose=PURPOSE,
+            already_in_dominio=already,  # D-509
         )
         JournalLine.objects.bulk_create(
             [

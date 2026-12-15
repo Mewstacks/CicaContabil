@@ -5703,3 +5703,10 @@ na execução. Só teste; sem deploy.
 - [x] Aviso local dos escaneados aponta para o botão; passo 2 mostra a leitura concluída e fecha o envio.
 - [x] Margens dos passos 3 e 4; suíte completa local e conferência com dados fictícios (V-581).
 - [x] CI `49410948598` verde e publicada na release v221 em 14/12/2026 (V-581).
+
+### 14/12/2026 — D-509/V-582: já no Domínio conciliado vai ao arquivo quando escolhido
+
+- [x] D-509 registrada antes do código (“Levar mesmo assim”).
+- [x] Marca `already_in_dominio` no lançamento da caixa e exceção na trava só para ele; teste novo e suíte completa local (V-582).
+- [ ] Publicação, quando o responsável autorizar.
+- [ ] Repetir “Pôr tudo no arquivo” do mês do relato, pelo responsável.
