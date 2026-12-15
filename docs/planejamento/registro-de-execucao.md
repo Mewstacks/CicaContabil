@@ -5761,4 +5761,4 @@ na execução. Só teste; sem deploy.
 
 - [x] D-516 registrada antes do código (pedido do responsável no chat).
 - [x] Tabela editável, decisões que podem ser desfeitas e baixa mostrada só na conta dela; testes e leitura dos dados da SURIA (V-590).
-- [ ] Publicar (depende de autorização do responsável).
+- [x] Publicada na release v230 em 15/12/2026, autorizada pelo responsável (V-590).

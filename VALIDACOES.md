@@ -16651,3 +16651,7 @@ Executor Claude Code. Origem: a tabela só avisava; não dava para ajustar nem l
   sem rolagem lateral. ui-ux-pro-max, Watermelon e web-design-guidelines não estavam disponíveis nesta sessão.
 - **Não verificado:** os botões clicados num navegador com login (foram exercitados pelos testes) e a importação do arquivo
   no Domínio.
+- **Publicação:** commit `650bee80`; release v229 → v230 em 15/12/2026, autorizada pelo responsável no chat (“Pode
+  publicar”). Web e worker na v230 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200;
+  quatro arquivos da D-516 na máquina web têm o mesmo hash do commit. Em produção, só leitura, a tabela da SURIA é montada com
+  3 baixas no Sicredi e a diferença na Aplicação, com os botões. CI `49609897722` ainda em andamento neste registro.
