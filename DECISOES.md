@@ -8894,3 +8894,18 @@ vale só no uso direto (D-393).
    lançamento ainda sem arquivo é retirado. Desfazer descarta o arquivo que ninguém baixou; o já baixado não muda.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio.
+
+## D-517 — PC-33: a regra do DE-PARA reconhece histórico com sublinhado (15/12/2026)
+
+Origem: com a IA de volta, a conta Sicredi da SURIA continuou com 9 históricos “sem linha”, embora as linhas existissem. O
+Sicredi escreve `PIX_DEB`; a CICA monta a regra com as palavras separadas (“PIX”, “DEB”), mas, ao comparar, o sublinhado
+contava como letra e a regra não reconhecia o próprio movimento, nem depois de aprovada. Responsável, 15/12/2026: “Corrige e
+publica”. Executor Claude Code. Corrige a D-391, a D-464, a D-481 e a D-487.
+
+1. Na comparação do histórico por expressão regular, o sublinhado vale como espaço. Uma regra que traz o próprio sublinhado
+   na expressão continua comparada com o texto original.
+2. A correção fica na comparação, e não em cada regra: as linhas já criadas passam a funcionar sem serem reescritas, e
+   continuam esperando a aprovação da contadora.
+3. O histórico guardado e mostrado não muda.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio.

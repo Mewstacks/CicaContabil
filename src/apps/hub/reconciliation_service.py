@@ -1026,8 +1026,12 @@ def _matches_condition(condition: dict[str, Any], movement: NormalizedMovement) 
         pattern = str(expected)
         if len(pattern) > 160 or re.search(r"\(\?[:=!<].*[+*].*\)[+*]", pattern):
             return False
+        text = str(actual or "")
+        if field == "description" and "_" not in pattern:
+            # D-517: "PIX_DEB" are two words, as in the rules built from the statement's words.
+            text = text.replace("_", " ")
         try:
-            return re.search(pattern, str(actual or ""), flags=re.IGNORECASE) is not None
+            return re.search(pattern, text, flags=re.IGNORECASE) is not None
         except re.error:
             return False
     return False

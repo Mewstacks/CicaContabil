@@ -5762,3 +5762,9 @@ na execução. Só teste; sem deploy.
 - [x] D-516 registrada antes do código (pedido do responsável no chat).
 - [x] Tabela editável, decisões que podem ser desfeitas e baixa mostrada só na conta dela; testes e leitura dos dados da SURIA (V-590).
 - [x] Publicada na release v230 em 15/12/2026, autorizada pelo responsável (V-590).
+
+### 15/12/2026 — D-517/V-591: regra do DE-PARA com `PIX_DEB`
+
+- [x] Chave da IA trocada pelo responsável e passada pedida pela tela na conta Sicredi da SURIA; a IA respondeu.
+- [x] D-517 registrada antes do código; correção, testes e simulação com dados reais (V-591).
+- [ ] Publicar (autorizado pelo responsável: “Corrige e publica”).

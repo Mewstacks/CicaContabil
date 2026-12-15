@@ -16655,3 +16655,19 @@ Executor Claude Code. Origem: a tabela só avisava; não dava para ajustar nem l
   publicar”). Web e worker na v230 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200;
   quatro arquivos da D-516 na máquina web têm o mesmo hash do commit. Em produção, só leitura, a tabela da SURIA é montada com
   3 baixas no Sicredi e a diferença na Aplicação, com os botões. CI `49609897722` ainda em andamento neste registro.
+
+## V-591 — D-517: regra do DE-PARA com histórico sublinhado (15/12/2026)
+
+Executor Claude Code. Origem: “Montar agora” na conta Sicredi da SURIA, em produção, com a IA de volta (chave trocada pelo
+responsável, release v231). A IA respondeu (HTTP 200), o aviso “IA parada” saiu, mas a tela continuou com 9 “sem linha”.
+
+- **Causa:** a regra separa `PIX_DEB` em duas palavras e a comparação não separava. Corrigido em `_matches_condition`
+  (`reconciliation_service.py`), sem reescrever regras nem dados.
+- **Testes:** `tests/test_depara_underscore.py` (novo, dados fictícios). Suíte completa local: 6714 aprovados, 60 pulados. Ruff
+  sem apontamentos. Sem migração. O mypy não foi rodado (travou nesta máquina na V-588).
+- **Simulação com dados reais, só leitura, antes de publicar:** dos 225 movimentos com sublinhado, 91 passam a ser
+  reconhecidos por uma linha, todas em rascunho; nenhuma regra ativa da época ganha ou perde movimento, e não há conflito.
+  “Sem linha”: SURIA 9 → 1, Xike 8 → 1, Restelatto 47 → 21.
+- **Troca esperada na rotina do Razão:** 17 regras ativas “histórico igual a” do Sicredi dão lugar a regras “com as palavras”,
+  com o mesmo débito e crédito. Todas passam na trava de ativação na simulação, e nenhuma tem lançamento vinculado. Duas da
+  Restelatto seguem em rascunho, como antes, porque a conta 1100445 não aceita lançamento.
