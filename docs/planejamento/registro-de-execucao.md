@@ -5773,3 +5773,8 @@ na execução. Só teste; sem deploy.
 
 - [x] D-518 registrada antes do código (pedido do responsável no chat); textos, conta do rendimento e testes (V-592).
 - [x] Publicada na release v233 em 15/12/2026, autorizada pelo responsável (V-592).
+
+### 15/12/2026 — D-519/V-593: tirar as legendas do que não entrou no arquivo
+
+- [x] D-519 registrada antes do código (pedido do responsável no chat); três textos retirados e testes ajustados (V-593).
+- [ ] Publicar (depende de autorização do responsável).

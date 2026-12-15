@@ -87,11 +87,10 @@
 .month-missing-table td.left-out-amount,.left-out-actions .button{white-space:nowrap}
 .left-out-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .left-out-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;padding:12px}
-.month-missing .left-out-intro,.month-left .left-out-intro{margin:0;padding:4px 0 14px;max-width:88ch}
 .left-out-gap p{margin:0}
 .left-out-gap dl{margin:8px 0;display:grid;gap:4px}
 .left-out-gap dl div{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px}
-.left-out-gap dt,.left-out-gap dd span,.left-out-gap-note{color:var(--muted);font-size:.8125rem}
+.left-out-gap dt,.left-out-gap dd span{color:var(--muted);font-size:.8125rem}
 .left-out-gap dd{margin:0}
 @media(max-width:760px){.left-out-table td small,.left-out-actions,.left-out-gap{grid-column:2}.left-out-actions{justify-content:flex-start}.left-out-account{min-width:0}.left-out-table td{padding-inline:0}}
 /* D-515: aviso de IA parada */

@@ -298,6 +298,7 @@ def test_who_only_reads_has_no_buttons(left):
     shown = left_view(left["source"], without_booked(left["source"], _missing(left)), {})
     html = render_to_string("hub/partials/left_out_table.html", {"missing": shown})
     assert BAIXA in html and "<button" not in html and "<input" not in html
+    assert "não tem certeza" not in html and "não sabe o motivo" not in html  # D-519
     key = _open(left)[BAIXA]["key"]
     Membership.objects.update(role="auditor")
     _post(left, f"left:skip:{key}")

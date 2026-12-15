@@ -694,8 +694,8 @@ def test_step_has_no_processing_report(ready, monkeypatch):
     )
 
 
-def test_step_says_which_statements_were_crossed(ready):
-    """D-493 item 2: o passo 3 diz com quais extratos cruzou e o que vai por outra página."""
+def test_step_hides_the_crossed_statements_caption(ready):
+    """D-519: o passo 3 não mostra a legenda dos extratos cruzados."""
     _summary(
         ready,
         {
@@ -709,5 +709,5 @@ def test_step_says_which_statements_were_crossed(ready):
         },
     )
     html = _review(ready)
-    assert "Cruzado com os extratos de Caixa, CEF." in html
-    assert "3 movimentos dessas contas entram pelo extrato de cada uma." in html
+    assert "Cruzado com" not in html
+    assert "pelo extrato de cada uma" not in html

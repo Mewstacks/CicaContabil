@@ -8924,3 +8924,15 @@ D-515 e da D-516; as regras não mudam.
    os impostos, e que “Não lançar” deixa o Domínio como está.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio.
+
+## D-519 — PC-33: sem as legendas explicativas do que não entrou no arquivo (15/12/2026)
+
+Origem: responsável, 15/12/2026: “tira essas lagendas inuteis do projeto da CONTAD”, com os três textos. Executor Claude Code.
+Revê os itens 1 e 3 da D-518 (a frase de abertura e o aviso da linha do rendimento) e o aviso de cruzamento da D-493. Altera só textos.
+
+1. Sai a frase de abertura da tabela (“A CICA não tem certeza desta linha…”).
+2. Sai o aviso da linha do rendimento (“A CICA não sabe o motivo…”). O título da linha e a conta (extrato, Domínio e
+   diferença) continuam.
+3. Sai o aviso “Cruzado com os extratos de…” do passo 3. O cruzamento com as outras contas não muda.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio.

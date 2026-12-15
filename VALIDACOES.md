@@ -16700,3 +16700,16 @@ Executor Claude Code. Origem: o responsável não entendeu a linha “Diferença
   publicar”). Web e worker na v233 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200; três
   arquivos da D-518 na máquina web têm o mesmo hash do commit. Em produção, só leitura, a linha da SURIA é montada com o
   título e a conta novos. CI `49623740086` ainda em andamento neste registro.
+
+## V-593 — D-519: legendas retiradas do passo 3 e da página do mês (15/12/2026)
+
+Executor Claude Code. Origem: o responsável pediu para tirar as três legendas explicativas.
+
+- **Tela:** saíram a frase de abertura da tabela, o aviso da linha do rendimento e “Cruzado com os extratos de…”, com os estilos
+  que só elas usavam. Regras, botões, confirmações e a conta do rendimento não mudaram.
+- **Testes:** `tests/test_month_missing.py` e `tests/test_month_left.py` conferem que os textos não aparecem. Testes do mês, de
+  textos e de telas: 348 aprovados, 1 pulado. Suíte completa local: 6714 aprovados, 60 pulados. Ruff sem
+  apontamentos. Sem migração.
+- **Navegador:** trecho com dados fictícios em página estática, em 1280 px e 375 px, tema claro, sem sobra de espaço no lugar das
+  frases. Não foi conferido com dados reais. ui-ux-pro-max, Watermelon e web-design-guidelines não estavam disponíveis.
+- **Publicação:** não feita; depende de autorização do responsável.

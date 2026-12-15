@@ -151,6 +151,8 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   publicada na v232.
 - [x] D-518: título e explicação do que não entrou no arquivo do Domínio (V-592);
   publicada na v233.
+- [x] D-519: legendas explicativas retiradas do passo 3 e da página do mês (V-593);
+  falta publicar.
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.
