@@ -2469,6 +2469,7 @@ class AccountingExport(OrganizationScopedModel):
         READY = "ready", "Arquivo gerado"
         CONFIRMED = "confirmed", "Importação confirmada"
         FAILED = "failed", "Falhou"
+        DISCARDED = "discarded", "Descartado"  # D-511
 
     company = models.ForeignKey(
         "ClientCompany", on_delete=models.PROTECT, related_name="accounting_exports"

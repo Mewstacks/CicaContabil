@@ -7,6 +7,7 @@ from apps.hub import (
     accounting_import_views,
     depara_ledger_views,
     depara_review_views,
+    export_discard,
     ledger_request_views,
     month_company,
     month_sources_step,
@@ -477,6 +478,11 @@ urlpatterns = [
         "app/conciliacao/exportacoes/<uuid:export_id>/confirmar-importacao/",
         views.reconciliation_export_confirm,
         name="reconciliation-export-confirm",
+    ),
+    path(
+        "app/conciliacao/exportacoes/<uuid:export_id>/descartar/",
+        export_discard.reconciliation_export_discard,
+        name="reconciliation-export-discard",
     ),
     path(
         "app/conciliacao/<uuid:match_id>/confirmar/",

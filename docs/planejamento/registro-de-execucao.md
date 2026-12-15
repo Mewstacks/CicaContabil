@@ -5715,4 +5715,12 @@ na execução. Só teste; sem deploy.
 
 - [x] D-510 registrada antes do código (pedido do responsável no chat).
 - [x] Lista “Arquivos anexados” no passo 2 e nome dos escaneados guardado; testes e conferência com dados fictícios (V-583).
+- [x] Publicada na release v223 em 15/12/2026 (V-583).
+
+### 15/12/2026 — D-511/V-584: só o que falta no Domínio e descarte do arquivo gerado
+
+- [x] Causa do arquivo de 3 lançamentos da SURIA apurada em produção, só leitura (V-584).
+- [x] D-511 registrada antes do código (resposta do responsável no chat).
+- [x] Caixa desmarcada, completa quando marcada, pendências por conta e descarte; testes e conferência com dados fictícios.
 - [ ] Publicação, quando o responsável autorizar.
+- [ ] Na SURIA: descartar o arquivo, desfazer o mês e ler os documentos de novembro de novo (responsável ou CONTAD).

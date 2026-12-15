@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from datetime import date
-from typing import Any
+from typing import Any, cast
 
 from django.db import transaction
 from django.utils import timezone
@@ -179,6 +179,7 @@ def build_missing(
         {origin for origin, reason in plan.skipped if reason != SKIPPED_WITH_BANK}
     )
     left: list[dict[str, Any]] = []
+    taken = {item[3].pk for item in [*plan.entries, *plan.already] if item[3] is not None}
     for day, history, cents, code in plan.held:
         name = getattr(chart.by_code.get(code), "name", "") if hasattr(chart, "by_code") else ""
         left.append(_left(day, history, cents, OTHER_ACCOUNT.format(f"{code} {name}".strip())))
@@ -192,7 +193,11 @@ def build_missing(
             continue
         if item.kind == BANK and item.origin.startswith("extrato "):
             direction = "outflow" if item.origin.split(" ")[-1].startswith("-") else "inflow"
-            movement = _movement(account, item.occurred_on, item.amount_cents, direction)
+            found = (account, item.occurred_on, item.amount_cents, direction)
+            # D-511 item 3: dois iguais no mesmo dia, cada item fica com um ainda livre.
+            movement = _movement(*found, taken=taken) or _movement(*found)
+            if movement is not None:
+                taken.add(movement.pk)
             if _in_domain(movement, index):
                 already += 1  # sinalizado aqui, mas a contadora já lançou
                 continue
@@ -201,6 +206,12 @@ def build_missing(
     left.sort(key=lambda row: (row["date"], row["history"]))
     entries = [_entry(*item) for item in plan.entries]
     already_entries = [_entry(*item) for item in plan.already]  # D-493 item 3
+    listed = {item[3].pk for item in plan.already if item[3] is not None}
+    from_ledger, unlisted = ledger_entries(
+        account, output.period_start, index, listed=listed, other_codes=own_accounts.values()
+    )
+    already_entries += from_ledger  # D-511 item 2
+    already_entries.sort(key=lambda entry: entry["date"])
     total = sum(int(cents) for entry in entries for _d, _c, cents in entry["lines"])
     bank_left = sum(1 for row in left if not row.get("side"))
     return {
@@ -224,10 +235,104 @@ def build_missing(
         ),
         "left_out": left,
         "already": already,
+        "already_unlisted": unlisted,  # D-511: no Razão, sem o lançamento ligado
         "has_reference": has_reference,
         "posted": None,
         "settlements_read": settled_read(source.company, output.period_start),
     }
+
+
+def ledger_entries(
+    account: Any,
+    month: date,
+    index: Any,
+    *,
+    listed: set[Any],
+    other_codes: Any = (),
+) -> tuple[list[dict[str, Any]], int]:
+    """D-511 item 2: o que o Razão já tem e os documentos não explicaram, com as contas do próprio
+    lançamento do Razão. Devolve também quantos estão no Razão sem um lançamento ligado."""
+    from apps.hub.direct_use import _ledger_months
+    from apps.hub.models import FinancialAccount
+
+    codes = {str(code) for code, _cash in other_codes if code is not None}
+    # Transferência entre contas com o Razão do mês: entra só pela conta que paga.
+    paying = {
+        str(other.ledger_code).strip()
+        for other in FinancialAccount.objects.filter(
+            organization_id=account.organization_id,
+            company_id=account.company_id,
+            active=True,
+            ledger_code__in=codes,
+        ).exclude(pk=account.pk)
+        if (month.year, month.month) in _ledger_months(other)
+    }
+    movements = (
+        NormalizedMovement.objects.filter(
+            organization_id=account.organization_id,
+            financial_account=account,
+            occurred_on__year=month.year,
+            occurred_on__month=month.month,
+        )
+        .exclude(review_state=NormalizedMovement.ReviewState.IGNORED)
+        .exclude(amount_cents=0)
+        .exclude(pk__in=listed)
+        .prefetch_related("reconciliations__entry__lines", "journal_entries")
+        .order_by("occurred_on", "created_at", "pk")
+    )
+    rows: list[dict[str, Any]] = []
+    unlisted = 0
+    used: set[Any] = set()
+    for movement in movements:
+        if any(
+            entry.state != JournalEntry.State.INVALID for entry in movement.journal_entries.all()
+        ):
+            continue  # a CICA já lançou
+        linked = [
+            item.entry
+            for item in movement.reconciliations.all()
+            if item.state == "confirmed" and item.entry.purpose == "source_ledger"
+        ]
+        found = False
+        for entry in linked:
+            lines = _pairs(entry)
+            if not lines:
+                continue
+            found = True
+            if entry.pk in used or {credit for _debit, credit, _cents in lines} & paying:
+                continue
+            used.add(entry.pk)
+            history = entry.history.strip() or movement.description
+            rows.append(_entry(cast(date, movement.occurred_on), history, lines, movement))
+        if not found and _in_domain(movement, index):
+            unlisted += 1
+    return rows, unlisted
+
+
+def _pairs(entry: JournalEntry) -> list[tuple[str, str, int]]:
+    """As partidas do lançamento em pares débito/crédito; vazio se ele não fecha."""
+    debits = [
+        [line.account_code, line.amount_cents] for line in entry.lines.all() if line.side == "debit"
+    ]
+    credits = [
+        [line.account_code, line.amount_cents]
+        for line in entry.lines.all()
+        if line.side == "credit"
+    ]
+    if not debits or sum(item[1] for item in debits) != sum(item[1] for item in credits):
+        return []
+    pairs: list[tuple[str, str, int]] = []
+    while debits and credits:
+        cents = min(debits[0][1], credits[0][1])
+        if cents:
+            pairs.append((debits[0][0], credits[0][0], cents))
+        debits[0][1] -= cents
+        credits[0][1] -= cents
+        if not debits[0][1]:
+            debits.pop(0)
+        if not credits[0][1]:
+            credits.pop(0)
+    return pairs
 
 
 def _entry(
@@ -416,6 +521,13 @@ def post_missing(
             organization_id=source.organization_id,
         )
     }
+    # Antes de criar: um movimento pode ter mais de um lançamento no Razão (D-511).
+    launched = {
+        str(pk)
+        for pk in JournalEntry.objects.filter(movement_id__in=list(movements))
+        .exclude(state=JournalEntry.State.INVALID)
+        .values_list("movement_id", flat=True)
+    }
     ids: list[str] = []
     skipped = 0
     included = 0
@@ -423,10 +535,7 @@ def post_missing(
     rows += [(item, True) for item in already_rows]
     for item, already in rows:
         if already:
-            found = movements.get(item.get("movement") or "")
-            if found is not None and (
-                found.journal_entries.exclude(state=JournalEntry.State.INVALID).exists()
-            ):
+            if item.get("movement") in launched:
                 skipped += 1  # a CICA já lançou este movimento
                 continue
             included += 1
@@ -517,8 +626,8 @@ def undo_missing(*, source: ReconciliationSourceFile, actor: Any, request: Any =
     )
     if exported:
         raise MissingError(
-            "Parte destes lançamentos já foi para um arquivo do Domínio; estorne no Domínio antes "
-            "de desfazer."
+            "Parte destes lançamentos já foi para um arquivo do Domínio. Se ele não foi importado, "
+            "descarte o arquivo no passo 4; se foi, estorne no Domínio antes de desfazer."
         )
     count = entries.exclude(state=JournalEntry.State.INVALID).update(
         state=JournalEntry.State.INVALID

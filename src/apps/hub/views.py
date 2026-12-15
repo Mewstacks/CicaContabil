@@ -11511,6 +11511,7 @@ def _direct_use_export_and_rules(
     from apps.hub.accounting_import import export_allowed
     from apps.hub.depara_ai_complete import ai_rule_rows
     from apps.hub.depara_ledger_views import ledger_rule_rows, month_file_rule_rows
+    from apps.hub.month_company import discard_url
     from apps.hub.reconciliation_service import get_accounting_export_adapter
 
     summary = context["direct_use_summary"]
@@ -11536,6 +11537,7 @@ def _direct_use_export_and_rules(
                     "export": item,
                     "count": len(item.entry_ids or []),
                     "url": reverse("hub:reconciliation-export-download", args=[item.pk]),
+                    "discard_url": discard_url(item) if can_export else "",
                 }
             )
     allowed = bool(

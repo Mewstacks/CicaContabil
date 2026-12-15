@@ -8741,3 +8741,23 @@ apareça o nome dos arquivos que foram anexados”). Executor Claude Code. Compl
    o nome não foi guardado. Ao enviar de novo, o nome aparece.
 
 Sem custo novo, sem mensagem externa e sem escrita no Domínio.
+
+## D-511 — PC-33: o arquivo do mês leva só o que ainda não existe no Domínio, e dá para descartar um arquivo gerado (15/12/2026)
+
+Origem: o arquivo de novembro/2026 da SURIA saiu com 3 lançamentos, todos já no Domínio. Pergunta do executor no chat
+em 15/12/2026 (“só o que falta ou sempre completo?”) e resposta do responsável: “pode ser só o que ainda não existe na
+Domínio”. Executor Claude Code. **Revisa a D-493 item 3** (a caixa vinha marcada); vale só no uso direto (D-393).
+
+1. **Só o que falta:** a caixa “Levar também os já no Domínio” passa a vir desmarcada, na página do mês e no passo 3 do
+   extrato. Sem marcar, o arquivo leva só o que o Razão não tem.
+2. **Marcada, leva todos:** quem marcar recebe também os movimentos conciliados com o Razão que os documentos não
+   explicaram, com as contas do próprio lançamento do Razão. Transferência entre duas contas que têm o Razão do mês
+   entra uma vez, pela conta que paga. O que está no Razão sem ligação com um lançamento é contado na tela, não levado.
+3. **O que ficou fora, à vista:** o passo 3 do mês mostra, por conta, quantos itens ficaram sem contrapartida para a
+   contadora decidir. Dois movimentos iguais no mesmo dia, já no Razão, deixam de aparecer como pendentes.
+4. **Descartar arquivo:** um arquivo gerado e ainda não importado pode ser descartado. Os lançamentos voltam a
+   “aprovado” e dá para “Desfazer o mês” e ler os documentos de novo. Não descarta arquivo com importação confirmada,
+   com conferência registrada ou com cópia. A tela pede confirmação de que ele não foi importado no Domínio. O arquivo
+   e o registro continuam guardados para auditoria, sem download.
+
+Sem custo novo, sem mensagem externa e sem escrita no Domínio.

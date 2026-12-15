@@ -290,6 +290,7 @@ def rows(files: list[ReconciliationSourceFile], month: date) -> list[dict[str, A
                 "error": str(missing.get("error") or ""),
                 "pending": len(missing.get("entries") or []),
                 "already": len(missing.get("already_entries") or []),
+                "left": len(missing.get("left_out") or []),
                 "posted": posted_state(missing),
             }
         )
@@ -347,6 +348,7 @@ def reconciliation_month(request: HttpRequest, company_id: str, month: str) -> H
             "export": item,
             "count": len(item.entry_ids or []),
             "url": reverse("hub:reconciliation-export-download", args=[item.pk]),
+            "discard_url": discard_url(item) if can_write else "",
         }
         for item in AccountingExport.objects.filter(
             organization=office,
@@ -368,6 +370,7 @@ def reconciliation_month(request: HttpRequest, company_id: str, month: str) -> H
             "month_errors": sum(1 for row in month_rows if row["read"] and row["error"]),
             "month_pending": sum(row["pending"] for row in month_rows if not row["posted"]),
             "month_already": sum(row["already"] for row in month_rows if not row["posted"]),
+            "month_left": [row for row in month_rows if row["left"]],
             "month_posted": sum(row["posted"]["count"] for row in month_rows if row["posted"]),
             "month_url": url,
             "month_exports": exports,
@@ -397,6 +400,13 @@ def reconciliation_month(request: HttpRequest, company_id: str, month: str) -> H
     response = render(request, "hub/reconciliation_month.html", context)
     response["Cache-Control"] = "no-store, private"
     return response
+
+
+def discard_url(export: AccountingExport) -> str:
+    """D-511 item 4: só o arquivo gerado e não importado, sem ser cópia."""
+    if export.state != AccountingExport.State.READY or export.reexport_of_id:
+        return ""
+    return reverse("hub:reconciliation-export-discard", args=[export.pk])
 
 
 def _export_allowed(office: Organization) -> bool:
@@ -550,7 +560,10 @@ def _post_all(
         if data.get("entries") or (include_already and data.get("already_entries")):
             targets.append(item)
     if not targets:
-        messages.error(request, "Não há nada a pôr no arquivo do Domínio neste mês.")
+        messages.error(
+            request,
+            "Não há nada a pôr no arquivo: nada pronto falta no Domínio neste mês.",
+        )
         return
     totals = {"posted": 0, "skipped": 0, "already_included": 0}
     try:

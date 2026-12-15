@@ -16461,5 +16461,37 @@ Executor Claude Code, pedido do responsável no chat. D-510 registrada antes do 
   6616 aprovados, 60 pulados. Ruff sem apontamentos.
 - **Navegador (HTML gerado pelo cliente de teste com dados fictícios, servido localmente):** lista legível em
   1400 px no tema escuro e em 375 px no claro, com nome longo quebrando linha e sem rolagem lateral.
-- **Não verificado:** nada publicado ainda; a página do mês em produção não foi conferida. Nos meses já lidos, os
+- **CI e publicação:**
+  - commit `6fe49257`; CI `49540062717` com agent e agent-package verdes; verify ainda em andamento neste registro;
+  - release v222 → v223 em 15/12/2026, autorizada pelo responsável no chat (“Pode publicar”, depois “pode publicar”
+    antes de a CI terminar), com `fly deploy --remote-only` da `main`;
+  - web e worker na v223 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200; o CSS
+    servido e os arquivos na máquina web têm a D-510.
+- **Não verificado:** a página do mês em produção, com dados reais. Nos meses já lidos, os
   escaneados aparecem só com o total de páginas até os arquivos serem enviados de novo (D-510 item 3).
+
+## V-584 — D-511: o arquivo leva só o que falta no Domínio, e descarte de arquivo gerado (15/12/2026)
+
+Executor Claude Code. D-511 registrada antes do código.
+
+- **Diagnóstico em produção (somente leitura, `manage.py shell` na máquina web com a sessão em READ ONLY):** SURIA,
+  novembro/2026.
+  - BANCO SICREDI: 149 movimentos, todos já no Razão; só 3 tinham conta pelos documentos, e foram estes 3 (“já no
+    Domínio”, pela caixa marcada) que formaram o arquivo. CAIXA ECONOMICA FEDERAL: 3, já no Razão.
+  - APLICAÇÃO SICREDINVEST (39) e CAIXA (13): sem contrapartida e sem o Razão da conta.
+  - os anexos têm nome de outro mês (`relatorioFrancesinha 102026.pdf`, títulos `092026`); nenhum recebimento foi
+    baixado. O conteúdo não foi conferido, porque os arquivos não são guardados.
+  - quatro movimentos (2 x 912,00 e 2 x 40,00) apareciam como pendentes, mas já estão no Razão.
+- **Código:**
+  - caixa “Levar também os já no Domínio” desmarcada na página do mês e no passo 3 do extrato;
+  - `month_missing.py` (`ledger_entries`): marcada, leva os conciliados com as contas do lançamento do Razão; iguais no
+    mesmo dia não ficam mais pendentes;
+  - `reconciliation_month.html`: “Fora do arquivo, para você decidir”, por conta;
+  - `export_discard.py`, rota `reconciliation-export-discard` e estado `discarded`; migração `0105` só de `choices`
+    (`sqlmigrate` sem SQL).
+- **Testes:** 9 novos em `tests/test_month_only_missing.py`. Suíte completa local: 6626 aprovados, 60 pulados. Ruff sem apontamentos;
+  `makemigrations --check` sem mudanças.
+- **Navegador (dados fictícios, HTML do cliente de teste servido localmente):** caixa desmarcada, lista do que ficou
+  fora e botão “Descartar” em 1300 px escuro e 375 px claro, sem rolagem lateral.
+- **Não verificado:** nada publicado ainda. O clique em “Descartar” foi testado só pelo cliente de teste. A lista
+  guardada de um mês já lido só ganha os itens novos depois de ler os documentos de novo.

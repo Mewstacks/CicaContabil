@@ -78,6 +78,10 @@ REVIEWED_EXCEPTIONS["intelligence.0043_dominio_source_settlements"] = (
 REVIEWED_EXCEPTIONS["intelligence.0044_dominio_source_issued_notes"] = (
     "só `choices` de dominiosourcecollection.kind; sem SQL (notas do mês, D-500)"
 )
+# D-511: nova opção em `AccountingExport.state` (mesmo max_length); `sqlmigrate` = no-op.
+REVIEWED_EXCEPTIONS["hub.0105_accounting_export_discarded"] = (
+    "só `choices` de accountingexport.state; sem SQL (arquivo descartado, D-511)"
+)
 
 ALWAYS_ALLOWED = {
     "CreateModel",
