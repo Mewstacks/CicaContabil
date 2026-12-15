@@ -8958,3 +8958,17 @@ conta bancária e por regra; não muda o que lança sozinho.
 6. **Limite:** lançamentos do Domínio que não passam por banco, caixa ou aplicação (provisões, notas) não entram.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio.
+
+## D-521 — PC-33: um DE-PARA só na página do extrato, o do mês (15/12/2026)
+
+Origem: responsável, 15/12/2026, com a imagem do painel “Regras DE-PARA desta conta (4)” da aplicação da SURIA: “isso aqui eu
+nao entendo o por que existe”; e “Sim, trocar” para a proposta. Executor Claude Code. Revê o painel da D-406 e da D-485.
+
+1. **Sai o painel** “Regras DE-PARA desta conta” da página do extrato. No topo da página fica o botão **“DE-PARA do mês”**,
+   que abre a tabela da empresa (D-520).
+2. As regras continuam iguais. Aprovar ou desativar uma regra continua em “Regras da conta”, aberta pelo DE-PARA do mês; a
+   sugestão dos documentos continua no passo 2 e aparece no DE-PARA do mês quando vale para um movimento.
+3. **Ordem:** no DE-PARA do mês, a conta com mais movimentos vem primeiro.
+4. Mês sem movimento abre a página vazia, com o aviso, no lugar do erro de página não encontrada.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio.

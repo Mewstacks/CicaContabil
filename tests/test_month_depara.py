@@ -9,12 +9,14 @@ from django.test import Client
 from django.urls import reverse
 from tests.test_depara_ledger import BASE, _load, setup  # noqa: F401  (fixture reuse)
 from tests.test_direct_use import OCTOBER_BANK, OCTOBER_LEDGER, _october
+from tests.test_month_company import _second_statement
 
 import apps.hub.depara_ai_auto as ai
 from apps.accounts.models import User
 from apps.hub import depara_ai_complete as complete
 from apps.hub.models import (
     ClientCompany,
+    FinancialAccount,
     IndependentLedgerRecord,
     JournalLine,
     MovementReconciliation,
@@ -163,11 +165,18 @@ def test_only_a_line_of_the_page_can_be_approved(month):
     assert rule.state == "draft"
 
 
-def test_page_needs_direct_use_and_a_month_with_data(month, settings):
+def test_page_needs_direct_use_and_tells_an_empty_month(month, settings):
     empty = reverse("hub:reconciliation-month-depara", args=[month["company"].pk, "2026-07"])
-    assert month["client"].get(empty).status_code == 404
+    assert "Nenhum movimento em julho de 2026" in month["client"].get(empty).content.decode()
     settings.CICA_DIRECT_USE_ORGANIZATION_IDS = []
     assert month["client"].get(_url(month)).status_code == 404
+
+
+def test_account_with_more_movements_comes_first(month):
+    _second_statement(month)  # conta “Itaú” com 1 movimento
+    FinancialAccount.objects.filter(pk=month["account"].pk).update(name="Zeta")
+    names = [s["account"].name for s in build(month["company"], OCT)["sections"]]
+    assert names == ["Zeta", "Itaú"]
 
 
 def test_month_page_links_to_the_depara(month):

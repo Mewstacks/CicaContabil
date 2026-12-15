@@ -300,12 +300,12 @@ def _plain_render(monkeypatch):
     )
 
 
-def test_result_page_generates_and_downloads_the_dominio_file_and_shows_rules(
+def test_result_page_generates_and_downloads_the_dominio_file(
     enabled,  # noqa: F811
     django_capture_on_commit_callbacks,
     monkeypatch,
 ):
-    """D-406: the Domínio file and the DE-PARA rules live on the same result page."""
+    """D-406: the Domínio file lives on the result page, with a link to the month's DE-PARA."""
 
     from apps.hub.models import AccountingExport
 
@@ -318,9 +318,9 @@ def test_result_page_generates_and_downloads_the_dominio_file_and_shows_rules(
     assert "Aqui você vê o que a CICA fez" not in html  # D-408
     assert 'id="arquivo-dominio"' in html and "Arquivo do Domínio</h2>" in html
     assert "1 lançamento</strong> do mês ainda sem arquivo" in html
-    assert 'id="regras-depara"' in html and "Regras DE-PARA desta conta" in html
-    assert "Histórico do extrato (DE)" in html and "Débito (PARA)" in html
-    assert "Abrir o DE-PARA da conta" in html
+    assert "Regras DE-PARA desta conta" not in html  # D-521: só o DE-PARA do mês
+    depara = reverse("hub:reconciliation-month-depara", args=[source.company_id, "2026-10"])
+    assert f'href="{depara}">DE-PARA do mês</a>' in html
     page = enabled["client"].get(url)
     form = page.context["direct_use_summary"]["export_form"]
     response = enabled["client"].post(

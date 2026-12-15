@@ -260,6 +260,8 @@ def build(company: ClientCompany, month: date) -> dict[str, Any]:
         .order_by("name", "pk")
         if (rows := _account_rows(account, month, end))
     ]
+    # D-521: a conta com mais movimentos abre a página.
+    found.sort(key=lambda item: -sum(r.count for r in item[1] if r.source != LEDGER_ONLY))
     codes = {code for _a, rows in found for row in rows for _side, code in row.lines if code}
     names = account_names(company, codes)
     drafts: dict[Any, ReconciliationRule] = {}

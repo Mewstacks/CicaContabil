@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from datetime import date
 from types import SimpleNamespace
 
@@ -209,12 +208,12 @@ def test_files_do_not_lower_the_minimum_of_the_beginning_rule(setup):  # noqa: F
     assert propose_from(examples, others, setup["account"].account_reference)["suggestions"] == []
 
 
-# D-485: o painel de regras mostra a origem, as sugestões dos arquivos e não repete as trocadas.
-def test_panel_shows_the_origin_and_the_month_file_suggestions(
+# D-521: sem o painel do extrato, a sugestão dos documentos aparece no DE-PARA do mês.
+def test_month_depara_shows_the_suggestion_of_the_documents(
     enabled,  # noqa: F811
     django_capture_on_commit_callbacks,
 ):
-    from apps.hub.depara_ledger_views import ledger_rule_rows, month_file_rule_rows
+    from apps.hub.month_depara import build
 
     source = _source(enabled, django_capture_on_commit_callbacks)
     movements = month_movements(source, MONTH)
@@ -224,29 +223,20 @@ def test_panel_shows_the_origin_and_the_month_file_suggestions(
         output=_output(movements, {"DEPOSITO QUALQUER": "4.1"}),
         actor=enabled["user"],
     )
-    [row] = month_file_rule_rows(enabled["account"])
-    assert (row["pattern"], row["direction"], row["debit"], row["credit"]) == (
-        "Histórico com as palavras “DEPOSITO QUALQUER”",
-        "Entrada",
-        "1.1",
-        "4.1",
-    )
-    assert row["origin"] == "Documentos do mês" and row["support"] == 1
-    assert {r["origin"] for r in ledger_rule_rows(enabled["account"])} == {"Razão"}
-    html = (
-        enabled["client"]
-        .get(reverse("hub:reconciliation-source-review", args=[source.pk]))
-        .content.decode()
-    )
-    assert "Aprendidas do Razão do Domínio" not in html  # a origem vai em cada regra (D-277)
-    assert "Documentos do mês · 1 movimento · ative ou descarte no passo 2" in html
-    assert re.search(r"<small>Razão · \d+ movimentos", html)
-    # Descartada no passo 3, a sugestão sai do painel.
+
+    def row():
+        [section] = build(enabled["company"], MONTH)["sections"]
+        return next(r for r in section["rows"] if r["description"] == "DEPOSITO QUALQUER")
+
+    shown = row()
+    assert (shown["source"], str(shown["rule_id"])) == ("draft", str(rule_id))
+    assert [i["code"] for i in shown["debit"]] == ["1.1"]
+    assert [i["code"] for i in shown["credit"]] == ["4.1"]
     ReconciliationRule.objects.filter(pk=rule_id).update(state="disabled")
-    assert month_file_rule_rows(enabled["account"]) == []
+    assert row()["source"] == "none"  # descartada, deixa de valer
 
 
-def test_panel_marks_rules_confirmed_by_the_files(
+def test_rules_confirmed_by_the_files_say_so(
     enabled,  # noqa: F811
     django_capture_on_commit_callbacks,
 ):

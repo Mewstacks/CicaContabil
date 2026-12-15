@@ -5784,3 +5784,8 @@ na execução. Só teste; sem deploy.
 - [x] D-520 registrada antes do código (pedido do responsável no chat); página, retirada das linhas contraditas e testes.
 - [x] Simulação com novembro da SURIA em produção, só leitura (V-594).
 - [x] Publicada na release v235 em 15/12/2026, autorizada pelo responsável (V-594).
+
+### 15/12/2026 — D-521/V-595: trocar o painel de regras pelo DE-PARA do mês
+
+- [x] D-521 registrada antes do código (aprovada pelo responsável no chat); painel retirado, ordem das contas e testes.
+- [ ] Publicar (depende de autorização do responsável).

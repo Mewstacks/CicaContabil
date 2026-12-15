@@ -584,7 +584,6 @@ def ai_rule_rows(account: FinancialAccount) -> list[dict[str, Any]]:
             {
                 "rule": rule,
                 "origin": ORIGIN_LEDGER if evidence.get("source") == RAZAO_SOURCE else ORIGIN_AI,
-                "in_step3": False,
                 "is_ai": True,
                 "reason": evidence.get("reason", ""),
                 "pattern": f"Histórico com as palavras “{evidence.get('label', '')}”",

@@ -16743,3 +16743,15 @@ Executor Claude Code. Origem: o DE-PARA da SURIA em novembro mostrava 10 contas 
   produção, só leitura, a tabela da SURIA de 11/2026 sai com os números da simulação, e as três linhas contraditas (contas 1,
   75 e 100) são reconhecidas; seguem em rascunho, sem poder ser aprovadas, até a próxima rotina da conta retirá-las. A
   tela logada não foi aberta. CI da D-519 verde; a da D-520, `49640681655`, ainda em andamento neste registro.
+
+## V-595 — D-521: um DE-PARA só na página do extrato, o do mês (15/12/2026)
+
+Executor Claude Code. Origem: o responsável não entendeu o painel “Regras DE-PARA desta conta (4)” na página da aplicação.
+
+- **Tela:** saiu o painel, com o código e os estilos que só ele usava; entrou o botão “DE-PARA do mês” no topo do extrato. No
+  DE-PARA do mês, a conta com mais movimentos vem primeiro, e o mês sem movimento abre com aviso.
+- **Testes:** ajustados os que citavam o painel; novo teste da ordem e da sugestão dos documentos no DE-PARA do mês. Suíte completa
+  local: 6726 aprovados, 60 pulados. Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
+- **Navegador:** topo da página com dados fictícios em página estática, em 1280 px e 375 px, tema claro. A tela logada não foi
+  aberta. ui-ux-pro-max, Watermelon e web-design-guidelines não estavam disponíveis nesta sessão.
+- **Publicação:** não feita; depende de autorização do responsável.

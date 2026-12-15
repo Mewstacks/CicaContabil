@@ -8,7 +8,7 @@ from typing import Any, cast
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
@@ -35,8 +35,6 @@ def reconciliation_month_depara(request: HttpRequest, company_id: str, month: st
             return redirect(back)
         _approve(request, company, table)
         return redirect(back)
-    if not table["sections"]:
-        raise Http404
     context.update(
         page_title=f"DE-PARA · {company.name}",
         month_label=month_label(start),

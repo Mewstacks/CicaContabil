@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from typing import Any, cast
 
 from django.contrib import messages
@@ -27,7 +26,6 @@ DIRECTION_LABELS = {"inflow": "Entrada", "outflow": "Saída"}
 # D-485 item 1: where each rule came from.
 ORIGIN_LEDGER = "Razão"
 ORIGIN_BOTH = "Razão e documentos do mês"
-ORIGIN_FILES = "Documentos do mês"
 ORIGIN_AI = "IA"  # D-487
 
 
@@ -181,7 +179,6 @@ def ledger_rule_rows(account: Any, rows: list[Any] | None = None) -> list[dict[s
                 "rule": rule,
                 # D-485 item 1: one Razão example confirmed by the month files (D-483).
                 "origin": ORIGIN_BOTH if evidence.get("confirmed_by_files") else ORIGIN_LEDGER,
-                "in_step3": False,
                 "pattern": f"{LEVEL_LABELS.get(evidence.get('level', ''), 'Padrão')} "
                 f"“{evidence.get('label', '')}”",
                 "direction": DIRECTION_LABELS.get(evidence.get("direction", ""), "—"),
@@ -195,69 +192,6 @@ def ledger_rule_rows(account: Any, rows: list[Any] | None = None) -> list[dict[s
             for rule, evidence in rows
         ]
     )
-
-
-def _words(pattern: str) -> str:
-    """The words of a D-464 condition (``\\bW1\\b.*\\bW2\\b``), for display."""
-    inner = pattern.removeprefix(r"\b").removesuffix(r"\b")
-    return " ".join(re.sub(r"\\(.)", r"\1", word) for word in inner.split(r"\b.*\b") if word)
-
-
-def month_file_rule_rows(account: Any) -> list[dict[str, Any]]:
-    """D-485 item 2: the D-464 suggestions of this account (drafts or active), for the panel."""
-    from apps.audit.models import AuditEvent
-    from apps.hub.month_files_depara import RULE_PREFIX as FILES_PREFIX
-    from apps.hub.month_files_depara import SUGGESTED_ACTION as FILES_ACTION
-
-    rules = {
-        str(rule.pk): rule
-        for rule in ReconciliationRule.objects.filter(
-            organization_id=account.organization_id,
-            company_id=account.company_id,
-            name__startswith=FILES_PREFIX,
-            state__in=[ReconciliationRule.State.DRAFT, ReconciliationRule.State.ACTIVE],
-        ).order_by("created_at", "id")
-    }
-    if not rules:
-        return []
-    evidence: dict[str, dict[str, Any]] = {}
-    for event in AuditEvent.objects.filter(
-        organization_id=account.organization_id,
-        action=FILES_ACTION,
-        target_type="hub.reconciliationrule",
-        target_id__in=list(rules),
-    ).order_by("occurred_at"):
-        if (event.metadata or {}).get("financial_account_id") == str(account.pk):
-            evidence[event.target_id] = event.metadata or {}
-    chosen = [rules[pk] for pk in rules if pk in evidence]
-    codes = {
-        str(rule.actions.get(key) or "")
-        for rule in chosen
-        for key in ("debit_account_code", "credit_account_code")
-    } - {""}
-    names = account_names(account.company, codes)
-    result = []
-    for rule in chosen:
-        conditions = {c.get("field"): c.get("value") for c in rule.all_conditions or []}
-        words = conditions.get("description") or ""
-        debit = str(rule.actions.get("debit_account_code") or "")
-        credit = str(rule.actions.get("credit_account_code") or "")
-        result.append(
-            {
-                "rule": rule,
-                "origin": ORIGIN_FILES,
-                "in_step3": True,
-                "pattern": f"{LEVEL_LABELS['palavras']} “{_words(str(words))}”",
-                "direction": DIRECTION_LABELS.get(str(conditions.get("direction") or ""), "—"),
-                "debit": debit,
-                "debit_name": names.get(debit, ""),
-                "credit": credit,
-                "credit_name": names.get(credit, ""),
-                "support": len(evidence[str(rule.pk)].get("movement_ids") or []),
-                "months": [],
-            }
-        )
-    return result
 
 
 def _is_uuid(value: str) -> bool:
