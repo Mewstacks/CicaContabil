@@ -425,6 +425,7 @@ def _context(request: HttpRequest, company_id: str, month_text: str) -> tuple[di
 @office_required
 @require_http_methods(["GET"])
 def reconciliation_month(request: HttpRequest, company_id: str, month: str) -> HttpResponse:
+    from apps.hub.depara_ai_auto import ai_stopped
     from apps.hub.month_sources_step import MonthStepForm, ai_enabled, position_status
     from apps.hub.month_statements import month_statements
 
@@ -465,6 +466,7 @@ def reconciliation_month(request: HttpRequest, company_id: str, month: str) -> H
             "month_files_form": MonthStepForm() if can_write and files else None,
             "month_files": None,
             "month_files_ai": ai_enabled(office),
+            "ai_stopped": ai_stopped(office),
             "month_files_positions": position_status(company, start) if can_write else None,
             "multisource_classify_url": reverse("hub:reconciliation-multisource-classify"),
             "multisource_reread_url": reverse("hub:reconciliation-multisource-reread"),

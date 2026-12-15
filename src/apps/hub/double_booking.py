@@ -10,13 +10,15 @@
   was confirmed against the Razão) is withdrawn instead of exported.
 * D-513: while the account's own Razão of a month has not arrived, the entries of the company's
   other accounts that book against this account (transfer, investment, withdrawal) stand in for it.
+* D-515: the same note number in both histories stretches the window to ``NOTE_DAYS``; investment
+  income booked once a month is compared by the month's total (``month_yields``).
 """
 
 from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from apps.audit.models import AuditEvent
@@ -31,9 +33,11 @@ from apps.hub.models import (
     ReconciliationLedgerMapping,
     ReconciliationSourceFile,
 )
+from apps.hub.month_yields import MonthYield, is_yield, month_yields
 
 DECISION = "D-397"
 SIMILAR_DAYS = 5
+NOTE_DAYS = 15  # D-515 item 1: same account, direction, amount and note number
 POSTED_ACTION = "hub.reconciliation.direct_use_posted"
 WITHDRAWN_ACTION = "hub.reconciliation.direct_use_withdrawn"
 
@@ -48,6 +52,9 @@ class LedgerIndex(dict[tuple[str, int], list[tuple[date, frozenset[Any]]]]):
         super().__init__()
         self.free_by_day: dict[tuple[str, date], list[int]] = defaultdict(list)
         self._covered: dict[tuple[str, date, int], bool] = {}
+        # D-515: history of each record, in the same order as the lists above
+        self.histories: dict[tuple[str, int], list[str]] = defaultdict(list)
+        self.yields: dict[Any, MonthYield] = {}
 
 
 def ledger_index(account: FinancialAccount) -> LedgerIndex:
@@ -60,24 +67,31 @@ def ledger_index(account: FinancialAccount) -> LedgerIndex:
     ).values_list("entry_id", "movement_id"):
         confirmed[entry_id].add(movement_id)
     index = LedgerIndex()
-    for entry_id, occurred, direction, amount in IndependentLedgerRecord.objects.filter(
+    yields: list[tuple[date, str, int]] = []
+    for entry_id, occurred, direction, amount, history in IndependentLedgerRecord.objects.filter(
         organization_id=account.organization_id, financial_account=account
     ).values_list(
         "entry_id",
         "accounting_entry__occurred_on",
         "accounting_entry__direction",
         "accounting_entry__amount_cents",
+        "entry__history",
     ):
         if occurred:
             cents = abs(int(amount or 0))
             index.setdefault((str(direction), cents), []).append(
                 (occurred, frozenset(confirmed.get(entry_id, ())))
             )
+            index.histories[(str(direction), cents)].append(history or "")
             if entry_id not in confirmed and cents > 0:
                 index.free_by_day[(str(direction), occurred)].append(cents)
+                if is_yield(history):
+                    yields.append((occurred, str(direction), cents))
     for occurred, direction, cents in _other_side(account):  # D-513
         index.setdefault((direction, cents), []).append((occurred, frozenset()))
+        index.histories[(direction, cents)].append("")
         index.free_by_day[(direction, occurred)].append(cents)
+    index.yields = month_yields(account, yields)  # D-515 item 2
     return index
 
 
@@ -153,13 +167,91 @@ def covered_by_same_day_sum(index: LedgerIndex, movement: NormalizedMovement) ->
     return index._covered[key]
 
 
+def _same_note(first: str, second: str) -> bool:
+    """Both histories name the same note (and not two different instalments of it)."""
+    from apps.hub.multisource.client_cashbook import extract_refs
+
+    def notes(text: str) -> set[tuple[str, str]]:
+        return {
+            (number.lstrip("0"), ref.installment.lstrip("0"))
+            for ref in extract_refs(text)
+            if ref.kind == "nf"
+            for number in ref.number.split("/")
+        }
+
+    return any(
+        number == other and (not part or not other_part or part == other_part)
+        for number, part in notes(first)
+        for other, other_part in notes(second)
+    )
+
+
+def _texts(movement: NormalizedMovement) -> str:
+    return f"{movement.description or ''} \n {movement.original_description or ''}"
+
+
+def same_note_record(
+    index: LedgerIndex, movement: NormalizedMovement, position: int, occurred: date
+) -> bool:
+    """D-515 item 1: the record ``position`` is this movement's booking, by the note number.
+
+    Equal instalments of one note are never guessed: another open movement with the same note and
+    amount around the record leaves the decision to a person."""
+    key = (movement.direction, abs(int(movement.amount_cents)))
+    histories = index.histories.get(key, []) if isinstance(index, LedgerIndex) else []
+    if (
+        movement.occurred_on is None
+        or position >= len(histories)
+        or abs((occurred - movement.occurred_on).days) > NOTE_DAYS
+        or not _same_note(_texts(movement), histories[position])
+    ):
+        return False
+    window = timedelta(days=NOTE_DAYS)
+    others = (
+        NormalizedMovement.objects.filter(
+            organization_id=movement.organization_id,
+            financial_account_id=movement.financial_account_id,
+            source_file__origin="bank_statement",
+            occurred_on__range=(occurred - window, occurred + window),
+            direction=movement.direction,
+            amount_cents=movement.amount_cents,
+        )
+        .exclude(pk=movement.pk)
+        .exclude(review_state=NormalizedMovement.ReviewState.IGNORED)
+        .exclude(reconciliations__state=MovementReconciliation.State.CONFIRMED)
+    )
+    return not any(_same_note(_texts(other), histories[position]) for other in others)
+
+
+def yield_gap(index: LedgerIndex, movement: NormalizedMovement) -> MonthYield | None:
+    """D-515 item 2: the month's income is booked in the Razão with another total."""
+    found = index.yields.get(movement.pk) if isinstance(index, LedgerIndex) else None
+    return found if found is not None and found.difference else None
+
+
+def booked_in_other_shape(index: LedgerIndex, movement: NormalizedMovement) -> bool:
+    """D-515 item 3: in the Razão by the note number or inside the month's income."""
+    if movement.pk in index.yields:
+        return True
+    key = (movement.direction, abs(int(movement.amount_cents)))
+    return any(
+        not (used_by - {movement.pk}) and same_note_record(index, movement, position, occurred)
+        for position, (occurred, used_by) in enumerate(index.get(key, ()))
+    )
+
+
 def is_similar(index: LedgerIndex, movement: NormalizedMovement) -> bool:
     """A free Razão record close enough in date may be this very booking: never post it."""
     if movement.occurred_on is None:
         return False
-    for occurred, used_by in index.get((movement.direction, abs(movement.amount_cents)), ()):
-        if abs((occurred - movement.occurred_on).days) <= SIMILAR_DAYS and not (
-            used_by - {movement.pk}
+    if isinstance(index, LedgerIndex) and movement.pk in index.yields:  # D-515 item 3
+        return True
+    for position, (occurred, used_by) in enumerate(
+        index.get((movement.direction, abs(movement.amount_cents)), ())
+    ):
+        if not (used_by - {movement.pk}) and (
+            abs((occurred - movement.occurred_on).days) <= SIMILAR_DAYS
+            or same_note_record(index, movement, position, occurred)
         ):
             return True
     return covered_by_same_day_sum(index, movement)  # D-454
@@ -169,11 +261,21 @@ class LedgerMatcher:
     """D-490/D-513: says whether each movement is already booked, using each Razão record once.
 
     Confirmed with the Razão, a free record of the same direction and amount within
-    ``SIMILAR_DAYS``, or the exact sum of the day, always in the movement's own account."""
+    ``SIMILAR_DAYS`` (or with the same note, D-515), the exact sum of the day, or the month's
+    income booked once with the same total, always in the movement's own account."""
 
     def __init__(self) -> None:
         self._indexes: dict[Any, LedgerIndex] = {}
         self._taken: set[tuple[Any, tuple[str, int], int]] = set()
+
+    def _index(self, account: FinancialAccount) -> LedgerIndex:
+        if account.pk not in self._indexes:
+            self._indexes[account.pk] = ledger_index(account)
+        return self._indexes[account.pk]
+
+    def gap(self, movement: NormalizedMovement) -> MonthYield | None:
+        account = movement.financial_account
+        return yield_gap(self._index(account), movement) if account is not None else None
 
     def covers(self, movement: NormalizedMovement) -> bool:
         from apps.hub.reconciliation_bridge import movement_has_ledger_match
@@ -183,15 +285,18 @@ class LedgerMatcher:
             return False
         if movement_has_ledger_match(movement):
             return True
-        if account.pk not in self._indexes:
-            self._indexes[account.pk] = ledger_index(account)
-        index = self._indexes[account.pk]
+        index = self._index(account)
+        if movement.pk in index.yields:
+            return not index.yields[movement.pk].difference
         key = (movement.direction, abs(int(movement.amount_cents)))
         for position, (occurred, used_by) in enumerate(index.get(key, ())):
             if (
                 (account.pk, key, position) not in self._taken
-                and abs((occurred - movement.occurred_on).days) <= SIMILAR_DAYS
                 and not (used_by - {movement.pk})
+                and (
+                    abs((occurred - movement.occurred_on).days) <= SIMILAR_DAYS
+                    or same_note_record(index, movement, position, occurred)
+                )
             ):
                 self._taken.add((account.pk, key, position))
                 return True

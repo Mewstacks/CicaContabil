@@ -382,6 +382,7 @@ def step_context(
         except Exception:
             logger.exception("Lista do passo 3 não conferida com as baixas (%s)", source.pk)
     form = MonthStepForm() if can_write and month else None
+    from apps.hub.depara_ai_auto import ai_stopped
     from apps.hub.flagged_groups import with_groups
     from apps.hub.month_missing import without_booked
 
@@ -401,6 +402,7 @@ def step_context(
         else None,
         "month_files_form": form,
         "month_files_ai": ai_enabled(source.organization),
+        "ai_stopped": ai_stopped(source.organization),
         "month_files_depara": depara_rows(
             source, list((summary.summary or {}).get("depara_rule_ids") or [])
         )

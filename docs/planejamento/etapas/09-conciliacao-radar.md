@@ -143,6 +143,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   publicada na v227.
 - [x] D-514: “Para você decidir” e “Ficaram de fora” recolhidos, com os movimentos iguais agrupados (V-588);
   publicada na v228.
+- [x] D-515: pagamento reconhecido pela nota, rendimento comparado pelo total do mês e aviso de IA parada (V-589).
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

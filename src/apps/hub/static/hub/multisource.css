@@ -77,6 +77,8 @@
 .month-files-positions-form{margin:0 22px 16px}
 .month-files-positions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .month-files-positions p{margin:0}
+/* D-515: aviso de IA parada */
+.month-files .ai-stopped{max-width:none;border-bottom:1px solid var(--line)}
 /* D-514: “Para você decidir” recolhido e agrupado por histórico */
 .flagged-fold{border-top:1px solid var(--line)}
 .flagged-fold>.field-help{margin:0;padding:0 22px 10px}

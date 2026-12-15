@@ -16,7 +16,7 @@ from django.views.decorators.http import require_http_methods
 from apps.accounts.models import User
 from apps.hub import depara_ai_complete as ai_complete
 from apps.hub.depara_ai_auto import RULE_PREFIX as AI_PREFIX
-from apps.hub.depara_ai_auto import ai_enabled
+from apps.hub.depara_ai_auto import ai_enabled, ai_stopped
 from apps.hub.depara_ledger import LEVEL_LABELS, RULE_PREFIX, discard_suggestion, ledger_rules
 from apps.hub.models import ReconciliationRule
 from apps.hub.postable_accounts import account_names
@@ -101,6 +101,7 @@ def depara_ledger_review(request: HttpRequest, account_id: str) -> HttpResponse:
         depara_pending=pending_types,
         depara_coverage=ai_complete.coverage(account),
         depara_ai_on=ai_enabled(account.organization),
+        ai_stopped=ai_stopped(account.organization),
         depara_ledger_back=reverse("hub:reconciliation-depara"),
     )
     return private_response(render(request, "hub/reconciliation_depara_ledger.html", context))
@@ -113,7 +114,16 @@ def _table_action(request: HttpRequest, account: Any, action: str, back: str) ->
 
         with transaction.atomic():
             refresh_ledger_suggestions(account.pk)
-        messages.success(request, "A IA vai montar o que falta. Atualize a página em instantes.")
+        if ai_stopped(account.organization):  # D-515: pede de novo, sem prometer
+            messages.warning(
+                request,
+                "Pedido feito de novo, mas a IA está parada. Se o aviso continuar na página, a "
+                "chave de acesso ainda precisa ser trocada.",
+            )
+        else:
+            messages.success(
+                request, "A IA vai montar o que falta. Atualize a página em instantes."
+            )
         return redirect(back)
     from apps.hub.depara_approval import approve_table
 

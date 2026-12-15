@@ -97,6 +97,7 @@ def retain_until(month: date) -> date:
     return date(month.year + 5, 12, 31)
 
 
+IN_OTHER_SHAPE = "no Razão pela nota ou no rendimento do mês"
 SKIPPED_WITH_BANK = "o movimento do banco ficou fora"
 
 
@@ -154,7 +155,7 @@ def plan_posting(
     `hold_other_accounts` (D-471): o movimento de outra conta (caixa, outro banco) não tem o Razão
     dela para conferir; fica de fora, com o que depende dele, em `held`."""
     from apps.hub.direct_use import _ledger_months
-    from apps.hub.double_booking import SIMILAR_DAYS, ledger_index
+    from apps.hub.double_booking import SIMILAR_DAYS, booked_in_other_shape, ledger_index
     from apps.hub.multisource.month_file import BANK, SETTLEMENT
     from apps.hub.reconciliation_bridge import movement_has_ledger_match
 
@@ -236,10 +237,12 @@ def plan_posting(
                 and movement.journal_entries.exclude(state=JournalEntry.State.INVALID).exists()
             ):
                 reason = "já lançado pelo uso direto"
+            elif movement is not None and booked_in_other_shape(index, movement):
+                reason = IN_OTHER_SHAPE  # D-515
             if reason:
                 plan.skipped.append((origin, reason))
                 skipped_origins.add(group)
-                if keep_already and reason == "conferido com o Razão":
+                if keep_already and reason in {"conferido com o Razão", IN_OTHER_SHAPE}:
                     in_razao.add(group)
                     plan.already.append((day, rows[0].history, [_line(r) for r in rows], movement))
                 continue

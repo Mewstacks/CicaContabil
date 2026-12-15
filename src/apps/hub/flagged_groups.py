@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from apps.hub.month_rules import BANK, _cents, _money
+from apps.hub.month_rules import BANK, YIELD_KEY, _cents, _money
 
 # Motivos que só dizem que nada explicou o movimento: uma frase no topo da lista vale por todos.
 PLAIN_REASONS = frozenset(
@@ -45,6 +45,14 @@ def flagged_groups(flagged: list[dict[str, Any]]) -> list[dict[str, Any]]:
             action.get("rule_id", ""),
             action.get("accounts", ""),
         )
+        gap = row.get(YIELD_KEY)
+        if gap:  # D-515: rendimentos e impostos do mês numa linha só, com a diferença
+            key = (account, YIELD_KEY, gap["month"])
+            description = f"Rendimentos de {gap['month']}"
+            reasons = [
+                f"Já lançado no Domínio com outro total: R$ {gap['ledger']} líquidos; "
+                f"o extrato soma R$ {gap['statement']}. Confira com a contadora."
+            ]
         group = groups.setdefault(
             key,
             {
@@ -52,6 +60,7 @@ def flagged_groups(flagged: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "account": "" if account == BANK else account,
                 "reasons": reasons,
                 "action": action,
+                "difference": gap["difference"] if gap else "",
                 "cents": 0,
                 "rows": [],
             },
@@ -77,4 +86,9 @@ def with_groups(data: dict[str, Any]) -> dict[str, Any]:
         return data
     groups = flagged_groups(flagged)
     rules = {group["action"]["rule_id"] for group in groups if group["action"].get("rule_id")}
-    return {**data, "flagged_groups": groups, "flagged_rules": len(rules)}
+    return {
+        **data,
+        "flagged_groups": groups,
+        "flagged_rules": len(rules),
+        "flagged_unknown": any(not group["difference"] for group in groups),
+    }

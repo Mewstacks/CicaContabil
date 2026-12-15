@@ -1,0 +1,2 @@
+{# D-515: a IA foi recusada na última chamada; some na primeira resposta boa. #}
+{% if ai_stopped %}<p class="titles-notice ai-stopped" role="status"><span class="status-badge is-warning">IA parada</span> Desde {{ ai_stopped.since|date:'d/m/Y' }}, {{ ai_stopped.reason }}. Até isso ser resolvido, a CICA não sugere contas novas.</p>{% endif %}

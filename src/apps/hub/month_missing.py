@@ -73,7 +73,7 @@ def build_missing(
     output: Any, source: ReconciliationSourceFile, *, has_reference: bool
 ) -> dict[str, Any]:
     """A lista do que falta no Domínio para este extrato, guardada no resumo do passo 3."""
-    from apps.hub.double_booking import ledger_index
+    from apps.hub.double_booking import ledger_index, yield_gap
     from apps.hub.month_close import SKIPPED_WITH_BANK, MonthCloseError, _movement, plan_posting
     from apps.hub.month_settlements import (
         ABSENT,
@@ -199,7 +199,8 @@ def build_missing(
             movement = _movement(*found, taken=taken) or _movement(*found)
             if movement is not None:
                 taken.add(movement.pk)
-            if _in_domain(movement, index):
+            gap = movement is not None and yield_gap(index, movement)  # D-515: fica para decidir
+            if not gap and _in_domain(movement, index):
                 already += 1  # sinalizado aqui, mas a contadora já lançou
                 continue
         left.append(_left(item.occurred_on, item.history, item.amount_cents, item.reason))

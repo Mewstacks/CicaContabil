@@ -32,6 +32,7 @@ BANK = "extrato"
 # D-483: grupos do que os arquivos explicaram e marca da linha em conflito com uma regra ativa.
 EXPLAINED = ("automatic", "identified")
 CONFLICT_KEY = "rule_conflict"
+YIELD_KEY = "yield_gap"  # D-515: rendimento do mês lançado no Razão com outro total
 # D-490: já lançado pela contadora no Razão
 LEDGER_KEY = "ledger"
 LEDGER_STATUS = "Já no Razão"
@@ -166,7 +167,8 @@ def covered_by_rules(
 ) -> dict[RowKey, dict[str, Any]]:
     """Para cada movimento sinalizado coberto por uma regra ativa: regra e contas."""
     # D-483: o que os arquivos dizem que vai para outra conta continua para decidir.
-    candidates = [row for row in flagged if not row.get(CONFLICT_KEY)]
+    # D-515: o rendimento que o Razão já tem no mês, com outro total, também.
+    candidates = [row for row in flagged if not (row.get(CONFLICT_KEY) or row.get(YIELD_KEY))]
     if not candidates:
         return {}
     rules = _active_rules(source)
@@ -175,7 +177,7 @@ def covered_by_rules(
     pools = _pools(source, candidates)
     covered: dict[RowKey, dict[str, Any]] = {}
     for key, row in _numbered(flagged):
-        if row.get(CONFLICT_KEY):
+        if row.get(CONFLICT_KEY) or row.get(YIELD_KEY):
             continue
         cents = _cents(row.get("amount"))
         movement = _take(pools, row)
@@ -226,7 +228,8 @@ def flagged_actions(
         if movement is None:
             continue
         item: dict[str, Any] = {"movement": movement}
-        found = None if row.get(CONFLICT_KEY) or not drafts else _single_action(movement, drafts)
+        blocked = row.get(CONFLICT_KEY) or row.get(YIELD_KEY) or not drafts
+        found = None if blocked else _single_action(movement, drafts)
         if found is not None:
             rule, action = found
             item.update(
@@ -420,12 +423,17 @@ def with_conflicts(source: ReconciliationSourceFile, data: dict[str, Any]) -> di
     return result
 
 
-def in_ledger(source: ReconciliationSourceFile, flagged: list[dict[str, Any]]) -> dict[RowKey, int]:
+def in_ledger(
+    source: ReconciliationSourceFile,
+    flagged: list[dict[str, Any]],
+    gaps: dict[RowKey, dict[str, str]] | None = None,
+) -> dict[RowKey, int]:
     """D-490: linhas de “Para você decidir” que a contadora já lançou no Razão.
 
     Par confirmado com o Razão, ou registro livre da mesma direção e valor a até os dias da trava
     contra lançamento em dobro; cada registro livre explica um movimento só. D-513: cada linha usa
-    o Razão da própria conta, ou a outra ponta dos lançamentos das outras contas."""
+    o Razão da própria conta, ou a outra ponta dos lançamentos das outras contas. D-515: `gaps`
+    recebe as linhas de rendimento que o Razão tem no mês com outro total."""
     if not flagged:
         return {}
     from apps.hub.double_booking import LedgerMatcher
@@ -435,8 +443,17 @@ def in_ledger(source: ReconciliationSourceFile, flagged: list[dict[str, Any]]) -
     found: dict[RowKey, int] = {}
     for key, row in _numbered(flagged):
         movement = _take(pools, row)
-        if movement is not None and matcher.covers(movement):
+        if movement is None:
+            continue
+        if matcher.covers(movement):
             found[key] = abs(int(movement.amount_cents))
+        elif gaps is not None and (gap := matcher.gap(movement)) is not None:
+            gaps[key] = {
+                "month": f"{gap.month:%m/%Y}",
+                "statement": _money(gap.statement_cents),
+                "ledger": _money(gap.ledger_cents),
+                "difference": _money(gap.difference),
+            }
     return found
 
 
@@ -507,7 +524,16 @@ def with_ledger(source: ReconciliationSourceFile, data: dict[str, Any]) -> dict[
     """D-490: o que já está no Razão sai de “Para você decidir” (a cliente não valida de novo)."""
     if not data.get("flagged"):
         return data
-    covered = in_ledger(source, list(data["flagged"]))
+    gaps: dict[RowKey, dict[str, str]] = {}
+    covered = in_ledger(source, list(data["flagged"]), gaps)
+    if gaps:
+        data = {
+            **data,
+            "flagged": [
+                {**row, YIELD_KEY: gaps[key]} if key in gaps else row
+                for key, row in _numbered(data["flagged"])
+            ],
+        }
     if not covered:
         return data
     result = _regroup(

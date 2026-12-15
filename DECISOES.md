@@ -8846,3 +8846,28 @@ D-490; o que entra na lista, as regras e o arquivo do Domínio não mudam. Vale 
 5. **“Ficaram de fora”:** as listas do passo 3, na página do extrato e na do mês, também vêm recolhidas, com a quantidade.
 
 Sem migração, custo, IA, mensagem externa nem escrita no Domínio.
+
+## D-515 — PC-33: reconhece no Razão o pagamento pela nota e o rendimento lançado uma vez no mês, e avisa quando a IA para (15/12/2026)
+
+Origem: responsável, 15/12/2026: “do que se trata esses lanctos a decidir ainda da SURIA, e por que eles ainda existe e a IA
+não pode sugerir?”. A leitura da produção mostrou que os 21 movimentos que sobraram já têm lançamento no Domínio em outro
+formato: um pagamento de nota lançado 8 dias depois do extrato, e os 20 rendimentos e IRRF da Aplicação num lançamento só,
+em 30/11, com valor líquido menor (R$ 65,77 no Domínio e R$ 118,10 no extrato). A IA está sem responder desde 14/12 porque
+a chave é recusada. Diante das três correções propostas, respondeu “Pode fazer”. Executor Claude Code. Completa a D-397,
+a D-490 e a D-513; vale só no uso direto (D-393).
+
+1. **Pela nota:** movimento e registro livre do Razão da mesma conta, com o mesmo sentido, o mesmo valor e o mesmo número de
+   nota no histórico, contam como o mesmo lançamento com até 15 dias de diferença (sem a nota, continuam 5). Se houver outro
+   movimento em aberto com a mesma nota e o mesmo valor nesse intervalo (parcelas iguais), a CICA não decide e a linha
+   continua para a pessoa.
+2. **Rendimento do mês:** na conta de aplicação, os rendimentos, o IRRF e o IOF do extrato que não têm lançamento próprio são
+   somados e comparados com os lançamentos de rendimento do Razão do mesmo mês. Se o líquido for igual, saem de “Para você
+   decidir”. Se for diferente, viram uma linha só, com os dois valores e a diferença; a CICA não diz a causa nem lança a
+   diferença.
+3. **Sem lançar em dobro:** nos dois casos a CICA não lança o movimento por regra nem o põe no arquivo, mesmo com a
+   diferença em aberto, e a linha do rendimento não oferece “Aprovar regra”.
+4. **IA parada:** quando a última chamada foi recusada (chave vencida ou inválida, por exemplo), o passo dos documentos e a
+   página “DE-PARA da conta” dizem desde quando e por quê. O aviso sai sozinho na primeira resposta boa. Falha passageira
+   (rede, excesso de chamadas) não gera aviso.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio. A chave nova é criada e instalada pelo responsável.

@@ -5748,3 +5748,11 @@ na execução. Só teste; sem deploy.
 - [x] D-514 registrada antes do código (pedido do responsável no chat).
 - [x] Lista recolhida e agrupada; testes e conferência no navegador com dados fictícios (V-588).
 - [x] Publicada na release v228 em 15/12/2026; bloco da SURIA montado em produção, só leitura: 30 movimentos em 12 linhas (V-588).
+
+### 15/12/2026 — D-515/V-589: o que restava para decidir na SURIA
+
+- [x] D-515 registrada antes do código (“Pode fazer”, responsável no chat).
+- [x] Nota, rendimento do mês e aviso de IA parada; testes e leitura dos dados reais da SURIA: 21 linhas → 1 (V-589).
+- [ ] Publicar (depende de autorização do responsável).
+- [ ] Trocar a chave da IA na Fly (responsável).
+- [ ] Conferir a diferença de R$ 52,33 nos rendimentos de 11/2026 (contadora).

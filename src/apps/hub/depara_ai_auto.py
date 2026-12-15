@@ -61,6 +61,48 @@ def ai_enabled(organization: Organization | None) -> bool:
     )
 
 
+def ai_stopped(organization: Organization | None) -> dict[str, Any] | None:
+    """D-515 item 4: since when, and why, the provider refuses the calls of this office.
+
+    Only a refusal counts (expired key, no credit, invalid request): network failures, rate limits
+    and provider errors are retried on the next pass and never reach the screen."""
+    from apps.intelligence.models import EgressAudit
+
+    if organization is None or not ai_enabled(organization):
+        return None
+    calls = EgressAudit.objects.filter(
+        organization=organization, provider="anthropic", purpose=PURPOSE, allowed=True
+    ).exclude(call_state=EgressAudit.CallState.RESERVED)
+    last = calls.order_by("-created_at").first()
+    status = last.provider_http_status if last is not None else None
+    if (
+        last is None
+        or last.call_state == EgressAudit.CallState.SUCCEEDED
+        or status is None
+        or not 400 <= status < 500
+        or status in {408, 409, 429}
+    ):
+        return None
+    answered = (
+        calls.filter(call_state=EgressAudit.CallState.SUCCEEDED)
+        .order_by("-created_at")
+        .values_list("created_at", flat=True)
+        .first()
+    )
+    refused = calls.filter(provider_http_status__gte=400)
+    if answered is not None:
+        refused = refused.filter(created_at__gt=answered)
+    since = refused.order_by("created_at").values_list("created_at", flat=True).first()
+    return {
+        "since": since or last.created_at,
+        "reason": (
+            "a chave de acesso foi recusada (pode ter vencido)"
+            if status in {401, 403}
+            else f"o provedor recusou o pedido (erro {status})"
+        ),
+    }
+
+
 def _model() -> str:
     model = str(getattr(settings, "CICA_DEPARA_AI_MODEL", "") or "claude-haiku-5-5")
     if not re.fullmatch(r"claude-[a-z0-9._-]{1,72}", model):

@@ -11707,7 +11707,14 @@ def _direct_use_source_summary(
     posted, exported = counts["posted"] + approved_count(source), counts["exported"]
     attention = sum(
         counts[key]
-        for key in ("repeated", "repeated_missing", "similar", "no_rule", "before_ledger")
+        for key in (
+            "repeated",
+            "repeated_missing",
+            "similar",
+            "month_yield",
+            "no_rule",
+            "before_ledger",
+        )
     )
     period = month_label or "este período"
     considered = total - counts["ignored"] - counts["repeated_file"]
@@ -12838,6 +12845,14 @@ _DIRECT_USE_MOVEMENT_NEXT: dict[str, dict[str, str]] = {
         "hint": (
             "Não foi lançado para não duplicar. Se for o mesmo, confirme abaixo com o registro "
             "do Razão."
+        ),
+        "action": "Ver registros do Razão",
+        "href": "#allocation-heading",
+    },
+    "month_yield": {  # D-515
+        "hint": (
+            "Não foi lançado para não duplicar. Compare o total de rendimentos do mês com o do "
+            "Razão."
         ),
         "action": "Ver registros do Razão",
         "href": "#allocation-heading",

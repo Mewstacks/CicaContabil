@@ -16603,3 +16603,25 @@ Executor Claude Code. Origem: 30 movimentos da SURIA abertos na tela, com o mesm
   produção, só leitura, o bloco da SURIA foi montado com 30 movimentos em 12 linhas (10 rendimentos e 10 IRRF viraram
   duas), 171 já no Razão e nenhuma regra para aprovar. CI `49593986749` ainda em andamento neste registro.
 - **Não verificado:** a tela da SURIA e a página do mês abertas no navegador em produção (exigem login).
+
+## V-589 — D-515: pagamento pela nota, rendimento do mês e aviso de IA parada (15/12/2026)
+
+Executor Claude Code. Origem: os 21 movimentos que restavam em “Para você decidir” na SURIA já estavam no Domínio em outro
+formato, e a IA estava parada sem aviso.
+
+- **Pela nota:** `double_booking.same_note_record` aceita até 15 dias quando conta, sentido, valor e número da nota são os
+  mesmos; com outro movimento em aberto da mesma nota e valor, não decide. Vale na lista, no lançamento por regra, na
+  retirada, na exportação e na montagem do arquivo do mês (`plan_posting`).
+- **Rendimento do mês:** `month_yields.py` (novo) compara o líquido do mês na conta de aplicação. Total igual sai da lista;
+  diferente vira uma linha com os dois valores e a diferença, sem “Aprovar regra”. Nada é gravado.
+- **IA parada:** `depara_ai_auto.ai_stopped` lê a última chamada auditada; aviso no passo dos documentos (extrato e mês) e na
+  página “DE-PARA da conta”. “Montar agora” pede de novo, mas não promete resultado enquanto a IA está parada.
+- **Testes:** `tests/test_ledger_other_shapes.py` (novo), com dados fictícios. Suíte completa local: 6681 aprovados, 60 pulados.
+  Ruff sem apontamentos. Sem migração. O mypy não foi rodado (travou nesta máquina na V-588).
+- **Dados reais, só leitura:** o código novo, carregado em memória na máquina web em transação somente leitura, deixou a
+  SURIA com 20 movimentos em uma linha (“Rendimentos de 11/2026”, R$ 65,77 no Domínio, R$ 118,10 no extrato, diferença de
+  R$ 52,33) e 181 já no Razão; o pagamento da nota saiu da lista. O aviso da IA apontou a chave recusada desde 14/12/2026.
+- **Navegador:** página do extrato com dados fictícios, servida como página estática, em 1280 px e 375 px, tema claro, sem
+  rolagem lateral. Depois disso a linha do aviso foi esticada até a borda do cartão no CSS, sem nova captura.
+  ui-ux-pro-max, Watermelon e web-design-guidelines não estavam disponíveis nesta sessão.
+- **Não verificado:** telas em produção com login; a causa dos R$ 52,33; a IA com chave nova. Não publicado neste registro.

@@ -24,6 +24,7 @@ OUTCOMES: dict[str, tuple[str, str]] = {
     "repeated_missing": ("Valor repetido · um pode faltar no Razão", "is-warning"),
     "split": ("No Razão em vários lançamentos · não lançado", "is-muted"),
     "similar": ("Parecido com o Razão · não lançado", "is-muted"),
+    "month_yield": ("Rendimento do mês já no Razão · não lançado", "is-muted"),
     "no_rule": ("Sem regra · não lançado", "is-muted"),
     "pdf_unvalidated": ("PDF sem leitura validada · não lançado", "is-muted"),
     "no_razao": ("Aguardando o Razão do mês", "is-muted"),
@@ -48,7 +49,14 @@ HELP = {
         "No Razão do mesmo dia há lançamentos que somam exatamente este valor (por exemplo, "
         "folha por funcionário ou principal e juros); a CICA não lança para não duplicar."
     ),
-    "similar": "Há um registro parecido no Razão (mesmo valor, data próxima); não foi lançado.",
+    "similar": (
+        "Há um registro parecido no Razão (mesmo valor e data próxima, ou mesmo valor e mesma "
+        "nota); não foi lançado."
+    ),
+    "month_yield": (
+        "O Razão tem o rendimento do mês num lançamento só; a CICA compara o total do mês e não "
+        "lança dia a dia para não duplicar."
+    ),
     "no_rule": "Nenhuma regra reconhece este histórico ainda; nada foi lançado.",
     "pdf_unvalidated": (
         "Veio de um extrato em PDF cuja leitura a CICA não confere pelo saldo; ela compara com o "
@@ -124,6 +132,8 @@ def movement_outcomes(movements: Iterable[NormalizedMovement]) -> dict[str, dict
                 )
             elif covered_by_same_day_sum(index, movement):
                 key = "split"
+            elif movement.pk in index.yields:
+                key = "month_yield"  # D-515
             elif is_similar(index, movement):
                 key = "similar"
             elif unvalidated_pdf(movement):
