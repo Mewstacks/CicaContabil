@@ -16494,7 +16494,7 @@ Executor Claude Code. D-511 registrada antes do código.
 - **Navegador (dados fictícios, HTML do cliente de teste servido localmente):** caixa desmarcada, lista do que ficou
   fora e botão “Descartar” em 1300 px escuro e 375 px claro, sem rolagem lateral.
 - **CI e publicação:**
-  - commit `e8dafcc9`; CI `49546999890` ainda em andamento neste registro;
+  - commit `e8dafcc9`; CI `49546999890` verde (terminou depois da publicação);
   - release v223 → v224 em 15/12/2026, autorizada pelo responsável no chat (“Pode publicar”), com
     `fly deploy --remote-only` da `main`;
   - web e worker na v224 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200; a

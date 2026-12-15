@@ -17,7 +17,7 @@
   const SCANS = "scans";
   const ON_PAGE = {
     statement: "O extrato já está nesta página",
-    ledger: "O Razão já foi conferido no passo 2",
+    ledger: "O Razão já vem do Domínio; não precisa enviar",
   };
   const PAGES = 2;
   const LIMIT = 16 * 1024;
@@ -52,7 +52,7 @@
   const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
   // D-498: a lista fica guardada neste navegador (IndexedDB) e volta ao recarregar a página.
-  // Nada vai ao servidor antes de “Ler os arquivos do mês” (D-462); o escaneado continua sem
+  // Nada vai ao servidor antes de “Ler os documentos e gerar o arquivo” (D-462); o escaneado continua sem
   // sair deste computador (D-434). A lista expira em 3 dias.
   const KEEP_MS = 3 * 24 * 3600 * 1000;
   const monthInput = form.querySelector('[name="month"]');

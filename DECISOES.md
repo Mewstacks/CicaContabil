@@ -8761,3 +8761,33 @@ Domínio”. Executor Claude Code. **Revisa a D-493 item 3** (a caixa vinha marc
    e o registro continuam guardados para auditoria, sem download.
 
 Sem custo novo, sem mensagem externa e sem escrita no Domínio.
+
+## D-512 — PC-33: o arquivo do Domínio sai sozinho depois da leitura, e o Razão vai para o fim do mês (15/12/2026)
+
+Origem: pedido do responsável no chat em 15/12/2026, sobre a página do extrato: “ficou confusa essa tela agora”, “a
+conferência do razão não precisa estar já de início no processo, pensando que a cliente quer o arquivo inteiro” e “o
+sistema só precisa gerar direto o arquivo, analisando se o lançamento já está na Domínio, e se não está já coloca
+direto, sem pedir para a cliente mandar para o arquivo”. Executor Claude Code. Revisa a D-471 (botão “Pôr no
+arquivo”), a D-506 itens 2 e 4 e a D-465 (ordem dos passos na página do extrato). Vale só no uso direto (D-393).
+
+1. **Sem “Pôr no arquivo”:** depois de “Ler os arquivos do mês” (na página do mês ou na do extrato), a CICA confere
+   cada lançamento com o que o Domínio já tem, põe no arquivo o que falta de todas as contas lidas e gera o arquivo do
+   mês. A pessoa só baixa.
+2. **Só o que não está no Domínio** (mantém a D-511): o que já está no Razão fica de fora, conferido de novo na hora
+   de gerar. O que não tem contrapartida certa continua fora do arquivo e aparece na própria página do mês, com o
+   motivo; a CICA não inventa conta.
+3. **O Razão é usado por trás:** se o pedido do Razão de uma conta do mês ainda não voltou do agente, a CICA espera e
+   gera quando ele chegar, sem novo clique. A página oferece “Gerar sem esperar”. Conta sem Razão para consultar não
+   trava o arquivo (D-493 item 1), e a página diz quais contas não foram conferidas.
+4. **Um arquivo por mês enquanto ninguém baixou:** se algo muda depois (regra aprovada, documento novo, Razão novo) e o
+   arquivo ainda não foi baixado, a CICA troca o arquivo por um completo. Depois de baixado ele pode já ter sido
+   importado: a CICA não troca; gera outro só com o que surgiu depois. Para refazer um arquivo baixado e não
+   importado, a pessoa usa “Descartar” (D-511 item 4).
+5. **Ordem na página do extrato e do mês:** extratos → documentos → arquivo do Domínio → conferência com o Razão. A
+   conferência é o último passo, recolhida, para depois da importação. As regras DE-PARA da conta também ficam
+   recolhidas.
+6. **Opções à parte:** leiaute 19 e “levar também o que já está no Domínio” (D-509) ficam em “Outras opções”,
+   recolhidas.
+7. **Meses lidos antes desta mudança:** nada é gerado sozinho; a página mostra um botão só, “Gerar o arquivo do mês”.
+
+Sem custo novo, sem mensagem externa e sem escrita no Domínio.

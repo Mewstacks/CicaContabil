@@ -117,3 +117,31 @@
 @media(max-width:1024px){.reconciliation-movement-next:has(>.direct-use-export-action){flex-direction:column;align-items:stretch}.reconciliation-movement-next>.direct-use-export-action{width:100%}.reconciliation-movement-next>.direct-use-export-action .export-layout{flex:1 1 220px}}
 /* D-502 item 6: atalhos do passo 3 */
 .month-files-jump{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0 0;padding:0;list-style:none;font-size:14px}.month-files-jump a{display:inline-flex;align-items:center;min-height:44px}
+/* D-512: partes recolhidas da página do mês e o passo do arquivo */
+.month-fold>summary{display:grid;gap:2px;min-height:44px;align-content:center;padding:12px 22px;cursor:pointer;list-style:none}
+.month-fold>summary::-webkit-details-marker{display:none}
+.month-fold>summary>span{font-weight:700}
+.month-fold>summary>span::before{content:"";display:inline-block;margin:0 10px 1px 2px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent currentColor;transition:transform .15s ease}
+.month-fold[open]>summary>span::before{transform:rotate(90deg)}
+.month-fold>summary>small{padding-left:19px;color:var(--muted);line-height:1.4}
+.month-fold>summary:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.month-fold-action{margin:0;padding:6px 22px 16px}
+.month-fold .month-fold>summary,.month-missing .month-fold>summary,.month-left .month-fold>summary{padding-inline:0}
+.month-missing .month-fold>.field-help,.month-left .month-fold-action{padding-inline:0}
+.conference-later>.workspace-panel{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+.conference-later>.conference-step{padding-top:6px}
+.month-files-detail{border-top:1px solid var(--line)}
+.month-file-status{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:18px 22px}
+.month-file-status p{flex:1 1 320px;max-width:72ch;margin:0;line-height:1.5}
+.month-file-status form{margin:0}
+.month-file-status+.data-table-wrap,.month-file-options{border-top:1px solid var(--line)}
+.month-file-note{margin:0;padding:14px 22px;line-height:1.5}
+.month-file-options .month-company-post{align-items:end;padding:6px 22px 18px}
+.month-file-options .export-layout{display:grid;gap:4px;font-size:12px;font-weight:700}
+.month-file-options .export-layout select{min-height:44px;padding:8px 10px;border:1px solid var(--control-border);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;font-weight:400}
+.month-file-options .checkbox-field{min-height:44px;align-items:center}
+.month-left>.field-help{margin:0 0 6px}
+.month-conference-links{margin:0;padding:0 22px 14px;list-style:none}
+.month-conference-links a{display:inline-flex;align-items:center;min-height:44px;font-weight:650}
+@media(prefers-reduced-motion:reduce){.month-fold>summary>span::before{transition:none}}
+@media(max-width:760px){.month-fold>summary,.month-file-status,.month-file-note{padding-inline:16px}.month-fold-action,.month-conference-links{padding-inline:16px}.month-file-options .month-company-post{padding:6px 16px 16px}.month-file-status form,.month-file-status .button,.month-file-options .button,.month-file-options .export-layout{width:100%}}
