@@ -5729,5 +5729,6 @@ na execução. Só teste; sem deploy.
 
 - [x] D-512 registrada antes do código (pedido do responsável no chat).
 - [x] Geração automática depois da leitura, telas do mês e do extrato refeitas; testes e conferência com dados fictícios (V-585).
-- [ ] Publicar em produção (depende de autorização no chat).
-- [ ] Conferir um mês real em produção, depois de publicar.
+- [x] Publicada na release v225 em 15/12/2026 (V-585).
+- [ ] Conferir a geração automática com um mês real em produção.
+- [ ] Na SURIA, novembro: confirmar se o arquivo de 3 lançamentos, já baixado, foi importado no Domínio (responsável ou CONTAD).

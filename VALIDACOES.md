@@ -16523,5 +16523,15 @@ Executor Claude Code. D-512 registrada antes do código. Feita na branch `claude
 - **Navegador (dados fictícios, HTML do cliente de teste servido localmente):** antes da leitura, aguardando o Razão, por
   gerar, pronto, complementar e sem Razão; 1300 px e 375 px, claro e escuro; sem rolagem lateral nem erro no console.
   Os botões que enviam formulário foram testados pelo cliente de teste, não pelo navegador.
-- **Não feito:** CI, publicação e conferência em produção. As ferramentas ui-ux-pro-max, Watermelon e
+- **PostgreSQL local descartável:** 91 testes das páginas do mês e do extrato aprovados (travas de linha).
+- **Publicação:**
+  - commit `7282be5c`; CI `49558896491` ainda rodando quando a versão foi publicada;
+  - release v224 → v225 em 15/12/2026, autorizada pelo responsável no chat (“Pode publicar”), com
+    `fly deploy --remote-only` da `main`;
+  - web e worker na v225 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200; três
+    arquivos da D-512 na máquina web têm o mesmo hash do commit;
+  - conferência só leitura com a SURIA, novembro/2026: 4 contas lidas, nenhum lançamento pronto falta no Domínio, 68
+    itens ficaram de fora por não terem conta certa, e o arquivo de 3 lançamentos (todos já no Domínio) **já foi
+    baixado**. O passo 3 é montado sem erro com esses dados.
+- **Não verificado:** a geração automática com um mês real e o clique pela tela em produção. As ferramentas ui-ux-pro-max, Watermelon e
   web-design-guidelines não estavam disponíveis nesta sessão.
