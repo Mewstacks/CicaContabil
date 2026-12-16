@@ -188,7 +188,7 @@ def test_month_page_says_what_stayed_out_by_account(ready, monkeypatch):  # noqa
     html = ready["client"].get(_url(ready)).content.decode()
     left = html.split('class="month-left"')[1].split("</details>")[0]
     # D-512: o item e o motivo na própria página do mês, com o link para decidir.
-    assert "PIX SEM NOME" in left and "R$ 12,00" in left and "#month-missing-left" in left
+    assert "PIX SEM NOME" in left and "R$ 12,00" in left and "#para-voce-decidir" in left
 
 
 def _exported_month(ready, monkeypatch):  # noqa: F811

@@ -464,8 +464,17 @@ def without_booked(
             key = (day, abs(movement.amount_cents), (text or "").strip())
             pool.setdefault(key, []).append(movement)
     matcher = LedgerMatcher()
+    launched = set(  # D-522 item 6: uma regra aprovada já lançou
+        JournalEntry.objects.filter(
+            movement_id__in={item.pk for options in pool.values() for item in options}
+        )
+        .exclude(state=JournalEntry.State.INVALID)
+        .exclude(purpose="source_ledger")
+        .values_list("movement_id", flat=True)
+    )
     used: set[Any] = set()
     booked: set[int] = set()
+    by_rule: set[int] = set()
     for i in wanted:
         row = rows[i]
         options = pool.get(
@@ -476,26 +485,30 @@ def without_booked(
             continue
         used.add(found.pk)
         row.update(movement=str(found.pk), direction=str(found.direction))
+        if found.pk in launched:
+            by_rule.add(i)
+            continue
         if row.get("reason") != FLAGGED_REASON:
             continue
         if matcher.covers(found):
             booked.add(i)
         elif (gap := matcher.gap(found)) is not None:
             row["gap"] = gap_view(gap)
-    if not booked:
+    gone = booked | by_rule
+    if not gone:
         return missing
     result = {
         **missing,
-        "left_out": [row for i, row in enumerate(rows) if i not in booked],
+        "left_out": [row for i, row in enumerate(rows) if i not in gone],
         "already": int(missing.get("already") or 0) + len(booked),
     }
     coverage = missing.get("coverage")
     if coverage:
         result["coverage"] = {
             **coverage,
-            "covered": int(coverage.get("covered") or 0) + len(booked),
-            "pending": max(int(coverage.get("pending") or 0) - len(booked), 0),
-            "bank_pending": max(int(coverage.get("bank_pending") or 0) - len(booked), 0),
+            "covered": int(coverage.get("covered") or 0) + len(gone),
+            "pending": max(int(coverage.get("pending") or 0) - len(gone), 0),
+            "bank_pending": max(int(coverage.get("bank_pending") or 0) - len(gone), 0),
         }
     return result
 
@@ -539,8 +552,14 @@ def _locked_summary(source: ReconciliationSourceFile) -> tuple[MonthSourcesSumma
     return summary, data
 
 
-def _still_missing(movement_id: str, source: ReconciliationSourceFile, index: Any) -> bool:
-    """Trava refeita na hora: o movimento ainda não está no Razão nem foi lançado."""
+def _still_missing(
+    movement_id: str, source: ReconciliationSourceFile, index: Any, *, income: bool = False
+) -> bool:
+    """Trava refeita na hora: o movimento ainda não está no Razão nem foi lançado.
+
+    D-522: no rendimento do mês (`income`), o Razão ainda tem de mostrar outro total."""
+    from apps.hub.double_booking import yield_gap
+
     if not movement_id:
         return True
     movement = (
@@ -553,7 +572,9 @@ def _still_missing(movement_id: str, source: ReconciliationSourceFile, index: An
         .exclude(review_state=NormalizedMovement.ReviewState.IGNORED)
         .first()
     )
-    if movement is None or _in_domain(movement, index):
+    if movement is None:
+        return False
+    if not yield_gap(index, movement) if income else _in_domain(movement, index):
         return False
     return not movement.journal_entries.exclude(state=JournalEntry.State.INVALID).exists()
 

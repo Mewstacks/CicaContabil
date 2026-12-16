@@ -424,6 +424,8 @@ def test_the_statement_page_has_the_file_before_the_razao(read):
     url = reverse("hub:reconciliation-source-review", args=[read["source"].pk])
     html = read["client"].get(url).content.decode()
     assert "Arquivo do Domínio pronto com 3 lançamentos" in html
-    assert "Falta decidir 1 item no passo 3" in html
+    assert "Falta decidir 1 item do mês." in html
     assert html.index('id="arquivo-dominio"') < html.index('id="passo-razao"')
-    assert html.index('id="month-missing-left"') < html.index('id="passo-razao"')
+    # D-522: a lista fica no passo 2; o passo do arquivo só aponta para ela
+    assert html.index('id="para-voce-decidir"') < html.index('id="arquivo-dominio"')
+    assert 'href="#para-voce-decidir">Decidir no passo 2' in html

@@ -301,7 +301,7 @@ def rows(files: list[ReconciliationSourceFile], month: date) -> list[dict[str, A
                 "error": str(missing.get("error") or ""),
                 "pending": len(missing.get("entries") or []),
                 "already": len(missing.get("already_entries") or []),
-                "left": len(left["left_out"]),
+                "left": left["left_count"],
                 "missing": left,
                 "left_url": reverse("hub:reconciliation-source-month-files", args=[item.pk]),
                 "posted": posted_state(missing),

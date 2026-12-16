@@ -25,6 +25,7 @@ class MonthYield:
     gross_cents: int = 0  # D-518: o que entrou e o que saiu no extrato
     discount_cents: int = 0
     booked_days: tuple[date, ...] = ()  # dias dos lançamentos de rendimento do Razão
+    count: int = 0  # D-522: quantos movimentos do extrato entraram na soma
 
     @property
     def difference(self) -> int:
@@ -103,6 +104,7 @@ def month_yields(account: FinancialAccount, booked: list[Booked]) -> dict[Any, M
                 if m.direction != NormalizedMovement.Direction.INFLOW
             ),
             booked_days=tuple(sorted(day for day, _direction, _cents in free)),
+            count=len(open_movements),
         )
         result.update({movement.pk: compared for movement in open_movements})
     return result

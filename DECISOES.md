@@ -8972,3 +8972,28 @@ nao entendo o por que existe”; e “Sim, trocar” para a proposta. Executor C
 4. Mês sem movimento abre a página vazia, com o aviso, no lugar do erro de página não encontrada.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio.
+
+## D-522 — PC-33: “Para você decidir” com os lançamentos montados e ajustáveis, inclusive os rendimentos (16/12/2026)
+
+Origem: responsável, 16/12/2026, com os 20 rendimentos da SURIA na tela: “verifique se a IA não consegue sugerir uma conta direto
+para isso” e “ficou escondido, a cliente não consegue ajustá-los diretamente pela mesma tela […] eles já devem estar montados,
+com as contas sugeridas e a cliente ajustar pela mesma tela”. Executor Claude Code. Revê a D-514 (itens 1 e 2), a D-515 (item 2,
+só a apresentação), a D-516 (item 4) e o lugar da lista na página do extrato; vale só no uso direto (D-393).
+
+1. **Uma lista só, aberta:** na página do extrato, “Para você decidir” passa a ser a tabela da D-516 (data, histórico, débito,
+   crédito, valor, “Lançar” e “Não lançar”), no passo 2 e já aberta. O passo 3 só aponta para ela. Na página do mês a tabela
+   continua no passo 3, também aberta. O grupo por histórico fica só para o que a tabela não alcança: movimento de outra conta
+   e conflito entre documento e regra.
+2. **Conta já sugerida,** nesta ordem: o lançamento do Razão do mês (rendimentos); a regra ativa; a conta indicada pelos
+   documentos; a linha em rascunho da IA ou do aprendizado do Razão. Conta que não aceita lançamento e linha que o Razão
+   contradiz não são sugeridas. A linha diz de onde veio a sugestão. “Aprovar regra” continua, na primeira linha que a usa.
+3. **Rendimentos do mês:** um lançamento por movimento, com a conta de receita, a de IRRF ou a de IOF que o próprio Domínio usou
+   no mês, separadas pelo nome da conta. A IA entra quando o Razão não mostra a conta.
+4. **Contra lançamento em dobro:** o Domínio já tem parte desse valor. A pessoa escolhe entre lançar só a diferença (D-516),
+   lançar os movimentos ou não lançar nada. Lançar movimento pede confirmação e avisa que o lançamento que já está no Domínio
+   precisa ser excluído lá antes da importação. As escolhas se excluem: com a diferença lançada, os movimentos saem da lista;
+   com um movimento resolvido, a diferença deixa de ser oferecida. A CICA continua sem lançar nada sozinha.
+5. **Repetir a conta:** ao trocar a conta de uma linha, dá para levar a mesma conta às outras de mesmo histórico, sem gravar.
+6. **Já lançado por regra:** movimento que uma regra aprovada já lançou sai da tabela.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio.

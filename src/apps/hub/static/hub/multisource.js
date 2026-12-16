@@ -68,3 +68,53 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   window.setTimeout(check, 20000);
 });
+
+// D-522: a conta trocada numa linha pode ir para as outras de mesmo histórico, sem gravar.
+document.addEventListener("change", (event) => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || !input.matches("tr[data-repeat-key] .left-out-account")) return;
+  const row = input.closest("tr");
+  row.querySelector(".left-out-repeat")?.remove();
+  const others = [...row.parentElement.querySelectorAll("tr[data-repeat-key]")]
+    .filter((other) => other !== row && other.dataset.repeatKey === row.dataset.repeatKey)
+    .map((other) => other.querySelector(".left-out-account"))
+    .filter((other) => other && other.value !== input.value);
+  if (!input.value.trim() || !others.length) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "left-out-repeat";
+  button.textContent = others.length === 1 ? "Usar também na outra igual" : `Usar também nas outras ${others.length} iguais`;
+  button.addEventListener("click", () => {
+    others.forEach((other) => {
+      other.value = input.value;
+      other.title = input.value;
+      other.closest("tr").querySelector(".left-out-repeat")?.remove();
+    });
+    button.remove();
+    input.focus();
+  });
+  input.after(button);
+});
+
+// D-522: lançar uma linha recarrega a página; as contas já ajustadas nas outras continuam lá.
+(() => {
+  const store = `cica-left-out:${window.location.pathname}`;
+  document.addEventListener("submit", (event) => {
+    if (event.defaultPrevented || !event.target.matches(".left-out-form")) return;
+    const edited = [...document.querySelectorAll(".left-out-account")]
+      .filter((input) => input.value !== input.defaultValue)
+      .map((input) => [input.name, input.value]);
+    try { sessionStorage.setItem(store, JSON.stringify(edited)); } catch { /* sem armazenamento, só não guarda */ }
+  });
+  document.addEventListener("DOMContentLoaded", () => {
+    let edited = [];
+    try {
+      edited = JSON.parse(sessionStorage.getItem(store) || "[]");
+      sessionStorage.removeItem(store);
+    } catch { return; }
+    edited.forEach(([name, value]) => {
+      const input = document.querySelector(`.left-out-account[name="${CSS.escape(name)}"]`);
+      if (input) { input.value = value; input.title = value; }
+    });
+  });
+})();

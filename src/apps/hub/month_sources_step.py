@@ -391,21 +391,46 @@ def step_context(
     missing_view = _missing_view(source, missing, (summary.summary or {}) if summary else {})
     from apps.hub.month_left import account_options
 
+    # D-522: a tabela desta conta, e onde estão as das outras contas do mês
+    others = [
+        row
+        for row in context.get("month_rows") or []
+        if row["left"] and row["source"].pk != source.pk
+    ]
+    views = [missing_view or {}, *(row["missing"] for row in others)]
+    listed = frozenset(
+        movement
+        for view in views
+        for row in [*(view.get("left_out") or []), *(view.get("left_income") or [])]
+        for movement in row["movements"]
+    )
+    month_files = (
+        with_groups(_titles_sorted(_with_actions(source, summary_with_rules(summary))), listed)
+        if summary
+        else None
+    )
     return {
         "month_files_missing": missing_view,
+        "month_files_undecided": (missing_view or {}).get("left_count", 0)
+        + len((month_files or {}).get("flagged") or []),
+        "month_files_others": [
+            {
+                "account": row["account"],
+                "count": row["left"],
+                "url": reverse("hub:reconciliation-source-review", args=[row["source"].pk])
+                + "#para-voce-decidir",
+            }
+            for row in others
+        ],
         "left_options": account_options(source.company)
-        if can_write and missing_view and missing_view["left_out"]
+        if can_write and missing_view and missing_view["left_count"]
         else [],
         "month_files_posted": posted_state(missing),
         "month_files_month": f"{month:%Y-%m}" if month else "",
         "multisource_classify_url": reverse("hub:reconciliation-multisource-classify"),
         "multisource_reread_url": reverse("hub:reconciliation-multisource-reread"),
         "month_files_summary": summary,
-        "month_files": with_groups(
-            _titles_sorted(_with_actions(source, summary_with_rules(summary)))
-        )
-        if summary
-        else None,
+        "month_files": month_files,
         "month_files_form": form,
         "month_files_ai": ai_enabled(source.organization),
         "ai_stopped": ai_stopped(source.organization),
@@ -486,35 +511,52 @@ def left_view(
 ) -> dict[str, Any]:
     """D-516: “Ficaram de fora” com as contas, e o que a pessoa já resolveu."""
     from apps.hub.models import JournalLine
-    from apps.hub.month_left import left_groups
+    from apps.hub.month_left import FROM_LEDGER, gap_rows, left_groups
 
     rows = [] if missing.get("error") else left_groups(source, summary, missing)
+    gaps = [] if missing.get("error") else gap_rows(source, missing)
     decided = list(missing.get("decided") or [])
     codes: dict[str, dict[str, str]] = {}
     for entry_id, side, code in JournalLine.objects.filter(
         entry_id__in=[item["entry"] for item in decided if item["entry"]]
     ).values_list("entry_id", "side", "account_code"):
         codes.setdefault(str(entry_id), {})[str(side)] = code
-    wanted = {code for row in rows for code in (row["debit"], row["credit"]) if code}
+    wanted = {code for row in rows + gaps for code in (row["debit"], row["credit"]) if code}
     wanted |= {code for item in codes.values() for code in item.values()}
     names = account_names(source, wanted) if wanted else {}
 
     def label(code: str) -> str:
         return f"{code} {names.get(code, '')}".strip()
 
+    shown = [
+        {
+            **row,
+            "date": date.fromisoformat(str(row["date"])),
+            "debit_label": label(row["debit"]),
+            "credit_label": label(row["credit"]),
+        }
+        for row in rows + gaps
+    ]
+    items, heads = shown[: len(rows)], shown[len(rows) :]
     return {
-        "left_out": [
+        "left_out": [row for row in items if not row.get("group")],
+        # D-522 item 3: os rendimentos do mês, um lançamento por movimento
+        "left_income": [
             {
-                **row,
-                "date": date.fromisoformat(str(row["date"])),
-                "debit_label": label(row["debit"]),
-                "credit_label": label(row["credit"]),
+                **head,
+                "rows": [
+                    # a origem comum aparece uma vez, em cima da tabela
+                    {**row, "why": "" if row["why"] == FROM_LEDGER else row["why"]}
+                    for row in items
+                    if row.get("group") == head["key"]
+                ],
+                "from_ledger": any(
+                    row["why"] == FROM_LEDGER for row in items if row.get("group") == head["key"]
+                ),
             }
-            for row in rows
+            for head in heads
         ],
-        "left_ready": sum(
-            1 for row in rows if row["can_launch"] and row["debit"] and row["credit"]
-        ),
+        "left_count": len(rows),
         "decided": [
             {
                 **item,
@@ -628,7 +670,7 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
         _follow_file(request, source)
         return redirect(back)
     if request.POST.get("action") == "approve_pending_rule":
-        _pending_rule_action(request, source)
+        _pending_rule_action(request, source, str(request.POST.get("rule_id", "")))
         _follow_file(request, source)
         return redirect(back.replace(ANCHOR, "#para-voce-decidir"))  # D-514
     if request.POST.get("action", "").startswith("left:"):
@@ -802,7 +844,7 @@ def _left_action(request: HttpRequest, source: ReconciliationSourceFile) -> Http
     target = _result_page_target(request, request.POST.get("next", "")) or _back(request, source)
     page = target.split("#", 1)[0]
     own = reverse("hub:reconciliation-source-review", args=[source.pk])
-    back = page + ("#month-missing-left" if page.startswith(own) else f"#ficaram-{source.pk}")
+    back = page + ("#para-voce-decidir" if page.startswith(own) else f"#ficaram-{source.pk}")
     _prefix, kind, key = [*request.POST["action"].split(":", 2), "", ""][:3]
 
     def accounts(row_key: str) -> tuple[str, str]:
@@ -815,8 +857,14 @@ def _left_action(request: HttpRequest, source: ReconciliationSourceFile) -> Http
         if kind == "undo":
             undo(source=source, decision_id=key, actor=request.user, request=request)
             messages.success(request, "Desfeito: a linha voltou para a lista.")
+        elif kind == "rule":
+            _pending_rule_action(request, source, key)
         elif kind == "all":
-            keys = [item for item in request.POST.getlist("row") if all(accounts(item))]
+            # D-522: com a chave do rendimento do mês, todos os movimentos dele
+            rows = request.POST.getlist(f"row-{key}" if key else "row")
+            keys = [item for item in rows if all(accounts(item))]
+            if not keys:
+                raise LeftOutError("Nenhuma linha tem débito e crédito preenchidos.")
             count = decide(
                 source=source,
                 choices={item: accounts(item) for item in keys},
@@ -977,15 +1025,32 @@ def _rule_action(request: HttpRequest, source: ReconciliationSourceFile) -> None
     )
 
 
-def _pending_rule_action(request: HttpRequest, source: ReconciliationSourceFile) -> None:
+def _listed_rule_ids(source: ReconciliationSourceFile, summary: MonthSourcesSummary) -> set[str]:
+    """D-522: as regras em rascunho que a tabela de “Para você decidir” oferece aprovar."""
+    from apps.hub.month_left import left_groups
+    from apps.hub.month_missing import without_booked
+
+    data = summary.summary or {}
+    missing = without_booked(source, data.get("missing") or None) or {}
+    if not missing or missing.get("error"):
+        return set()
+    return {row["rule_id"] for row in left_groups(source, data, missing) if row.get("rule_id")}
+
+
+def _pending_rule_action(
+    request: HttpRequest, source: ReconciliationSourceFile, rule_id: str
+) -> None:
     """D-489 item 1: aprovar, na linha de “Para você decidir”, a regra em rascunho que a resolve."""
     from apps.hub.depara_approval import approve_draft
     from apps.hub.models import ReconciliationRule
     from apps.hub.month_rules import pending_rule_ids
 
     summary = MonthSourcesSummary.objects.filter(source_file=source).first()
-    rule_id = str(request.POST.get("rule_id", ""))
-    allowed = pending_rule_ids(source, summary_with_rules(summary)) if summary else set()
+    allowed = (
+        pending_rule_ids(source, summary_with_rules(summary)) | _listed_rule_ids(source, summary)
+        if summary
+        else set()
+    )
     rule = (
         ReconciliationRule.objects.filter(
             pk=rule_id, organization=source.organization, company=source.company

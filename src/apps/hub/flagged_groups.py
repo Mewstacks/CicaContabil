@@ -1,4 +1,5 @@
-"""D-514: “Para você decidir” agrupado: uma linha por histórico, com a quantidade e o total.
+"""D-514, D-522: o que a tabela de “Para você decidir” não alcança (movimento de outra conta sem
+lista própria, conflito entre documento e regra), uma linha por histórico, com quantidade e total.
 
 Só apresentação: a lista, as regras e os totais do passo 2 continuam vindo de `month_rules`."""
 
@@ -79,9 +80,16 @@ def flagged_groups(flagged: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(result, key=lambda group: not group["action"].get("rule_id"))
 
 
-def with_groups(data: dict[str, Any]) -> dict[str, Any]:
-    """O resumo do passo 2 com os grupos e quantas regras esperam aprovação, sem gravar."""
-    flagged = list(data.get("flagged") or [])
+def with_groups(data: dict[str, Any], listed: frozenset[str] = frozenset()) -> dict[str, Any]:
+    """O resumo do passo 2 com os grupos e quantas regras esperam aprovação, sem gravar.
+
+    D-522: `listed` são os movimentos que já têm linha na tabela de alguma conta do mês."""
+    everything = list(data.get("flagged") or [])
+    flagged = [
+        row for row in everything if (row.get("action") or {}).get("movement_id") not in listed
+    ]
+    if len(flagged) != len(everything):
+        data = {**data, "flagged": flagged}
     if not flagged:
         return data
     groups = flagged_groups(flagged)

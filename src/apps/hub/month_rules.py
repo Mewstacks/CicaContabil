@@ -282,6 +282,7 @@ def with_actions(
         url = reverse("hub:reconciliation-movement", args=[item["movement"].pk])
         action: dict[str, Any] = {
             "movement_url": f"{url}?{urlencode({'return_to': return_to})}",
+            "movement_id": str(item["movement"].pk),  # D-522
         }
         if "rule" in item:
             action.update(
@@ -465,6 +466,7 @@ def gap_view(gap: Any) -> dict[str, Any]:
         "gross": _money(gap.gross_cents),
         "discount": _money(gap.discount_cents),
         "booked": [f"{day:%d/%m/%Y}" for day in gap.booked_days],
+        "count": gap.count,
     }
 
 
@@ -556,7 +558,7 @@ def with_decided(source: ReconciliationSourceFile, data: dict[str, Any]) -> dict
         parts=lambda row_key: [
             {
                 "kind": DECIDED_STATUS,
-                "label": "Resolvido no passo 3",
+                "label": "Resolvido na lista “Para você decidir”",
                 "amount": _money(covered[row_key]),
                 "source": "",
                 "suggestion": "",

@@ -5789,3 +5789,10 @@ na execução. Só teste; sem deploy.
 
 - [x] D-521 registrada antes do código (aprovada pelo responsável no chat); painel retirado, ordem das contas e testes.
 - [x] Publicada na release v236 em 15/12/2026, autorizada pelo responsável (V-595).
+
+### 16/12/2026 — D-522/V-596: “Para você decidir” com os lançamentos montados e ajustáveis
+
+- [x] D-522 registrada antes do código (pedido do responsável no chat); tabela única no passo 2, contas sugeridas, rendimentos
+  um a um, repetir conta e testes (V-596).
+- [ ] Publicação: aguarda autorização do responsável.
+- [ ] Conferência com os 20 rendimentos reais da SURIA depois de publicada.

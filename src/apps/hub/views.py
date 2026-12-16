@@ -11593,9 +11593,7 @@ def _direct_use_export_and_rules(
             summary["title"] = f"Arquivo do Domínio pronto com {count} lançamento{many}"
             left = int(context.get("month_file_left_count") or 0)
             summary["text"] = "Baixe e importe no Domínio." + (
-                f" Falta decidir {left} ite{'ns' if left != 1 else 'm'} no passo 3."
-                if left
-                else ""
+                f" Falta decidir {left} ite{'ns' if left != 1 else 'm'} do mês." if left else ""
             )
         summary["action"], summary["href"] = "Baixar arquivo do Domínio", exports[0]["url"]
     if exports and not context.get("month_file_waiting") and not context.get("month_file_ready"):
@@ -11702,7 +11700,7 @@ def _direct_use_source_summary(
     undecided = 0
     if month_files is not None and missing and not posted_state(missing):
         shown = without_booked(source, missing) or {}  # D-516: o mesmo que a tabela mostra
-        undecided = len(left_groups(source, month_files.summary or {}, shown))
+        undecided = len(left_groups(source, month_files.summary or {}, shown, suggest=False))
     from apps.hub.month_missing import approved_count
 
     # D-471: as baixas do passo 3 (sem movimento do extrato) também vão no arquivo.
@@ -11765,8 +11763,8 @@ def _direct_use_source_summary(
         state = "decide"
         many = undecided != 1
         title = f"{undecided} ite{'ns' if many else 'm'} fica{'m' if many else ''} para a contadora"
-        text = "A CICA não achou a conta certa; lance no Domínio ou crie a regra DE-PARA."
-        action, href = "Ver esses itens", "#month-missing-left"
+        text = "Confira as contas sugeridas e lance na própria lista."
+        action, href = "Ver esses itens", "#para-voce-decidir"
     elif attention:
         state = "attention"
         title = f"{attention} movimento{'s' if attention != 1 else ''} sem lançamento"

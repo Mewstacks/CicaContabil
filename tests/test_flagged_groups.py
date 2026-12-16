@@ -66,8 +66,15 @@ def test_summary_without_rows_is_untouched():
     assert with_groups(data) is data
 
 
+def test_what_the_table_already_shows_is_not_grouped_again():
+    rows = [_row(5, "1,00", "PIX", movement_id="m1"), _row(6, "2,00", "PIX", movement_id="m2")]
+    data = with_groups({"flagged": rows}, frozenset({"m1"}))
+    assert [group["total"] for group in data["flagged_groups"]] == ["2,00"]
+    assert "flagged_groups" not in with_groups({"flagged": rows}, frozenset({"m1", "m2"}))
+
+
 @pytest.mark.django_db
-def test_page_shows_one_closed_line_and_one_approval_per_group(no_rules):  # noqa: F811
+def test_page_shows_one_open_line_and_one_approval_per_group(no_rules):  # noqa: F811
     ready = no_rules  # noqa: F811
     summary = _summary(ready)
     summary.summary["flagged"] = [FEE, {**FEE, "date_label": "16/10/2026"}]
@@ -78,6 +85,9 @@ def test_page_shows_one_closed_line_and_one_approval_per_group(no_rules):  # noq
         .get(reverse("hub:reconciliation-source-review", args=[ready["source"].pk]))
         .content.decode()
     )
-    assert '<details class="month-fold flagged-fold" id="para-voce-decidir" tabindex="-1">' in html
+    assert (
+        '<details class="month-fold flagged-fold" id="para-voce-decidir" tabindex="-1" open>'
+        in html
+    )
     assert "Para você decidir (2)" in html and "O que fazer" not in html
     assert PLAIN not in html.split('id="para-voce-decidir"')[1].split("month-files-detail")[0]

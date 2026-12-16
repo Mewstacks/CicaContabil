@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 
 import pytest
+from django.core.files.base import ContentFile
 from django.urls import reverse
 from tests.test_all_accounts_ledger import booked  # noqa: F401
 from tests.test_depara_ledger import setup  # noqa: F401  (fixture reuse)
@@ -16,9 +18,19 @@ from tests.test_month_missing import _review, _summary, _user, ready  # noqa: F4
 from tests.test_month_only_missing import _in_razao, _movement
 
 from apps.audit.models import AuditEvent
-from apps.hub.models import AccountingExport, JournalEntry, MonthSourcesSummary
+from apps.hub.models import (
+    AccountingExport,
+    IndependentLedgerRecord,
+    JournalEntry,
+    JournalLine,
+    LedgerAccount,
+    MonthSourcesSummary,
+    ReconciliationRule,
+)
 from apps.hub.month_autofile import release_for_reading
 from apps.hub.month_left import (
+    FROM_AI,
+    FROM_LEDGER,
     LAUNCH,
     LAUNCHED_ACTION,
     SKIP,
@@ -26,6 +38,7 @@ from apps.hub.month_left import (
     _planned_accounts,
     carry,
     decide,
+    gap_rows,
     left_groups,
     row_keys,
     settle,
@@ -81,6 +94,14 @@ def _open(left):
     return {row["history"]: row for row in left_groups(left["source"], {}, missing)}
 
 
+def _income(income):
+    """O rendimento do mês (com a diferença) e os movimentos dele."""
+    missing = without_booked(income["source"], _missing(income))
+    heads = gap_rows(income["source"], missing)
+    rows = left_groups(income["source"], {}, missing)
+    return (heads[0] if heads else None), {(row["date"], row["history"]): row for row in rows}
+
+
 def _post(left, action, **data):
     url = reverse("hub:reconciliation-source-month-files", args=[left["source"].pk])
     return left["client"].post(url, {"action": action, **data}, follow=True)
@@ -97,7 +118,7 @@ def _lines(entry):
 def test_the_table_shows_the_accounts_and_the_buttons(left):
     html = _review(left)
     rows = _open(left)
-    table = html[html.index('id="month-missing-left"') :]
+    table = html[html.index('id="para-voce-decidir"') :]
     baixa, pix = rows[BAIXA], rows["PIX FICTICIO"]
     assert f'name="debit-{baixa["key"]}" value="500 Conta 500"' in table
     assert f'value="left:launch:{baixa["key"]}"' in table and "Não lançar" in table
@@ -352,12 +373,12 @@ def income(yields, settings):  # noqa: F811
     return yields
 
 
-def test_income_is_one_row_and_only_the_difference_is_launched(income):
+def test_only_the_difference_of_the_income_is_launched(income):
     from tests.test_ledger_other_shapes import INVESTMENT, _list
 
     source, user = income["source"], income["user"]
-    row = next(iter(_open(income).values()))
-    assert list(_open(income)) == ["Diferença de rendimentos de 10/2026"]
+    row, rows = _income(income)
+    assert row["history"] == "Diferença de rendimentos de 10/2026" and len(rows) == 4
     assert (row["count"], row["amount"], row["fixed"]) == (4, "5,00", "debit")
     assert (row["debit"], row["credit"]) == (INVESTMENT, "3.1")  # a receita usada no Razão
     # D-518: a linha mostra a conta dos dois lados e de que lado está a diferença
@@ -374,7 +395,7 @@ def test_income_is_one_row_and_only_the_difference_is_launched(income):
     decide(source=source, choices={row["key"]: ("", "3.1")}, kind=LAUNCH, actor=user)
     entry = _hand_entries().get()
     assert _lines(entry) == {("debit", INVESTMENT, 500), ("credit", "3.1", 500)}
-    assert not _open(income)
+    assert _income(income) == (None, {})  # os movimentos saem junto
     data = with_rules(income["bank_source"], _list(income))  # some também do passo 2
     assert [item["description"] for item in data["flagged"]] == ["RESGATE"]
     settle(source, user)
@@ -382,7 +403,7 @@ def test_income_is_one_row_and_only_the_difference_is_launched(income):
 
 
 def test_income_difference_changed_by_the_razao_is_withdrawn(income):
-    row = next(iter(_open(income).values()))
+    row, _rows = _income(income)
     decide(
         source=income["source"],
         choices={row["key"]: ("", "3.1")},
@@ -392,3 +413,217 @@ def test_income_difference_changed_by_the_razao_is_withdrawn(income):
     _razao(income, [("2026-10-31", "RENDIMENTO COMPLEMENTO", 500)], tag="b")
     settle(income["source"], income["user"])
     assert not _hand_entries().exists()
+
+
+# D-522: os rendimentos montados um a um, com a conta sugerida
+
+
+def _accounts(rows):
+    return {(text, row["debit"], row["credit"], row["why"]) for (_day, text), row in rows.items()}
+
+
+def _split_razao(base, *names):
+    """O lançamento do mês como o escritório faz: líquido, IRRF e IOF contra a receita."""
+    for code, name in (("2.32", names[0]), ("4.05", names[1])):
+        LedgerAccount.objects.create(
+            organization=base["org"], company=base["company"], code=code, name=name
+        )
+    record = IndependentLedgerRecord.objects.get(financial_account=base["investment"])
+    record.entry.lines.filter(side="credit").update(amount_cents=1000)
+    for code, cents in (("2.32", 200), ("4.05", 100)):
+        JournalLine.objects.create(
+            organization=base["org"],
+            entry=record.entry,
+            account_code=code,
+            side="debit",
+            amount_cents=cents,
+        )
+
+
+@pytest.mark.parametrize(
+    ("names", "tax"),
+    [
+        (("IRRF A RECUPERAR", "IOF"), "2.32"),
+        (("IOF S/ APLICACAO", "IMPOSTO DE RENDA RETIDO"), "4.05"),
+        (("IOF", "OUTRAS DESPESAS"), "4.05"),  # a que não é do outro imposto
+    ],
+)
+def test_income_comes_with_the_accounts_dominio_used(income, names, tax):
+    from tests.test_ledger_other_shapes import INVESTMENT
+
+    _split_razao(income, *names)
+    _head, rows = _income(income)
+    assert _accounts(rows) == {
+        ("RENDIMENTOS", INVESTMENT, "3.1", FROM_LEDGER),
+        ("IRRF SOBRE RENDIMENTOS", tax, INVESTMENT, FROM_LEDGER),
+    }
+
+
+def _tax_rule(income, name, code, state="draft"):
+    from tests.test_ledger_other_shapes import INVESTMENT
+
+    LedgerAccount.objects.get_or_create(
+        organization=income["org"], company=income["company"], code=code, defaults={"name": code}
+    )
+    return ReconciliationRule.objects.create(
+        organization=income["org"],
+        company=income["company"],
+        name=name,
+        state=state,
+        all_conditions=[{"field": "description", "operator": "contains", "value": "IRRF"}],
+        actions={
+            "debit_account_code": code,
+            "credit_account_code": INVESTMENT,
+            "require_review": False,
+        },
+    )
+
+
+def test_the_ai_fills_the_account_the_razao_does_not_show(income):
+    """O Razão só tem o líquido: a conta do imposto vem da linha da IA, sem “Aprovar regra”."""
+    _tax_rule(income, "DE-PARA IA irrf", "1.15")
+    _head, rows = _income(income)
+    taxes = [row for (_day, text), row in rows.items() if text.startswith("IRRF")]
+    assert [(row["debit"], row["why"]) for row in taxes] == [("1.15", FROM_AI)] * 2
+    assert not any(row.get("rule_id") for row in rows.values())
+    _split_razao(income, "IRRF A RECUPERAR", "IOF")  # com o Razão, vale a conta dele
+    _head, rows = _income(income)
+    assert {r["debit"] for (_d, text), r in rows.items() if text.startswith("IRRF")} == {"2.32"}
+
+
+def test_account_that_takes_no_entries_is_not_suggested(income):
+    _tax_rule(income, "DE-PARA IA irrf", "1.15")
+    LedgerAccount.objects.filter(code="1.15").update(accepts_entries=False)
+    _head, rows = _income(income)
+    assert {r["debit"] for (_d, text), r in rows.items() if text.startswith("IRRF")} == {""}
+
+
+def _page(income):
+    income["source"].runs.update(state="completed")
+    income["source"].content.save("out.csv", ContentFile(b"fict"), save=False)
+    income["source"].content_hash = hashlib.sha256(b"fict").hexdigest()
+    income["source"].size_bytes = 4
+    income["source"].save()
+    url = reverse("hub:reconciliation-source-review", args=[income["source"].pk])
+    return income["client"].get(url).content.decode()
+
+
+def test_the_page_shows_every_income_ready_to_adjust(income):
+    summary = MonthSourcesSummary.objects.get(source_file=income["source"])
+    summary.summary["total"] = 4
+    summary.save()
+    html = _page(income)
+    block = html[html.index('id="para-voce-decidir"') :].split(
+        'class="month-fold month-files-detail"'
+    )[0]
+    head, rows = _income(income)
+    assert "Para você decidir (4)" in block and 'tabindex="-1" open>' in block
+    for row in rows.values():
+        assert f'value="left:launch:{row["key"]}"' in block
+    assert f'value="left:launch:{head["key"]}"' in block and "Lançar só a diferença" in block
+    assert f'value="left:all:{head["key"]}"' in block and "Lançar os 4 movimentos" in block
+    assert "O Domínio já tem R$ 7,00 de rendimentos em 31/10/2026" in block
+    assert "Ver os" not in block and ">Abrir<" not in block  # nada para abrir
+
+
+def test_income_launched_one_by_one_drops_the_difference(income):
+    from tests.test_ledger_other_shapes import INVESTMENT
+
+    head, rows = _income(income)
+    row = rows[("2026-10-05", "RENDIMENTOS")]
+    decide(
+        source=income["source"],
+        choices={row["key"]: ("", "3.1")},
+        kind=LAUNCH,
+        actor=income["user"],
+    )
+    entry = _hand_entries().get()
+    assert _lines(entry) == {("debit", INVESTMENT, 1000), ("credit", "3.1", 1000)}
+    assert entry.movement_id and str(entry.occurred_on) == "2026-10-05"
+    after, left_rows = _income(income)
+    assert len(left_rows) == 3 and after["open"] is False
+    assert "em 4 movimentos" in after["gap"]["lines"][0]["detail"]  # a conta do mês não muda
+    with pytest.raises(LeftOutError, match="mudou"):
+        decide(
+            source=income["source"],
+            choices={head["key"]: ("", "3.1")},
+            kind=LAUNCH,
+            actor=income["user"],
+        )
+    settle(income["source"], income["user"])
+    assert _hand_entries().count() == 1
+    undo(
+        source=income["source"],
+        decision_id=_missing(income)["decisions"][0]["id"],
+        actor=income["user"],
+    )
+    assert _income(income)[0]["open"] is True
+
+
+def test_the_difference_and_its_movements_never_go_together(income):
+    head, rows = _income(income)
+    choices = {head["key"]: ("", "3.1"), next(iter(rows.values()))["key"]: ("", "3.1")}
+    with pytest.raises(LeftOutError, match="mudou"):
+        decide(source=income["source"], choices=choices, kind=LAUNCH, actor=income["user"])
+    assert not _hand_entries().exists()
+
+
+def test_all_the_income_at_once_from_the_page(income):
+    _split_razao(income, "IRRF A RECUPERAR", "IOF")
+    head, rows = _income(income)
+    data = {f"row-{head['key']}": [row["key"] for row in rows.values()]}
+    for row in rows.values():
+        data[f"debit-{row['key']}"], data[f"credit-{row['key']}"] = row["debit"], row["credit"]
+    adjusted = rows[("2026-10-20", "IRRF SOBRE RENDIMENTOS")]["key"]
+    data[f"debit-{adjusted}"] = "4.05 IOF"  # ajustada na própria tela
+    _post(income, f"left:all:{head['key']}", **data)
+    taxes = {
+        str(entry.occurred_on): {line.account_code for line in entry.lines.filter(side="debit")}
+        for entry in _hand_entries().filter(history__startswith="IRRF")
+    }
+    assert _hand_entries().count() == 4 and _income(income) == (None, {})
+    assert taxes == {"2026-10-05": {"2.32"}, "2026-10-20": {"4.05"}}
+
+
+def test_income_the_razao_got_later_is_withdrawn(income):
+    _head, rows = _income(income)
+    decide(
+        source=income["source"],
+        choices={rows[("2026-10-05", "RENDIMENTOS")]["key"]: ("", "3.1")},
+        kind=LAUNCH,
+        actor=income["user"],
+    )
+    _razao(income, [("2026-10-31", "RENDIMENTO COMPLEMENTO", 500)], tag="b")  # agora bate
+    settle(income["source"], income["user"])
+    assert not _hand_entries().exists()
+
+
+def test_bank_row_comes_filled_and_the_rule_can_be_approved_there(left):
+    rule = ReconciliationRule.objects.create(
+        organization=left["org"],
+        company=left["company"],
+        name="DE-PARA IA pix",
+        state="draft",
+        all_conditions=[{"field": "description", "operator": "contains", "value": "PIX FICTICIO"}],
+        actions={"debit_account_code": "227", "credit_account_code": "8", "require_review": False},
+    )
+    pix = _open(left)["PIX FICTICIO"]
+    assert (pix["debit"], pix["credit"], pix["why"]) == ("227", "8", FROM_AI)
+    assert pix["rule_id"] == str(rule.pk)
+    html = _review(left)
+    assert f'value="left:rule:{rule.pk}"' in html and FROM_AI in html
+    _post(left, f"left:rule:{rule.pk}")
+    rule.refresh_from_db()
+    assert rule.state == "active"
+
+
+def test_movement_a_rule_already_launched_leaves_the_table(left):
+    JournalEntry.objects.create(
+        organization=left["org"],
+        company=left["company"],
+        movement=left["pix"],
+        occurred_on=left["pix"].occurred_on,
+        history="PIX FICTICIO",
+        state="approved",
+    )
+    assert list(_open(left)) == [BAIXA]

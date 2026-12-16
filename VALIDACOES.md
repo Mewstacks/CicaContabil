@@ -16760,3 +16760,24 @@ Executor Claude Code. Origem: o responsável não entendeu o painel “Regras DE
   painel não está mais na tela publicada. Em produção, só leitura, o DE-PARA da SURIA de 11/2026 abre pelo Banco Sicredi (149
   movimentos, 16 contas). As três linhas contraditas da D-520 seguem em rascunho, sem poder ser aprovadas. CI da D-520
   (`49640681655`) e da D-521 (`49645045674`) ainda em andamento neste registro.
+
+## V-596 — D-522: “Para você decidir” com os lançamentos montados e ajustáveis (16/12/2026)
+
+Executor Claude Code. Origem: os 20 rendimentos da SURIA apareciam só com data e valor, sem conta e sem ajuste na tela.
+
+- **Por que não havia sugestão:** a tela escondia a conta, não faltava dado. Pela V-592 e pela V-594, o Razão de novembro da
+  SURIA já mostra as contas (134 receita, 232 IRRF, 405 IOF) e a IA já tinha linhas em rascunho para os 20. No IRRF a IA sugere
+  a 15, diferente da que o Razão usa; por isso o Razão vem primeiro.
+- **Tela:** a tabela da D-516 passa para “Para você decidir”, aberta, com um lançamento por movimento e a outra conta
+  preenchida. No rendimento do mês dá para lançar só a diferença, lançar os movimentos (com aviso de que o lançamento do
+  Domínio precisa ser excluído lá) ou não lançar nenhum. A conta trocada pode ser repetida nas linhas iguais, e os ajustes das
+  outras linhas continuam depois de lançar uma.
+- **Corrigido junto:** movimento que uma regra aprovada já lançou continuava na tabela; agora sai.
+- **Testes:** novos em `tests/test_month_left.py` e `tests/test_flagged_groups.py`, dados fictícios; ajustados os que citavam
+  o lugar antigo da lista. Suíte completa local: 6739 aprovados, 60 pulados. Ruff sem apontamentos. Sem migração. O mypy não
+  foi rodado (V-588).
+- **Navegador:** página do extrato com 21 movimentos fictícios, servida como página estática, em 1280 px e 375 px, tema claro, sem
+  rolagem lateral; repetir a conta e guardar os ajustes foram exercitados. ui-ux-pro-max, Watermelon e
+  web-design-guidelines não estavam disponíveis nesta sessão.
+- **Não verificado:** a tabela com os dados reais da SURIA (a leitura de produção não foi autorizada nesta sessão), a tela logada e
+  a importação do arquivo no Domínio.
