@@ -5,7 +5,7 @@
 {# D-474: o extrato ainda está sendo lido; a página é a mesma do resultado e se atualiza sozinha. #}
 <section class="workspace-panel conference-intro">
   <header class="workspace-panel-head">
-    <div><nav class="operation-context" aria-label="Você está em"><a href="{% url 'hub:reconciliation' %}">Conciliação bancária</a> › <a href="{% url 'hub:reconciliation-portfolio' %}">Por empresa</a> › <span aria-current="page">Resultado{% if reading_month_label %} de {{ reading_month_label }}{% endif %}</span></nav><h2>{{ conference_source.company.name }}</h2></div>
+    <div><nav class="operation-context" aria-label="Você está em"><a href="{% url 'hub:reconciliation-portfolio' %}">Conciliação por empresa</a> › <span aria-current="page">Resultado{% if reading_month_label %} de {{ reading_month_label }}{% endif %}</span></nav><h2>{{ conference_source.company.name }}</h2></div>
   </header>
 </section>
 <ol class="month-timeline" aria-label="Linha do tempo do mês">

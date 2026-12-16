@@ -79,7 +79,7 @@ def test_titles_open_the_only_account_directly(enabled):  # noqa: F811
 def test_home_points_to_the_bank_reconciliation(enabled):  # noqa: F811
     html = _html(enabled["client"], "hub:dashboard")
     assert "Conciliação bancária: importe o extrato e envie ao Domínio" in html
-    assert reverse("hub:reconciliation") in html
+    assert f'href="{reverse("hub:reconciliation-portfolio")}"' in html  # D-528
 
 
 def test_depara_page_speaks_of_rules(enabled):  # noqa: F811

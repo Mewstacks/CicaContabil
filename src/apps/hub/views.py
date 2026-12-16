@@ -2415,7 +2415,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         if direct_use_enabled(office) and ProductModule.Code.RECONCILIATION in enabled_codes:
             # D-398: nothing to do here; the daily work of a direct-use office is the bank file.
             dashboard_summary_title = "Conciliação bancária: importe o extrato e envie ao Domínio"
-            dashboard_summary_url = reverse("hub:reconciliation")
+            dashboard_summary_url = reverse("hub:reconciliation-portfolio")  # D-528
             dashboard_summary_action = "Abrir conciliação"
     admin_workload: list[Membership] = []
     unassigned_activity_count = 0
@@ -11622,6 +11622,11 @@ def _direct_use_export_and_rules(
         direct_use_exports=exports,
         direct_use_month_depara_url=(  # D-520, D-521
             reverse("hub:reconciliation-month-depara", args=[source.company_id, f"{start:%Y-%m}"])
+            if start and account
+            else ""
+        ),
+        direct_use_month_url=(  # D-528
+            reverse("hub:reconciliation-month", args=[source.company_id, f"{start:%Y-%m}"])
             if start and account
             else ""
         ),

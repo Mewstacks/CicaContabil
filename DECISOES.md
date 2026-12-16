@@ -9073,3 +9073,22 @@ aviso da D-522 (item 1) e da D-524 (item 3); vale só no uso direto (D-393).
 3. O PDF é gerado na hora, pela biblioteca que a CICA já usa, e não fica guardado. Mês sem movimento não tem o botão.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio.
+
+## D-528 — PC-33: a conciliação por empresa é a tela principal, com um botão só por empresa e competência (16/12/2026)
+
+Origem: responsável, 16/12/2026, com a imagem de “Conciliação por empresa” da SURIA: “deveria ser a principal, pois imagino que a
+cliente sempre fará a conciliação pensando na empresa e na competência num geral. Então, não deve ter essa separação (Abrir
+conciliação, uma em cada arquivo — precisa ser apenas um na empresa para a respectiva competência mesmo)”. Executor Claude Code.
+Completa a D-506; vale só no uso direto (D-393). Fora dele, nada muda.
+
+1. **Um botão por empresa:** “Abrir conciliação”, no título da empresa, abre a página do mês (D-506), com todas as contas. Saem os
+   botões de cada conta (“Abrir conferência”, “Títulos e baixas”, “Enviar extrato”, “Buscar Razão”), a coluna “Próximo passo”,
+   “Ver empresa” e o filtro por conta. A tabela das contas fica, só para consulta, com o nome dos arquivos sem link.
+2. **Empresa sem extrato na competência:** no lugar do botão aparece “Importar extrato”, já com a empresa escolhida. Conta com
+   problema de cadastro continua com o aviso e o link “Conferir configuração”.
+3. **Tela principal:** “Conciliação bancária”, no menu e na página inicial, abre a conciliação por empresa. A tela anterior
+   (importações, movimentos e exportações) continua em “Visão geral”.
+4. **Ordem:** as empresas com extrato na competência vêm primeiro; depois, por nome.
+5. **Voltar:** a página do mês volta à conciliação por empresa, na mesma competência; a página do extrato volta ao mês.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio.

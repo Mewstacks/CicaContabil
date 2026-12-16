@@ -264,6 +264,13 @@ def portfolio_context(*, office: Any, companies: Any, params: Any,
     from apps.hub.direct_use import direct_use_enabled
 
     direct_use = direct_use_enabled(office)
+    with_month: set[Any] = set()
+    if direct_use:  # D-528: the same condition the month page uses to open (any_file)
+        with_month = set(NormalizedMovement.objects.filter(
+            organization=office, company_id__in=company_ids,
+            occurred_on__range=(start, end),
+            source_file__origin="bank_statement",
+        ).values_list("company_id", flat=True).distinct())
     accounts_by_company: dict[Any, list[dict[str, Any]]] = defaultdict(list)
     for account in accounts:
         issues: list[str] = []
@@ -289,7 +296,7 @@ def portfolio_context(*, office: Any, companies: Any, params: Any,
                 "source": source, "bank_count": source.bank_count,
                 "status": "review" if issue else "available",
                 "status_label": "Revisar importação" if issue else "Extrato recebido",
-                "review_url": "" if issue else (
+                "review_url": "" if issue or direct_use else (
                     reverse("hub:reconciliation-source-review", kwargs={"source_id": source.pk})
                     + "?" + urlencode({
                         "start": start.isoformat(), "end": end.isoformat(),
@@ -302,7 +309,7 @@ def portfolio_context(*, office: Any, companies: Any, params: Any,
                   else "available" if statement_only
                   else "missing_ledger" if not ledger["valid"] else "available")
         actions = []
-        if status == "available":
+        if status == "available" and not direct_use:
             actions.append({
                 "label": "Abrir conferência", "url": source_rows[0]["review_url"],
             })
@@ -311,7 +318,10 @@ def portfolio_context(*, office: Any, companies: Any, params: Any,
                 actions.append({"label": "Conferir configuração", "url": _url(
                     "hub:reconciliation-configuration", {"company": account.company_id},
                 )})
-            if account.active and (not bank_count or (not ledger["valid"] and not statement_only)):
+            # D-528: in direct use the only way in is the company's month page.
+            if not direct_use and account.active and (
+                not bank_count or (not ledger["valid"] and not statement_only)
+            ):
                 origin = "bank_statement" if not bank_count else "accounting"
                 actions.append({
                     "label": "Enviar extrato" if origin == "bank_statement" else "Buscar Razão",
@@ -348,7 +358,10 @@ def portfolio_context(*, office: Any, companies: Any, params: Any,
                 "label": "Revisar vínculos" if can_manage else "Ver vínculos pendentes",
                 "url": candidate_url,
             }]
-        if direct_use and not company_accounts and can_manage:
+        month_url = reverse(
+            "hub:reconciliation-month", args=[company.pk, values["month"]],
+        ) if company.pk in with_month else ""
+        if direct_use and not month_url and can_manage:
             # D-398: in direct use the OFX itself links the account; import is the next step.
             actions = [{"label": "Importar extrato", "url": _url("hub:reconciliation", {
                 "open_upload": "1", "upload_company": company.pk,
@@ -362,12 +375,15 @@ def portfolio_context(*, office: Any, companies: Any, params: Any,
             "ledger_count": sum(account["ledger_count"] for account in company_accounts),
             "unassigned_source_count": unassigned[company.pk], "actions": actions,
             "candidate_count": candidate_count, "candidate_url": candidate_url,
+            "month_url": month_url,
         }
         counts["all"] += 1
         for status in statuses:
             counts[status] += 1
         if values["status"] == "all" or values["status"] in statuses:
             rows.append(row)
+    if direct_use:
+        rows.sort(key=lambda row: not row["month_url"])  # stable: the name order is kept
     try:
         page = Paginator(rows, 25).page(page_number)
     except EmptyPage:

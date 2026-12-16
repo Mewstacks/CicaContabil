@@ -26,6 +26,27 @@ def _procuracao_mode(context: Any) -> bool:
     return value
 
 
+def _reconciliation_link(context: Any, link: Any) -> dict[str, Any]:
+    """D-528: no uso direto, a conciliação por empresa e competência é a tela principal."""
+
+    from apps.hub.direct_use import direct_use_enabled
+
+    label, description = "Conciliação bancária", "Conferir extratos OFX com o Domínio"
+    if direct_use_enabled(context.get("office")):
+        routes = (
+            "reconciliation",
+            "reconciliation-month",
+            "reconciliation-month-depara",
+            "reconciliation-source-review",
+        )
+        item = link(
+            label, "hub:reconciliation-portfolio", "Por empresa e competência", routes=routes
+        )
+    else:
+        item = link(label, "hub:reconciliation", description)
+    return dict(item)
+
+
 def workspace_navigation(context: Any) -> list[dict[str, Any]]:
     request = context["request"]
     route = request.resolver_match.url_name if request.resolver_match else ""
@@ -184,9 +205,7 @@ def workspace_navigation(context: Any) -> list[dict[str, Any]]:
     group(
         "accounting",
         "Contábil",
-        [link("Conciliação bancária", "hub:reconciliation", "Conferir extratos OFX com o Domínio")]
-        if "reconciliation" in codes
-        else [],
+        [_reconciliation_link(context, link)] if "reconciliation" in codes else [],
     )
     group(
         "management",

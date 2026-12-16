@@ -16883,3 +16883,21 @@ Executor Claude Code. Origem: pedido do responsável no chat.
 - **Não verificado:** o PDF com os dados reais da SURIA.
 - **Publicada** em 16/12/2026 na release v242 (commit `450ba95e`), com autorização do responsável no chat: web e worker na v242,
   `/api/v1/health/live/` e `/ready/` com 200 e CSS servido igual ao do commit. O CI desse commit ainda estava rodando.
+
+## V-602 — D-528: conciliação por empresa como tela principal, com um botão por empresa e competência (16/12/2026)
+
+Executor Claude Code. Origem: pedido do responsável no chat, com a imagem da tela.
+
+- **Um botão:** com duas contas e dois extratos no mês, a empresa mostra um “Abrir conciliação”, que abre a página do mês. Os
+  botões por conta, a coluna “Próximo passo” e o filtro por conta saíram. Fora do uso direto a tela continua igual.
+- **Sem extrato no mês:** aparece “Importar extrato”, com a empresa escolhida; essas empresas ficam depois das que têm extrato.
+- **Entrada e volta:** o menu e a página inicial abrem a tela por empresa; a página do mês volta a ela na mesma competência, e a do
+  extrato volta ao mês. A página do mês usa a mesma condição do botão, então ele não leva a página inexistente.
+- **Tela:** rótulos do filtro com espaço acima (estavam colados na linha).
+- **Testes:** 3 casos novos em `tests/test_month_company.py`; ajustes em `tests/test_direct_use.py` e
+  `tests/test_direct_use_screens.py`, dados fictícios. Suíte completa local: 6747 aprovados, 60 pulados. Ruff sem apontamentos. Sem migração. O mypy não
+  foi rodado (V-588).
+- **Navegador:** páginas estáticas com dados fictícios, 1280 px e 375 px, sem rolagem lateral e sem erro no console.
+- **Limite:** a “Visão geral” ainda lista os extratos um a um em “Extratos importados”.
+- **Não verificado:** a tela com a carteira real.
+- **Não publicada.**

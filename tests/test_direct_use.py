@@ -56,8 +56,12 @@ def _october(setup, bank_rows, ledger_rows):  # noqa: F811
         + "</BANKTRANLIST></OFX>"
     )
     source, run, _ = create_source_file(
-        organization=org, company=company, financial_account=account,
-        filename="extrato-out.ofx", content=ofx.encode(), origin="bank_statement",
+        organization=org,
+        company=company,
+        financial_account=account,
+        filename="extrato-out.ofx",
+        content=ofx.encode(),
+        origin="bank_statement",
     )
     process_run(str(run.pk))
     output = io.StringIO()
@@ -72,8 +76,12 @@ def _october(setup, bank_rows, ledger_rows):  # noqa: F811
         writer.writerow([*common, "1.1", side, amount, direction, ""])
         writer.writerow([common[0], "other", *common[2:], contra, other, amount, "", ""])
     _ledger, run, _ = create_source_file(
-        organization=org, company=company, financial_account=account,
-        filename="razao-out.csv", content=output.getvalue().encode(), origin="accounting",
+        organization=org,
+        company=company,
+        financial_account=account,
+        filename="razao-out.csv",
+        content=output.getvalue().encode(),
+        origin="accounting",
     )
     process_run(str(run.pk))
     auto_confirm_exact(source=source, month=date(2026, 10, 1), actor=setup["user"])
@@ -229,9 +237,12 @@ def _fresh_razao(office, rows=(("OUTRO LANCAMENTO", 777, "3.1"),), day="2026-10-
         writer.writerow([key, "bank", day, f"Razão {text}", "1.1", side, abs(cents), direction, ""])
         writer.writerow([key, "other", day, f"Razão {text}", contra, other, abs(cents), "", ""])
     _source, run, _ = create_source_file(
-        organization=office["org"], company=office["company"],
-        financial_account=office["account"], filename=f"razao-{day}.csv",
-        content=output.getvalue().encode(), origin="accounting",
+        organization=office["org"],
+        company=office["company"],
+        financial_account=office["account"],
+        filename=f"razao-{day}.csv",
+        content=output.getvalue().encode(),
+        origin="accounting",
     )
     process_run(str(run.pk))
 
@@ -287,10 +298,13 @@ def test_company_without_bank_in_chart_imports_and_views_the_statement(
         + "?start=2026-09-01&end=2026-09-30"
     )
     assert review.status_code == 200
-    portfolio = enabled["client"].get(
-        reverse("hub:reconciliation-portfolio") + f"?month=2026-09&company={company.pk}"
-    ).content.decode()
-    assert "Abrir conferência" in portfolio
+    portfolio = (
+        enabled["client"]
+        .get(reverse("hub:reconciliation-portfolio") + f"?month=2026-09&company={company.pk}")
+        .content.decode()
+    )
+    month = reverse("hub:reconciliation-month", args=[company.pk, "2026-09"])
+    assert portfolio.count("Abrir conciliação") == 1 and f'href="{month}"' in portfolio  # D-528
     # The same OFX again reuses the account instead of creating another.
     with django_capture_on_commit_callbacks(execute=True):
         _send_statement(enabled["client"], company, str(account.pk), synthetic_ofx(rows=4))
@@ -305,8 +319,6 @@ def test_statement_only_option_is_absent_outside_direct_use(setup):  # noqa: F81
     )
     html = setup["client"].get(reverse("hub:reconciliation")).content.decode()
     assert f'value="extrato:{company.pk}"' not in html
-    response = _send_statement(
-        setup["client"], company, f"extrato:{company.pk}", b"OFXHEADER:100"
-    )
+    response = _send_statement(setup["client"], company, f"extrato:{company.pk}", b"OFXHEADER:100")
     assert response.status_code == 400
     assert not company.financial_accounts.exists()

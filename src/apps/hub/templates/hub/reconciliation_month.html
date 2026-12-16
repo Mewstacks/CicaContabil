@@ -5,7 +5,7 @@
 {# D-506: a importação é uma só por empresa e mês; a página de cada extrato continua para decidir item a item. #}
 <section class="workspace-panel conference-intro">
   <header class="workspace-panel-head">
-    <div><nav class="operation-context" aria-label="Você está em"><a href="{% url 'hub:reconciliation' %}">Conciliação bancária</a> › <a href="{% url 'hub:reconciliation' %}#processamentos">Importações</a> › <span aria-current="page">{{ month_label|capfirst }}</span></nav><h2>{{ company.name }}</h2><p>Importação de {{ month_label }} · {{ month_rows|length }} extrato{{ month_rows|length|pluralize }}</p></div>
+    <div><nav class="operation-context" aria-label="Você está em"><a href="{% url 'hub:reconciliation-portfolio' %}?month={{ month|date:'Y-m' }}">Conciliação por empresa</a> › <span aria-current="page">{{ month_label|capfirst }}</span></nav><h2>{{ company.name }}</h2><p>Importação de {{ month_label }} · {{ month_rows|length }} extrato{{ month_rows|length|pluralize }}</p></div>
     <div class="month-head-actions">{% if month_rows %}<a class="button button-quiet" href="{% url 'hub:reconciliation-month-depara' company.pk month|date:'Y-m' %}">DE-PARA do mês</a>{% endif %}{% if can_write %}<a class="button button-quiet" href="{% url 'hub:reconciliation' %}?open_upload=1&amp;upload_company={{ company.pk }}">Enviar mais extratos</a>{% endif %}</div>
   </header>
 </section>

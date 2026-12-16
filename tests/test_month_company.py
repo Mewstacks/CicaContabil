@@ -288,3 +288,49 @@ def test_scans_status_points_to_the_button_instead_of_saying_it_is_done():
     ).read_text()
     assert "Leitura concluída" not in script
     assert "Escaneados lidos neste computador" in script and "Falta enviar" in script
+
+
+def _portfolio(ready, query=f"?month={OCT}"):  # noqa: F811
+    return ready["client"].get(reverse("hub:reconciliation-portfolio") + query).content.decode()
+
+
+def test_company_has_one_button_for_the_whole_month(ready):  # noqa: F811
+    """D-528: duas contas com extrato, um botão só, que abre a página do mês."""
+    source = _second_statement(ready)
+    html = _portfolio(ready)
+    assert html.count("Abrir conciliação") == 1 and f'href="{_url(ready)}"' in html
+    assert "Itaú" in html and "itau-out.ofx" in html  # as contas continuam à vista
+    for gone in ("Abrir conferência", "Próximo passo", "Enviar extrato", "Buscar Razão"):
+        assert gone not in html
+    assert reverse("hub:reconciliation-source-review", args=[source.pk]) not in html
+    assert ready["client"].get(_url(ready)).status_code == 200
+    one = _portfolio(ready, f"?month={OCT}&company={ready['company'].pk}")
+    assert one.count("Abrir conciliação") == 1 and 'id="portfolio-account"' not in one
+
+
+def test_company_without_statement_in_the_month_imports_and_comes_last(ready):  # noqa: F811
+    from apps.hub.models import ClientCompany
+
+    ClientCompany.objects.create(organization=ready["org"], name="AAA Sem extrato")
+    html = _portfolio(ready)
+    assert html.index("Abrir conciliação") < html.index("AAA Sem extrato")
+    html = _portfolio(ready, "?month=2026-07")
+    assert "Abrir conciliação" not in html and "Sem extrato no mês" in html
+    assert f"open_upload=1&amp;upload_company={ready['company'].pk}" in html
+
+
+def test_reconciliation_menu_opens_the_companies(ready, settings):  # noqa: F811
+    portfolio = reverse("hub:reconciliation-portfolio")
+    menu = f'href="{portfolio}" aria-current="'  # “page” na própria tela, “location” nas de dentro
+    for url in (portfolio, _url(ready), reverse("hub:reconciliation")):
+        assert menu in ready["client"].get(url).content.decode(), url
+    page = ready["client"].get(_url(ready)).content.decode()
+    assert f'href="{portfolio}?month={OCT}">Conciliação por empresa</a>' in page
+    statement = reverse("hub:reconciliation-source-review", args=[ready["source"].pk])
+    assert f'href="{_url(ready)}">Voltar ao mês</a>' in (
+        ready["client"].get(statement).content.decode()
+    )
+    settings.CICA_DIRECT_USE_ORGANIZATION_IDS = []
+    html = _portfolio(ready)
+    assert "Abrir conciliação" not in html and "Próximo passo" in html
+    assert f'href="{reverse("hub:reconciliation")}"' in html and menu not in html
