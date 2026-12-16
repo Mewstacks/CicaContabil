@@ -16840,6 +16840,7 @@ Executor Claude Code. Origem: pedido do responsável no chat.
   simulação mantém a própria lista de movimentos.
 - **Testes:** ajustados `tests/test_month_files_step.py`, `tests/test_month_title_position.py`, `tests/test_flagged_groups.py` e
   `tests/test_month_left.py`. Os 92 testes das telas do mês passaram no
-  código final; a suíte completa estava em andamento, sem falha, no momento do commit. Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
+  código final; a suíte completa achou 1 falha, em
+  `tests/test_month_rules.py`, que procurava um texto dos cartões retirados; o teste foi ajustado. Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
 - **Navegador:** página estática com dados fictícios, 1280 px e 375 px, tema escuro, sem rolagem lateral e sem erro no console.
 - **Não publicada.**

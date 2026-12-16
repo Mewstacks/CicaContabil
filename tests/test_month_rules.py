@@ -159,7 +159,8 @@ def test_step_shows_the_rule(no_rules):
     html = client.get(
         reverse("hub:reconciliation-source-review", args=[source.pk])
     ).content.decode()
-    assert "Pela regra DE-PARA" in html and "Para você decidir (1)" in html
+    assert "Para você decidir (1)" in html
+    assert "Pela regra DE-PARA" not in html  # D-525: os cartões saíram da página
     assert "1 já resolvido pelas regras DE-PARA" in html
 
 
