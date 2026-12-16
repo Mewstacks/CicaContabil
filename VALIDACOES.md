@@ -16781,3 +16781,7 @@ Executor Claude Code. Origem: os 20 rendimentos da SURIA apareciam só com data 
   web-design-guidelines não estavam disponíveis nesta sessão.
 - **Não verificado:** a tabela com os dados reais da SURIA (a leitura de produção não foi autorizada nesta sessão), a tela logada e
   a importação do arquivo no Domínio.
+- **Publicação:** commit `c836cb28`; release v236 → v237 em 16/12/2026, autorizada pelo responsável no chat (“pode publicar na
+  main e em producao agora”), com `fly deploy --remote-only` da `main`. Web e worker na v237 (worker reserva parado, como
+  antes); `/api/v1/health/live/` e `/ready/` respondem 200; o CSS e o JS servidos têm o mesmo hash do commit. CI
+  `49799391474` ainda em andamento neste registro.

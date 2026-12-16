@@ -5794,5 +5794,5 @@ na execução. Só teste; sem deploy.
 
 - [x] D-522 registrada antes do código (pedido do responsável no chat); tabela única no passo 2, contas sugeridas, rendimentos
   um a um, repetir conta e testes (V-596).
-- [ ] Publicação: aguarda autorização do responsável.
+- [x] Publicada na release v237 em 16/12/2026, autorizada pelo responsável (V-596).
 - [ ] Conferência com os 20 rendimentos reais da SURIA depois de publicada.
