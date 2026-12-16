@@ -16900,4 +16900,5 @@ Executor Claude Code. Origem: pedido do responsável no chat, com a imagem da te
 - **Navegador:** páginas estáticas com dados fictícios, 1280 px e 375 px, sem rolagem lateral e sem erro no console.
 - **Limite:** a “Visão geral” ainda lista os extratos um a um em “Extratos importados”.
 - **Não verificado:** a tela com a carteira real.
-- **Não publicada.**
+- **Publicada** em 16/12/2026 na release v243 (commit `7e1501f7`), com autorização do responsável no chat: web e worker na v243,
+  `/api/v1/health/live/` e `/ready/` com 200 e CSS servido igual ao do commit. O CI desse commit ainda estava rodando.

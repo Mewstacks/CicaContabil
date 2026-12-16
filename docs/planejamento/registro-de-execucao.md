@@ -5827,4 +5827,4 @@ na execução. Só teste; sem deploy.
 ### 16/12/2026 — D-528/V-602: conciliação por empresa como tela principal, com um botão por empresa e competência
 
 - [x] D-528 registrada antes do código (pedido do responsável no chat); botão único, entrada do menu e testes (V-602).
-- [ ] Publicação: depende de autorização do responsável.
+- [x] Publicada na release v243, com autorização do responsável no chat.
