@@ -136,10 +136,29 @@ def due_sources(
     return due
 
 
+def _promote(company: ClientCompany, month: date) -> None:
+    from apps.hub.dominio_source_requests import Kind, State, planned_jobs
+    from apps.intelligence.models import DominioSourceCollection
+
+    for kind, reference, _scope_month in planned_jobs(month):
+        if kind != Kind.STATEMENT:
+            DominioSourceCollection.objects.filter(
+                organization=company.organization,
+                company=company,
+                kind=kind,
+                reference_month=reference,
+                state=State.QUEUED,
+                background=True,
+            ).update(background=False)
+
+
 def run_company(
     company: ClientCompany, *, now: datetime | None = None, months: list[date] | None = None
 ) -> dict[str, str]:
-    """Uma passagem na empresa; devolve o que foi feito em cada competência."""
+    """Uma passagem na empresa; devolve o que foi feito em cada competência.
+
+    Com `months`, o extrato acabou de entrar e há alguém esperando: o pedido vai na frente dos da
+    passagem automática, e o que já estava na fila de fundo é promovido (D-531)."""
     from apps.hub.dominio_source_requests import SourceRequestError, request_month_sources
 
     now = now or timezone.now()
@@ -163,8 +182,15 @@ def run_company(
                 due = due_sources(company, month, now, refresh=month in in_progress)
                 if due:
                     request_month_sources(
-                        company=company, actor=actor, month=month, refresh=True, only=due
+                        company=company,
+                        actor=actor,
+                        month=month,
+                        refresh=True,
+                        only=due,
+                        background=months is None,
                     )
+                if months is not None:
+                    _promote(company, month)
         except (SourceRequestError, PermissionDenied) as exc:
             report[label] = f"não pedido ({exc})"
             continue

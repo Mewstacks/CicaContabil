@@ -4,23 +4,24 @@ using System.Text.Json;
 
 namespace Cica.Agent.Service;
 
-// D-432: one queued source per cycle, read twice and sent only if both reads are identical.
+// D-432: one queued source at a time, read twice and sent only if both reads are identical.
 // D-476: announcing protocol 1.0.15 also brings the month settlements (own contract).
 // D-500: announcing 1.0.16 also brings the notes posted in the month (own contract).
+// D-531: the outcome tells NativeSourceBatch whether the next queued source may follow.
 internal sealed class NativeSourceProcessor(AgentConfig config, AgentClient client)
 {
-    internal async Task RunOnce(CancellationToken token)
+    internal async Task<NativeSourceOutcome> RunOnce(CancellationToken token)
     {
         using JsonDocument response = await client.PostAsync("api/agent/v2/sources/next",
             new { version = NativeSourcePlan.ProtocolVersion }, token);
         var job = response.RootElement.GetProperty("job");
-        if (job.ValueKind == JsonValueKind.Null) return;
+        if (job.ValueKind == JsonValueKind.Null) return NativeSourceOutcome.Idle;
         NativeSourcePlan plan;
         try { plan = new NativeSourcePlan(job); }
         catch (InvalidDataException)
         {
             await RejectUnreadable(job, token);
-            return;
+            return NativeSourceOutcome.Failed;
         }
         byte[] content;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -36,23 +37,24 @@ internal sealed class NativeSourceProcessor(AgentConfig config, AgentClient clie
             if (!first.AsSpan().SequenceEqual(second))
             {
                 await Fail(plan.Id, plan.Revision, plan.ContractHash, "source_changed", token);
-                return;
+                return NativeSourceOutcome.Failed;
             }
             content = second;
         }
-        catch (OdbcException) { await Fail(plan.Id, plan.Revision, plan.ContractHash, "source_unavailable", token); return; }
-        catch (InvalidDataException) { await Fail(plan.Id, plan.Revision, plan.ContractHash, "source_contract", token); return; }
+        catch (OdbcException) { await Fail(plan.Id, plan.Revision, plan.ContractHash, "source_unavailable", token); return NativeSourceOutcome.Failed; }
+        catch (InvalidDataException) { await Fail(plan.Id, plan.Revision, plan.ContractHash, "source_contract", token); return NativeSourceOutcome.Failed; }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
-        { await Fail(plan.Id, plan.Revision, plan.ContractHash, "source_unavailable", token); return; }
+        { await Fail(plan.Id, plan.Revision, plan.ContractHash, "source_unavailable", token); return NativeSourceOutcome.Failed; }
         try
         {
             using JsonDocument _ = await client.PostAsync($"api/agent/v2/sources/{plan.Id}/complete", new {
                 scope_revision = plan.Revision, contract_hash = plan.ContractHash,
                 content_sha256 = NativeSourcePlan.Digest(content), content_base64 = content,
             }, token);
+            return NativeSourceOutcome.Completed;
         }
         catch (HttpRequestException error) when (error.StatusCode == System.Net.HttpStatusCode.BadRequest)
-        { await Fail(plan.Id, plan.Revision, plan.ContractHash, "source_contract", token); }
+        { await Fail(plan.Id, plan.Revision, plan.ContractHash, "source_contract", token); return NativeSourceOutcome.Failed; }
     }
 
     // A job this agent cannot honour is answered once, so it never loops on every cycle.

@@ -5841,3 +5841,8 @@ na execução. Só teste; sem deploy.
 - [x] Correção do “Atualizar”, que ia para o endereço errado desde a D-498 (V-605).
 - [x] Correção publicada na release v246, com autorização do responsável no chat.
 - [x] Primeiro pedido automático conferido no log às 14:10, com as primeiras leituras aceitas (V-605).
+
+### 16/12/2026 — D-531/V-606: agente 1.0.17 com leitura em sequência
+
+- [x] D-531 registrada antes do código (“Sim, preparar”, responsável no chat); agente, prioridade na fila e testes (V-606).
+- [ ] Publicação do servidor, release do agente 1.0.17 e instalação no SVAPL02: dependem de autorização do responsável.

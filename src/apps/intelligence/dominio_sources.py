@@ -127,7 +127,7 @@ def next_job(request: HttpRequest) -> JsonResponse:
     result: dict[str, Any] = {"job": None}
     queued = DominioSourceCollection.objects.filter(
         agent=agent, organization=agent.organization, state=DominioSourceCollection.State.QUEUED
-    ).order_by("created_at", "id")
+    ).order_by("background", "created_at", "id")  # D-531
     if not reads_settlements:
         queued = queued.exclude(kind=DominioSourceCollection.Kind.SETTLEMENTS)
     if not reads_notes:

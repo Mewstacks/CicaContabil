@@ -9134,3 +9134,19 @@ Só leitura no Domínio. Sem migração, IA, custo novo ou mensagem externa.
 Origem: responsável, 16/12/2026, com a mensagem “Não deu para pedir a posição (o servidor não respondeu)”. O pedido ia para um endereço
 errado, defeito da tela desde a D-498. Corrigido sem mudar a regra. Quem vê a página sem vínculo com o escritório (acesso de suporte)
 não vê “Atualizar”, porque o pedido ao agente exige usuário do escritório; para essa pessoa, vale a busca sozinha.
+
+## D-531 — PC-33: o agente lê a fila das fontes em sequência e o pedido de quem está esperando passa na frente (16/12/2026)
+
+Origem: responsável, 16/12/2026: “por que tá demorando tanto?” e “Sim, preparar” para a proposta. Executor Claude Code. Completa a D-530.
+Na primeira busca automática, 41 leituras levaram um minuto cada, quase tudo espera entre ciclos do agente.
+
+1. **Leitura em sequência (agente 1.0.17):** com fila, o agente lê um pedido atrás do outro por até 30 segundos, volta ao ciclo de
+   controle (autorização e configuração) e continua, sem o minuto de espera, até a fila acabar. Sempre uma leitura por vez.
+2. **Falha interrompe a sequência:** leitura recusada, Domínio indisponível ou erro de comunicação param a sequência e voltam à espera
+   de um minuto, para que uma queda não marque a fila inteira como não lida.
+3. **Contratos iguais:** as consultas ao Domínio e o protocolo anunciado (1.0.16) não mudam. O servidor atende as duas versões.
+4. **Prioridade:** a passagem automática de cada 2 horas marca os pedidos dela como de fundo, e eles saem depois dos demais. Pedido pelo
+   “Atualizar”, por extrato que acabou de entrar ou por outra tela vai na frente; se já estava na fila de fundo, é promovido.
+5. **Publicação e instalação:** servidor, release do agente e instalação no SVAPL02 dependem de autorização do responsável.
+
+Migração aditiva (um campo com valor padrão no banco). Sem custo, IA ou mensagem externa, e nada é escrito no Domínio.

@@ -16955,3 +16955,18 @@ Executor Claude Code. Origem: responsável, com a mensagem “Não deu para pedi
 - **Primeira busca automática (14:10, log de produção):** 41 pedidos para 9 empresas, de outubro e novembro; a SURIA teve 7. O agente
   real lê um por minuto. Primeira leitura aceita às 14:10. Às 14:11 uma entrega recebeu 500, porque o armazenamento de arquivos não
   respondeu a tempo (408); o agente reenviou a mesma leitura às 14:12 e ela foi aceita.
+
+## V-606 — D-531: agente 1.0.17 com leitura em sequência e prioridade de quem espera (16/12/2026)
+
+Executor Claude Code. Origem: “Sim, preparar”, responsável no chat.
+
+- **Causa da demora, vista no log:** cada leitura leva de 2 a 5 segundos, e o agente 1.0.16 espera um minuto entre uma e outra. A fila de 41
+  pedidos das 14:10 tinha 20 entregues às 14:32, sem outra falha além da registrada na V-605.
+- **Agente:** `dotnet test` com 238 aprovados e 4 pulados, 5 deles novos: fila curta, fila de 41 (6 blocos, menos de 3 minutos com 4
+  segundos por leitura), limite por bloco, parada na primeira falha e erro de comunicação. O serviço compila sem avisos.
+- **Servidor:** 2 testes novos da ordem da fila. Suíte completa local: 6770 aprovados, 60 pulados. Ruff sem apontamentos.
+- **Migração:** `intelligence.0045`, um campo com valor padrão no banco; o código anterior continua gravando durante a publicação.
+- **Versão:** 1.0.17 no pacote, no script de atualização e nos testes de atualização do CI, agora a partir do 1.0.16 instalado na CONTAD.
+- **Não verificado:** MSI, instalação e atualização 1.0.16 → 1.0.17 no Windows, que só rodam no CI; tempo real da fila no SVAPL02; os scripts
+  PowerShell não foram interpretados aqui, porque este computador não tem PowerShell. O mypy não foi rodado (V-588).
+- **Nada publicado nem instalado.**

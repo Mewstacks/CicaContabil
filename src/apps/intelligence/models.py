@@ -851,6 +851,8 @@ class DominioSourceCollection(OrganizationScopedModel):
     scope_revision = models.CharField(max_length=64)
     contract_hash = models.CharField(max_length=64)
     state = models.CharField(max_length=16, choices=State.choices, default=State.QUEUED)
+    # D-531: pedido da passagem automática; sai da fila depois dos que alguém está esperando
+    background = models.BooleanField(default=False, db_default=False)
     claimed_at = models.DateTimeField(null=True, blank=True)
     content = models.FileField(upload_to=private_source_path, blank=True)
     content_hash = models.CharField(max_length=64, blank=True)

@@ -255,3 +255,36 @@ def test_someone_outside_the_office_has_no_button(office, membership):
     membership.is_active = False
     membership.save()
     assert position_status(company, NOV, user)["button"] == ""
+
+
+def _next(agent):
+    from tests.test_dominio_sources import post
+
+    return post(agent, "agent-v2-sources-next", {"version": "1.0.16"}).json()["job"]["id"]
+
+
+def test_whoever_is_waiting_goes_before_the_automatic_round(source_office, office):  # noqa: F811
+    """D-531: a passagem automática pede primeiro, mas o pedido de uma pessoa sai na frente."""
+    agent, company, user = source_office
+    _statement(company, user, date(2026, 10, 10), date(2026, 11, 10))
+    cycle.run_company(company, now=NOW)
+    jobs = DominioSourceCollection.objects
+    assert jobs.filter(background=True).count() == jobs.count() == 7
+    first = jobs.order_by("created_at", "id").first()
+    assert _next(agent) == str(first.pk)
+    kinds = frozenset({"title_position", "settlements", "issued_notes"})
+    request_month_sources(company=company, actor=user, month=NOV, kinds=kinds, refresh=True)
+    assert jobs.count() == 7  # promovidos, sem pedir de novo
+    ahead = jobs.filter(background=False)
+    assert set(ahead.values_list("kind", "reference_month")) == ALL
+    assert _next(agent) == str(ahead.order_by("created_at", "id").first().pk)
+
+
+def test_a_statement_that_comes_in_goes_before_the_automatic_round(office):
+    company, user = office
+    source = _statement(company, user, date(2026, 11, 10))
+    cycle.run_company(company, now=NOW)
+    assert not DominioSourceCollection.objects.filter(background=False).exists()
+    cycle.run_company(company, now=NOW, months=[NOV])
+    assert not DominioSourceCollection.objects.filter(background=True).exists()
+    assert source.company == company

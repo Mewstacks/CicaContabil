@@ -120,11 +120,13 @@ def request_month_sources(
     refresh: bool = False,
     kinds: frozenset[str] | None = None,
     only: set[tuple[str, date]] | None = None,
+    background: bool = False,
 ) -> list[DominioSourceCollection]:
     """Queue what is missing for the month; a source already received or waiting is reused
     (D-432), except an empty statement or, with `refresh`, anything already received (D-444).
     `kinds` limits the request to some sources (D-448: only the statement is asked again); `only`
-    names the exact (kind, reference month) pairs of an automatic request (D-530)."""
+    names the exact (kind, reference month) pairs of an automatic request (D-530). `background`
+    requests leave the queue after the others; one that somebody asks for is promoted (D-531)."""
     authorize_title_company(company, actor)
     if type(month) is not date or month < date(2026, 1, 1):
         raise SourceRequestError("Escolha uma competência a partir de janeiro de 2026.")
@@ -152,6 +154,9 @@ def request_month_sources(
             .first()
         )
         if current is not None and _reusable(current, refresh=refresh):
+            if current.background and not background and current.state == State.QUEUED:
+                current.background = False
+                current.save(update_fields=["background", "updated_at"])
             jobs.append(current)
             continue
         identifier = uuid4()
@@ -167,6 +172,7 @@ def request_month_sources(
             scope=scope,
             scope_revision=canonical_hash(scope),
             contract_hash=retained_hash,
+            background=background,
         )
         jobs.append(job)
         created.append(job)

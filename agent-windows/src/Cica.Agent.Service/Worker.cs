@@ -33,8 +33,10 @@ internal sealed class Worker(ILogger<Worker> logger) : BackgroundService
 
         TimeSpan retryDelay = TimeSpan.FromMinutes(1);
         var nativeCycle = new NativeCollectionCycle();
+        var sourceBatch = new NativeSourceBatch();
         while (!stoppingToken.IsCancellationRequested)
         {
+            bool moreSources = false;
             try
             {
                 if (!File.Exists(AgentConfig.FilePath))
@@ -85,7 +87,10 @@ internal sealed class Worker(ILogger<Worker> logger) : BackgroundService
                         // D-432: fila própria e isolada; uma falha nunca derruba Razão e títulos.
                         try
                         {
-                            await new NativeSourceProcessor(config, client).RunOnce(stoppingToken);
+                            // D-531: com fila, uma leitura atrás da outra; sem fila, um minuto de espera.
+                            moreSources = await sourceBatch.RunAsync(
+                                cancellation => new NativeSourceProcessor(config, client).RunOnce(cancellation),
+                                stoppingToken);
                         }
                         catch (Exception error) when (
                             error is not OperationCanceledException and not AgentAuthorizationException)
@@ -152,7 +157,7 @@ internal sealed class Worker(ILogger<Worker> logger) : BackgroundService
                 retryDelay = TimeSpan.FromMinutes(Math.Min(retryDelay.TotalMinutes * 2, 5));
                 continue;
             }
-            if (!nativeCycle.ContinueImmediately)
+            if (!nativeCycle.ContinueImmediately && !moreSources)
                 await Task.Delay(NativeCollectionCycle.IdleDelay, stoppingToken);
         }
     }
