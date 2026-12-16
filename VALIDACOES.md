@@ -16950,4 +16950,8 @@ Executor Claude Code. Origem: responsável, com a mensagem “Não deu para pedi
 - **Acesso de suporte:** sem vínculo com o escritório, o botão não aparece, e um pedido recusado explica o motivo.
 - **Testes:** 4 novos; 639 aprovados e 4 pulados nas telas do mês, uso direto, conciliação e fontes do Domínio. A suíte completa não foi
   repetida localmente; o CI a roda. No navegador, o clique real saiu para `/acao/` e `/outros-arquivos/` nas duas telas.
-- **Não publicada.**
+- **Publicada** em 16/12/2026 na release v246 (commit `313286b4`), com autorização do responsável no chat: web e worker na v246,
+  `/api/v1/health/live/` e `/ready/` com 200 e JS servido igual ao do commit.
+- **Primeira busca automática (14:10, log de produção):** 41 pedidos para 9 empresas, de outubro e novembro; a SURIA teve 7. O agente
+  real lê um por minuto. Primeira leitura aceita às 14:10. Às 14:11 uma entrega recebeu 500, porque o armazenamento de arquivos não
+  respondeu a tempo (408); o agente reenviou a mesma leitura às 14:12 e ela foi aceita.

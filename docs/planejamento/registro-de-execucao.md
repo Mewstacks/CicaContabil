@@ -5839,5 +5839,5 @@ na execução. Só teste; sem deploy.
 - [x] D-530 registrada antes do código (“Sim, automático”, responsável no chat); busca automática, tela e testes (V-604).
 - [x] Publicada na release v245, com autorização do responsável no chat.
 - [x] Correção do “Atualizar”, que ia para o endereço errado desde a D-498 (V-605).
-- [ ] Publicação da correção: depende de autorização do responsável.
-- [ ] Depois de publicar: conferir no log o primeiro pedido automático e a resposta do agente da CONTAD.
+- [x] Correção publicada na release v246, com autorização do responsável no chat.
+- [x] Primeiro pedido automático conferido no log às 14:10, com as primeiras leituras aceitas (V-605).
