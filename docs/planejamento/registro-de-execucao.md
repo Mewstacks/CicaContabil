@@ -5812,4 +5812,4 @@ na execução. Só teste; sem deploy.
 ### 16/12/2026 — D-525/V-599: página do extrato sem “O que os documentos explicaram”
 
 - [x] D-525 registrada antes do código (pedido do responsável no chat); parte retirada e testes ajustados (V-599).
-- [ ] Publicação: depende de autorização do responsável.
+- [x] Publicada na release v240 em 16/12/2026, autorizada pelo responsável (V-599).

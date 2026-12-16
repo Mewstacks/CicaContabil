@@ -16841,6 +16841,11 @@ Executor Claude Code. Origem: pedido do responsável no chat.
 - **Testes:** ajustados `tests/test_month_files_step.py`, `tests/test_month_title_position.py`, `tests/test_flagged_groups.py` e
   `tests/test_month_left.py`. Os 92 testes das telas do mês passaram no
   código final; a suíte completa achou 1 falha, em
-  `tests/test_month_rules.py`, que procurava um texto dos cartões retirados; o teste foi ajustado. Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
+  `tests/test_month_rules.py`, que procurava um texto dos cartões retirados; o teste foi ajustado e
+  o arquivo dele passou (13). Nos demais: 6738 aprovados, 60 pulados. Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
 - **Navegador:** página estática com dados fictícios, 1280 px e 375 px, tema escuro, sem rolagem lateral e sem erro no console.
-- **Não publicada.**
+- **Publicação:** commits `55375990` e `fed1931a` (ajuste do teste); release v239 → v240 em 16/12/2026, autorizada pelo
+  responsável no chat (“pode publicar na main e em producao agora”), com `fly deploy --remote-only` da `main`. Web e worker na
+  v240 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200; o CSS servido tem o mesmo hash do
+  commit. CI `49812823254` em andamento no registro; o de `55375990` deve falhar nesse mesmo teste. O da D-523 terminou com
+  sucesso.
