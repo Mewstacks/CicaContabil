@@ -426,6 +426,6 @@ def test_the_statement_page_has_the_file_before_the_razao(read):
     assert "Arquivo do Domínio pronto com 3 lançamentos" in html
     assert "Falta decidir 1 item do mês." in html
     assert html.index('id="arquivo-dominio"') < html.index('id="passo-razao"')
-    # D-522: a lista fica no passo 2; o passo do arquivo só aponta para ela
+    # D-522: a lista fica no passo 2; D-527: o passo do arquivo não repete o aviso
     assert html.index('id="para-voce-decidir"') < html.index('id="arquivo-dominio"')
-    assert 'href="#para-voce-decidir">Decidir no passo 2' in html
+    assert "Decidir no passo 2" not in html and "não entrou no arquivo" not in html

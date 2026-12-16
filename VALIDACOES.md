@@ -16865,3 +16865,20 @@ Executor Claude Code. Origem: pedido do responsável no chat, com o passo 2 da S
   main e em producao agora”), com `fly deploy --remote-only` da `main`. Web e worker na v241 (worker reserva parado, como
   antes); `/api/v1/health/live/` e `/ready/` respondem 200; o CSS servido tem o mesmo hash do commit. CI `49816073932` em
   andamento no registro.
+
+## V-601 — D-527: DE-PARA do mês em PDF e passo 3 sem o aviso “Falta decidir” (16/12/2026)
+
+Executor Claude Code. Origem: pedido do responsável no chat.
+
+- **PDF:** botão “Salvar em PDF” em “DE-PARA do mês”, com o conteúdo da tela, A4 deitado, cabeçalho da tabela repetido e número da
+  página. O acesso é o mesmo da página. Nada fica guardado.
+- **Corrigido na conferência:** a primeira versão deixava a primeira página quase vazia quando a tabela passava de uma página; há
+  um teste para isso. Lançamento com 150 contas continua na página seguinte.
+- **Aviso:** a frase “Falta decidir … Decidir no passo 2” saiu do passo 3; sem lançamentos a mostrar, o bloco não aparece.
+- **Testes:** casos novos em `tests/test_month_depara.py`; ajustes em `tests/test_month_autofile.py` e `tests/test_month_left.py`,
+  dados fictícios. Suíte completa local: 6743 aprovados, 60 pulados;
+  depois dos últimos ajustes de tela e PDF, 225 testes das telas do mês aprovados. Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
+- **Navegador:** página estática do DE-PARA com dados fictícios, 1280 px e 375 px, tema escuro, sem rolagem lateral e sem erro no
+  console. O PDF foi aberto como imagem, com 34 linhas em duas contas (4 páginas).
+- **Não verificado:** o PDF com os dados reais da SURIA.
+- **Não publicada.**

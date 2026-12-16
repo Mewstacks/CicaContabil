@@ -1,12 +1,12 @@
 {% extends 'hub/workspace.html' %}
 {% load static %}
-{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-conference.css' %}?v=521"><link rel="stylesheet" href="{% static 'hub/reconciliation-depara-ledger.css' %}?v=520">{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'hub/reconciliation-conference.css' %}?v=527"><link rel="stylesheet" href="{% static 'hub/reconciliation-depara-ledger.css' %}?v=520">{% endblock %}
 {% block workspace_content %}
 {# D-520: todas as contas e todos os movimentos da competência, com a conta contábil de cada um. #}
 <section class="workspace-panel depara-ledger-panel conference-intro">
   <header class="workspace-panel-head">
     <div><h2>DE-PARA de {{ month_label }}</h2><p>{{ company.name }}</p></div>
-    <a class="button button-quiet" href="{{ month_page_url }}">Voltar ao mês</a>
+    <div class="month-head-actions">{% if depara.sections %}<a class="button{% if can_write and depara.drafts %} button-quiet{% endif %}" href="?format=pdf" download>Salvar em PDF</a>{% endif %}<a class="button button-quiet" href="{{ month_page_url }}">Voltar ao mês</a></div>
   </header>
   <div class="metric-strip" aria-label="Resumo do DE-PARA do mês">
     <article><span>Movimentos</span><strong>{{ depara.movements }}</strong></article>

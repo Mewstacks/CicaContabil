@@ -11,6 +11,7 @@ from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.text import slugify
 from django.views.decorators.http import require_http_methods
 
 from apps.accounts.models import User
@@ -35,6 +36,17 @@ def reconciliation_month_depara(request: HttpRequest, company_id: str, month: st
             return redirect(back)
         _approve(request, company, table)
         return redirect(back)
+    if request.GET.get("format") == "pdf" and table["sections"]:  # D-527
+        from apps.hub.month_depara_pdf import depara_pdf
+
+        pdf = HttpResponse(
+            depara_pdf(company.name, month_label(start), table), content_type="application/pdf"
+        )
+        name = slugify(company.name)[:60] or "empresa"
+        pdf["Content-Disposition"] = f'attachment; filename="de-para-{name}-{start:%Y-%m}.pdf"'
+        pdf["Cache-Control"] = "no-store, private"
+        pdf["X-Content-Type-Options"] = "nosniff"
+        return pdf
     context.update(
         page_title=f"DE-PARA · {company.name}",
         month_label=month_label(start),

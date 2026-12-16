@@ -9059,3 +9059,17 @@ dali; vale só no uso direto (D-393).
    do envio deixa de trazer esse número.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio.
+
+## D-527 — PC-33: DE-PARA do mês em PDF, e o passo 3 sem o aviso “Falta decidir” (16/12/2026)
+
+Origem: responsável, 16/12/2026, com a frase “Falta decidir 4 itens: não entraram no arquivo. Decidir no passo 2”: “não precisa
+dessa frase de aviso. e faça com que seja possível salvar em PDF o DExPARA”. Executor Claude Code. Completa a D-520 e revê o
+aviso da D-522 (item 1) e da D-524 (item 3); vale só no uso direto (D-393).
+
+1. **Sai o aviso** do passo 3 da página do extrato. A lista continua no passo 2, com o número no título, e a situação do mês no
+   topo continua dizendo quantos itens faltam.
+2. **Salvar em PDF:** a página “DE-PARA do mês” ganha o botão, que baixa um arquivo com o mesmo conteúdo da tela: empresa,
+   competência, totais e, por conta, histórico, sentido, débito, crédito, valor e situação. Quem pode ver a página pode baixar.
+3. O PDF é gerado na hora, pela biblioteca que a CICA já usa, e não fica guardado. Mês sem movimento não tem o botão.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio.

@@ -208,3 +208,107 @@ def test_another_office_never_opens_or_approves(month, settings):
     assert client.post(_url(month), {"action": "approve_all"}).status_code == 404
     rule.refresh_from_db()
     assert rule.state == "draft"
+
+
+def _pdf_text(content):
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    return " ".join(
+        " ".join(page.extract_text() for page in PdfReader(BytesIO(content)).pages).split()
+    )
+
+
+def test_depara_is_saved_as_pdf_with_the_content_of_the_page(month):
+    """D-527: o arquivo tem cada conta, histórico, destino e valor que a página mostra."""
+    type(month["company"]).objects.filter(pk=month["company"].pk).update(name="Ação <b> & Cia")
+    _draft(month)
+    html = month["client"].get(_url(month)).content.decode()
+    assert 'href="?format=pdf"' in html
+    response = month["client"].get(_url(month), {"format": "pdf"})
+    assert response.status_code == 200 and response["Content-Type"] == "application/pdf"
+    assert response["Content-Disposition"].endswith('filename="de-para-acao-b-cia-2026-10.pdf"')
+    assert "no-store" in response["Cache-Control"]
+    text = _pdf_text(response.content)
+    assert "DE-PARA de outubro de 2026" in text and "Ação <b> & Cia" in text
+    table = build(month["company"], OCT)
+    assert f"Movimentos: {table['movements']}" in text and "A aprovar" in text
+    for section in table["sections"]:
+        assert section["account"].name in text
+        for row in section["rows"]:
+            assert " ".join(row["description"].split()) in text
+            assert f"R$ {row['total']}" in text and row["label"] in text
+            assert all(item["code"] in text for item in row["debit"] + row["credit"])
+
+
+def test_depara_pdf_follows_the_access_of_the_page(month, settings):
+    empty = reverse("hub:reconciliation-month-depara", args=[month["company"].pk, "2026-07"])
+    page = month["client"].get(empty, {"format": "pdf"})
+    assert page["Content-Type"].startswith("text/html") and b"Salvar em PDF" not in page.content
+    assert month["client"].get(_url(month), {"format": "pdf"}).content.startswith(b"%PDF")
+    Membership.objects.update(role="auditor")  # sem acesso à empresa, nem página nem PDF
+    assert month["client"].get(_url(month)).status_code == 404
+    assert month["client"].get(_url(month), {"format": "pdf"}).status_code == 404
+    Membership.objects.update(role="owner")
+    settings.CICA_DIRECT_USE_ORGANIZATION_IDS = []
+    assert month["client"].get(_url(month), {"format": "pdf"}).status_code == 404
+
+
+def test_depara_pdf_splits_an_entry_with_many_accounts():
+    from types import SimpleNamespace
+
+    from apps.hub.month_depara_pdf import depara_pdf
+
+    many = [{"code": str(n), "name": f"Conta {n}", "amount": "1,00"} for n in range(1000, 1150)]
+    row = {
+        "description": "FOLHA FICTICIA",
+        "direction": "Saída",
+        "count": 1,
+        "total": "150,00",
+        "label": "No Razão",
+        "debit": many,
+        "credit": [],
+    }
+    section = {
+        "account": SimpleNamespace(name="Banco"),
+        "rows": [row],
+        "movements": 1,
+        "contras": 150,
+    }
+    totals = {"movements": 1, "defined": 1, "draft": 0, "missing": 0, "sections": [section]}
+    text = _pdf_text(depara_pdf("Empresa", "outubro de 2026", totals))
+    assert "Conta 1000" in text and "Conta 1149" in text and "Página 2" in text
+
+
+def test_depara_pdf_starts_the_long_table_on_the_first_page():
+    from io import BytesIO
+    from types import SimpleNamespace
+
+    from pypdf import PdfReader
+
+    from apps.hub.month_depara_pdf import depara_pdf
+
+    rows = [
+        {
+            "description": f"PIX FICTICIO {n}",
+            "direction": "Entrada",
+            "count": 1,
+            "total": "1,00",
+            "label": "Sem conta",
+            "debit": [],
+            "credit": [],
+        }
+        for n in range(1, 81)
+    ]
+    section = {
+        "account": SimpleNamespace(name="Banco"),
+        "rows": rows,
+        "movements": 80,
+        "contras": 0,
+    }
+    totals = {"movements": 80, "defined": 0, "draft": 0, "missing": 80, "sections": [section]}
+    pages = PdfReader(BytesIO(depara_pdf("Empresa", "outubro de 2026", totals))).pages
+    assert "PIX FICTICIO 1\n" in pages[0].extract_text() + "\n"
+    assert "PIX FICTICIO 80" in pages[-1].extract_text()
+    assert all("Histórico (DE)" in page.extract_text() for page in pages)  # cabeçalho repetido

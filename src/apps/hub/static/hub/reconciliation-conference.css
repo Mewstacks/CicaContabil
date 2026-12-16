@@ -145,3 +145,5 @@
 @media(prefers-reduced-motion:reduce){.month-fold>summary>span::before{transition:none}}
 @media(max-width:760px){.month-fold>summary,.month-file-status,.month-file-note{padding-inline:16px}.month-fold-action,.month-conference-links{padding-inline:16px}.month-file-options .month-company-post{padding:6px 16px 16px}.month-file-status form,.month-file-status .button,.month-file-options .button,.month-file-options .export-layout{width:100%}}
 @media(max-width:760px){.data-table-wrap .month-missing-table{min-width:0}.month-missing-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.month-missing-table,.month-missing-table tbody{display:block}.month-missing-table tr{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line)}.month-missing-table tr:first-child{border-top:0}.month-missing-table td{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;border:0;padding:0;max-width:none;overflow-wrap:anywhere}.month-missing-table td::before{content:attr(data-label);color:var(--muted);font-size:12px}.month-missing-table td:empty{display:none}}
+/* D-520 */
+.month-head-actions{display:flex;flex-wrap:wrap;gap:10px}

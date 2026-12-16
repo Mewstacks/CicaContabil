@@ -336,7 +336,7 @@ def test_one_list_has_every_account_of_the_month(left):
     assert "Itaú (1)" in second and f'action="{other_url}"' in second
     assert f'value="left:launch:{key}"' in second and "para decidir</span>" not in block
     assert html.count('id="contas-do-plano"') == 1
-    assert "Falta decidir 3 itens" in html  # o aviso do passo 3 soma o mês
+    assert "Decidir no passo 2" not in html  # D-527
 
     response = left["client"].post(
         other_url,
