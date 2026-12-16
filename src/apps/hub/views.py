@@ -11498,6 +11498,10 @@ def reconciliation_source_review(request: HttpRequest, source_id: str) -> HttpRe
                 and not cast(Organization, context["office"]).is_demo,
             )
         )
+        if context["month_files_detail"] and context["direct_use_summary"]["state"] != "old":
+            for step in context["direct_use_summary"]["steps"]:  # D-526: o número da lista
+                if step.get("anchor") == "outros-arquivos":
+                    step["detail"] = context["month_files_detail"]
     response = render(request, "hub/reconciliation_source_review.html", context)
     response["Cache-Control"] = "no-store, private"
     return response

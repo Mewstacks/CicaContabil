@@ -351,6 +351,22 @@ def test_one_list_has_every_account_of_the_month(left):
     assert "Para você decidir (2)" in html and "Resolvidos por você (1)" in second
 
 
+def test_step_two_lists_the_files_and_the_same_count_as_the_list(left):
+    """D-526: os arquivos do mês, uma vez cada, e o “para decidir” igual ao da lista."""
+    row = {**_row("TARIFA ITAU", "12,00", FLAGGED_REASON), "date": "2026-10-20"}
+    other = _second_account(left, [row])
+    shared = {"label": "Francesinha Sicredi (PDF)", "name": "francesinha <b>.pdf"}
+    scan = {"label": "Escaneado lido neste computador · 2 páginas", "name": "boletos.pdf"}
+    MonthSourcesSummary.objects.filter(source_file=left["source"]).update(files=[shared])
+    MonthSourcesSummary.objects.filter(source_file=other).update(files=[shared, scan])
+    html = _review(left)
+    files = html.split('id="month-attached-title"')[1].split("</section>")[0]
+    assert "Arquivos anexados (2)" in files and files.count("francesinha &lt;b&gt;.pdf") == 1
+    assert "boletos.pdf" in files and "2 páginas" in files
+    assert html.index('id="month-attached-title"') < html.index('id="para-voce-decidir"')
+    assert "Para você decidir (3)" in html and "explicados · 3 para decidir" in html
+
+
 def test_statement_not_read_yet_shows_what_the_others_have(left):
     other = _second_statement(left)  # sem os documentos do mês
     html = left["client"].get(reverse("hub:reconciliation-source-review", args=[other.pk]))

@@ -1,0 +1,2 @@
+{# D-510, D-526: os arquivos lidos no mês. Recebe files e, na página do mês, panel_class. #}
+<section class="{% if panel_class %}{{ panel_class }} {% endif %}month-attached" aria-labelledby="month-attached-title"><h3 id="month-attached-title">Arquivos anexados ({{ files|length }})</h3><ul>{% for file in files %}<li><strong>{{ file.name }}</strong><small>{{ file.label }}</small></li>{% endfor %}</ul></section>

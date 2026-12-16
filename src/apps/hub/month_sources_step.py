@@ -404,9 +404,14 @@ def step_context(
     month_files = (
         with_groups(_with_actions(source, summary_with_rules(summary)), listed) if summary else None
     )
+    undecided = left_count + len((month_files or {}).get("flagged") or [])
+    from apps.hub.month_company import attached_files
+
     return {
         "month_files_missing": missing_view,
-        "month_files_undecided": left_count + len((month_files or {}).get("flagged") or []),
+        "month_files_undecided": undecided,
+        "month_files_attached": attached_files(context.get("month_rows") or []),  # D-526
+        "month_files_detail": _detail_text(month_files, undecided) if month_files else "",
         "month_files_others": others,
         "month_files_account": getattr(source.financial_account, "name", ""),
         "left_options": account_options(source.company) if can_write and left_count else [],
@@ -576,16 +581,24 @@ def _with_actions(source: ReconciliationSourceFile, data: dict[str, Any]) -> dic
         return data
 
 
-def step_detail(summary: MonthSourcesSummary | None) -> tuple[str, bool]:
+def step_detail(
+    summary: MonthSourcesSummary | None, undecided: int | None = None
+) -> tuple[str, bool]:
     """Texto e situação do passo 3 da linha do tempo."""
     if summary is None:
         return "Falta anexar: francesinha, planilhas, escaneados", False
-    data = summary_with_rules(summary)
+    return _detail_text(summary_with_rules(summary), undecided), True
+
+
+def _detail_text(data: dict[str, Any], undecided: int | None = None) -> str:
+    """D-526: com `undecided`, o “para decidir” é o da lista, não o dos movimentos sinalizados."""
     statuses = data.get("statuses") or []
     total = int(data.get("total") or 0)
     # D-480: o último grupo é sempre o sinalizado; antes dele, os explicados (arquivos e regra)
     explained = sum(int(item.get("count") or 0) for item in statuses[:-1])
     flagged = int(statuses[-1].get("count") or 0) if statuses else 0
+    if undecided is not None:
+        flagged = undecided
     text = f"{explained} de {total} explicados"
     if flagged:
         text += f" · {flagged} para decidir"
@@ -598,7 +611,7 @@ def step_detail(summary: MonthSourcesSummary | None) -> tuple[str, bool]:
         text += f" · {posted['count']} no arquivo do Domínio"
     elif pending:
         text += f" · {pending} falta{'m' if pending != 1 else ''} no Domínio"
-    return text, True
+    return text
 
 
 def _back(request: HttpRequest, source: ReconciliationSourceFile) -> str:
@@ -712,7 +725,7 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
             generate_and_tell(request, source.company, previous.month, quiet=True)
         return redirect(back)
     view = summary.summary
-    detail, _done = step_detail(summary)
+    detail, _done = step_detail(summary, undecided=0)  # D-526: a lista diz quantos faltam
     suggested = len(view["depara_rule_ids"])
     if suggested:
         detail += f"; {suggested} sugest{'ões' if suggested != 1 else 'ão'} para o DE-PARA"

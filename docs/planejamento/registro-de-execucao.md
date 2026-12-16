@@ -5813,3 +5813,8 @@ na execução. Só teste; sem deploy.
 
 - [x] D-525 registrada antes do código (pedido do responsável no chat); parte retirada e testes ajustados (V-599).
 - [x] Publicada na release v240 em 16/12/2026, autorizada pelo responsável (V-599).
+
+### 16/12/2026 — D-526/V-600: arquivos usados em “Documentos do mês” na página do extrato
+
+- [x] D-526 registrada antes do código (pedido do responsável no chat); lista de arquivos, contagem do passo e testes (V-600).
+- [ ] Publicação: depende de autorização do responsável.

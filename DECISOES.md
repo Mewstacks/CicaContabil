@@ -9044,3 +9044,18 @@ Code. Revê o item 8 da D-512 e, só na tela, a D-417 (movimentos) e a D-500 (cl
 3. A página de simulação continua com a própria lista de movimentos.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio.
+
+## D-526 — PC-33: a página do extrato mostra os arquivos usados em “Documentos do mês” (16/12/2026)
+
+Origem: responsável, 16/12/2026, com o passo 2 da SURIA colado no chat: “aqui nos documentos do mês, é necessário que apareça quais
+arquivos foram utilizados”. Executor Claude Code. Leva a D-510 para a página do extrato e revê a D-475, que tinha tirado os nomes
+dali; vale só no uso direto (D-393).
+
+1. **Arquivos anexados:** o passo 2 do extrato mostra, sempre à vista e antes da lista, o nome de cada arquivo lido no mês e o que
+   ele é, igual à página do mês. O mesmo arquivo lido com vários extratos aparece uma vez. Data e autor do envio continuam fora.
+2. **Leituras antigas:** valem os limites da D-510; escaneado lido antes dela aparece só com o total de páginas.
+3. **Contagem do passo:** “N para decidir”, ao lado de “N de M explicados”, passa a ser o mesmo número de “Para você decidir”. Na
+   SURIA dizia 20 com 4 na lista, porque contava movimentos que o Domínio já tem em parte (D-523). A mensagem que aparece depois
+   do envio deixa de trazer esse número.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio.

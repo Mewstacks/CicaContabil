@@ -88,8 +88,9 @@ def test_files_are_read_against_this_statement_and_only_the_summary_is_kept(
     assert AccountingEntry.objects.count() == entries
     assert AuditEvent.objects.filter(action="hub.reconciliation.month_sources_summary").exists()
     html = _review(client, source)
-    # D-475: sem a frase do último envio (data, autor e nomes dos arquivos).
-    assert "Último envio em" not in html and "caixa-ficticio.xlsx" not in html
+    # D-475: sem a frase do último envio; D-526: com o nome do arquivo e o que ele é.
+    assert "Último envio em" not in html
+    assert "Arquivos anexados (1)" in html and "<strong>caixa-ficticio.xlsx</strong>" in html
     assert f"de {len(OCTOBER_BANK)} explicados" in html
     assert "Enviar os arquivos de novo" in html
     # D-525: sem “O que os documentos explicaram” nem o conteúdo dela

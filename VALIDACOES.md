@@ -16849,3 +16849,16 @@ Executor Claude Code. Origem: pedido do responsável no chat.
   v240 (worker reserva parado, como antes); `/api/v1/health/live/` e `/ready/` respondem 200; o CSS servido tem o mesmo hash do
   commit. CI `49812823254` em andamento no registro; o de `55375990` deve falhar nesse mesmo teste. O da D-523 terminou com
   sucesso.
+
+## V-600 — D-526: arquivos usados em “Documentos do mês” na página do extrato (16/12/2026)
+
+Executor Claude Code. Origem: pedido do responsável no chat, com o passo 2 da SURIA.
+
+- **Na tela:** “Arquivos anexados”, com o nome e o tipo de cada arquivo lido no mês, uma vez cada, antes de “Para você decidir”. É o
+  mesmo bloco da página do mês (D-510).
+- **Contagem:** “N para decidir” do passo 2 agora é o número da lista; na SURIA dizia 20 com 4 na lista.
+- **Testes:** caso novo em `tests/test_month_left.py` e ajuste em `tests/test_month_files_step.py`, dados fictícios. Suíte completa
+  local: 6740 aprovados, 60 pulados. Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
+- **Navegador:** página estática com dados fictícios, 1280 px e 375 px, tema escuro, sem rolagem lateral e sem erro no console.
+- **Não verificado:** quais arquivos aparecem na SURIA; a lista depende do que cada leitura guardou.
+- **Não publicada.**
