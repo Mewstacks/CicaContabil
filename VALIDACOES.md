@@ -16819,9 +16819,13 @@ Executor Claude Code. Origem: na página da aplicação da SURIA, os 3 itens do 
   O extrato ainda sem documentos lidos também mostra os itens das outras contas.
 - **Corrigido junto:** os ajustes ainda não lançados, guardados no navegador, agora são separados por conta; duas contas com
   linhas iguais poderiam trocar ajustes.
-- **Testes:** casos novos em `tests/test_month_left.py`, dados fictícios. Suíte local em 8 partes: 5 aprovadas
-  sem falha e 3 em andamento, sem falha, no momento do commit. Ruff sem apontamentos. Sem
+- **Testes:** casos novos em `tests/test_month_left.py`, dados fictícios. Suíte completa local, em 8 partes: 6741
+  aprovados, 60 pulados; 3 partes terminaram durante a publicação. Ruff sem apontamentos. Sem
   migração. O mypy não foi rodado (V-588).
 - **Navegador:** página estática com duas contas fictícias, 1280 px e 375 px, tema escuro, sem rolagem lateral e sem erro no
   console; a volta do ajuste na conta certa foi exercitada. Lançar foi exercitado só pelos testes.
 - **Não verificado:** a tela real da SURIA com a D-524 e a importação do arquivo no Domínio.
+- **Publicação:** commit `29f109b4`; release v238 → v239 em 16/12/2026, autorizada pelo responsável no chat (“pode publicar na
+  main e em producao agora”), com `fly deploy --remote-only` da `main`. Web e worker na v239 (worker reserva parado, como
+  antes); `/api/v1/health/live/` e `/ready/` respondem 200; o CSS e o JS servidos têm o mesmo hash do commit. CI
+  `49807820451` em andamento no registro; o da D-522 (`49799391474`) terminou com sucesso.

@@ -5806,5 +5806,5 @@ na execução. Só teste; sem deploy.
 ### 16/12/2026 — D-524/V-598: “Para você decidir” com todas as contas do mês numa lista só
 
 - [x] D-524 registrada antes do código (aprovada pelo responsável no chat); lista única, contagem do mês e testes (V-598).
-- [ ] Publicação autorizada pelo responsável em 16/12/2026; em andamento.
+- [x] Publicada na release v239 em 16/12/2026, autorizada pelo responsável (V-598).
 - [ ] Conferência na tela real da SURIA depois de publicada.
