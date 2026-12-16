@@ -511,58 +511,50 @@ def left_view(
 ) -> dict[str, Any]:
     """D-516: “Ficaram de fora” com as contas, e o que a pessoa já resolveu."""
     from apps.hub.models import JournalLine
-    from apps.hub.month_left import FROM_LEDGER, gap_rows, left_groups
+    from apps.hub.month_left import left_groups
 
     rows = [] if missing.get("error") else left_groups(source, summary, missing)
-    gaps = [] if missing.get("error") else gap_rows(source, missing)
     decided = list(missing.get("decided") or [])
-    codes: dict[str, dict[str, str]] = {}
-    for entry_id, side, code in JournalLine.objects.filter(
-        entry_id__in=[item["entry"] for item in decided if item["entry"]]
-    ).values_list("entry_id", "side", "account_code"):
-        codes.setdefault(str(entry_id), {})[str(side)] = code
-    wanted = {code for row in rows + gaps for code in (row["debit"], row["credit"]) if code}
-    wanted |= {code for item in codes.values() for code in item.values()}
+    codes: dict[str, dict[str, list[str]]] = {}
+    for entry_id, side, code in (
+        JournalLine.objects.filter(
+            entry_id__in=[item["entry"] for item in decided if item["entry"]]
+        )
+        .order_by("-amount_cents", "pk")
+        .values_list("entry_id", "side", "account_code")
+    ):
+        codes.setdefault(str(entry_id), {}).setdefault(str(side), []).append(code)
+    lines = [line for row in rows for line in (row, *row.get("parts", ()))]
+    wanted = {code for line in lines for code in (line["debit"], line["credit"]) if code}
+    wanted |= {code for item in codes.values() for side in item.values() for code in side}
     names = account_names(source, wanted) if wanted else {}
 
     def label(code: str) -> str:
         return f"{code} {names.get(code, '')}".strip()
 
-    shown = [
-        {
+    def booked(item: dict[str, Any], side: str) -> str:
+        return " · ".join(label(code) for code in codes.get(item["entry"], {}).get(side, ()))
+
+    def shown(row: dict[str, Any], day: Any) -> dict[str, Any]:
+        return {
             **row,
-            "date": date.fromisoformat(str(row["date"])),
+            "date": date.fromisoformat(str(day)),
             "debit_label": label(row["debit"]),
             "credit_label": label(row["credit"]),
+            "parts": [shown(part, day) for part in row.get("parts", ())],
         }
-        for row in rows + gaps
-    ]
-    items, heads = shown[: len(rows)], shown[len(rows) :]
+
+    items = [shown(row, row["date"]) for row in rows]
     return {
-        "left_out": [row for row in items if not row.get("group")],
-        # D-522 item 3: os rendimentos do mês, um lançamento por movimento
-        "left_income": [
-            {
-                **head,
-                "rows": [
-                    # a origem comum aparece uma vez, em cima da tabela
-                    {**row, "why": "" if row["why"] == FROM_LEDGER else row["why"]}
-                    for row in items
-                    if row.get("group") == head["key"]
-                ],
-                "from_ledger": any(
-                    row["why"] == FROM_LEDGER for row in items if row.get("group") == head["key"]
-                ),
-            }
-            for head in heads
-        ],
-        "left_count": len(rows),
+        "left_out": [row for row in items if not row["parts"]],
+        "left_income": [row for row in items if row["parts"]],  # D-523
+        "left_count": len(items),
         "decided": [
             {
                 **item,
                 "date": date.fromisoformat(item["date"]),
-                "debit_label": label(codes.get(item["entry"], {}).get("debit", "")),
-                "credit_label": label(codes.get(item["entry"], {}).get("credit", "")),
+                "debit_label": booked(item, "debit"),
+                "credit_label": booked(item, "credit"),
             }
             for item in decided
         ],
@@ -860,9 +852,7 @@ def _left_action(request: HttpRequest, source: ReconciliationSourceFile) -> Http
         elif kind == "rule":
             _pending_rule_action(request, source, key)
         elif kind == "all":
-            # D-522: com a chave do rendimento do mês, todos os movimentos dele
-            rows = request.POST.getlist(f"row-{key}" if key else "row")
-            keys = [item for item in rows if all(accounts(item))]
+            keys = [item for item in request.POST.getlist("row") if all(accounts(item))]
             if not keys:
                 raise LeftOutError("Nenhuma linha tem débito e crédito preenchidos.")
             count = decide(
@@ -879,6 +869,7 @@ def _left_action(request: HttpRequest, source: ReconciliationSourceFile) -> Http
             decide(
                 source=source,
                 choices={key: accounts(key)},
+                parts={item: accounts(item) for item in (f"{key}-income", f"{key}-tax")},
                 kind=kind,
                 actor=request.user,
                 request=request,

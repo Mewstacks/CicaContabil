@@ -67,7 +67,7 @@ def ledger_index(account: FinancialAccount) -> LedgerIndex:
     ).values_list("entry_id", "movement_id"):
         confirmed[entry_id].add(movement_id)
     index = LedgerIndex()
-    yields: list[tuple[date, str, int]] = []
+    yields: list[tuple[date, str, int, Any]] = []
     for entry_id, occurred, direction, amount, history in IndependentLedgerRecord.objects.filter(
         organization_id=account.organization_id, financial_account=account
     ).values_list(
@@ -86,7 +86,7 @@ def ledger_index(account: FinancialAccount) -> LedgerIndex:
             if entry_id not in confirmed and cents > 0:
                 index.free_by_day[(str(direction), occurred)].append(cents)
                 if is_yield(history):
-                    yields.append((occurred, str(direction), cents))
+                    yields.append((occurred, str(direction), cents, entry_id))
     for occurred, direction, cents in _other_side(account):  # D-513
         index.setdefault((direction, cents), []).append((occurred, frozenset()))
         index.histories[(direction, cents)].append("")

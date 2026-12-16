@@ -8997,3 +8997,22 @@ só a apresentação), a D-516 (item 4) e o lugar da lista na página do extrato
 6. **Já lançado por regra:** movimento que uma regra aprovada já lançou sai da tabela.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio.
+
+## D-523 — PC-33: rendimento que o Domínio já tem não é sugerido; só o que falta, com receita e imposto separados (16/12/2026)
+
+Origem: responsável, 16/12/2026, depois de ver os 20 rendimentos da SURIA e saber que parte do valor já estava no Domínio: “o
+sistema precisa ver se os lançamentos já estão no Domínio e nem sugerir estes, apenas o que não está; o que normalmente vai
+acontecer, pois a cliente vai sempre fazer do zero no sistema”. Executor Claude Code. Substitui os itens 3 e 4 da D-522 e a
+diferença líquida da D-516 (item 4); vale só no uso direto (D-393).
+
+1. **Mês feito do zero:** sem rendimento no Razão, cada rendimento e imposto do extrato aparece como um lançamento, com a conta
+   sugerida e “Aprovar regra”. Nada muda nesse caminho.
+2. **Domínio com parte do rendimento:** os movimentos deixam de ser oferecidos um a um. A CICA compara rendimentos e impostos do
+   extrato com as contas do lançamento do Razão e mostra **só o que falta**: um lançamento, com uma linha de rendimento e uma de
+   imposto, cada uma com a conta que o Domínio usou (na falta dela, a da regra ou da IA). As contas são ajustáveis; os valores, não.
+3. **Um lançamento só:** as duas linhas são lançadas ou dispensadas juntas e entram no arquivo como dois pares.
+4. **Limite:** o Domínio guarda um total; a CICA não diz quais dias faltam. Se as contas do Razão não permitem separar receita e
+   imposto, aparece só a diferença líquida. Se o Domínio tem mais que o extrato, a linha diz isso e é um acerto.
+5. Movimento já resolvido um a um na v237 continua valendo e é descontado do que falta.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio.

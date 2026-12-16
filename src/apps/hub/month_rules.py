@@ -466,7 +466,9 @@ def gap_view(gap: Any) -> dict[str, Any]:
         "gross": _money(gap.gross_cents),
         "discount": _money(gap.discount_cents),
         "booked": [f"{day:%d/%m/%Y}" for day in gap.booked_days],
-        "count": gap.count,
+        # D-523: para separar o que falta em receita e imposto
+        "cents": [gap.gross_cents, gap.discount_cents, gap.ledger_cents, gap.difference],
+        "entries": [str(pk) for pk in gap.entries],
     }
 
 

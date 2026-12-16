@@ -19,7 +19,6 @@ from django.utils import timezone
 from apps.audit.services import record_event
 from apps.hub.models import (
     ClientCompany,
-    IndependentLedgerRecord,
     JournalEntry,
     JournalLine,
     MonthSourcesSummary,
@@ -29,7 +28,7 @@ from apps.hub.models import (
 
 DECISION = "D-516"
 LAUNCH, SKIP, GAP = "launch", "skip", "gap"
-YIELD = "yield"  # D-522: um movimento do rendimento que o Domínio já tem em parte
+YIELD = "yield"  # D-522: decisões da v237, um movimento do rendimento por vez
 TAX_NAMES = {
     "IRRF": re.compile(r"\bIRR?F?\b|\bIMPOSTO (?:DE|SOBRE A) RENDA\b"),
     "IOF": re.compile(r"\bIOF\b|\bOPERACOES FINANCEIRAS\b"),
@@ -45,6 +44,10 @@ UNDONE_ACTION = "hub.reconciliation.left_out_undone"
 SETTLEMENT_ROW = ("Baixa ", "Juros/multa recebidos — ")
 UNEXPLAINED = "os documentos do mês não dizem a conta; informe a que falta"
 SUGGESTED = re.compile(r"(banco|baixa): (\d+) [^;]*?(?=;|$)")
+
+
+# chave da linha (ou da parte dela, D-523) → (débito, crédito)
+Choices = dict[str, tuple[str, str]]
 
 
 class LeftOutError(ValueError):
@@ -188,37 +191,30 @@ def _planned_accounts(row: dict[str, Any], summary: dict[str, Any]) -> tuple[str
     return found.pop() if len(found) == 1 else ("", "")
 
 
-def _booked_income(source: ReconciliationSourceFile, month: date) -> tuple[str, dict[str, str]]:
-    """As contas que o Razão do mês usou no rendimento: a de receita e a de cada imposto (D-522).
+def _booked_lines(
+    source: ReconciliationSourceFile, entries: list[str]
+) -> tuple[Counter[str], Counter[str]]:
+    """As contrapartidas do rendimento no Razão: receitas (a crédito) e impostos (a débito)."""
+    income, taxes = Counter[str](), Counter[str]()
+    for line in JournalLine.objects.filter(
+        organization_id=source.organization_id, entry_id__in=entries
+    ).exclude(account_code=_own_code(source)):
+        side = income if line.side == JournalLine.Side.CREDIT else taxes
+        side[line.account_code] += int(line.amount_cents)
+    return income, taxes
 
-    A receita é a maior contrapartida a crédito. O imposto sai do nome da conta a débito; sem nome
-    que o diga, vale a única (ou a maior) conta que não é do outro imposto."""
+
+def _tax_account(source: ReconciliationSourceFile, taxes: Counter[str], tax: str) -> str:
+    """A conta do imposto pelo nome; sem nome que o diga, a maior que não é do outro imposto."""
     from apps.hub.account_discovery_suggest import plain
-    from apps.hub.month_yields import is_yield
     from apps.hub.postable_accounts import account_names
 
-    own = _own_code(source)
-    records = IndependentLedgerRecord.objects.filter(
-        organization_id=source.organization_id,
-        financial_account=source.financial_account,
-        accounting_entry__occurred_on__year=month.year,
-        accounting_entry__occurred_on__month=month.month,
-    ).select_related("entry")
-    entries = {item.entry_id for item in records if is_yield(item.entry.history)}
-    totals: dict[str, Counter[str]] = {"credit": Counter(), "debit": Counter()}
-    for line in JournalLine.objects.filter(entry_id__in=entries).exclude(account_code=own):
-        totals[str(line.side)][line.account_code] += line.amount_cents
-    income = totals["credit"].most_common(1)
-    debits = [code for code, _cents in totals["debit"].most_common()]
-    names = {code: plain(name) for code, name in account_names(source.company, debits).items()}
-    taxes: dict[str, str] = {}
-    for tax, pattern in TAX_NAMES.items():
-        named = [code for code in debits if pattern.search(names.get(code, ""))]
-        others = [item for key, item in TAX_NAMES.items() if key != tax]
-        free = [c for c in debits if not any(item.search(names.get(c, "")) for item in others)]
-        if named or free:
-            taxes[tax] = (named or free)[0]
-    return (income[0][0] if income else ""), taxes
+    codes = [code for code, _cents in taxes.most_common()]
+    names = {code: plain(name) for code, name in account_names(source.company, codes).items()}
+    others = [pattern for key, pattern in TAX_NAMES.items() if key != tax]
+    named = [c for c in codes if tax and TAX_NAMES[tax].search(names.get(c, ""))]
+    free = [c for c in codes if not any(item.search(names.get(c, "")) for item in others)]
+    return (named or free or [""])[0]
 
 
 def _tax_of(history: Any) -> str:
@@ -246,24 +242,26 @@ def _suggest(source: ReconciliationSourceFile, rows: list[dict[str, Any]]) -> No
     from apps.hub.postable_accounts import invalid_account_codes
 
     account = source.financial_account
-    rows = [row for row in rows if row["can_launch"] and row["movements"]]
+    rows = [row for row in rows if row["can_launch"]]
     if account is None or not rows:
         return
     own = _own_code(source)
     movements = {
         str(item.pk): item
         for item in NormalizedMovement.objects.filter(
-            organization_id=source.organization_id, pk__in=[row["movements"][0] for row in rows]
+            organization_id=source.organization_id,
+            pk__in=[pk for row in rows for pk in row["movements"][:1]],
         ).select_related("financial_account")
     }
     active, drafts = _active_rules(source), _draft_rules(source)
     files = stored_file_contras(account)
     found: dict[str, list[tuple[str, str, Any]]] = {}
     for row in rows:
-        movement = movements.get(row["movements"][0])
-        if movement is None:
-            continue
         options = [(row.pop("booked", ""), FROM_LEDGER, None)]
+        movement = movements.get(next(iter(row["movements"]), ""))
+        if movement is None:
+            found[row["key"]] = [item for item in options if item[0] and item[0] != own]
+            continue
         rule = _single_action(movement, active)
         options.append((_rule_contra(rule, own, row["fixed"]), FROM_RULE, None))
         options.append((files.get(str(movement.pk), ""), FROM_FILES, None))
@@ -289,96 +287,139 @@ def _suggest(source: ReconciliationSourceFile, rows: list[dict[str, Any]]) -> No
             row["credit" if row["fixed"] == "debit" else "debit"] = code
             row["why"], row["reason"] = why, ""
             # D-515: o rendimento que o Razão já tem em parte não vira regra.
-            if rule is not None and row["kind"] != YIELD and rule.pk not in offered:
+            if rule is not None and row["kind"] != GAP and rule.pk not in offered:
                 offered.add(rule.pk)
                 row["rule_id"] = str(rule.pk)
             break
 
 
-def _gap_text(gap: dict[str, Any], cents: int, count: int) -> dict[str, Any]:
-    """D-518: a conta dos dois lados, para a pessoa entender a linha sem abrir o extrato."""
-    booked = gap["booked"]
-    days = list(dict.fromkeys(booked))
-    entries = f"{len(booked)} lançamento{'s' if len(booked) != 1 else ''}"
-    when = f"de {days[0]}" if len(days) == 1 else f"de {days[0]} a {days[-1]}"
+def _gap_missing(
+    source: ReconciliationSourceFile, gap: dict[str, Any], month: date, decisions: list[Any]
+) -> tuple[int, int, bool]:
+    """D-523: rendimento e imposto do extrato que o Domínio não tem, em centavos.
+
+    O terceiro valor diz se deu para separar os dois; se não deu, vem a diferença líquida."""
+    gross, discount, ledger, difference = gap["cents"]
+    booked_income, booked_taxes = _booked_lines(source, gap["entries"])
+    income, tax = booked_income.total(), booked_taxes.total()
+    split = income - tax == ledger
+    left = [gross - income, discount - tax] if split else [difference, 0]
+    for item in decisions:  # resolvidos um a um na v237
+        if item["row"] == YIELD and str(item["date"])[:7] == f"{month:%Y-%m}":
+            for movement in _movements(source, item):
+                inflow = movement.direction == NormalizedMovement.Direction.INFLOW
+                cents = abs(int(movement.amount_cents))
+                if split:
+                    left[0 if inflow else 1] -= cents
+                else:
+                    left[0] -= cents if inflow else -cents
+    return left[0], left[1], split
+
+
+def _gap_part(
+    head: str, name: str, label: str, month: str, cents: int, own: str, *, inflow: bool
+) -> dict[str, Any]:
+    """Uma linha do que falta. Com valor negativo o Domínio tem a mais, e os lados se invertem."""
+    from apps.hub.month_rules import _money
+
+    fixed = "debit" if inflow == (cents > 0) else "credit"
     return {
-        "title": f"O rendimento da aplicação em {gap['month']} não é igual no extrato e no Domínio",
-        "lines": [
-            {
-                "label": "Extrato",
-                "amount": gap["statement"],
-                "detail": f"R$ {gap['gross']} de rendimentos menos R$ {gap['discount']} de "
-                f"descontos (IRRF e IOF), em {count} movimento{'s' if count != 1 else ''}",
-            },
-            {"label": "Domínio", "amount": gap["ledger"], "detail": f"{entries}, {when}"},
-            {
-                "label": "Diferença",
-                "amount": gap["difference"].lstrip("-"),
-                "detail": f"a {'mais' if cents > 0 else 'menos'} no extrato",
-            },
-        ],
+        "key": f"{head}-{name}",
+        "kind": GAP,
+        "label": label,
+        "extra": cents < 0,
+        "history": f"{label} de {month}" + ("" if cents > 0 else " a mais no Domínio"),
+        "cents": abs(cents),
+        "amount": _money(abs(cents)),
+        "debit": own if fixed == "debit" else "",
+        "credit": own if fixed == "credit" else "",
+        "fixed": fixed,
+        "why": "",
+        "reason": "",
+        "can_launch": bool(own),
     }
-
-
-def _gap_month(rows: list[dict[str, Any]]) -> date:
-    return date.fromisoformat(str(rows[0]["date"])).replace(day=1)
 
 
 def _gap_row(
     source: ReconciliationSourceFile,
     rows: list[dict[str, Any]],
-    income: str,
     decisions: list[dict[str, Any]],
-) -> dict[str, Any]:
-    """O rendimento do mês: a conta dos dois lados e a opção de resolver tudo de uma vez."""
+    *,
+    suggest: bool,
+) -> dict[str, Any] | None:
+    """D-523: o que falta do rendimento do mês, num lançamento com receita e imposto."""
     from apps.hub.month_rules import _cents, _money
 
-    gap, month = rows[0]["gap"], _gap_month(rows)
-    cents = _cents(gap["difference"]) or 0
-    own = _own_code(source)
-    started = any(
-        item["row"] == YIELD and str(item["date"])[:7] == f"{month:%Y-%m}" for item in decisions
-    )
+    gap = rows[0]["gap"]
+    month = date.fromisoformat(str(rows[0]["date"])).replace(day=1)
+    income, tax, split = _gap_missing(source, gap, month, decisions)
+    if not income and not tax:
+        return None
+    own, head = _own_code(source), f"{GAP}-{month:%Y-%m}"
+    taxes: Counter[str] = Counter()
+    for row in rows:
+        if row["direction"] == "outflow":
+            taxes[_tax_of(row["history"])] += abs(_cents(row["amount"]) or 0)
+    kind = taxes.most_common(1)[0][0] if taxes else ""
+    parts = []
+    for name, label, cents in (
+        ("income", "Rendimentos" if split else "Diferença de rendimentos", income),
+        (
+            "tax",
+            " e ".join(sorted(filter(None, taxes), reverse=True)) or "Impostos sobre rendimentos",
+            tax,
+        ),
+    ):
+        if not cents:
+            continue
+        inflow = name == "income"
+        part = _gap_part(head, name, label, gap["month"], cents, own, inflow=inflow)
+        same = [
+            row["movement"]
+            for row in rows
+            if (row["direction"] == "inflow") == inflow
+            and (inflow or _tax_of(row["history"]) == kind)
+        ]
+        part["movements"] = same[:1]  # um movimento do mesmo tipo, para a regra ou a IA
+        parts.append(part)
+    if suggest:
+        booked_income, booked_taxes = _booked_lines(source, gap["entries"])
+        for part in parts:
+            part["booked"] = (
+                _tax_account(source, booked_taxes, kind)
+                if part["key"].endswith("-tax")
+                else next((code for code, _cents in booked_income.most_common(1)), "")
+            )
+        _suggest(source, parts)
+    days = list(dict.fromkeys(gap["booked"]))
+    when = days[0] if len(days) == 1 else f"{days[0]} a {days[-1]}"
+    net = income - tax
     return {
-        "key": f"{GAP}-{month:%Y-%m}",
+        "key": head,
         "kind": GAP,
         "keys": [row["key"] for row in rows],
         "movements": [row["movement"] for row in rows],
         "count": len(rows),
         "date": max(str(row["date"]) for row in rows),
-        "history": f"Diferença de rendimentos de {gap['month']}",
-        "amount": _money(abs(cents)),
-        "cents": cents,
+        "history": " e ".join(part["label"] for part in parts) + f" de aplicação {gap['month']}",
+        "amount": _money(abs(net)),
+        "cents": net,
+        "difference": gap["cents"][3],
         "reason": "",
-        "gap": _gap_text(gap, cents, gap["count"]),
-        "booked_on": gap["booked"][-1],
-        "booked_total": gap["ledger"],
-        "debit": own if cents > 0 else income,
-        "credit": income if cents > 0 else own,
-        "fixed": "debit" if cents > 0 else "credit",
+        "why": "",
+        "parts": parts,
+        "title": (
+            f"Rendimentos de {gap['month']}: só o que falta no Domínio"
+            if not any(part["extra"] for part in parts)
+            else f"Rendimentos de {gap['month']}: acerto com o Domínio"
+        ),
+        "text": f"O Domínio já tem R$ {gap['ledger']} líquidos ({when}); o extrato soma "
+        f"R$ {gap['statement']}.",
+        "debit": "",
+        "credit": "",
+        "fixed": "",
         "can_launch": bool(own),
-        "open": not started,  # D-522 item 4: com um movimento resolvido, a diferença não vale mais
     }
-
-
-def gap_rows(
-    source: ReconciliationSourceFile, missing: dict[str, Any], *, suggest: bool = True
-) -> list[dict[str, Any]]:
-    """D-522 item 3: um rendimento do mês por item, com a diferença e o que ela abrange."""
-    gaps: dict[str, list[dict[str, Any]]] = {}
-    for row in missing.get("left_out") or []:
-        if row.get("gap"):
-            gaps.setdefault(row["gap"]["month"], []).append(row)
-    decisions = list(missing.get("decided") or [])
-    return [
-        _gap_row(
-            source,
-            rows,
-            _booked_income(source, _gap_month(rows))[0] if suggest else "",
-            decisions,
-        )
-        for rows in gaps.values()
-    ]
 
 
 def left_groups(
@@ -390,14 +431,17 @@ def left_groups(
 ) -> list[dict[str, Any]]:
     """As linhas abertas como a tela mostra, uma por lançamento, com as contas sugeridas.
 
-    O rendimento do mês que o Domínio já tem em parte leva `group`, a chave de `gap_rows`."""
+    O rendimento que o Domínio já tem em parte vira uma linha só, com o que falta (D-523)."""
     from apps.hub.month_missing import FLAGGED_REASON
     from apps.hub.month_rules import _cents
 
     own = _own_code(source)
-    booked: dict[date, tuple[str, dict[str, str]]] = {}
+    gaps: dict[str, list[dict[str, Any]]] = {}
     result: list[dict[str, Any]] = []
     for row in missing.get("left_out") or []:
+        if row.get("gap"):
+            gaps.setdefault(row["gap"]["month"], []).append(row)
+            continue
         item = {
             **row,
             "keys": [row["key"]],
@@ -408,7 +452,7 @@ def left_groups(
             "credit": "",
             "fixed": "",
             "why": "",
-            "kind": YIELD if row.get("gap") else "bank",
+            "kind": "bank",
             "reason": UNEXPLAINED if row.get("reason") == FLAGGED_REASON else row["reason"],
             "can_launch": bool(row.get("movement") and own),
         }
@@ -418,28 +462,14 @@ def left_groups(
         elif item["can_launch"]:
             side = "debit" if row["direction"] == "inflow" else "credit"
             item.update({side: own, "fixed": side})
-        if item["kind"] == YIELD:
-            month = _gap_month([row])
-            item["group"] = f"{GAP}-{month:%Y-%m}"
-            if suggest and month not in booked:
-                booked[month] = _booked_income(source, month)
-            if suggest:
-                income, taxes = booked[month]
-                tax = _tax_of(row["history"])
-                if tax or row["direction"] == "inflow":
-                    item["booked"] = taxes.get(tax, "") if tax else income
         result.append(item)
     if suggest:
-        _suggest(source, [item for item in result if item["kind"] != "settlement"])
-    # No mesmo dia, o rendimento vem antes do imposto dele.
-    return sorted(
-        result,
-        key=lambda item: (
-            str(item["date"]),
-            item["kind"] == YIELD and item["fixed"] == "credit",
-            str(item["history"]),
-        ),
-    )
+        _suggest(source, [item for item in result if item["kind"] == "bank"])
+    decisions = list(missing.get("decided") or [])
+    for rows in gaps.values():
+        if (found := _gap_row(source, rows, decisions, suggest=suggest)) is not None:
+            result.append(found)
+    return sorted(result, key=lambda item: (str(item["date"]), str(item["history"])))
 
 
 def _locked(
@@ -473,23 +503,13 @@ def _code(value: Any, company: ClientCompany) -> str:
     return named[0] if len(named) == 1 else code
 
 
-def _launch(
-    source: ReconciliationSourceFile,
-    row: dict[str, Any],
-    debit: str,
-    credit: str,
-    actor: Any,
-    index: Any,
-) -> JournalEntry:
-    from apps.hub.month_missing import PURPOSE, _still_missing
+def _accounts(
+    source: ReconciliationSourceFile, row: dict[str, Any], debit: str, credit: str
+) -> tuple[str, str]:
+    """As contas escolhidas para a linha, conferidas no plano; a do banco não muda."""
     from apps.hub.postable_accounts import invalid_account_codes
-    from apps.hub.reconciliation_service import ReconciliationError, approve_journal_entry
 
     name = str(row["history"])[:80]
-    if not row["can_launch"]:
-        raise LeftOutError(
-            f"{name}: a CICA não achou o movimento do extrato desta linha; lance pela conta dele."
-        )
     debit = row["debit"] if row["fixed"] == "debit" else _code(debit, source.company)
     credit = row["credit"] if row["fixed"] == "credit" else _code(credit, source.company)
     if not debit or not credit:
@@ -501,9 +521,31 @@ def _launch(
             f"{name}: conta {', '.join(sorted(wrong))} não existe no plano ou não aceita "
             "lançamento."
         )
+    return debit, credit
+
+
+def _launch(
+    source: ReconciliationSourceFile,
+    row: dict[str, Any],
+    choices: Choices,
+    actor: Any,
+    index: Any,
+) -> JournalEntry:
+    from apps.hub.month_missing import PURPOSE, _still_missing
+    from apps.hub.reconciliation_service import ReconciliationError, approve_journal_entry
+
+    name = str(row["history"])[:80]
+    if not row["can_launch"]:
+        raise LeftOutError(
+            f"{name}: a CICA não achou o movimento do extrato desta linha; lance pela conta dele."
+        )
+    pairs = [  # D-523: o rendimento do mês tem um par para a receita e um para o imposto
+        (*_accounts(source, part, *choices.get(part["key"], ("", ""))), abs(int(part["cents"])))
+        for part in row.get("parts") or [row]
+    ]
     movement = None
-    if row["kind"] in {"bank", YIELD}:
-        if not _still_missing(row["movements"][0], source, index, income=row["kind"] == YIELD):
+    if row["kind"] == "bank":
+        if not _still_missing(row["movements"][0], source, index):
             raise LeftOutError(
                 f"{name}: o Razão já tem um lançamento igual ou a CICA já lançou este movimento. "
                 "Se ele já está no Domínio, use “Não lançar”."
@@ -524,8 +566,9 @@ def _launch(
             entry=entry,
             account_code=code,
             side=side,
-            amount_cents=abs(int(row["cents"])),
+            amount_cents=cents,
         )
+        for debit, credit, cents in pairs
         for code, side in ((debit, JournalLine.Side.DEBIT), (credit, JournalLine.Side.CREDIT))
     )
     try:
@@ -538,26 +581,22 @@ def _launch(
 def decide(
     *,
     source: ReconciliationSourceFile,
-    choices: dict[str, tuple[str, str]],
+    choices: Choices,
     kind: str,
     actor: Any,
     request: Any = None,
+    parts: Choices | None = None,
 ) -> int:
-    """Resolve as linhas escolhidas, tudo ou nada. `choices`: chave → (débito, crédito)."""
+    """Resolve as linhas escolhidas, tudo ou nada. `parts`: as contas de cada parte (D-523)."""
     from apps.hub.double_booking import ledger_index
     from apps.hub.month_missing import without_booked
 
     summary, missing = _locked(source)
     view = without_booked(source, missing) or {}
     rows = {
-        row["key"]: row
-        for row in [
-            *left_groups(source, summary.summary or {}, view, suggest=False),
-            *(row for row in gap_rows(source, view, suggest=False) if row["open"]),
-        ]
+        row["key"]: row for row in left_groups(source, summary.summary or {}, view, suggest=False)
     }
-    chosen = [key for item in choices if item in rows for key in rows[item]["keys"]]
-    if not choices or set(choices) - set(rows) or len(chosen) != len(set(chosen)):
+    if not choices or set(choices) - set(rows):
         raise LeftOutError("Esta lista mudou. Confira de novo e repita.")
     name = getattr(actor, "get_full_name", lambda: "")() or getattr(actor, "email", "")
     decisions = [
@@ -566,7 +605,7 @@ def decide(
     ]
     # Uma leitura do Razão para todas as linhas: lançar aqui não muda o Razão.
     index = ledger_index(source.financial_account) if source.financial_account else None
-    for key, (debit, credit) in choices.items():
+    for key in choices:
         row = rows[key]
         item = {
             "id": uuid4().hex[:12],
@@ -578,12 +617,13 @@ def decide(
             "history": row["history"],
             "amount": row["amount"],
             "cents": row["cents"],
+            **({"difference": row["difference"]} if row["kind"] == GAP else {}),
             "entry": "",
             "by": name,
             "at": timezone.now().isoformat(),
         }
         if kind == LAUNCH:
-            entry = _launch(source, row, debit, credit, actor, index)
+            entry = _launch(source, row, {**choices, **(parts or {})}, actor, index)
             item["entry"] = str(entry.pk)
         decisions.append(item)
         record_event(
@@ -656,7 +696,7 @@ def _gap_changed(source: ReconciliationSourceFile, item: dict[str, Any]) -> bool
 
     yields = ledger_index(source.financial_account).yields if source.financial_account else {}
     found = next((yields[m.pk] for m in _movements(source, item) if m.pk in yields), None)
-    return found is None or found.difference != item["cents"]
+    return found is None or found.difference != item.get("difference", item["cents"])
 
 
 def _booked_now(source: ReconciliationSourceFile, item: dict[str, Any], matcher: Any) -> bool:

@@ -5795,4 +5795,10 @@ na execução. Só teste; sem deploy.
 - [x] D-522 registrada antes do código (pedido do responsável no chat); tabela única no passo 2, contas sugeridas, rendimentos
   um a um, repetir conta e testes (V-596).
 - [x] Publicada na release v237 em 16/12/2026, autorizada pelo responsável (V-596).
-- [ ] Conferência com os 20 rendimentos reais da SURIA depois de publicada.
+- [x] Contas dos 20 rendimentos reais da SURIA conferidas pelo print do responsável: 13, 134 e 232 (V-597).
+
+### 16/12/2026 — D-523/V-597: não sugerir o rendimento que o Domínio já tem, só o que falta
+
+- [x] D-523 registrada antes do código (pedido do responsável no chat); o que falta em receita e imposto, e testes (V-597).
+- [ ] Publicação: depende de autorização do responsável.
+- [ ] Conferência na tela real da SURIA depois de publicada: esperado 73,15 de rendimento e 20,82 de imposto.

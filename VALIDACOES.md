@@ -16785,3 +16785,21 @@ Executor Claude Code. Origem: os 20 rendimentos da SURIA apareciam só com data 
   main e em producao agora”), com `fly deploy --remote-only` da `main`. Web e worker na v237 (worker reserva parado, como
   antes); `/api/v1/health/live/` e `/ready/` respondem 200; o CSS e o JS servidos têm o mesmo hash do commit. CI
   `49799391474` ainda em andamento neste registro.
+
+## V-597 — D-523: do rendimento que o Domínio já tem, só o que falta é sugerido (16/12/2026)
+
+Executor Claude Code. Origem: os 20 rendimentos da SURIA eram oferecidos um a um, embora o Domínio já tivesse parte do valor.
+
+- **Tela real da D-522 (print do responsável):** as contas vieram preenchidas certas na SURIA: 13, 134 e 232.
+- **Comportamento:** com rendimento no Razão, os movimentos não são mais oferecidos; aparece um lançamento só com o que falta,
+  em uma linha de rendimento e uma de imposto, com a conta que o Domínio usou. Sem rendimento no Razão (mês feito do zero), cada
+  movimento continua aparecendo com a conta sugerida.
+- **Conta esperada para novembro da SURIA**, pelos valores já registrados na V-592/V-594: rendimento 73,15 (152,24 − 79,09) e
+  imposto 20,82 (34,14 − 13,32), líquido 52,33. É cálculo, não leitura da tela real.
+- **Testes:** casos novos em `tests/test_month_left.py`, dados fictícios: o que falta, contas do Razão, dois pares no arquivo,
+  contas que não fecham (só a diferença líquida), Domínio com valor a mais, decisão da v237 descontada, mês do zero e a página.
+  Suíte local em 6 partes: 5 aprovadas sem falha; a sexta
+  estava na metade, sem falha, quando o responsável pediu para publicar logo. Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
+- **Navegador:** página estática com dados fictícios, 1280 px e 375 px, tema escuro, sem rolagem lateral e sem erro no console.
+  Os botões foram exercitados só pelos testes.
+- **Não verificado:** a tela real da SURIA com a D-523 e a importação do arquivo no Domínio. Não publicada.

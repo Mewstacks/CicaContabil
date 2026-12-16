@@ -13,8 +13,8 @@ from typing import Any
 from apps.hub.models import FinancialAccount, NormalizedMovement
 
 YIELD = re.compile(r"\bREND(?:IMENTOS?|\b)|\bIRRF\b|\bIOF\b")
-# (dia, sentido, centavos) de cada registro livre de rendimento do Razão da própria conta
-Booked = tuple[date, str, int]
+# (dia, sentido, centavos, lançamento) de cada registro livre de rendimento do Razão da conta
+Booked = tuple[date, str, int, Any]
 
 
 @dataclass(frozen=True)
@@ -25,7 +25,7 @@ class MonthYield:
     gross_cents: int = 0  # D-518: o que entrou e o que saiu no extrato
     discount_cents: int = 0
     booked_days: tuple[date, ...] = ()  # dias dos lançamentos de rendimento do Razão
-    count: int = 0  # D-522: quantos movimentos do extrato entraram na soma
+    entries: tuple[Any, ...] = ()  # D-523: os lançamentos do Razão que entraram na soma
 
     @property
     def difference(self) -> int:
@@ -78,7 +78,7 @@ def month_yields(account: FinancialAccount, booked: list[Booked]) -> dict[Any, M
                     item
                     for item in free
                     if movement.occurred_on is not None
-                    and item[1:] == (movement.direction, abs(movement.amount_cents))
+                    and item[1:3] == (movement.direction, abs(movement.amount_cents))
                     and abs((item[0] - movement.occurred_on).days) <= SIMILAR_DAYS
                 ),
                 None,
@@ -92,7 +92,7 @@ def month_yields(account: FinancialAccount, booked: list[Booked]) -> dict[Any, M
         compared = MonthYield(
             month=month,
             statement_cents=sum(_signed(m.direction, m.amount_cents) for m in open_movements),
-            ledger_cents=sum(_signed(direction, cents) for _day, direction, cents in free),
+            ledger_cents=sum(_signed(direction, cents) for _day, direction, cents, _entry in free),
             gross_cents=sum(
                 abs(m.amount_cents)
                 for m in open_movements
@@ -103,8 +103,8 @@ def month_yields(account: FinancialAccount, booked: list[Booked]) -> dict[Any, M
                 for m in open_movements
                 if m.direction != NormalizedMovement.Direction.INFLOW
             ),
-            booked_days=tuple(sorted(day for day, _direction, _cents in free)),
-            count=len(open_movements),
+            booked_days=tuple(sorted(day for day, _direction, _cents, _entry in free)),
+            entries=tuple(dict.fromkeys(item[3] for item in free)),
         )
         result.update({movement.pk: compared for movement in open_movements})
     return result

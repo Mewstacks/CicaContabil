@@ -552,14 +552,8 @@ def _locked_summary(source: ReconciliationSourceFile) -> tuple[MonthSourcesSumma
     return summary, data
 
 
-def _still_missing(
-    movement_id: str, source: ReconciliationSourceFile, index: Any, *, income: bool = False
-) -> bool:
-    """Trava refeita na hora: o movimento ainda não está no Razão nem foi lançado.
-
-    D-522: no rendimento do mês (`income`), o Razão ainda tem de mostrar outro total."""
-    from apps.hub.double_booking import yield_gap
-
+def _still_missing(movement_id: str, source: ReconciliationSourceFile, index: Any) -> bool:
+    """Trava refeita na hora: o movimento ainda não está no Razão nem foi lançado."""
     if not movement_id:
         return True
     movement = (
@@ -572,9 +566,7 @@ def _still_missing(
         .exclude(review_state=NormalizedMovement.ReviewState.IGNORED)
         .first()
     )
-    if movement is None:
-        return False
-    if not yield_gap(index, movement) if income else _in_domain(movement, index):
+    if movement is None or _in_domain(movement, index):
         return False
     return not movement.journal_entries.exclude(state=JournalEntry.State.INVALID).exists()
 
