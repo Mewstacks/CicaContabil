@@ -5822,4 +5822,4 @@ na execução. Só teste; sem deploy.
 ### 16/12/2026 — D-527/V-601: DE-PARA do mês em PDF e passo 3 sem o aviso “Falta decidir”
 
 - [x] D-527 registrada antes do código (pedido do responsável no chat); PDF, aviso retirado e testes (V-601).
-- [ ] Publicação: depende de autorização do responsável.
+- [x] Publicada na release v242, com autorização do responsável no chat.

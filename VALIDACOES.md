@@ -16881,4 +16881,5 @@ Executor Claude Code. Origem: pedido do responsável no chat.
 - **Navegador:** página estática do DE-PARA com dados fictícios, 1280 px e 375 px, tema escuro, sem rolagem lateral e sem erro no
   console. O PDF foi aberto como imagem, com 34 linhas em duas contas (4 páginas).
 - **Não verificado:** o PDF com os dados reais da SURIA.
-- **Não publicada.**
+- **Publicada** em 16/12/2026 na release v242 (commit `450ba95e`), com autorização do responsável no chat: web e worker na v242,
+  `/api/v1/health/live/` e `/ready/` com 200 e CSS servido igual ao do commit. O CI desse commit ainda estava rodando.
