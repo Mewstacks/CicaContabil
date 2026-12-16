@@ -27,6 +27,7 @@ from apps.hub.dominio_source_requests import (
     SourceRequestError,
     load_snapshot,
     month_sources,
+    positions_pending,
     request_month_sources,
 )
 from apps.hub.models import ClientCompany, FinancialAccount, ProductModule
@@ -244,6 +245,7 @@ def _dominio_status(company: ClientCompany | None, month: Any) -> list[dict[str,
     if company is None or not month:
         return []
     rows = []
+    updating = positions_pending(company, month) == "queued"
     for label, job in month_sources(company, month).items():
         detail = ""
         if job is None:
@@ -261,6 +263,8 @@ def _dominio_status(company: ClientCompany | None, month: Any) -> list[dict[str,
                     f"{result.get('receivable', {}).get('installments', 0)} parcelas a receber e "
                     f"{result.get('payable', {}).get('installments', 0)} a pagar lidas"
                 )
+                if updating:  # D-530: a última recebida vale até a nova chegar
+                    detail += "; buscando uma mais recente"
         elif job.state == "queued":
             state = "Em leitura pelo agente" if job.claimed_at else "Aguardando o agente"
             tone = "is-warning"

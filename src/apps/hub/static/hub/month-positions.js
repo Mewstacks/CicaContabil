@@ -1,13 +1,13 @@
-// D-498: “Buscar posição de títulos do Domínio” em segundo plano. O pedido vai ao agente sem
-// recarregar a página (os anexos do passo 3 ficam onde estão) e a página acompanha a chegada.
+// D-530: a posição de títulos vem sozinha; a página mostra a situação e acompanha a chegada.
+// “Atualizar” pede outra sem recarregar a página, e os anexos ficam onde estão (D-498).
 (() => {
   const forms = [...document.querySelectorAll(".month-files-positions-form")];
   if (!forms.length) return;
   const POLL_MS = 20000;
   const LIMIT_MS = 20 * 60 * 1000;
-  const READY = "A posição de títulos e as baixas do mês chegaram. Leia os arquivos do mês (de novo, se já leu) para usar a posição.";
+  const BUSY = new Set(["waiting", "updating"]);
 
-  const show = (form, state, text) => {
+  const show = (form, state, text, label = "") => {
     const box = form.querySelector(".month-files-positions");
     if (!box) return;
     box.dataset.state = state;
@@ -18,7 +18,11 @@
       line.setAttribute("aria-live", "polite");
     }
     const button = box.querySelector('button[value="request_positions"]');
-    if (button) button.hidden = state !== "missing";
+    if (!button) return;
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    if (label) button.textContent = label;
+    button.hidden = !label;
   };
 
   const post = async (form, action) => {
@@ -39,7 +43,9 @@
     const started = Date.now();
     const tick = async () => {
       if (Date.now() - started > LIMIT_MS) {
-        show(form, "waiting", "O agente ainda não devolveu a posição. Atualize a página mais tarde, ou envie os .xls de contas a receber e a pagar.");
+        const box = form.querySelector(".month-files-positions");
+        if (box && box.dataset.state === "updating") return; // a última recebida continua valendo
+        show(form, "waiting", "A posição ainda não chegou. Volte a esta página mais tarde.");
         return;
       }
       if (document.hidden) {
@@ -48,12 +54,8 @@
       }
       try {
         const answer = await post(form, "position_status");
-        if (answer.state === "ready") {
-          show(form, "ready", READY);
-          return;
-        }
-        if (answer.state === "missing") {
-          show(form, "missing", answer.text);
+        if (!BUSY.has(answer.state)) {
+          show(form, answer.state, answer.text, answer.button);
           return;
         }
       } catch (error) {
@@ -66,25 +68,25 @@
 
   forms.forEach((form) => {
     const box = form.querySelector(".month-files-positions");
-    if (box && box.dataset.state === "waiting") follow(form);
+    if (box && BUSY.has(box.dataset.state)) follow(form);
     form.addEventListener("submit", async (event) => {
       if (!(event.submitter instanceof HTMLButtonElement) || event.submitter.value !== "request_positions") return;
       if (!window.fetch) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       const button = event.submitter;
+      const label = button.textContent;
+      const before = form.querySelector(".month-files-positions");
+      const state = before ? before.dataset.state : "missing";
       button.disabled = true;
       button.setAttribute("aria-busy", "true");
-      button.textContent = button.dataset.busyLabel || "Pedindo ao agente…";
+      button.textContent = button.dataset.busyLabel || "Pedindo…";
       try {
         const answer = await post(form, "request_positions");
-        show(form, answer.state === "ready" ? "ready" : "waiting", answer.state === "ready" ? READY : answer.text);
-        if (answer.state !== "ready") follow(form);
+        show(form, answer.state, answer.text, answer.button);
+        if (BUSY.has(answer.state)) follow(form);
       } catch (error) {
-        button.disabled = false;
-        button.removeAttribute("aria-busy");
-        button.textContent = "Buscar posição de títulos do Domínio";
-        show(form, "missing", `Não deu para pedir ao agente (${error.message}). Tente de novo.`);
+        show(form, state, `Não deu para pedir a posição (${error.message}). Tente de novo.`, label);
       }
     }, true);
   });

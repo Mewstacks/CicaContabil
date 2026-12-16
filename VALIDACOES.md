@@ -16920,3 +16920,19 @@ Executor Claude Code. Origem: “Sim, avisar”, responsável no chat, sobre o a
   (V-584 a V-586), não leitura do banco.
 - **Publicada** em 16/12/2026 na release v244 (commit `584d3336`), com autorização do responsável no chat: web e worker na v244,
   `/api/v1/health/live/` e `/ready/` com 200 e CSS servido igual ao do commit. O CI desse commit ainda estava rodando.
+
+## V-604 — D-530: posição de títulos do Domínio buscada sozinha (16/12/2026)
+
+Executor Claude Code. Origem: “Sim, automático”, responsável no chat.
+
+- **Busca:** ao entrar extrato de mês encerrado e a cada passagem do ciclo da D-448, a CICA pede só o que falta ou tem mais de 20 horas
+  (posição de abertura e do fim do mês, baixas e notas). Mês em andamento espera. Leitura feita antes de o mês acabar é refeita.
+- **Última recebida continua valendo** enquanto a nova espera o agente ou falha, na página do mês e no “Fechamento do mês”.
+- **Baixas atualizadas:** conferido no código que a leitura nova das baixas só tira da lista o que já está baixado no Domínio (D-477).
+- **Testes:** 11 novos em `tests/test_month_positions_cycle.py`, dados fictícios. Suíte completa local: 6764 aprovados, 60 pulados.
+  Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
+- **Navegador:** páginas estáticas com dados fictícios, 1280 px (mês e extrato) e 375 px (mês), sem rolagem lateral e sem erro no console.
+  O “Atualizar” foi exercitado com respostas simuladas: pedido, chegada e erro.
+- **Não verificado:** pedido automático com o agente real da CONTAD. Cada atualização guarda arquivos novos (as notas de novembro da
+  SURIA tinham 175 KB, V-573); os antigos continuam guardados, como na D-444.
+- **Não publicada.**

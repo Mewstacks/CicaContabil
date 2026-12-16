@@ -395,7 +395,7 @@ def test_positions_are_asked_in_the_background_and_followed(ready, monkeypatch):
     )
     monkeypatch.setattr(
         "apps.hub.month_sources_step.position_status",
-        lambda company, month: {"state": "waiting", "text": "buscando"},
+        lambda company, month: {"state": "waiting", "text": "buscando", "button": ""},
     )
     url = reverse("hub:reconciliation-source-month-files", args=[ready["source"].pk])
     response = ready["client"].post(
@@ -404,10 +404,10 @@ def test_positions_are_asked_in_the_background_and_followed(ready, monkeypatch):
     assert response.status_code == 200
     body = response.json()
     assert body["state"] == "waiting" and "anexos continuam liberados" in body["text"]
-    assert len(calls) == 1
+    assert len(calls) == 1 and calls[0]["refresh"] is True  # D-530: “Atualizar” pede outra
     response = ready["client"].post(
         url, {"action": "position_status", "month": "2026-10"}, HTTP_X_CICA_BACKGROUND="1"
     )
-    assert response.json() == {"state": "waiting", "text": "buscando"}
+    assert response.json() == {"state": "waiting", "text": "buscando", "button": ""}
     response = ready["client"].post(url, {"action": "position_status", "month": "x"})
     assert response.status_code == 400

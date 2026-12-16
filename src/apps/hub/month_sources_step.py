@@ -18,6 +18,7 @@ from django.db import transaction
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import urlencode
 from django.views.decorators.http import require_http_methods
 
@@ -276,31 +277,82 @@ def dominio_positions(
     return positions, missing
 
 
+POSITIONS_REQUESTED = (
+    "Pedido enviado. A posição chega em alguns minutos e esta página avisa; os anexos continuam "
+    "liberados."
+)
+
+
 def position_status(company: ClientCompany, month: date) -> dict[str, Any]:
+    """D-530: a situação da posição de títulos do Domínio e o botão que cabe nela ("" = nenhum)."""
+    from apps.hub.direct_use import direct_use_enabled
+    from apps.hub.dominio_source_requests import positions_pending
+
     jobs = month_sources(company, month)
-    # D-477: as baixas do mês (D-476) também; posição pedida antes delas mostra o botão de novo
-    states = [jobs[label] for label in DOMINIO_POSITIONS] + [month_settlements(company, month)]
-    if all(job is not None and job.state == "captured" for job in states):
-        notes = month_issued_notes(company, month)  # D-500: só o agente 1.0.16 lê as notas
-        return {
-            "state": "ready",
-            "text": "A posição de títulos e as baixas do mês do Domínio já estão aqui."
-            + (
-                ""
-                if notes is not None and notes.state == "captured"
-                else " As notas emitidas no mês chegam com o agente 1.0.16."
-            ),
-        }
-    if any(job is not None and job.state == "queued" for job in states):
+    # D-477: as baixas do mês (D-476) também
+    needed = [jobs[label] for label in DOMINIO_POSITIONS] + [month_settlements(company, month)]
+    pending = positions_pending(company, month)
+    if all(job is not None and job.state == "captured" for job in needed):
+        received = min(
+            job.completed_at or job.created_at
+            for job in (jobs["closing_position"], needed[-1])
+            if job is not None
+        )
+        text = f"Posição de títulos do Domínio de {timezone.localtime(received):%d/%m/%Y, %H:%M}."
+        if (
+            pending != "queued"
+            and month < _month_of(timezone.localdate())
+            and (_month_of(timezone.localdate(received)) <= month)
+        ):
+            text += " Ela foi lida antes de o mês acabar: atualize antes de enviar os documentos."
+        notes = month_issued_notes(company, month)  # D-500
+        if notes is None or notes.state != "captured":
+            text += " As notas emitidas no mês ainda não chegaram."
+        if _read_without_position(company, month):
+            text += (
+                " Os documentos foram lidos antes de ela chegar: envie-os de novo, para a CICA "
+                "conferir as baixas."
+            )
+        if pending == "queued":
+            return {
+                "state": "updating",
+                "text": text + " Uma mais recente está a caminho.",
+                "button": "",
+            }
+        return {"state": "ready", "text": text, "button": "Atualizar"}
+    if pending == "queued":
         return {
             "state": "waiting",
-            "text": "O agente está buscando a posição de títulos do Domínio. Atualize em alguns "
-            "minutos, ou envie os .xls de contas a receber e a pagar.",
+            "text": "A CICA está buscando a posição de títulos no Domínio. Espere ela chegar para "
+            "enviar os documentos.",
+            "button": "",
         }
-    return {
-        "state": "missing",
-        "text": "A posição de títulos do Domínio ainda não foi buscada.",
-    }
+    automatic = direct_use_enabled(company.organization)
+    if automatic and month >= _month_of(timezone.localdate()):
+        text = "A posição de títulos do Domínio é buscada sozinha quando o mês terminar."
+    elif pending == "failed":
+        text = "A posição de títulos do Domínio não pôde ser lida." + (
+            " A CICA tenta de novo sozinha." if automatic else ""
+        )
+    else:
+        text = "A posição de títulos do Domínio ainda não foi buscada." + (
+            " A CICA busca sozinha nas próximas horas." if automatic else ""
+        )
+    return {"state": "missing", "text": text, "button": "Buscar agora"}
+
+
+def _month_of(day: date) -> date:
+    return day.replace(day=1)
+
+
+def _read_without_position(company: ClientCompany, month: date) -> bool:
+    """D-530 item 5: algum extrato do mês teve os documentos lidos sem a posição do fim do mês."""
+    return any(
+        ((summary or {}).get("missing") or {}).get("has_reference") is False
+        for summary in MonthSourcesSummary.objects.filter(
+            organization=company.organization, company=company, month=month
+        ).values_list("summary", flat=True)
+    )
 
 
 def _sources(
@@ -677,6 +729,7 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
                 actor=cast(User, request.user),
                 month=month,
                 request=request,
+                refresh=True,  # D-530: “Atualizar” pede uma leitura nova
                 # D-476 e D-500: as baixas e as notas do mês vêm com a posição
                 kinds=frozenset({Kind.TITLE_POSITION, Kind.SETTLEMENTS, Kind.ISSUED_NOTES}),
             )
@@ -689,16 +742,10 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
                 return JsonResponse(
                     {
                         **position_status(source.company, month),
-                        "text": "Pedido enviado ao agente. A posição de títulos e as baixas do "
-                        "mês chegam em alguns minutos; esta página avisa aqui, e os anexos "
-                        "continuam liberados.",
+                        "text": POSITIONS_REQUESTED,
                     }
                 )
-            messages.success(
-                request,
-                "Pedido enviado ao agente: a posição de títulos e as baixas do mês do Domínio "
-                "chegam em alguns minutos. Atualize esta página para ver.",
-            )
+            messages.success(request, POSITIONS_REQUESTED)
         return redirect(back)
     if not form.is_valid():
         messages.error(request, form.error_text())

@@ -121,8 +121,8 @@ prontos e quais aguardam o Razão atualizado daquele mês.
      esperar* adianta.
   3. No passo 3, clique em *Baixar arquivo* e importe no Domínio.
   - **Ficaram de fora do arquivo:** o que não tem uma conta certa aparece no passo 3, com o motivo. Lance no Domínio
-    ou abra a conta para decidir. Sem a posição de títulos do fim do mês, nenhuma baixa entra; use *Buscar posição de
-    títulos do Domínio* ou envie os .xls.
+    ou abra a conta para decidir. Sem a posição de títulos do fim do mês, nenhuma baixa entra. A CICA a busca
+    sozinha no Domínio quando o mês termina e mostra no passo 2 a data e a hora dela; *Atualizar* pede outra na hora.
   - **Sem conferir:** aviso de que o Domínio não informou o Razão daquela conta. Confira-a antes de importar.
   - **Algo mudou depois?** Enquanto ninguém baixou o arquivo, a CICA o troca por um completo. Depois de baixado, ela
     gera outro só com o que surgiu. Para refazer um arquivo baixado e **não** importado, use *Descartar*.

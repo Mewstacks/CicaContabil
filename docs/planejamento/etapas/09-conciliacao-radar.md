@@ -173,6 +173,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   publicada na v243.
 - [x] D-529: o arquivo com lançamentos que já estão no Domínio avisa para não importar (V-603);
   publicada na v244.
+- [x] D-530: a posição de títulos do Domínio é buscada sozinha (V-604); ainda não publicada.
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

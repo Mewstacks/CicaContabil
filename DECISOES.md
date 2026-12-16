@@ -9110,3 +9110,21 @@ Code. Completa a D-509 e a D-512; vale só no uso direto (D-393).
    bloqueado nem descartado sozinho.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio.
+
+## D-530 — PC-33: a posição de títulos do Domínio é buscada sozinha (16/12/2026)
+
+Origem: responsável, 16/12/2026: “por que isso não é feito automático?” e “Sim, automático” para a proposta. Executor Claude Code.
+Vale no uso direto (D-393). Muda a D-448 item 3 (“as posições de títulos não são repetidas”) e, para as posições, a D-444 item 3.
+
+1. **Busca sozinha:** quando entra extrato de um mês já encerrado, a CICA pede ao agente a posição de títulos, as baixas e as notas
+   do mês (D-432, D-476, D-500). Extrato de mês em andamento espera o mês terminar. A passagem de cada 2 horas (D-448) pede o que faltar.
+2. **Atualização:** no máximo uma vez a cada 20 horas, enquanto o mês estiver na janela da D-448 ou com item em aberto (D-451). Fora
+   disso, uma vez por mês, depois que ele termina. Pedido que não deu certo é tentado de novo, com o mesmo intervalo de 20 horas.
+3. **Enquanto a nova não chega, vale a última recebida.** Antes, o pedido novo deixava o mês sem posição até o agente responder.
+4. **Tela:** sai o botão “Buscar posição de títulos do Domínio”. Fica a situação, com a data e a hora da posição, e “Atualizar” (ou
+   “Buscar agora”, se nenhuma chegou).
+5. **Documentos lidos antes da posição:** a tela avisa para enviar de novo. A CICA não guarda os arquivos (D-462) e não relê sozinha.
+6. **Autoria:** o pedido sai em nome de quem enviou um extrato do mês ou, sem ele, de quem revisou o vínculo da conta, se ainda tiver
+   acesso à empresa. Sem ninguém assim, nada é pedido e o botão continua disponível.
+
+Só leitura no Domínio. Sem migração, IA, custo novo ou mensagem externa.

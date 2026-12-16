@@ -5833,3 +5833,9 @@ na execução. Só teste; sem deploy.
 
 - [x] D-529 registrada antes do código (“Sim, avisar”, responsável no chat); aviso nas três telas e testes (V-603).
 - [x] Publicada na release v244, com autorização do responsável no chat.
+
+### 16/12/2026 — D-530/V-604: posição de títulos do Domínio buscada sozinha
+
+- [x] D-530 registrada antes do código (“Sim, automático”, responsável no chat); busca automática, tela e testes (V-604).
+- [ ] Publicação: depende de autorização do responsável.
+- [ ] Depois de publicar: conferir no log o primeiro pedido automático e a resposta do agente da CONTAD.

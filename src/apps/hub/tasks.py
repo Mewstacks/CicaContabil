@@ -112,6 +112,7 @@ def dominio_statement_cycle_task() -> int:
     """D-448: uma mensagem por conta vinculada pelo extrato do Domínio."""
     from apps.hub.dominio_statement_cycle import cycle_accounts
     from apps.hub.manual_statement_cycle import manual_accounts
+    from apps.hub.month_positions_cycle import position_companies
     from apps.hub.plan_ledger_link import link_accounts
 
     accounts = [str(account.pk) for account in cycle_accounts()]
@@ -121,7 +122,17 @@ def dominio_statement_cycle_task() -> int:
     manual = [str(account.pk) for account in manual_accounts()]  # D-456: extrato enviado à mão
     for account_id in manual:
         manual_statement_ledger_account_task.delay(account_id)
+    for company in position_companies():  # D-530: posição de títulos, baixas e notas do mês
+        month_positions_company_task.delay(str(company.pk))
     return len(accounts) + len(manual)
+
+
+@shared_task(name="hub.month_positions_company")  # type: ignore[untyped-decorator]
+def month_positions_company_task(company_id: str) -> dict[str, Any]:
+    """D-530: posição de títulos do Domínio pedida sozinha para os meses encerrados."""
+    from apps.hub.month_positions_cycle import run_company_safely
+
+    return run_company_safely(company_id)
 
 
 @shared_task(name="hub.dominio_statement_cycle_account")  # type: ignore[untyped-decorator]
@@ -385,6 +396,9 @@ def process_reconciliation_run(self: Any, run_id: str) -> dict[str, int | str]:
         from apps.hub.auto_confirm import auto_confirm_after_run
 
         auto_confirm_after_run(run_id)
+        from apps.hub.month_positions_cycle import request_after_run
+
+        request_after_run(run_id)  # D-530
     return result
 
 

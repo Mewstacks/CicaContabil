@@ -550,7 +550,7 @@ def _positions(
     request: HttpRequest, company: ClientCompany, start: date, back: str, action: str
 ) -> HttpResponse:
     from apps.hub.dominio_source_requests import Kind, SourceRequestError, request_month_sources
-    from apps.hub.month_sources_step import position_status
+    from apps.hub.month_sources_step import POSITIONS_REQUESTED, position_status
 
     background = request.headers.get("X-CICA-Background") == "1"
     if action == "position_status":
@@ -561,6 +561,7 @@ def _positions(
             actor=cast(User, request.user),
             month=start,
             request=request,
+            refresh=True,  # D-530: “Atualizar” pede uma leitura nova
             kinds=frozenset({Kind.TITLE_POSITION, Kind.SETTLEMENTS, Kind.ISSUED_NOTES}),
         )
     except SourceRequestError as exc:
@@ -568,13 +569,9 @@ def _positions(
             return JsonResponse({"detail": str(exc)}, status=400)
         messages.error(request, str(exc))
         return redirect(back)
-    text = (
-        "Pedido enviado ao agente. A posição de títulos e as baixas do mês chegam em alguns "
-        "minutos; esta página avisa aqui, e os anexos continuam liberados."
-    )
     if background:
-        return JsonResponse({**position_status(company, start), "text": text})
-    messages.success(request, text)
+        return JsonResponse({**position_status(company, start), "text": POSITIONS_REQUESTED})
+    messages.success(request, POSITIONS_REQUESTED)
     return redirect(back)
 
 
