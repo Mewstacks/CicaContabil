@@ -9016,3 +9016,18 @@ diferença líquida da D-516 (item 4); vale só no uso direto (D-393).
 5. Movimento já resolvido um a um na v237 continua valendo e é descontado do que falta.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio.
+
+## D-524 — PC-33: “Para você decidir” reúne todas as contas do mês numa lista só (16/12/2026)
+
+Origem: responsável, 16/12/2026, com a página da aplicação da SURIA dizendo “BANCO SICREDI: 3 para decidir · Abrir”: “por que não
+está tudo junto, por que isso está separado e os do Sicredi em uma tela separada?”; e “Sim, juntar” para a proposta. Executor
+Claude Code. Revê o item 1 da D-522 só no que mostra das outras contas; vale só no uso direto (D-393).
+
+1. **Uma lista só:** na página de qualquer extrato do mês, “Para você decidir” traz os itens de todas as contas da empresa na
+   competência, separados pelo nome da conta, com a do extrato aberto primeiro. Sai o link “Abrir” para a outra conta.
+2. **Mesmas ações:** cada item tem as contas sugeridas, o ajuste, “Lançar”, “Não lançar” e “Desfazer”, e a pessoa continua na
+   página em que estava. Cada conta segue com a própria conferência contra o Razão dela.
+3. **Contagem:** o número do título, a situação no topo e o aviso do passo 3 somam o mês inteiro.
+4. “Lançar os preenchidos” continua por conta. O arquivo do Domínio já era um só para o mês.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio.

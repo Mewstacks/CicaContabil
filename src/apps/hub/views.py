@@ -11617,9 +11617,7 @@ def _direct_use_export_and_rules(
     context.update(
         direct_use_exports=exports,
         direct_use_month_depara_url=(  # D-520, D-521
-            reverse(
-                "hub:reconciliation-month-depara", args=[source.company_id, f"{start:%Y-%m}"]
-            )
+            reverse("hub:reconciliation-month-depara", args=[source.company_id, f"{start:%Y-%m}"])
             if start and account
             else ""
         ),
@@ -11701,6 +11699,9 @@ def _direct_use_source_summary(
     if month_files is not None and missing and not posted_state(missing):
         shown = without_booked(source, missing) or {}  # D-516: o mesmo que a tabela mostra
         undecided = len(left_groups(source, month_files.summary or {}, shown, suggest=False))
+    undecided += sum(  # D-524: a lista desta página traz as outras contas do mês
+        row["left"] for row in context.get("month_rows") or [] if row["source"].pk != source.pk
+    )
     from apps.hub.month_missing import approved_count
 
     # D-471: as baixas do passo 3 (sem movimento do extrato) também vão no arquivo.

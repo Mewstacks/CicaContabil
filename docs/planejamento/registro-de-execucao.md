@@ -5801,4 +5801,10 @@ na execução. Só teste; sem deploy.
 
 - [x] D-523 registrada antes do código (pedido do responsável no chat); o que falta em receita e imposto, e testes (V-597).
 - [x] Publicada na release v238 em 16/12/2026, autorizada pelo responsável (V-597).
-- [ ] Conferência na tela real da SURIA depois de publicada: esperado 73,15 de rendimento e 20,82 de imposto.
+- [x] Conferida na tela real da SURIA pelo print do responsável: 73,15 de rendimento e 20,82 de imposto (V-598).
+
+### 16/12/2026 — D-524/V-598: “Para você decidir” com todas as contas do mês numa lista só
+
+- [x] D-524 registrada antes do código (aprovada pelo responsável no chat); lista única, contagem do mês e testes (V-598).
+- [ ] Publicação autorizada pelo responsável em 16/12/2026; em andamento.
+- [ ] Conferência na tela real da SURIA depois de publicada.

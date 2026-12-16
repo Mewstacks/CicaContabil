@@ -16807,3 +16807,21 @@ Executor Claude Code. Origem: os 20 rendimentos da SURIA eram oferecidos um a um
   main e em producao agora”), com `fly deploy --remote-only` da `main`. Web e worker na v238 (worker reserva parado, como
   antes); `/api/v1/health/live/` e `/ready/` respondem 200; o CSS servido tem o mesmo hash do commit. CI `49804155139` em
   andamento no registro.
+
+## V-598 — D-524: “Para você decidir” com todas as contas do mês numa lista só (16/12/2026)
+
+Executor Claude Code. Origem: na página da aplicação da SURIA, os 3 itens do Banco Sicredi ficavam atrás de um link.
+
+- **D-523 na tela real (print do responsável):** SURIA em 11/2026 mostra 73,15 de rendimento (13 × 134) e 20,82 de IRRF
+  (232 × 13), como calculado na V-597.
+- **Comportamento:** a página de qualquer extrato traz os itens de todas as contas do mês, separados pelo nome da conta, com as
+  mesmas ações; depois de lançar, a pessoa continua na mesma página. Título, situação do mês e aviso do passo 3 somam tudo.
+  O extrato ainda sem documentos lidos também mostra os itens das outras contas.
+- **Corrigido junto:** os ajustes ainda não lançados, guardados no navegador, agora são separados por conta; duas contas com
+  linhas iguais poderiam trocar ajustes.
+- **Testes:** casos novos em `tests/test_month_left.py`, dados fictícios. Suíte local em 8 partes: 5 aprovadas
+  sem falha e 3 em andamento, sem falha, no momento do commit. Ruff sem apontamentos. Sem
+  migração. O mypy não foi rodado (V-588).
+- **Navegador:** página estática com duas contas fictícias, 1280 px e 375 px, tema escuro, sem rolagem lateral e sem erro no
+  console; a volta do ajuste na conta certa foi exercitada. Lançar foi exercitado só pelos testes.
+- **Não verificado:** a tela real da SURIA com a D-524 e a importação do arquivo no Domínio.

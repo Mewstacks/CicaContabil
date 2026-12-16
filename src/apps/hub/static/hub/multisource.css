@@ -94,7 +94,7 @@
 .left-out-income+.data-table-wrap{border-top:1px solid var(--line)}
 .left-out-repeat{display:block;min-height:44px;padding:0;border:0;background:none;color:var(--blue);font:inherit;font-weight:650;text-align:left;cursor:pointer}
 .left-out-repeat:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
-.flagged-other{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0;padding:4px 22px;border-top:1px solid var(--line)}
+.left-out-owner{margin:0;padding:14px 0 8px;border-top:1px solid var(--line);font-size:1rem}
 @media(max-width:760px){.left-out-table td small,.left-out-actions{grid-column:2}.left-out-actions{justify-content:flex-start}.left-out-account{min-width:0}.left-out-table td{padding-inline:0}}
 /* D-515: aviso de IA parada */
 .month-files .ai-stopped{max-width:none;border-bottom:1px solid var(--line)}
@@ -121,4 +121,4 @@
 .multisource-bulk-list li>button{grid-area:drop;min-height:44px}.multisource-bulk-list li.multisource-bulk-clear{display:flex;justify-content:flex-end;padding:0;border:0;background:none}
 /* D-520 */
 .month-head-actions{display:flex;flex-wrap:wrap;gap:10px}
-@media(max-width:760px){.flagged-entries,.flagged-other{padding-inline:16px}.left-out-repeat{grid-column:2}}
+@media(max-width:760px){.flagged-entries{padding-inline:16px}.left-out-repeat{grid-column:2}}

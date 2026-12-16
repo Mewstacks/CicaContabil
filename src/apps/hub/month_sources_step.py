@@ -391,12 +391,9 @@ def step_context(
     missing_view = _missing_view(source, missing, (summary.summary or {}) if summary else {})
     from apps.hub.month_left import account_options
 
-    # D-522: a tabela desta conta, e onde estão as das outras contas do mês
-    others = [
-        row
-        for row in context.get("month_rows") or []
-        if row["left"] and row["source"].pk != source.pk
-    ]
+    # D-524: a mesma lista traz as outras contas do mês, com o que falta e o que já foi resolvido
+    others = [row for row in context.get("month_file_left") or [] if row["source"].pk != source.pk]
+    left_count = (missing_view or {}).get("left_count", 0) + sum(row["left"] for row in others)
     views = [missing_view or {}, *(row["missing"] for row in others)]
     listed = frozenset(
         movement
@@ -411,20 +408,10 @@ def step_context(
     )
     return {
         "month_files_missing": missing_view,
-        "month_files_undecided": (missing_view or {}).get("left_count", 0)
-        + len((month_files or {}).get("flagged") or []),
-        "month_files_others": [
-            {
-                "account": row["account"],
-                "count": row["left"],
-                "url": reverse("hub:reconciliation-source-review", args=[row["source"].pk])
-                + "#para-voce-decidir",
-            }
-            for row in others
-        ],
-        "left_options": account_options(source.company)
-        if can_write and missing_view and missing_view["left_count"]
-        else [],
+        "month_files_undecided": left_count + len((month_files or {}).get("flagged") or []),
+        "month_files_others": others,
+        "month_files_account": getattr(source.financial_account, "name", ""),
+        "left_options": account_options(source.company) if can_write and left_count else [],
         "month_files_posted": posted_state(missing),
         "month_files_month": f"{month:%Y-%m}" if month else "",
         "multisource_classify_url": reverse("hub:reconciliation-multisource-classify"),

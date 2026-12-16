@@ -308,6 +308,57 @@ def test_the_same_settlement_read_with_two_statements_is_shown_once(left, payer)
     assert shown() == [False, False] and _hand_entries().count() == 1
 
 
+def _second_account(left, rows):
+    """Outra conta do mês com a lista dela."""
+    other = _second_statement(left)
+    MonthSourcesSummary.objects.create(
+        organization=left["org"],
+        source_file=other,
+        company=left["company"],
+        month=left["summary"].month,
+        summary={"missing": {"error": "", "entries": [], "left_out": rows}},
+    )
+    return other
+
+
+def test_one_list_has_every_account_of_the_month(left):
+    """D-524: os itens da outra conta aparecem, são ajustados e lançados nesta página."""
+    row = {**_row("TARIFA ITAU", "12,00", FLAGGED_REASON), "date": "2026-10-20"}
+    other = _second_account(left, [row])
+    other_url = reverse("hub:reconciliation-source-month-files", args=[other.pk])
+    page = reverse("hub:reconciliation-source-review", args=[left["source"].pk])
+    key = row_keys([row])[0]
+
+    html = _review(left)
+    block = html[html.index('id="para-voce-decidir"') : html.index("month-files-detail")]
+    own, second = block.split(f'id="ficaram-{other.pk}"')
+    assert "Para você decidir (3)" in own and "PIX FICTICIO" in own and "TARIFA ITAU" not in own
+    assert "Itaú (1)" in second and f'action="{other_url}"' in second
+    assert f'value="left:launch:{key}"' in second and "para decidir</span>" not in block
+    assert html.count('id="contas-do-plano"') == 1
+    assert "Falta decidir 3 itens" in html  # o aviso do passo 3 soma o mês
+
+    response = left["client"].post(
+        other_url,
+        {"action": f"left:launch:{key}", f"debit-{key}": "227", "next": page},
+        follow=True,
+    )
+    assert response.redirect_chain[-1][0].startswith(page)
+    entry = _hand_entries().get()
+    assert _lines(entry) == {("debit", "227", 1200), ("credit", "9", 1200)}
+    html = _review(left)
+    second = html.split(f'id="ficaram-{other.pk}"')[1].split("month-files-detail")[0]
+    assert "Para você decidir (2)" in html and "Resolvidos por você (1)" in second
+
+
+def test_statement_not_read_yet_shows_what_the_others_have(left):
+    other = _second_statement(left)  # sem os documentos do mês
+    html = left["client"].get(reverse("hub:reconciliation-source-review", args=[other.pk]))
+    html = html.content.decode()
+    assert f'id="ficaram-{left["source"].pk}"' in html and "PIX FICTICIO" in html
+    assert "Para você decidir (2)" in html and 'id="contas-do-plano"' in html
+
+
 def test_who_only_reads_has_no_buttons(left):
     from django.template.loader import render_to_string
 

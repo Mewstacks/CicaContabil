@@ -101,9 +101,9 @@ document.addEventListener("change", (event) => {
   const store = `cica-left-out:${window.location.pathname}`;
   document.addEventListener("submit", (event) => {
     if (event.defaultPrevented || !event.target.matches(".left-out-form")) return;
-    const edited = [...document.querySelectorAll(".left-out-account")]
+    const edited = [...document.querySelectorAll(".left-out-form .left-out-account")]
       .filter((input) => input.value !== input.defaultValue)
-      .map((input) => [input.name, input.value]);
+      .map((input) => [input.form.getAttribute("action"), input.name, input.value]);
     try { sessionStorage.setItem(store, JSON.stringify(edited)); } catch { /* sem armazenamento, só não guarda */ }
   });
   document.addEventListener("DOMContentLoaded", () => {
@@ -112,8 +112,9 @@ document.addEventListener("change", (event) => {
       edited = JSON.parse(sessionStorage.getItem(store) || "[]");
       sessionStorage.removeItem(store);
     } catch { return; }
-    edited.forEach(([name, value]) => {
-      const input = document.querySelector(`.left-out-account[name="${CSS.escape(name)}"]`);
+    // D-524: duas contas do mês podem ter linhas com o mesmo nome; vale a do mesmo formulário.
+    edited.forEach(([action, name, value]) => {
+      const input = document.querySelector(`.left-out-form[action="${CSS.escape(action)}"] .left-out-account[name="${CSS.escape(name)}"]`);
       if (input) { input.value = value; input.title = value; }
     });
   });
