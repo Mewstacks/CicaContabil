@@ -16861,4 +16861,7 @@ Executor Claude Code. Origem: pedido do responsável no chat, com o passo 2 da S
   local: 6740 aprovados, 60 pulados. Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
 - **Navegador:** página estática com dados fictícios, 1280 px e 375 px, tema escuro, sem rolagem lateral e sem erro no console.
 - **Não verificado:** quais arquivos aparecem na SURIA; a lista depende do que cada leitura guardou.
-- **Não publicada.**
+- **Publicação:** commit `9bb585e9`; release v240 → v241 em 16/12/2026, autorizada pelo responsável no chat (“pode publicar na
+  main e em producao agora”), com `fly deploy --remote-only` da `main`. Web e worker na v241 (worker reserva parado, como
+  antes); `/api/v1/health/live/` e `/ready/` respondem 200; o CSS servido tem o mesmo hash do commit. CI `49816073932` em
+  andamento no registro.
