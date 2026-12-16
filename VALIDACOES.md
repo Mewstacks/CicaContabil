@@ -16969,4 +16969,15 @@ Executor Claude Code. Origem: “Sim, preparar”, responsável no chat.
 - **Versão:** 1.0.17 no pacote, no script de atualização e nos testes de atualização do CI, agora a partir do 1.0.16 instalado na CONTAD.
 - **Não verificado:** MSI, instalação e atualização 1.0.16 → 1.0.17 no Windows, que só rodam no CI; tempo real da fila no SVAPL02; os scripts
   PowerShell não foram interpretados aqui, porque este computador não tem PowerShell. O mypy não foi rodado (V-588).
-- **Nada publicado nem instalado.**
+- **Servidor publicado** em 16/12/2026 na release v247 (commit `d080c0b0`), com autorização do responsável no chat (“Sim, os dois”):
+  web e worker na v247, `/api/v1/health/live/` e `/ready/` com 200.
+- **Instalador:** CI 49862349079, jobs `agent` e `agent-package` verdes, com a atualização 1.0.16 → 1.0.17 e as de 1.0.11 e 1.0.12; o job
+  `verify` (servidor) ainda rodava na hora da instalação. Release `agent-v1.0.17`, MSI SHA-256
+  df95ce90ae929221b350253921e2d8301e999d9f65759084870c03992bb2a9c4.
+- **SVAPL02 atualizado pelo SSH às 15:11:** 1.0.16.0 → 1.0.17, MSI código 0, sem reinício; 5 SHA-256 iguais antes de instalar; bytes
+  protegidos da configuração preservados; serviço `Running`/`Auto`/`LocalSystem`; ciclo concluído depois da atualização, no mesmo
+  estado de antes (`source_review_required`). Recibo em
+  `C:\Users\cica-ssh\Downloads\CICA-CONTAD-Upgrade-1.0.17-3d0a7bc946d048ef89da3794b4423c1e`.
+- **Fila da primeira busca (D-530), ainda com o 1.0.16:** as 41 leituras terminaram às 14:55.
+- **Ainda não medido:** o tempo de uma fila com o 1.0.17, que depende da próxima fila real. O aviso de versão
+  (`EDGE_AGENT_LATEST_VERSION`) não foi mudado.

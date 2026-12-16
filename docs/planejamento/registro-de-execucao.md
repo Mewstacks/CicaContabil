@@ -5845,4 +5845,5 @@ na execução. Só teste; sem deploy.
 ### 16/12/2026 — D-531/V-606: agente 1.0.17 com leitura em sequência
 
 - [x] D-531 registrada antes do código (“Sim, preparar”, responsável no chat); agente, prioridade na fila e testes (V-606).
-- [ ] Publicação do servidor, release do agente 1.0.17 e instalação no SVAPL02: dependem de autorização do responsável.
+- [x] Servidor na v247, release `agent-v1.0.17` e SVAPL02 atualizado às 15:11, com autorização do responsável no chat.
+- [ ] Medir no log a próxima fila com o agente 1.0.17.
