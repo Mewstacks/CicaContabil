@@ -16798,8 +16798,12 @@ Executor Claude Code. Origem: os 20 rendimentos da SURIA eram oferecidos um a um
   imposto 20,82 (34,14 − 13,32), líquido 52,33. É cálculo, não leitura da tela real.
 - **Testes:** casos novos em `tests/test_month_left.py`, dados fictícios: o que falta, contas do Razão, dois pares no arquivo,
   contas que não fecham (só a diferença líquida), Domínio com valor a mais, decisão da v237 descontada, mês do zero e a página.
-  Suíte local em 6 partes: 5 aprovadas sem falha; a sexta
-  estava na metade, sem falha, quando o responsável pediu para publicar logo. Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
+  Suíte completa local, em 6 partes: 6739 aprovados,
+  60 pulados. A sexta parte terminou durante a publicação, porque o responsável pediu para publicar logo. Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
 - **Navegador:** página estática com dados fictícios, 1280 px e 375 px, tema escuro, sem rolagem lateral e sem erro no console.
   Os botões foram exercitados só pelos testes.
-- **Não verificado:** a tela real da SURIA com a D-523 e a importação do arquivo no Domínio. Não publicada.
+- **Não verificado:** a tela real da SURIA com a D-523 e a importação do arquivo no Domínio.
+- **Publicação:** commit `19e3b33b`; release v237 → v238 em 16/12/2026, autorizada pelo responsável no chat (“pode publicar na
+  main e em producao agora”), com `fly deploy --remote-only` da `main`. Web e worker na v238 (worker reserva parado, como
+  antes); `/api/v1/health/live/` e `/ready/` respondem 200; o CSS servido tem o mesmo hash do commit. CI `49804155139` em
+  andamento no registro.

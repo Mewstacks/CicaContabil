@@ -5800,5 +5800,5 @@ na execução. Só teste; sem deploy.
 ### 16/12/2026 — D-523/V-597: não sugerir o rendimento que o Domínio já tem, só o que falta
 
 - [x] D-523 registrada antes do código (pedido do responsável no chat); o que falta em receita e imposto, e testes (V-597).
-- [ ] Publicação: depende de autorização do responsável.
+- [x] Publicada na release v238 em 16/12/2026, autorizada pelo responsável (V-597).
 - [ ] Conferência na tela real da SURIA depois de publicada: esperado 73,15 de rendimento e 20,82 de imposto.
