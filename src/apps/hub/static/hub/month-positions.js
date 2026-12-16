@@ -28,7 +28,8 @@
   const post = async (form, action) => {
     const body = new FormData(form);
     body.set("action", action);
-    const response = await fetch(form.action, {
+    // form.action seria o botão de name="action", não o endereço
+    const response = await fetch(form.getAttribute("action"), {
       method: "POST",
       credentials: "same-origin",
       headers: { "X-CICA-Background": "1", "X-CSRFToken": body.get("csrfmiddlewaretoken") || "" },

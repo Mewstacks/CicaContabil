@@ -9128,3 +9128,9 @@ Vale no uso direto (D-393). Muda a D-448 item 3 (“as posições de títulos n�
    acesso à empresa. Sem ninguém assim, nada é pedido e o botão continua disponível.
 
 Só leitura no Domínio. Sem migração, IA, custo novo ou mensagem externa.
+
+### D-530 — correção no mesmo dia: “Atualizar” não chegava ao servidor (16/12/2026)
+
+Origem: responsável, 16/12/2026, com a mensagem “Não deu para pedir a posição (o servidor não respondeu)”. O pedido ia para um endereço
+errado, defeito da tela desde a D-498. Corrigido sem mudar a regra. Quem vê a página sem vínculo com o escritório (acesso de suporte)
+não vê “Atualizar”, porque o pedido ao agente exige usuário do escritório; para essa pessoa, vale a busca sozinha.

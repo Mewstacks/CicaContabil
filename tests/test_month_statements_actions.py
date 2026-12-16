@@ -10,6 +10,7 @@ from datetime import date
 
 import pytest
 from django.contrib.messages import get_messages
+from django.core.exceptions import PermissionDenied
 from django.urls import reverse
 from tests.test_depara_ledger import setup  # noqa: F401  (fixture reuse)
 from tests.test_dominio_sources import complete, source_office, statement_snapshot  # noqa: F401
@@ -395,7 +396,7 @@ def test_positions_are_asked_in_the_background_and_followed(ready, monkeypatch):
     )
     monkeypatch.setattr(
         "apps.hub.month_sources_step.position_status",
-        lambda company, month: {"state": "waiting", "text": "buscando", "button": ""},
+        lambda *_args: {"state": "waiting", "text": "buscando", "button": ""},
     )
     url = reverse("hub:reconciliation-source-month-files", args=[ready["source"].pk])
     response = ready["client"].post(
@@ -411,3 +412,25 @@ def test_positions_are_asked_in_the_background_and_followed(ready, monkeypatch):
     assert response.json() == {"state": "waiting", "text": "buscando", "button": ""}
     response = ready["client"].post(url, {"action": "position_status", "month": "x"})
     assert response.status_code == 400
+
+
+@pytest.mark.parametrize("page", ["month", "statement"])
+def test_position_request_refused_explains_why(ready, monkeypatch, page):
+    """D-530: sem permissão de pedir ao agente, a resposta explica em vez de um erro sem texto."""
+
+    def refuse(**_kwargs):
+        raise PermissionDenied
+
+    monkeypatch.setattr("apps.hub.month_sources_step.request_month_sources", refuse)
+    monkeypatch.setattr("apps.hub.dominio_source_requests.request_month_sources", refuse)
+    source = ready["source"]
+    url = (
+        reverse("hub:reconciliation-month-action", args=[source.company_id, "2026-10"])
+        if page == "month"
+        else reverse("hub:reconciliation-source-month-files", args=[source.pk])
+    )
+    response = ready["client"].post(
+        url, {"action": "request_positions", "month": "2026-10"}, HTTP_X_CICA_BACKGROUND="1"
+    )
+    assert response.status_code == 400
+    assert "Só um usuário do escritório pode pedir" in response.json()["detail"]

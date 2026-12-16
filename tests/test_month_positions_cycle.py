@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -147,7 +148,7 @@ def test_the_last_position_is_used_while_a_newer_one_is_on_the_way(office):
     assert positions_pending(company, NOV) == "queued"
     assert month_sources(company, NOV)["closing_position"] == first
     assert month_settlements(company, NOV) == settled
-    status = position_status(company, NOV)
+    status = position_status(company, NOV, user)
     assert status["state"] == "updating" and status["button"] == ""
     assert "de 16/12/2026, 10:10." in status["text"]
 
@@ -205,15 +206,15 @@ def test_the_status_says_the_date_and_what_to_do(office, monkeypatch):
     company, user = office
     source = _statement(company, user, date(2026, 11, 10))
     monkeypatch.setattr("django.utils.timezone.now", lambda: NOW)
-    assert position_status(company, date(2026, 12, 1))["text"] == (
+    assert position_status(company, date(2026, 12, 1), user)["text"] == (
         "A posição de títulos do Domínio é buscada sozinha quando o mês terminar."
     )
-    missing = position_status(company, NOV)
+    missing = position_status(company, NOV, user)
     assert missing["state"] == "missing" and missing["button"] == "Buscar agora"
     cycle.run_company(company, now=NOW)
-    assert position_status(company, NOV)["state"] == "waiting"
+    assert position_status(company, NOV, user)["state"] == "waiting"
     _receive(NOW)
-    assert position_status(company, NOV) == {
+    assert position_status(company, NOV, user) == {
         "state": "ready",
         "text": "Posição de títulos do Domínio de 16/12/2026, 10:10.",
         "button": "Atualizar",
@@ -225,12 +226,12 @@ def test_the_status_says_the_date_and_what_to_do(office, monkeypatch):
         month=NOV,
         summary={"missing": {"has_reference": False}},
     )
-    assert "envie-os de novo" in position_status(company, NOV)["text"]
+    assert "envie-os de novo" in position_status(company, NOV, user)["text"]
     summary.summary = {"missing": {"has_reference": True}}
     summary.save()
-    assert "envie-os de novo" not in position_status(company, NOV)["text"]
+    assert "envie-os de novo" not in position_status(company, NOV, user)["text"]
     DominioSourceCollection.objects.update(completed_at=datetime(2026, 11, 20, 9, 0, tzinfo=BRT))
-    assert "antes de o mês acabar" in position_status(company, NOV)["text"]
+    assert "antes de o mês acabar" in position_status(company, NOV, user)["text"]
 
 
 def test_the_manual_request_reads_again_what_already_came(office):
@@ -240,3 +241,17 @@ def test_the_manual_request_reads_again_what_already_came(office):
     _receive(NOW)
     request_month_sources(company=company, actor=user, month=NOV, kinds=kinds, refresh=True)
     assert _asked() == ALL
+
+
+def test_the_page_sends_the_request_to_the_form_address():
+    """O formulário tem um botão name="action": `form.action` seria o botão, não o endereço."""
+    script = Path("src/apps/hub/static/hub/month-positions.js").read_text()
+    assert 'fetch(form.getAttribute("action")' in script and "fetch(form.action" not in script
+
+
+def test_someone_outside_the_office_has_no_button(office, membership):
+    company, user = office
+    assert position_status(company, NOV, user)["button"] == "Buscar agora"
+    membership.is_active = False
+    membership.save()
+    assert position_status(company, NOV, user)["button"] == ""

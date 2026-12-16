@@ -16935,4 +16935,19 @@ Executor Claude Code. Origem: “Sim, automático”, responsável no chat.
   O “Atualizar” foi exercitado com respostas simuladas: pedido, chegada e erro.
 - **Não verificado:** pedido automático com o agente real da CONTAD. Cada atualização guarda arquivos novos (as notas de novembro da
   SURIA tinham 175 KB, V-573); os antigos continuam guardados, como na D-444.
+- **Publicada** em 16/12/2026 na release v245 (commit `595e08e4`), com autorização do responsável no chat: web e worker na v245,
+  `/api/v1/health/live/` e `/ready/` com 200, JS servido igual ao do commit e a tarefa nova carregada no worker. O CI desse commit
+  ainda estava rodando.
+
+## V-605 — D-530: “Atualizar” ia para o endereço errado; corrigido (16/12/2026)
+
+Executor Claude Code. Origem: responsável, com a mensagem “Não deu para pedir a posição (o servidor não respondeu)”.
+
+- **Causa, vista no log de produção (13:58):** `POST .../2026-11/[object HTMLButtonElement]`, resposta 404. O formulário tem um botão
+  `name="action"`, e `form.action` devolve o botão, não o endereço. O defeito vem da D-498 (11/12). A V-604 não o pegou porque a resposta
+  simulada no navegador ignorava o endereço.
+- **Correção:** o endereço é lido do atributo do formulário. As outras telas que usam `form.action` não têm controle com esse nome.
+- **Acesso de suporte:** sem vínculo com o escritório, o botão não aparece, e um pedido recusado explica o motivo.
+- **Testes:** 4 novos; 639 aprovados e 4 pulados nas telas do mês, uso direto, conciliação e fontes do Domínio. A suíte completa não foi
+  repetida localmente; o CI a roda. No navegador, o clique real saiu para `/acao/` e `/outros-arquivos/` nas duas telas.
 - **Não publicada.**

@@ -5837,5 +5837,7 @@ na execução. Só teste; sem deploy.
 ### 16/12/2026 — D-530/V-604: posição de títulos do Domínio buscada sozinha
 
 - [x] D-530 registrada antes do código (“Sim, automático”, responsável no chat); busca automática, tela e testes (V-604).
-- [ ] Publicação: depende de autorização do responsável.
+- [x] Publicada na release v245, com autorização do responsável no chat.
+- [x] Correção do “Atualizar”, que ia para o endereço errado desde a D-498 (V-605).
+- [ ] Publicação da correção: depende de autorização do responsável.
 - [ ] Depois de publicar: conferir no log o primeiro pedido automático e a resposta do agente da CONTAD.

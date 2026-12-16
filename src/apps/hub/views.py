@@ -11496,6 +11496,7 @@ def reconciliation_source_review(request: HttpRequest, source_id: str) -> HttpRe
                 context,
                 can_write=can_review_conference
                 and not cast(Organization, context["office"]).is_demo,
+                user=request.user,
             )
         )
         if context["month_files_detail"] and context["direct_use_summary"]["state"] != "old":

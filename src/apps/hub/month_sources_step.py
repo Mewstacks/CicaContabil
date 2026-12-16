@@ -283,8 +283,24 @@ POSITIONS_REQUESTED = (
 )
 
 
-def position_status(company: ClientCompany, month: date) -> dict[str, Any]:
-    """D-530: a situação da posição de títulos do Domínio e o botão que cabe nela ("" = nenhum)."""
+NOT_FROM_OFFICE = (
+    "Só um usuário do escritório pode pedir agora. A CICA busca a posição sozinha, a cada 2 horas."
+)
+
+
+def position_status(company: ClientCompany, month: date, user: Any) -> dict[str, Any]:
+    """D-530: a situação da posição de títulos do Domínio e o botão que cabe nela ("" = nenhum).
+
+    O acesso de suporte não tem vínculo com o escritório e não pode pedir: fica sem o botão."""
+    from apps.hub.dominio_source_requests import requester_allowed
+
+    status = _position_status(company, month)
+    if status["button"] and not requester_allowed(company, user):
+        status["button"] = ""
+    return status
+
+
+def _position_status(company: ClientCompany, month: date) -> dict[str, Any]:
     from apps.hub.direct_use import direct_use_enabled
     from apps.hub.dominio_source_requests import positions_pending
 
@@ -420,7 +436,7 @@ def ai_enabled(organization: Any) -> bool:
 
 
 def step_context(
-    source: ReconciliationSourceFile, context: dict[str, Any], *, can_write: bool
+    source: ReconciliationSourceFile, context: dict[str, Any], *, can_write: bool, user: Any
 ) -> dict[str, Any]:
     month = month_of(context)
     from apps.hub.month_missing import posted_state
@@ -484,7 +500,7 @@ def step_context(
         "month_files_can_write": can_write,
         "month_files_url": reverse("hub:reconciliation-source-month-files", args=[source.pk]),
         "month_files_positions": (
-            position_status(source.company, month) if form is not None and month else None
+            position_status(source.company, month, user) if form is not None and month else None
         ),
     }
 
@@ -720,7 +736,7 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
             month = form.fields["month"].clean(request.POST.get("month", ""))
         except forms.ValidationError:
             return JsonResponse({"detail": "Competência inválida."}, status=400)
-        return JsonResponse(position_status(source.company, month))
+        return JsonResponse(position_status(source.company, month, request.user))
     if request.POST.get("action") == "request_positions":
         try:
             month = form.fields["month"].clean(request.POST.get("month", ""))
@@ -733,15 +749,16 @@ def reconciliation_source_month_files(request: HttpRequest, source_id: str) -> H
                 # D-476 e D-500: as baixas e as notas do mês vêm com a posição
                 kinds=frozenset({Kind.TITLE_POSITION, Kind.SETTLEMENTS, Kind.ISSUED_NOTES}),
             )
-        except (SourceRequestError, forms.ValidationError) as exc:
+        except (SourceRequestError, forms.ValidationError, PermissionDenied) as exc:
+            detail = NOT_FROM_OFFICE if isinstance(exc, PermissionDenied) else _message(exc)
             if background:
-                return JsonResponse({"detail": _message(exc)}, status=400)
-            messages.error(request, _message(exc))
+                return JsonResponse({"detail": detail}, status=400)
+            messages.error(request, detail)
         else:
             if background:
                 return JsonResponse(
                     {
-                        **position_status(source.company, month),
+                        **position_status(source.company, month, request.user),
                         "text": POSITIONS_REQUESTED,
                     }
                 )

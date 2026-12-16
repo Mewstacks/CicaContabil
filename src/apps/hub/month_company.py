@@ -15,6 +15,7 @@ from datetime import date
 from typing import Any, cast
 
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Max, Q
 from django.db.models.functions import TruncMonth
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
@@ -474,7 +475,9 @@ def reconciliation_month(request: HttpRequest, company_id: str, month: str) -> H
             "left_options": account_options(company)
             if can_write and any(row["left"] for row in month_rows)
             else [],
-            "month_files_positions": position_status(company, start) if can_write else None,
+            "month_files_positions": position_status(company, start, request.user)
+            if can_write
+            else None,
             "multisource_classify_url": reverse("hub:reconciliation-multisource-classify"),
             "multisource_reread_url": reverse("hub:reconciliation-multisource-reread"),
         }
@@ -550,11 +553,11 @@ def _positions(
     request: HttpRequest, company: ClientCompany, start: date, back: str, action: str
 ) -> HttpResponse:
     from apps.hub.dominio_source_requests import Kind, SourceRequestError, request_month_sources
-    from apps.hub.month_sources_step import POSITIONS_REQUESTED, position_status
+    from apps.hub.month_sources_step import NOT_FROM_OFFICE, POSITIONS_REQUESTED, position_status
 
     background = request.headers.get("X-CICA-Background") == "1"
     if action == "position_status":
-        return JsonResponse(position_status(company, start))
+        return JsonResponse(position_status(company, start, request.user))
     try:
         request_month_sources(
             company=company,
@@ -564,13 +567,16 @@ def _positions(
             refresh=True,  # D-530: “Atualizar” pede uma leitura nova
             kinds=frozenset({Kind.TITLE_POSITION, Kind.SETTLEMENTS, Kind.ISSUED_NOTES}),
         )
-    except SourceRequestError as exc:
+    except (SourceRequestError, PermissionDenied) as exc:
+        detail = NOT_FROM_OFFICE if isinstance(exc, PermissionDenied) else str(exc)
         if background:
-            return JsonResponse({"detail": str(exc)}, status=400)
-        messages.error(request, str(exc))
+            return JsonResponse({"detail": detail}, status=400)
+        messages.error(request, detail)
         return redirect(back)
     if background:
-        return JsonResponse({**position_status(company, start), "text": POSITIONS_REQUESTED})
+        return JsonResponse(
+            {**position_status(company, start, request.user), "text": POSITIONS_REQUESTED}
+        )
     messages.success(request, POSITIONS_REQUESTED)
     return redirect(back)
 
