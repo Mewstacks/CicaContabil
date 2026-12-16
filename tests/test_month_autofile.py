@@ -429,3 +429,97 @@ def test_the_statement_page_has_the_file_before_the_razao(read):
     # D-522: a lista fica no passo 2; D-527: o passo do arquivo não repete o aviso
     assert html.index('id="para-voce-decidir"') < html.index('id="arquivo-dominio"')
     assert "Decidir no passo 2" not in html and "não entrou no arquivo" not in html
+
+
+def _statement_page(read):
+    url = reverse("hub:reconciliation-source-review", args=[read["source"].pk])
+    return read["client"].get(url).content.decode()
+
+
+def _only_repeated(read):
+    """O caso da SURIA: um arquivo só com o que o Domínio já tem."""
+    summary = MonthSourcesSummary.objects.get()
+    missing = {**summary.summary["missing"], "entries": []}
+    summary.summary = {**summary.summary, "missing": missing}
+    summary.save()
+    return _generate(read, include_already=True).export
+
+
+def test_a_file_with_what_dominio_has_says_not_to_import_it(read):
+    """D-529: antes, o arquivo repetido aparecia como pronto para importar."""
+    text = "Não importe este arquivo: os 2 lançamentos dele já estão no Domínio"
+    export = _only_repeated(read)
+    for _ in range(2):  # antes e depois de baixado
+        html = _page(read)
+        assert text in html and ">Não importar</span>" in html
+        assert "Não importar: repete o que já está no Domínio" in html
+        assert "Baixar arquivo" in html and "Pronto para importar" not in html
+        html = _statement_page(read)
+        assert text in html and "O arquivo tem lançamentos que já estão no Domínio" in html
+        assert "Arquivo do Domínio pronto" not in html and "Baixe e importe" not in html
+        assert "Não importar · 2 lançamentos" in html
+        _download(read, export)
+    html = read["client"].get(reverse("hub:reconciliation")).content.decode()
+    assert text in html and "Pronto para importar no Domínio." not in html
+    _discard(read, export)
+    assert text not in _page(read)
+
+
+def test_a_mixed_file_says_how_many_are_repeated(read):
+    _generate(read, include_already=True)
+    assert "2 dos 5 lançamentos já estão no Domínio e entrariam em dobro" in _page(read)
+
+
+def test_a_file_without_repeats_has_no_warning(read):
+    _generate(read)
+    for html in (_page(read), _statement_page(read)):
+        assert "Não importe" not in html and "Não importar" not in html
+    assert "Pronto para importar" in _page(read)
+
+
+def _similar(monkeypatch, *movements):
+    monkeypatch.setattr(
+        "apps.hub.double_booking.is_similar",
+        lambda index, movement: not movements or movement.pk in movements,
+    )
+
+
+def _all_from_the_statement(read, export):
+    """Todos os lançamentos do arquivo ligados a um movimento: dá para conferir cada um."""
+    other = NormalizedMovement.objects.filter(source_file=read["source"]).exclude(
+        pk__in=JournalEntry.objects.filter(movement__isnull=False).values("movement_id")
+    )
+    JournalEntry.objects.filter(pk__in=export.entry_ids, movement__isnull=True).update(
+        movement=other.first()
+    )
+
+
+def test_an_imported_file_is_not_called_repeated(read, monkeypatch):
+    """Baixado e, depois, no Razão: foi importado. Não é alerta, só “não importe de novo”."""
+    export = _generate(read).export
+    _all_from_the_statement(read, export)
+    _download(read, export)
+    _similar(monkeypatch)
+    html = _page(read)
+    assert "Os lançamentos deste arquivo já estão no Domínio. Não importe de novo." in html
+    assert "Não importe este arquivo" not in html and ">Já no Domínio</span>" in html
+    assert "No Domínio · 3 lançamentos" in _statement_page(read)
+
+
+def test_what_cannot_be_checked_is_said(read, monkeypatch):
+    """Baixa de título não tem movimento ligado: a tela não afirma que já está no Domínio."""
+    export = _generate(read).export
+    _download(read, export)
+    _similar(monkeypatch)
+    html = _page(read)
+    assert "1 dos 3 lançamentos já está no Domínio; os outros a CICA não consegue conferir" in html
+    assert ">Já no Domínio</span>" not in html and ">Já baixado</span>" in html
+
+
+def test_part_booked_by_the_office_after_the_download_is_a_warning(read, monkeypatch):
+    export = _generate(read).export
+    receipt = JournalEntry.objects.get(purpose="month_close", history="LIQ COBRANCA")
+    _all_from_the_statement(read, export)
+    _download(read, export)
+    _similar(monkeypatch, receipt.movement_id)
+    assert "1 dos 3 lançamentos já está no Domínio e entraria em dobro" in _page(read)

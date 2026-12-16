@@ -24,6 +24,7 @@ from apps.hub.models import (
     FinancialAccount,
     JournalEntry,
     MonthSourcesSummary,
+    MovementReconciliation,
     ReconciliationSourceFile,
 )
 from apps.organizations.models import Organization
@@ -118,6 +119,112 @@ def month_exports(company: ClientCompany, month: date) -> list[AccountingExport]
             period_start__lte=month_end(month),
             period_end__gte=month,
         ).order_by("-created_at", "-id")
+    )
+
+
+def chosen_counts(exports: list[AccountingExport]) -> dict[Any, int]:
+    """D-529: por arquivo, quantos lançamentos a pessoa levou sabendo que já estão no Domínio."""
+    ids = {str(pk) for export in exports for pk in export.entry_ids or []}
+    flagged = {
+        str(pk)
+        for pk in JournalEntry.objects.filter(
+            organization_id__in={export.organization_id for export in exports},
+            pk__in=ids,
+            already_in_dominio=True,
+        ).values_list("pk", flat=True)
+    }
+    return {
+        export.pk: sum(1 for pk in export.entry_ids or [] if str(pk) in flagged)
+        for export in exports
+    }
+
+
+def _in_ledger_now(exports: list[AccountingExport]) -> tuple[set[str], set[str]]:
+    """Lançamentos que o Razão tem agora e os que dá para conferir (com movimento do extrato)."""
+    from apps.hub.double_booking import is_similar, ledger_index
+
+    entries = list(
+        JournalEntry.objects.filter(
+            organization_id__in={export.organization_id for export in exports},
+            pk__in={str(pk) for export in exports for pk in export.entry_ids or []},
+            movement__financial_account__isnull=False,
+            already_in_dominio=False,
+        ).select_related("movement", "movement__financial_account")
+    )
+    confirmed = set(
+        MovementReconciliation.objects.filter(
+            movement_id__in={entry.movement_id for entry in entries},
+            state=MovementReconciliation.State.CONFIRMED,
+        ).values_list("movement_id", flat=True)
+    )
+    indexes: dict[Any, Any] = {}
+    booked = set()
+    for entry in entries:
+        movement = entry.movement
+        account = movement.financial_account if movement is not None else None
+        if movement is None or account is None:
+            continue
+        if account.pk not in indexes:
+            indexes[account.pk] = ledger_index(account)
+        index = indexes[account.pk]
+        if movement.pk in index.yields:  # o total do mês só cobre o dia quando não falta nada
+            found = not index.yields[movement.pk].difference
+        else:
+            found = movement.pk in confirmed or is_similar(index, movement)
+        if found:
+            booked.add(str(entry.pk))
+    return booked, {str(entry.pk) for entry in entries}
+
+
+def mark_repeated(rows: list[dict[str, Any]]) -> None:
+    """D-529: diz, em cada arquivo ainda sem recibo, se ele tem o que o Domínio já tem.
+
+    `repeated`: importar dobraria. `booked`: baixado e, depois, no Razão; foi importado."""
+    live = [row["export"] for row in rows if row["export"].state == AccountingExport.State.READY]
+    chosen = chosen_counts(live) if live else {}
+    booked, checked = _in_ledger_now(live) if live else (set(), set())
+    for row in rows:
+        ids = [str(pk) for pk in row["export"].entry_ids or []] if row["export"] in live else []
+        known = chosen.get(row["export"].pk, 0)
+        now = sum(1 for pk in ids if pk in booked)
+        imported = bool(
+            now and not known and row["downloaded"] and now == sum(1 for pk in ids if pk in checked)
+        )
+        row["booked"] = now if imported else 0
+        row["repeated"] = 0 if imported else known + now
+        if row["repeated"]:
+            row["notice"] = repeated_text(row["repeated"], len(ids))
+        else:
+            row["notice"] = booked_text(now, len(ids)) if imported else ""
+
+
+def booked_text(booked: int, total: int) -> str:
+    """O arquivo baixado que o Razão já tem; sem afirmar o que não dá para conferir."""
+    if booked < total:
+        return (
+            f"{booked} dos {total} lançamentos já {'estão' if booked != 1 else 'está'} no Domínio; "
+            "os outros a CICA não consegue conferir. Se já importou este arquivo, não importe de "
+            "novo."
+        )
+    return "Os lançamentos deste arquivo já estão no Domínio. Não importe de novo."
+
+
+def repeated_text(repeated: int, total: int) -> str:
+    if repeated >= total:
+        what = (
+            f"os {total} lançamentos dele já estão no Domínio e entrariam em dobro"
+            if total != 1
+            else "o lançamento dele já está no Domínio e entraria em dobro"
+        )
+        return f"Não importe este arquivo: {what}. Se ainda não importou, descarte-o."
+    what = (
+        f"{repeated} dos {total} lançamentos já estão no Domínio e entrariam em dobro"
+        if repeated != 1
+        else f"1 dos {total} lançamentos já está no Domínio e entraria em dobro"
+    )
+    return (
+        f"Não importe este arquivo: {what}. Se ainda não importou, descarte-o e gere outro só com "
+        "o que falta."
     )
 
 

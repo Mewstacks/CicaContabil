@@ -9092,3 +9092,21 @@ Completa a D-506; vale só no uso direto (D-393). Fora dele, nada muda.
 5. **Voltar:** a página do mês volta à conciliação por empresa, na mesma competência; a página do extrato volta ao mês.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio.
+
+## D-529 — PC-33: o arquivo com lançamentos que já estão no Domínio avisa para não importar (16/12/2026)
+
+Origem: responsável, 16/12/2026, com o arquivo de 3 lançamentos da SURIA (“por que o arquivo devolvido é tão pequeno?”) e “Sim,
+avisar” para a proposta. O arquivo é o de 15/12 (D-511), com 3 de 3 já no Domínio, e a tela o oferecia como pronto. Executor Claude
+Code. Completa a D-509 e a D-512; vale só no uso direto (D-393).
+
+1. **Aviso no passo do arquivo:** o arquivo que leva lançamentos já existentes no Domínio mostra quantos são e diz para não
+   importar, porque entrariam em dobro; orienta a descartar, se ainda não foi importado. “Baixar arquivo” continua, sem destaque.
+2. **Em todo lugar em que o arquivo aparece:** página do mês, página do extrato (título, passo e botão principal deixam de dizer
+   “pronto”, “baixe e importe”) e aba Exportações, onde o aviso considera só os levados por escolha (D-509).
+3. **Como a CICA sabe:** pela marca “já no Domínio” posta ao gerar e, nos outros lançamentos, pela conferência com o Razão de agora.
+4. **Arquivo importado do jeito normal:** baixado e, depois, com os lançamentos conferíveis no Razão, mostra “Já no Domínio · não
+   importe de novo”, sem alerta, e o passo continua feito.
+5. **Limite:** lançamento sem movimento do extrato ligado (diferença de rendimento, baixa de título) não é conferido. Nada é
+   bloqueado nem descartado sozinho.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio.

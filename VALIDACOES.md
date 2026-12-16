@@ -16902,3 +16902,20 @@ Executor Claude Code. Origem: pedido do responsável no chat, com a imagem da te
 - **Não verificado:** a tela com a carteira real.
 - **Publicada** em 16/12/2026 na release v243 (commit `7e1501f7`), com autorização do responsável no chat: web e worker na v243,
   `/api/v1/health/live/` e `/ready/` com 200 e CSS servido igual ao do commit. O CI desse commit ainda estava rodando.
+
+## V-603 — D-529: aviso no arquivo com lançamentos que já estão no Domínio (16/12/2026)
+
+Executor Claude Code. Origem: “Sim, avisar”, responsável no chat, sobre o arquivo de 3 lançamentos da SURIA.
+
+- **Aviso:** página do mês, página do extrato e aba Exportações dizem quantos lançamentos se repetem e para não importar. O título da
+  página do extrato deixa de dizer “pronto” e o botão principal leva ao arquivo, em vez de baixar.
+- **Arquivo importado do jeito normal:** depois que o Razão traz os lançamentos, mostra “Já no Domínio · não importe de novo”. Se
+  parte não dá para conferir (baixa de título sem movimento), a tela diz isso em vez de afirmar que tudo está lá.
+- **Testes:** 6 novos em `tests/test_month_autofile.py`, dados fictícios. Suíte completa local: 6753 aprovados, 60 pulados; depois
+  do último ajuste de texto, 502 testes das telas da conciliação aprovados. Ruff sem apontamentos. Sem migração. O mypy não foi
+  rodado (V-588).
+- **Navegador:** páginas estáticas com dados fictícios, 1280 px (três telas) e 375 px (página do mês), sem rolagem lateral e sem erro
+  no console.
+- **Não verificado:** a tela da SURIA com o arquivo real; que o arquivo colado no chat é o de 15/12 é conclusão pelos registros
+  (V-584 a V-586), não leitura do banco.
+- **Não publicada.**

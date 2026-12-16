@@ -171,6 +171,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   publicada na v242.
 - [x] D-528: conciliação por empresa como tela principal, com um botão por empresa e competência (V-602);
   publicada na v243.
+- [x] D-529: o arquivo com lançamentos que já estão no Domínio avisa para não importar (V-603); ainda não publicada.
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

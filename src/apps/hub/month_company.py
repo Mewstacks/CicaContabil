@@ -325,6 +325,7 @@ def file_context(
 ) -> dict[str, Any]:
     """D-512: o passo “Arquivo do Domínio”, igual na página do mês e na de cada extrato."""
     from apps.hub.month_autofile import (
+        mark_repeated,
         month_exports,
         unchecked_accounts,
         unfiled_count,
@@ -347,6 +348,7 @@ def file_context(
         }
         for item in month_exports(company, month)[:10]
     ]
+    mark_repeated(exports)  # D-529
     ready = pending + unfiled_count(company, month)
     latest = exports[0] if exports else None
     in_file = [row["source"] for row in month_rows if row["posted"] or row["pending"]]
@@ -358,6 +360,7 @@ def file_context(
         "month_file_to_download": latest is not None
         and latest["export"].state == AccountingExport.State.READY
         and not latest["downloaded"],
+        "month_file_repeated": latest["repeated"] if latest is not None else 0,
         "month_file_waiting": waiting_accounts(read, month) if pending else [],
         "month_file_unchecked": unchecked_accounts(in_file, month),
         "month_file_already": sum(row["already"] for row in month_rows),

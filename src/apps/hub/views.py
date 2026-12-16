@@ -9684,7 +9684,7 @@ def _reconciliation_v2_context(
         "normalized_movement_querystring": (
             movement_query_params.urlencode() if movement_query_params else ""
         ),
-        "accounting_exports": list(exports_page.object_list),
+        "accounting_exports": _with_repeated_notice(list(exports_page.object_list)),
         "accounting_exports_page": exports_page,
         "accounting_exports_querystring": (
             export_query_params.urlencode() if export_query_params else ""
@@ -11529,7 +11529,7 @@ def _direct_use_export_and_rules(
 ) -> None:
     """D-406: the Domínio file on the result page; D-521: the link to the month's DE-PARA."""
     from apps.hub.accounting_import import export_allowed
-    from apps.hub.month_autofile import was_downloaded
+    from apps.hub.month_autofile import mark_repeated, was_downloaded
     from apps.hub.month_company import discard_url
     from apps.hub.reconciliation_service import get_accounting_export_adapter
 
@@ -11560,6 +11560,17 @@ def _direct_use_export_and_rules(
                     "downloaded": was_downloaded(item),
                 }
             )
+    # D-529: o passo do arquivo já conferiu estes arquivos; confere só os que ele não mostrou.
+    known = {row["export"].pk: row for row in context.get("month_file_exports") or []}
+    for row in exports:
+        row.update(
+            {
+                key: known[row["export"].pk][key]
+                for key in ("booked", "repeated", "notice")
+                if row["export"].pk in known
+            }
+        )
+    mark_repeated([row for row in exports if "repeated" not in row])
     allowed = bool(
         can_export
         and start
@@ -11600,17 +11611,29 @@ def _direct_use_export_and_rules(
                 f" Falta decidir {left} ite{'ns' if left != 1 else 'm'} do mês." if left else ""
             )
         summary["action"], summary["href"] = "Baixar arquivo do Domínio", exports[0]["url"]
+        if exports[0]["repeated"]:  # D-529
+            summary["title"] = "O arquivo tem lançamentos que já estão no Domínio"
+            summary["text"] = exports[0]["notice"]
+            summary["action"], summary["href"] = "Ver o arquivo", "#arquivo-dominio"
     if exports and not context.get("month_file_waiting") and not context.get("month_file_ready"):
         # D-512: o passo conta o arquivo do mês, não só os movimentos deste extrato.
         done = exports[0]["export"].state == AccountingExport.State.CONFIRMED
         count = exports[0]["count"]
         for step in summary["steps"]:
             if step.get("anchor") == "arquivo-dominio":
-                step["detail"] = (
-                    f"{'Importado' if done else 'Pronto'} · {count} lançamento"
-                    f"{'s' if count != 1 else ''}"
+                state = (
+                    "Não importar"
+                    if exports[0]["repeated"]
+                    else "Importado"
+                    if done
+                    else "No Domínio"
+                    if count and exports[0]["booked"] == count
+                    else "Pronto"
                 )
-                step["done"] = not context.get("month_file_to_download")
+                step["detail"] = f"{state} · {count} lançamento{'s' if count != 1 else ''}"
+                step["done"] = not (
+                    context.get("month_file_to_download") or exports[0]["repeated"]
+                )
         _mark_steps(summary["steps"])
     wanted = request.GET.get("baixar", "")
     context["direct_use_auto_download"] = next(
@@ -11631,6 +11654,20 @@ def _direct_use_export_and_rules(
             else ""
         ),
     )
+
+
+def _with_repeated_notice(exports: list[Any]) -> list[Any]:
+    """D-529: na aba Exportações, o arquivo que leva por escolha o que já está no Domínio."""
+    from apps.hub.month_autofile import chosen_counts, repeated_text
+
+    live = [item for item in exports if item.state == AccountingExport.State.READY]
+    counts = chosen_counts(live) if live else {}
+    for item in exports:
+        repeated = counts.get(item.pk, 0)
+        item.repeated_notice = (
+            repeated_text(repeated, len(item.entry_ids or [])) if repeated else ""
+        )
+    return exports
 
 
 def _with_month_files_state(sources: list[Any]) -> list[Any]:
