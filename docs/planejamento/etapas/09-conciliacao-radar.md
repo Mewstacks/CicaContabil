@@ -163,6 +163,7 @@ passa a manter os títulos em aberto. Plano em [contad-multifontes-2026-11-24.md
   publicada na v238.
 - [x] D-524: “Para você decidir” com todas as contas do mês numa lista só (V-598);
   publicada na v239.
+- [x] D-525: “O que os documentos explicaram” retirado da página do extrato (V-599); ainda não publicada.
 - [ ] ~~Data de corte combinada e primeiro mês lançado pelo CICA (fase C).~~ Fora de escopo pela D-452 (sem a CONTAD).
 - [ ] ~~Importação na empresa de teste pela CONTAD (Q-62) e comparação dos dois Razões.~~ Fora de escopo pela D-452.
 - [ ] Execução no SVAPL02 pelo responsável; análise do `padroes.json` e ajuste das regras.

@@ -330,7 +330,7 @@ def test_one_list_has_every_account_of_the_month(left):
     key = row_keys([row])[0]
 
     html = _review(left)
-    block = html[html.index('id="para-voce-decidir"') : html.index("month-files-detail")]
+    block = html[html.index('id="para-voce-decidir"') : html.index("month-files-again")]
     own, second = block.split(f'id="ficaram-{other.pk}"')
     assert "Para você decidir (3)" in own and "PIX FICTICIO" in own and "TARIFA ITAU" not in own
     assert "Itaú (1)" in second and f'action="{other_url}"' in second
@@ -347,7 +347,7 @@ def test_one_list_has_every_account_of_the_month(left):
     entry = _hand_entries().get()
     assert _lines(entry) == {("debit", "227", 1200), ("credit", "9", 1200)}
     html = _review(left)
-    second = html.split(f'id="ficaram-{other.pk}"')[1].split("month-files-detail")[0]
+    second = html.split(f'id="ficaram-{other.pk}"')[1].split("month-files-again")[0]
     assert "Para você decidir (2)" in html and "Resolvidos por você (1)" in second
 
 
@@ -639,7 +639,7 @@ def test_the_page_shows_only_what_is_missing_and_launches_it(income):
     row = _income(income)
     html = _page(income)
     start = html.index('id="para-voce-decidir"')
-    block = html[start : html.index('class="month-fold month-files-detail"', start)]
+    block = html[start : html.index("month-files-again", start)]
     assert "Para você decidir (1)" in block and 'tabindex="-1" open>' in block
     assert "só o que falta no Domínio" in block and "R$ 8,00" in block and "R$ 3,00" in block
     assert "IRRF SOBRE RENDIMENTOS" not in block  # os 4 movimentos não são sugeridos

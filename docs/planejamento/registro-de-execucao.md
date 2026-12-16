@@ -5808,3 +5808,8 @@ na execução. Só teste; sem deploy.
 - [x] D-524 registrada antes do código (aprovada pelo responsável no chat); lista única, contagem do mês e testes (V-598).
 - [x] Publicada na release v239 em 16/12/2026, autorizada pelo responsável (V-598).
 - [ ] Conferência na tela real da SURIA depois de publicada.
+
+### 16/12/2026 — D-525/V-599: página do extrato sem “O que os documentos explicaram”
+
+- [x] D-525 registrada antes do código (pedido do responsável no chat); parte retirada e testes ajustados (V-599).
+- [ ] Publicação: depende de autorização do responsável.

@@ -192,19 +192,6 @@ def _by_difference(party: dict[str, Any]) -> tuple[int, str]:
     return (-abs(_cents(party.get("difference") or party.get("cica"))), str(party.get("name")))
 
 
-def sorted_titles(data: dict[str, Any] | None) -> dict[str, Any] | None:
-    """D-502 item 6: maior diferença primeiro, também nos resumos gravados antes da regra."""
-    titles = (data or {}).get("titles")
-    if not isinstance(titles, dict) or not isinstance(titles.get("kinds"), list):
-        return data
-    kinds = [
-        {**side, "parties": sorted(side.get("parties") or [], key=_by_difference)}
-        for side in titles["kinds"]
-        if isinstance(side, dict)
-    ]
-    return {**(data or {}), "titles": {**titles, "kinds": kinds}}
-
-
 def conciliation(output: Any, plan: TitlePlan) -> dict[str, Any]:
     """Posição gerada contra a posição do Domínio do fim do mês, por cliente e fornecedor."""
     result = output.result

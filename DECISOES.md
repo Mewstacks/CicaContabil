@@ -9031,3 +9031,16 @@ Claude Code. Revê o item 1 da D-522 só no que mostra das outras contas; vale s
 4. “Lançar os preenchidos” continua por conta. O arquivo do Domínio já era um só para o mês.
 
 Sem migração, custo novo, mensagem externa nem escrita no Domínio.
+
+## D-525 — PC-33: sai “O que os documentos explicaram” da página do extrato, com o conteúdo (16/12/2026)
+
+Origem: responsável, 16/12/2026: “não precisa da aba ‘O que os documentos explicaram’ e o conteúdo dentro dela”. Executor Claude
+Code. Revê o item 8 da D-512 e, só na tela, a D-417 (movimentos) e a D-500 (clientes e fornecedores).
+
+1. Saem da página do extrato: os cartões e os totais por tipo, “Clientes e fornecedores no fim do mês”, a lista de movimentos com
+   a explicação e os avisos das fontes.
+2. **O cálculo não muda:** a leitura dos documentos, as contas sugeridas, “N de M explicados” no passo 2 e a posição de títulos
+   que abre o mês seguinte (D-500) continuam iguais e guardados. Só deixam de aparecer ali.
+3. A página de simulação continua com a própria lista de movimentos.
+
+Sem migração, custo novo, mensagem externa nem escrita no Domínio.

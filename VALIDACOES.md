@@ -16829,3 +16829,17 @@ Executor Claude Code. Origem: na página da aplicação da SURIA, os 3 itens do 
   main e em producao agora”), com `fly deploy --remote-only` da `main`. Web e worker na v239 (worker reserva parado, como
   antes); `/api/v1/health/live/` e `/ready/` respondem 200; o CSS e o JS servidos têm o mesmo hash do commit. CI
   `49807820451` em andamento no registro; o da D-522 (`49799391474`) terminou com sucesso.
+
+## V-599 — D-525: página do extrato sem “O que os documentos explicaram” (16/12/2026)
+
+Executor Claude Code. Origem: pedido do responsável no chat.
+
+- **Retirado da página:** cartões e totais por tipo, “Clientes e fornecedores no fim do mês”, lista de movimentos com a explicação
+  e avisos das fontes; também o código e o estilo que só essa parte usava. Nenhuma ação dependia dela.
+- **Sem mudança no cálculo:** os testes confirmam que a posição de títulos do mês continua calculada e guardada. A página de
+  simulação mantém a própria lista de movimentos.
+- **Testes:** ajustados `tests/test_month_files_step.py`, `tests/test_month_title_position.py`, `tests/test_flagged_groups.py` e
+  `tests/test_month_left.py`. Os 92 testes das telas do mês passaram no
+  código final; a suíte completa estava em andamento, sem falha, no momento do commit. Ruff sem apontamentos. Sem migração. O mypy não foi rodado (V-588).
+- **Navegador:** página estática com dados fictícios, 1280 px e 375 px, tema escuro, sem rolagem lateral e sem erro no console.
+- **Não publicada.**

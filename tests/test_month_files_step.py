@@ -91,7 +91,9 @@ def test_files_are_read_against_this_statement_and_only_the_summary_is_kept(
     # D-475: sem a frase do último envio (data, autor e nomes dos arquivos).
     assert "Último envio em" not in html and "caixa-ficticio.xlsx" not in html
     assert f"de {len(OCTOBER_BANK)} explicados" in html
-    assert "Enviar os arquivos de novo" in html and "data-multisource-movements" in html
+    assert "Enviar os arquivos de novo" in html
+    # D-525: sem “O que os documentos explicaram” nem o conteúdo dela
+    assert "documentos explicaram" not in html and "data-multisource-movements" not in html
 
 
 def test_sending_again_replaces_the_summary(enabled, django_capture_on_commit_callbacks):  # noqa: F811
@@ -178,8 +180,7 @@ def test_step_three_chains_the_cica_title_position(enabled, django_capture_on_co
     assert [item["document"] for item in october.installments] == ["9001"]
     titles = MonthSourcesSummary.objects.get(source_file=source).summary["titles"]
     assert titles["kinds"][0]["cica"] == "123,45" and not titles["has_reference"]
-    html = _review(client, source)
-    assert "Clientes e fornecedores no fim do mês" in html
-    assert "abertura: posição gerada pela CICA no mês anterior" in html
-    assert "As notas emitidas no mês ainda não chegaram do Domínio" in html
-    assert "CLIENTE FICTICIO" in html
+    assert titles["kinds"][0]["opening"] == "posição gerada pela CICA no mês anterior"
+    assert [item["name"] for item in titles["kinds"][0]["parties"]] == ["CLIENTE FICTICIO"]
+    # D-525: a posição continua calculada e guardada, sem aparecer na página do extrato
+    assert "Clientes e fornecedores no fim do mês" not in _review(client, source)

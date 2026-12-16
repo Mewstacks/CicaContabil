@@ -128,7 +128,6 @@
 .month-missing .month-fold>.field-help,.month-left .month-fold-action{padding-inline:0}
 .conference-later>.workspace-panel{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
 .conference-later>.conference-step{padding-top:6px}
-.month-files-detail{border-top:1px solid var(--line)}
 .month-file-status{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:18px 22px}
 .month-file-status p{flex:1 1 320px;max-width:72ch;margin:0;line-height:1.5}
 .month-file-status form{margin:0}

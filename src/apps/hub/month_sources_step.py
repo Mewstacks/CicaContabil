@@ -402,9 +402,7 @@ def step_context(
         for movement in row["movements"]
     )
     month_files = (
-        with_groups(_titles_sorted(_with_actions(source, summary_with_rules(summary))), listed)
-        if summary
-        else None
+        with_groups(_with_actions(source, summary_with_rules(summary)), listed) if summary else None
     )
     return {
         "month_files_missing": missing_view,
@@ -552,12 +550,6 @@ def _money(cents: int) -> str:
     from apps.hub.multisource.common import money
 
     return money(cents)
-
-
-def _titles_sorted(data: dict[str, Any]) -> dict[str, Any]:
-    from apps.hub.month_title_position import sorted_titles
-
-    return sorted_titles(data) or data
 
 
 def summary_with_rules(summary: MonthSourcesSummary) -> dict[str, Any]:

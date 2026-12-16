@@ -13,24 +13,6 @@
   {% if multisource.ledger_covered %}<p class="field-help">{{ multisource.ledger_covered }} já lançado{{ multisource.ledger_covered|pluralize }} no Razão.</p>{% endif %}
   {% if multisource.rules_covered %}<p class="field-help">{{ multisource.rules_covered }} já resolvido{{ multisource.rules_covered|pluralize }} pelas regras DE-PARA.</p>{% endif %}{% endif %}
   {% if multisource.unmatched_cashbook %}<p class="titles-notice">{{ multisource.unmatched_cashbook }} linha{{ multisource.unmatched_cashbook|pluralize }} do caixa do cliente sem movimento no extrato.</p>{% endif %}
-  <details class="month-fold month-files-detail" data-open-on-hash><summary><span>O que os documentos explicaram</span></summary>
-  <div class="metric-strip multisource-metrics" aria-label="Situação dos movimentos com os outros arquivos">
-    {% for item in multisource.statuses %}<article><span>{{ item.label }}</span><strong>{{ item.count }}</strong><small><span class="status-badge {{ item.tone }}">{{ item.share }}%</span> R$ {{ item.amount }}</small></article>{% endfor %}
-  </div>
-  <dl class="titles-data">
-    <div><dt>Recebimentos baixados</dt><dd>{{ multisource.parts.receivable }}</dd></div>
-    <div><dt>Pagamentos baixados</dt><dd>{{ multisource.parts.payable }}</dd></div>
-    <div><dt>Juros/multa a classificar</dt><dd>{{ multisource.parts.interest }}</dd></div>
-    <div><dt>Aplicações e resgates</dt><dd>{{ multisource.parts.investment }}</dd></div>
-    <div><dt>Transferências entre contas</dt><dd>{{ multisource.parts.transfer }}</dd></div>
-    <div><dt>Empréstimo e cartão</dt><dd>{{ multisource.parts.credit }}</dd></div>
-    <div><dt>Natureza pelo caixa</dt><dd>{{ multisource.parts.nature }}</dd></div>
-    {% if multisource.documents %}<div><dt>Documentos escaneados</dt><dd>{{ multisource.documents.read }} lido{{ multisource.documents.read|pluralize }}; {{ multisource.documents.matched }} ligado{{ multisource.documents.matched|pluralize }} ao banco</dd></div>{% endif %}
-  </dl>
-  {% if multisource.titles %}{% include 'hub/partials/month_titles.html' with titles=multisource.titles %}{% endif %}
-  {% include 'hub/partials/multisource_movements.html' %}
-  {% if multisource.warnings %}<details class="titles-source-details"><summary>Avisos das fontes ({{ multisource.warnings|length }})</summary><ul class="multisource-list">{% for warning in multisource.warnings %}<li>{{ warning }}</li>{% endfor %}</ul></details>{% endif %}
-  </details>
   {% endwith %}{% elif month_files_others %}{% include 'hub/partials/flagged_groups.html' %}{% endif %}
   {% if not month_files and month_files_positions and month_files_positions.state != 'ready' %}<form method="post" action="{{ month_files_url }}" class="month-files-positions-form">{% csrf_token %}<input type="hidden" name="month" value="{{ month_files_month }}">{% if request.GET.start %}<input type="hidden" name="start" value="{{ request.GET.start }}">{% endif %}{% if request.GET.end %}<input type="hidden" name="end" value="{{ request.GET.end }}">{% endif %}{% if conference_portfolio_return_url %}<input type="hidden" name="portfolio_return" value="{{ conference_portfolio_return_url }}">{% endif %}<div class="month-files-positions" data-state="{{ month_files_positions.state }}"><p>{{ month_files_positions.text }}</p>{% if month_files_positions.state == 'missing' %}<button class="button button-quiet button-small" type="submit" name="action" value="request_positions" formnovalidate data-busy-label="Pedindo ao agente…">Buscar posição de títulos do Domínio</button>{% endif %}</div></form>{# D-478: fora de “Enviar os arquivos de novo” #}{% endif %}
   {% if month_files_form %}

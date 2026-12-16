@@ -43,13 +43,3 @@ def source_brl(value: object) -> str:
     if not amount.is_finite():
         return text
     return ("-" if amount < 0 else "") + "R$ " + format_brl(abs(amount))
-
-
-@register.filter
-def reais(value: object) -> str:
-    """D-502 item 7: texto de valor já formatado ("-1.234,56") como "-R$ 1.234,56"."""
-
-    text = str(value if value is not None else "").strip()
-    if text.startswith("-"):
-        return f"-R$ {text[1:]}"
-    return f"R$ {text}"

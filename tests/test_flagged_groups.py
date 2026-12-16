@@ -90,4 +90,4 @@ def test_page_shows_one_open_line_and_one_approval_per_group(no_rules):  # noqa:
         in html
     )
     assert "Para você decidir (2)" in html and "O que fazer" not in html
-    assert PLAIN not in html.split('id="para-voce-decidir"')[1].split("month-files-detail")[0]
+    assert PLAIN not in html.split('id="para-voce-decidir"')[1].split("month-files-again")[0]
