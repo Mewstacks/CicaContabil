@@ -16979,5 +16979,6 @@ Executor Claude Code. Origem: “Sim, preparar”, responsável no chat.
   estado de antes (`source_review_required`). Recibo em
   `C:\Users\cica-ssh\Downloads\CICA-CONTAD-Upgrade-1.0.17-3d0a7bc946d048ef89da3794b4423c1e`.
 - **Fila da primeira busca (D-530), ainda com o 1.0.16:** as 41 leituras terminaram às 14:55.
-- **Ainda não medido:** o tempo de uma fila com o 1.0.17, que depende da próxima fila real. O aviso de versão
-  (`EDGE_AGENT_LATEST_VERSION`) não foi mudado.
+- **Leitura em sequência medida em produção:** no primeiro ciclo, o 1.0.17 achou 5 pedidos na fila e entregou os 5 em 10 segundos (15:11:24
+  a 15:11:34), todos aceitos; com o 1.0.16 seriam cerca de 5 minutos. Depois, sem fila, voltou à espera de um minuto. Uma fila longa,
+  que passa de um bloco, ainda não foi vista. O aviso de versão (`EDGE_AGENT_LATEST_VERSION`) não foi mudado.

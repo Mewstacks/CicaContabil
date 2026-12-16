@@ -5846,4 +5846,4 @@ na execução. Só teste; sem deploy.
 
 - [x] D-531 registrada antes do código (“Sim, preparar”, responsável no chat); agente, prioridade na fila e testes (V-606).
 - [x] Servidor na v247, release `agent-v1.0.17` e SVAPL02 atualizado às 15:11, com autorização do responsável no chat.
-- [ ] Medir no log a próxima fila com o agente 1.0.17.
+- [x] Leitura em sequência medida no log: 5 leituras em 10 segundos com o agente 1.0.17.
