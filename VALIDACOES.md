@@ -16918,4 +16918,5 @@ Executor Claude Code. Origem: “Sim, avisar”, responsável no chat, sobre o a
   no console.
 - **Não verificado:** a tela da SURIA com o arquivo real; que o arquivo colado no chat é o de 15/12 é conclusão pelos registros
   (V-584 a V-586), não leitura do banco.
-- **Não publicada.**
+- **Publicada** em 16/12/2026 na release v244 (commit `584d3336`), com autorização do responsável no chat: web e worker na v244,
+  `/api/v1/health/live/` e `/ready/` com 200 e CSS servido igual ao do commit. O CI desse commit ainda estava rodando.

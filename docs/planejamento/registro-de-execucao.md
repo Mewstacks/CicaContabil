@@ -5832,4 +5832,4 @@ na execução. Só teste; sem deploy.
 ### 16/12/2026 — D-529/V-603: aviso no arquivo com lançamentos que já estão no Domínio
 
 - [x] D-529 registrada antes do código (“Sim, avisar”, responsável no chat); aviso nas três telas e testes (V-603).
-- [ ] Publicação: depende de autorização do responsável.
+- [x] Publicada na release v244, com autorização do responsável no chat.
